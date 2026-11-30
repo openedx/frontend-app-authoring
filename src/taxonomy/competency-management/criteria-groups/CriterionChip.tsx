@@ -10,8 +10,8 @@ export interface CriterionChipProps {
   /** The criterion's subsection couldn't be resolved: renders the warning style. */
   unavailable?: boolean;
   /** Read aloud for an unavailable chip, which `displayName` alone can't place. */
-  courseName?: string;
-  /** Shows the remove ("x") icon, which calls this. Omitted when the author can't edit. */
+  courseName: string;
+  /** Shows the remove ("x") icon, which calls this. Omitted when the author can't edit or the chip is unavailable. */
   onRemove?: () => void;
   disabled?: boolean;
 }
@@ -19,7 +19,7 @@ export interface CriterionChipProps {
 const CriterionChip = ({
   displayName,
   unavailable = false,
-  courseName = '',
+  courseName,
   onRemove = undefined,
   disabled = false,
 }: CriterionChipProps) => {

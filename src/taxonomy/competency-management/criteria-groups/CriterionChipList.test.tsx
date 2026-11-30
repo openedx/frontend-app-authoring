@@ -9,10 +9,12 @@ import type { MockCompetencyAssociationsOverrides } from '@src/taxonomy/competen
 import CriterionChipList from './CriterionChipList';
 import type { CriterionChipListProps } from './CriterionChipList';
 
-const renderList = (props: CriterionChipListProps, contextOverrides: MockCompetencyAssociationsOverrides = {}) => (
+type RenderListProps = Omit<CriterionChipListProps, 'courseName'> & { courseName?: string; };
+
+const renderList = (props: RenderListProps, contextOverrides: MockCompetencyAssociationsOverrides = {}) => (
   render(
     <MockCompetencyAssociationsProvider value={contextOverrides}>
-      <CriterionChipList {...props} />
+      <CriterionChipList courseName="Course A" {...props} />
     </MockCompetencyAssociationsProvider>,
   )
 );
@@ -111,21 +113,16 @@ describe('<CriterionChipList />', () => {
     expect(screen.getAllByText('Content unavailable in Course A')).toHaveLength(2);
   });
 
-  it('removes an unavailable chip\'s criterion by its id', async () => {
-    const user = userEvent.setup();
-    const removeCriterion = jest.fn();
-    renderList(
-      {
-        criteria: [criterion(1, 'deleted-block', 10)],
-        subsectionNamesByUsageKey: {},
-        courseName: 'Course A',
-        canEdit: true,
-      },
-      { removeCriterion },
-    );
+  it('shows no remove button on an unavailable chip, while a resolved chip in the same list keeps its own', () => {
+    renderList({
+      criteria: [criterion(1, 'block-a', 10), criterion(2, 'deleted-block', 10)],
+      subsectionNamesByUsageKey: { 'block-a': 'Subsection A' },
+      courseName: 'Course A',
+      canEdit: true,
+    });
 
-    await user.click(screen.getByRole('button', { name: 'Remove the association with Content unavailable' }));
-
-    expect(removeCriterion).toHaveBeenCalledWith(1, 'group');
+    expect(screen.getByText('Content unavailable')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Remove the association/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Remove the association with Subsection A' })).toBeInTheDocument();
   });
 });

@@ -6,13 +6,13 @@ import messages from './messages';
 
 export interface CriterionChipListProps {
   criteria: CompetencyCriterion[];
-  /** A criterion whose `objectId` has no entry here (deleted content, or a cached outline that predates the
-   * subsection) renders as an unavailable chip.
+  /** A criterion whose `objectId` isn't among the course outline's subsections (the subsection was deleted, or was
+   * added after this tab loaded the outline) renders as an unavailable chip.
    */
   subsectionNamesByUsageKey: Record<string, string>;
-  /** Name of the course these criteria belong to, read aloud for an unavailable chip. */
-  courseName?: string;
-  /** Shows each chip's remove icon. */
+  /** Name of the course these criteria belong to. */
+  courseName: string;
+  /** Shows the remove icon on each chip that isn't unavailable. */
   canEdit?: boolean;
 }
 
@@ -31,6 +31,8 @@ const CriterionChipList = ({
       {criteria.map((criterion) => {
         const subsectionName = subsectionNamesByUsageKey[criterion.objectId];
         const unavailable = subsectionName === undefined;
+        // An unavailable chip gets no remove icon: its criterion can be a valid one whose subsection was added after
+        // this tab loaded the outline.
         return (
           <CriterionChip
             key={criterion.id}
@@ -38,7 +40,7 @@ const CriterionChipList = ({
             unavailable={unavailable}
             courseName={courseName}
             disabled={isDeletingGroupOrRuleBoxOrCriterion || isAssociating}
-            onRemove={canEdit ? () => removeCriterion(criterion.id, 'group') : undefined}
+            onRemove={canEdit && !unavailable ? () => removeCriterion(criterion.id, 'group') : undefined}
           />
         );
       })}

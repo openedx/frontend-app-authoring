@@ -347,13 +347,7 @@
     &--unavailable {
       --pgn-color-chip-bg-light: var(--pgn-color-warning-200);
 
-      max-width: none;
-
-      .pgn__chip__label {
-        overflow: visible;
-        white-space: normal;
-        text-overflow: clip;
-      }
+      max-width: 100%;
     }
   }
 
