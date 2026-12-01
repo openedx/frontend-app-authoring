@@ -1,21 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { Stack } from '@openedx/paragon';
 import classNames from 'classnames';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
 import type { CompetencyCriterion, EffectiveRule, GradeRulePayload } from '../data/types';
 import CriterionChipList from './CriterionChipList';
-import EditConfirmationModal from './EditConfirmationModal';
+import { formatScoreSummary } from './formatScoreSummary';
+import MoreActionsMenu from './MoreActionsMenu';
 import ScoreThresholdField from './ScoreThresholdField';
-import ScoreThresholdPopover from './ScoreThresholdPopover';
-import { formatScoreSummary } from './scoreInput';
 import messages from './messages';
-
-type EditState =
-  | { kind: 'closed'; }
-  | { kind: 'editing'; draft?: GradeRulePayload; }
-  | { kind: 'confirming'; rulePayload: GradeRulePayload; };
 
 export interface RuleBoxProps {
   /** `null` only for the placeholder rule box in the placeholder group. */
@@ -25,91 +18,96 @@ export interface RuleBoxProps {
   rule: EffectiveRule;
   criteria: CompetencyCriterion[];
   subsectionNamesByUsageKey: Record<string, string>;
-  /** Name of the course these criteria belong to, read aloud for an unavailable chip. */
-  courseName?: string;
-  /** Makes the score and chips editable; without it the box is read-only. */
+  /** Whether the author can edit the score threshold, and whether the ⋮ menu shows. */
   canEdit?: boolean;
-  /** Returns a non-empty message to block a score edit, for example a duplicate score in the group. */
-  getInlineValidationMessage?: (value: string) => string;
-  /** Placeholder only: guidance under the score, such as "this score is taken". */
-  hint?: ReactNode;
-  /** Placeholder only: focus the score input on mount. */
-  autoFocusSelect?: boolean;
+  /** The 1-based position of the box's rule group among the rule groups of its course group, which names the menu
+   * of a saved box. Unused for the placeholder group.
+   */
+  position: number;
+  /** The course the box belongs to, which names the menu of a saved box. */
+  courseName: string;
+  /** Duplicate-score check for this box, used only when `canEdit`. */
+  getInlineValidationMessage?: (candidate: GradeRulePayload) => string;
+  /** Placeholder only: shown in the score settings popover when another box in the group already uses this score. */
+  scoreTakenHint?: string;
+  /** Placeholder only: a "Use {score}" link in the score settings popover, for a taken score. */
+  scoreSuggestion?: { rulePayload: GradeRulePayload; onApply: () => void; };
+  /** Placeholder only: open the score popover on mount. */
+  autoOpen?: boolean;
+  /** Placeholder only: focus the score settings button once, when the box mounts. */
+  focusButtonOnMount?: boolean;
 }
 
-/** One rule box: its score threshold, which focuses the box, and its criterion chips, or a hint when it is the placeholder. */
+/**
+ * One rule box: its score threshold, whose score settings button opens the box's settings popover, and its
+ * criterion chips, or a hint when it is the placeholder.
+ * In a saved group, each box has a ⋮ menu whose Remove rule item deletes the box, or discards the placeholder.
+ * Without `canEdit`, there is no menu.
+ */
 const RuleBox = ({
   groupId,
   ruleKey,
   rule,
   criteria,
   subsectionNamesByUsageKey,
-  courseName,
   canEdit = false,
+  position,
+  courseName,
   getInlineValidationMessage,
-  hint,
-  autoFocusSelect = false,
+  scoreTakenHint,
+  scoreSuggestion,
+  autoOpen = false,
+  focusButtonOnMount = false,
 }: RuleBoxProps) => {
   const intl = useIntl();
   const {
-    focus,
-    competencyName,
-    focusRuleBox,
+    selection,
+    selectRuleBox,
     updateRuleScore,
     setPlaceholderRulePayload,
     placeholderDuplicateRejected,
-    keyboardFocusRequest,
-    consumeKeyboardFocusRequest,
+    placeholderDuplicateRejectionCount,
+    deleteRuleBox,
+    discardPlaceholderRuleBox,
+    isDeletingGroupOrRuleBoxOrCriterion,
+    isAssociating,
   } = useCompetencyAssociations();
-  const isFocused = focus?.groupId === groupId && focus?.ruleKey === ruleKey;
+  const isSelected = selection?.groupId === groupId && selection?.ruleKey === ruleKey;
   const isPlaceholder = ruleKey === null;
   const ref = useRef<HTMLDivElement>(null);
-  const [editState, setEditState] = useState<EditState>({ kind: 'closed' });
-  const takesKeyboardFocus = keyboardFocusRequest?.kind === 'ruleBox'
-    && keyboardFocusRequest.groupId === groupId
-    && keyboardFocusRequest.ruleKey === ruleKey;
+  const menuToggleId = useId();
 
   useEffect(() => {
-    if (takesKeyboardFocus) {
-      ref.current?.querySelector<HTMLElement>('.rule-box__score-trigger')?.focus({ preventScroll: true });
-      consumeKeyboardFocusRequest();
-    }
-  }, [takesKeyboardFocus, consumeKeyboardFocusRequest]);
-
-  useEffect(() => {
-    if (isFocused) {
+    if (isSelected) {
       ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
-  }, [isFocused]);
+  }, [isSelected]);
 
-  const isRejected = isPlaceholder && !!hint && placeholderDuplicateRejected;
+  const isDuplicateRejected = isPlaceholder && !!scoreTakenHint && placeholderDuplicateRejected;
 
-  useEffect(() => {
-    if (isRejected) {
-      const root = ref.current;
-      (root?.querySelector<HTMLElement>('.rule-box__use-suggestion') ?? root?.querySelector('input'))?.focus();
+  const handleScoreChange = (rulePayload: GradeRulePayload): Promise<void> => {
+    // With no criteria yet, the score stays in the context until content is picked.
+    if (isPlaceholder || groupId === null) {
+      setPlaceholderRulePayload(rulePayload);
+      return Promise.resolve();
     }
-  }, [isRejected]);
-
-  // With no criteria yet, the score stays in the context until content is picked.
-  const handlePlaceholderScoreChange = (rulePayload: GradeRulePayload) => {
-    setPlaceholderRulePayload(rulePayload);
+    return updateRuleScore(groupId, criteria.map((criterion) => criterion.id), rulePayload);
   };
 
-  const handleConfirm = async () => {
-    if (!canEdit || editState.kind !== 'confirming') {
+  const handleSelectClick = () => {
+    if (groupId !== null && ruleKey !== null) {
+      selectRuleBox(groupId, ruleKey);
+    }
+  };
+
+  const handleRemoveClick = () => {
+    if (groupId === null) {
       return;
     }
-    await updateRuleScore(groupId!, criteria.map((criterion) => criterion.id), editState.rulePayload);
-    setEditState({ kind: 'closed' });
-  };
-
-  const oldScore = formatScoreSummary(intl, rule.rulePayload);
-  const richText = { b: (chunks: ReactNode) => <span className="font-weight-bold">{chunks}</span> };
-
-  const selectRuleBox = () => {
-    if (groupId !== null && ruleKey !== null) {
-      focusRuleBox(groupId, ruleKey);
+    if (ruleKey === null) {
+      discardPlaceholderRuleBox();
+    } else {
+      deleteRuleBox(groupId, ruleKey);
     }
   };
 
@@ -117,52 +115,65 @@ const RuleBox = ({
     <Stack
       ref={ref}
       gap={1.5}
-      className={classNames('rule-box position-relative', { 'rule-box--focused': isFocused })}
+      className={classNames('rule-box position-relative', { 'rule-box--selected': isSelected })}
     >
       {canEdit
         ? (
           <>
-            {/* The score input is a control, so the select button is a sibling laid under it. */}
+            {/* The score settings button is a control, so the select button is a sibling laid under it. */}
             {!isPlaceholder && (
               <button
                 type="button"
                 className="rule-box__select-button"
-                aria-current={isFocused}
-                onClick={selectRuleBox}
+                aria-current={isSelected}
+                onClick={handleSelectClick}
               >
                 <span className="sr-only">{intl.formatMessage(messages.selectRuleBoxButtonLabel)}</span>
               </button>
             )}
-            {isPlaceholder
-              ? (
+            <div className="d-flex align-items-start">
+              <div className="flex-grow-1">
                 <ScoreThresholdField
                   rulePayload={rule.rulePayload}
-                  onChange={handlePlaceholderScoreChange}
+                  onChange={handleScoreChange}
                   getInlineValidationMessage={getInlineValidationMessage}
-                  autoFocusSelect={autoFocusSelect}
-                  hint={hint}
-                  hintIsError={isRejected}
+                  autoOpen={autoOpen}
+                  focusButtonOnMount={focusButtonOnMount}
+                  scoreTakenHint={scoreTakenHint}
+                  hintIsError={isDuplicateRejected}
+                  rejectionCount={placeholderDuplicateRejectionCount}
+                  scoreSuggestion={scoreSuggestion}
                 />
-              )
-              : (
-                <ScoreThresholdPopover
-                  rulePayload={rule.rulePayload}
-                  isOpen={editState.kind === 'editing'}
-                  initialRulePayload={editState.kind === 'editing' ? editState.draft : undefined}
-                  onOpen={() => setEditState({ kind: 'editing' })}
-                  onClose={() => setEditState({ kind: 'closed' })}
-                  onSave={(rulePayload) => setEditState({ kind: 'confirming', rulePayload })}
-                  getInlineValidationMessage={getInlineValidationMessage}
+              </div>
+              {
+                /* `groupId` is null only inside a placeholder group, so its rule box gets no menu here; the group's own
+                  menu removes the box with the group. */
+              }
+              {groupId !== null && (
+                <MoreActionsMenu
+                  id={menuToggleId}
+                  toggleClassName="rule-box__menu-toggle"
+                  toggleLabel={isPlaceholder
+                    ? intl.formatMessage(messages.placeholderRuleBoxMoreActionsLabel)
+                    : intl.formatMessage(messages.ruleBoxMoreActionsLabel, {
+                      score: formatScoreSummary(intl, rule.rulePayload),
+                      position,
+                      courseName,
+                    })}
+                  removeLabel={intl.formatMessage(messages.removeRuleBoxMenuItem)}
+                  disabled={isDeletingGroupOrRuleBoxOrCriterion || isAssociating}
+                  onRemove={handleRemoveClick}
                 />
               )}
+            </div>
           </>
         )
         : (
           <button
             type="button"
             className="rule-box__control stretched-link"
-            aria-current={isFocused}
-            onClick={selectRuleBox}
+            aria-current={isSelected}
+            onClick={handleSelectClick}
           >
             <ScoreThresholdField rulePayload={rule.rulePayload} />
           </button>
@@ -181,34 +192,6 @@ const RuleBox = ({
             canEdit={canEdit}
           />
         )}
-      {editState.kind === 'confirming' && (
-        <EditConfirmationModal
-          isOpen
-          title={intl.formatMessage(messages.scoreChangeConfirmationTitle, {
-            newScore: formatScoreSummary(intl, editState.rulePayload),
-          })}
-          body={
-            <>
-              <p>
-                {intl.formatMessage(messages.scoreChangeConfirmationItemsText, { count: criteria.length, ...richText })}
-              </p>
-              <p>
-                {intl.formatMessage(messages.scoreChangeConfirmationFutureText, {
-                  competencyName,
-                  oldScore,
-                  ...richText,
-                })}
-              </p>
-            </>
-          }
-          errorText={intl.formatMessage(messages.scoreChangeFailedText, { oldScore })}
-          onConfirm={handleConfirm}
-          onCancel={() =>
-            setEditState((state) => (
-              state.kind === 'confirming' ? { kind: 'editing', draft: state.rulePayload } : state
-            ))}
-        />
-      )}
     </Stack>
   );
 };

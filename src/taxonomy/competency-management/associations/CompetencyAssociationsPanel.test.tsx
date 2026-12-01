@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Context as ResponsiveContext } from 'react-responsive';
 import { breakpoints } from '@openedx/paragon';
 
 import {
+  act,
   fireEvent,
   initializeMocks,
   render,
@@ -9,7 +11,25 @@ import {
 } from '@src/testUtils';
 import { apiUrls } from '@src/taxonomy/data/api';
 import { getApiBaseUrl, type Course } from '@src/studio-home/data/api';
+import type { CompetencyAssociationsProviderProps } from '../CompetencyAssociationsContext';
 import CompetencyAssociationsPanel from './CompetencyAssociationsPanel';
+
+const mockProviderMounted = jest.fn();
+
+jest.mock('../CompetencyAssociationsContext', () => {
+  const actual = jest.requireActual<typeof import('../CompetencyAssociationsContext')>(
+    '../CompetencyAssociationsContext',
+  );
+  return {
+    ...actual,
+    CompetencyAssociationsProvider: (props: CompetencyAssociationsProviderProps) => {
+      useEffect(() => {
+        mockProviderMounted();
+      }, []);
+      return <actual.CompetencyAssociationsProvider {...props} />;
+    },
+  };
+});
 
 let axiosMock;
 
@@ -88,6 +108,7 @@ const renderPanel = () =>
 
 describe('<CompetencyAssociationsPanel />', () => {
   beforeEach(() => {
+    mockProviderMounted.mockClear();
     ({ axiosMock } = initializeMocks());
     axiosMock.onGet(tagListUrl).reply(200, nestedTagsResponse);
     axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([buildCourse()]));
@@ -120,9 +141,10 @@ describe('<CompetencyAssociationsPanel />', () => {
 
     // A group row is now selectable just like a leaf row (see
     // CompetencyTreeItem.tsx), so selecting one also mounts the right panel
-    // and fires the course-list query.
+    // and fires the course-list query (`order` excludes the separate
+    // accessible-course-count request to the same URL).
     expect(await screen.findByRole('searchbox')).toBeInTheDocument();
-    expect(axiosMock.history.get.filter((req) => req.url === coursesApiUrl)).toHaveLength(1);
+    expect(axiosMock.history.get.filter((req) => req.url === coursesApiUrl && req.params?.order)).toHaveLength(1);
   });
 
   it('preserves the right panel\'s own state when switching from one leaf competency to a different one', async () => {
@@ -189,6 +211,72 @@ describe('<CompetencyAssociationsPanel />', () => {
     expect(container.querySelector('.resizable-handle')).not.toBeInTheDocument();
   });
 
+  describe('bounding the tree by the panel\'s own width', () => {
+    // `clientWidth` is 0 under JSDOM, so stub it to an `xl`-wide panel (1440px). The
+    // window stays narrower than that, so only the panel's own width can be what
+    // stops the drag.
+    let clientWidthSpy: jest.SpyInstance;
+    const OriginalResizeObserver = window.ResizeObserver;
+    // Keyed by observed element: the course panel installs observers of its own.
+    const resizeCallbacks = new Map<Element, ResizeObserverCallback>();
+
+    beforeEach(() => {
+      clientWidthSpy = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1440);
+      resizeCallbacks.clear();
+      window.ResizeObserver = class {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+
+        observe(target: Element) {
+          resizeCallbacks.set(target, this.callback);
+        }
+
+        unobserve() {}
+
+        disconnect() {}
+      };
+    });
+
+    afterEach(() => {
+      clientWidthSpy.mockRestore();
+      window.ResizeObserver = OriginalResizeObserver;
+    });
+
+    const renderAndDragDividerFarRight = async () => {
+      const { container } = render(
+        <ResponsiveContext.Provider value={{ width: breakpoints.large.minWidth }}>
+          <CompetencyAssociationsPanel taxonomyId={taxonomyId} taxonomyName={taxonomyName} />
+        </ResponsiveContext.Provider>,
+      );
+      const rootRow = (await screen.findByText('Root B')).closest('.competency-row') as HTMLElement;
+      fireEvent.click(rootRow);
+
+      const handle = container.querySelector('.resizable-handle') as HTMLElement;
+      fireEvent.mouseDown(handle, { clientX: 500 });
+      fireEvent.mouseMove(document, { clientX: 500 + 5000 }); // far past the panel's right edge
+      fireEvent.mouseUp(document);
+      return container.querySelector('.resizable') as HTMLElement;
+    };
+
+    it('stops the divider where the course column would drop below its minimum width, however wide the window', async () => {
+      const resizableBox = await renderAndDragDividerFarRight();
+
+      // 1440px panel - 20px column gap - 440px course column minimum.
+      expect(resizableBox.style.width).toBe('980px');
+    });
+
+    it('re-measures the panel when it is resized, shrinking a tree dragged wide', async () => {
+      const resizableBox = await renderAndDragDividerFarRight();
+      expect(resizableBox.style.width).toBe('980px');
+
+      clientWidthSpy.mockReturnValue(1000);
+      const panel = resizableBox.closest('.competency-associations-panel') as Element;
+      act(() => resizeCallbacks.get(panel)!([], {} as ResizeObserver));
+
+      // 1000px panel - 20px column gap - 440px course column minimum.
+      expect(resizableBox.style.width).toBe('540px');
+    });
+  });
+
   it('keeps the tree\'s own expand/collapse state when selecting a competency mounts the right panel', async () => {
     // Regression test: remounting `CompetencyTree` would reset its local
     // `expandedIds` state. Expands one branch by hand (not "Expand All",
@@ -221,5 +309,23 @@ describe('<CompetencyAssociationsPanel />', () => {
     // label, since the right panel's associations empty state now also
     // names the competency (in a `<strong>`, not this class).
     expect(screen.getByText('Leaf A1a', { selector: '.competency-row__label' })).toBeInTheDocument();
+  });
+
+  it('keeps one provider instance when the viewport crosses the desktop breakpoint', async () => {
+    const panel = (width: number | undefined) => (
+      <ResponsiveContext.Provider value={{ width }}>
+        <CompetencyAssociationsPanel taxonomyId={taxonomyId} taxonomyName={taxonomyName} />
+      </ResponsiveContext.Provider>
+    );
+    const { rerender } = render(panel(breakpoints.large.minWidth));
+    await screen.findByText(taxonomyName);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand All' }));
+    fireEvent.click((await screen.findByText('Leaf A1a')).closest('.competency-row') as HTMLElement);
+    await screen.findByRole('searchbox');
+
+    rerender(panel(breakpoints.small.minWidth));
+
+    expect(await screen.findByRole('searchbox')).toBeInTheDocument();
+    expect(mockProviderMounted).toHaveBeenCalledTimes(1);
   });
 });

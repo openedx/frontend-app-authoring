@@ -57,13 +57,41 @@ const messages = defineMessages({
   },
   deleteGroupFailedToastMessage: {
     id: 'course-authoring.competency-management.delete-group-failed-toast-message',
-    defaultMessage: 'Couldn\'t remove the group. The panel was refreshed.',
+    defaultMessage: 'There was a problem removing this group. Please try again.',
     description: 'Toast shown when removing a course group or rule group fails.',
+  },
+  removeCriterionButtonLabel: {
+    id: 'course-authoring.competency-management.remove-criterion-button-label',
+    defaultMessage: 'Remove the association with {subsectionName}',
+    description: 'Accessible label for the "x" icon button that removes a subsection\'s association with the '
+      + 'competency, on a rule box chip and on a subsection row in the course list. {subsectionName} is the name of '
+      + 'the subsection.',
   },
   removeAssociationFailedToastMessage: {
     id: 'course-authoring.competency-management.remove-association-failed-toast-message',
-    defaultMessage: 'Couldn\'t remove the association. The panel was refreshed.',
+    defaultMessage: 'There was a problem removing this association. Please try again.',
     description: 'Toast shown when removing one subsection\'s association with a competency fails.',
+  },
+  deleteRuleBoxFailedToastMessage: {
+    id: 'course-authoring.competency-management.delete-rule-box-failed-toast-message',
+    defaultMessage: 'There was a problem removing this rule. Please try again.',
+    description: 'Toast shown when removing a rule box fails before any of its associations were removed.',
+  },
+  deleteRuleBoxPartiallyFailedToastMessage: {
+    id: 'course-authoring.competency-management.delete-rule-box-partially-failed-toast-message',
+    defaultMessage: 'Some of this rule\'s associations couldn\'t be removed. Please try again.',
+    description: 'Toast shown when removing a rule box stops partway, so some of its associations were removed and '
+      + 'the rest are still shown.',
+  },
+  updateGroupOperatorFailedToastMessage: {
+    id: 'course-authoring.competency-management.update-group-operator-failed-toast-message',
+    defaultMessage: 'There was a problem updating this group\'s logic. Please try again.',
+    description: 'Toast shown when changing a bottom-tier group\'s any/all combining logic fails.',
+  },
+  updateRuleScoreFailedToastMessage: {
+    id: 'course-authoring.competency-management.update-rule-score-failed-toast-message',
+    defaultMessage: 'There was a problem updating this rule\'s score. Please try again.',
+    description: 'Toast shown when changing a rule box\'s score threshold fails.',
   },
 });
 

@@ -1,7 +1,7 @@
 import type {
   BottomTierCompetencyCriteriaGroup,
   CompetencyCriteriaGroup,
-  CompetencyCriteriaGroupsResponse,
+  CompetencyCriteriaTree,
   CompetencyCriterion,
   CompetencyRuleProfile,
   CourseCompetencyCriteriaGroup,
@@ -23,7 +23,7 @@ export interface CompetencyCriteriaGroupsIndex {
 }
 
 export function buildCompetencyCriteriaGroupsIndex(
-  response: CompetencyCriteriaGroupsResponse,
+  response: CompetencyCriteriaTree,
 ): CompetencyCriteriaGroupsIndex {
   const groupsById = new Map<number, CompetencyCriteriaGroup>();
   const childGroupsByParentId = new Map<number, CompetencyCriteriaGroup[]>();
@@ -109,6 +109,11 @@ export function ruleBoxesForGroup(
 
 const percentOf = (rulePayload: GradeRulePayload): number => Math.round(rulePayload.value * 100);
 
+/** Whether two grade payloads have the same operator, scale, and rounded percent. */
+export const isSameRulePayload = (a: GradeRulePayload, b: GradeRulePayload): boolean => (
+  a.op === b.op && a.scale === b.scale && percentOf(a) === percentOf(b)
+);
+
 /** Whether a rule box with the same rule type, operator, and rounded percent
  * already exists. Compares percents rather than `ruleKeyOf`'s raw-fraction
  * key, which could differ by formatting alone. `excludeKey` skips the box
@@ -118,8 +123,7 @@ export function isRuleTakenInGroup(rule: EffectiveRule, boxes: RuleBox[], exclud
   return boxes.some((box) => (
     box.key !== excludeKey
     && box.rule.ruleType === rule.ruleType
-    && box.rule.rulePayload.op === rule.rulePayload.op
-    && percentOf(box.rule.rulePayload) === percentOf(rule.rulePayload)
+    && isSameRulePayload(box.rule.rulePayload, rule.rulePayload)
   ));
 }
 
@@ -153,6 +157,17 @@ export function lastRuleKeyIn(
   return boxes.length ? boxes[boxes.length - 1].key : null;
 }
 
+/** The rule box to select once the selected `vanishedKey` is gone from a surviving group: the nearest survivor above
+ * it in `keysBefore`, else the nearest below, else the first of `keysAfter`, else `null`.
+ */
+export function ruleKeyAfterRemoval(keysBefore: string[], vanishedKey: string, keysAfter: string[]): string | null {
+  const survives = (key: string) => keysAfter.includes(key);
+  const position = keysBefore.indexOf(vanishedKey);
+  const above = position === -1 ? undefined : keysBefore.slice(0, position).filter(survives).pop();
+  const below = position === -1 ? undefined : keysBefore.slice(position + 1).find(survives);
+  return above ?? below ?? keysAfter[0] ?? null;
+}
+
 /** The bottom-tier groups of one course, ordered by `ordering` then `id`. Empty if the course has none. */
 export function bottomTierGroupsForCourse(
   index: CompetencyCriteriaGroupsIndex,
@@ -180,12 +195,12 @@ export function lastBottomTierGroupForCourse(
  */
 export function visibleCourseGroups(
   index: CompetencyCriteriaGroupsIndex,
-  accessibleCourseIds: Set<string>,
+  accessibleCourseIds: ReadonlySet<string>,
 ): CourseCompetencyCriteriaGroup[] {
   return index.courseGroups.filter((courseGroup) => accessibleCourseIds.has(courseGroup.courseKey));
 }
 
-export function associatedObjectIds(response: CompetencyCriteriaGroupsResponse): Set<string> {
+export function associatedObjectIds(response: CompetencyCriteriaTree): Set<string> {
   return new Set(response.criteria.map((criterion) => criterion.objectId));
 }
 
@@ -195,7 +210,7 @@ export interface PageOrderEntry {
   ruleGroupIds: number[];
 }
 
-/** The rendered group order, captured before a delete to locate the removed focus afterward. */
+/** The rendered group order, captured before a delete to locate the removed selection afterward. */
 export interface PageOrderSnapshot {
   /** What was rendered: the accessible course-level groups only. */
   entries: PageOrderEntry[];
@@ -203,8 +218,9 @@ export interface PageOrderSnapshot {
   knownCourseGroupIds: number[];
 }
 
-/** Captures the order `CourseGroupList` renders: `accessibleCourseGroups`
- * order, then `bottomTierGroupsForCourse` order within each.
+/** Captures the group order for `selectionTargetAfterRemoval`, which locates a deleted group's neighbors in it. It
+ * must match what `CourseGroupList` renders: the accessible course-level groups in the given order, each with its
+ * bottom-tier groups sorted by `ordering`, then `id`.
  */
 export function snapshotPageOrder(
   index: CompetencyCriteriaGroupsIndex,
@@ -219,104 +235,96 @@ export function snapshotPageOrder(
   };
 }
 
-const isRenderedOrNew = (snapshot: PageOrderSnapshot, courseGroupId: number) => (
-  !snapshot.knownCourseGroupIds.includes(courseGroupId)
-  || snapshot.entries.some((entry) => entry.courseGroupId === courseGroupId)
-);
+type Survives = (id: number) => boolean;
+type SelectionRef = { groupId: number | null; ruleKey: string | null; };
 
-/** Whether `freshIndex` holds a course-level group that was rendered before the delete or is new since. */
-export function hasVisibleOrNewCourseGroup(
-  snapshot: PageOrderSnapshot,
-  freshIndex: CompetencyCriteriaGroupsIndex,
-): boolean {
-  return freshIndex.courseGroups.some((courseGroup) => isRenderedOrNew(snapshot, courseGroup.id));
+function selectionSurvives(selection: SelectionRef, placeholderParentId: number | null, survives: Survives): boolean {
+  if (selection.groupId === null) {
+    return placeholderParentId === null || survives(placeholderParentId);
+  }
+  return survives(selection.groupId);
 }
 
-/** Where focus goes after a delete, given the page order from before it and
- * the refetched data. Returns the id of the bottom-tier group to focus,
- * `'unchanged'` when focus needs no move, or `null` when nothing is left to
- * focus. In order:
+function courseEntryPositionOf(
+  snapshot: PageOrderSnapshot,
+  selection: SelectionRef,
+  placeholderParentId: number | null,
+): number {
+  const { groupId } = selection;
+  return groupId === null
+    ? snapshot.entries.findIndex((entry) => entry.courseGroupId === placeholderParentId)
+    : snapshot.entries.findIndex((entry) => entry.ruleGroupIds.includes(groupId));
+}
+
+/** The nearest surviving rule group above the selected one in its course-level group, else the nearest below. */
+function nearestInCourseGroup(entry: PageOrderEntry, selectedGroupId: number | null, survives: Survives) {
+  if (selectedGroupId === null) {
+    return undefined;
+  }
+  const position = entry.ruleGroupIds.indexOf(selectedGroupId);
+  const nearestAbove = entry.ruleGroupIds.slice(0, position).filter(survives).at(-1);
+  return nearestAbove ?? entry.ruleGroupIds.slice(position + 1).find(survives);
+}
+
+// Flattened across course-level groups, the last survivor is the last group of the nearest course group above that
+// has one.
+function lastGroupOfCourseAbove(snapshot: PageOrderSnapshot, position: number, survives: Survives) {
+  return snapshot.entries.slice(0, position).flatMap((entry) => entry.ruleGroupIds).filter(survives).at(-1);
+}
+
+function firstGroupOfCourseBelow(snapshot: PageOrderSnapshot, position: number, survives: Survives) {
+  return snapshot.entries.slice(position + 1).flatMap((entry) => entry.ruleGroupIds).find(survives);
+}
+
+// A course-level group that existed at the snapshot is either covered by the rules above or inaccessible to the
+// author, so only a new, accessible one can hold a visible target.
+export function firstGroupOfNewCourse(
+  snapshot: PageOrderSnapshot,
+  freshIndex: CompetencyCriteriaGroupsIndex,
+  accessibleCourseKeys: ReadonlySet<string>,
+) {
+  return visibleCourseGroups(freshIndex, accessibleCourseKeys)
+    .filter((courseGroup) => !snapshot.knownCourseGroupIds.includes(courseGroup.id))
+    .map((courseGroup) => bottomTierGroupsForCourse(freshIndex, courseGroup.courseKey)[0]?.id)
+    .find((id) => id !== undefined);
+}
+
+/** Where selection goes after a delete, given the page order from before it and
+ * the refetched data. Returns the id of the bottom-tier group to select,
+ * `'keep-current'` when selection needs no move, or `null` when nothing is left to
+ * select. In order:
  *
- * 1. The focused group still exists (for the placeholder group, its
- *    course-level group still exists): `'unchanged'`.
+ * 1. Nothing is selected, or the selected group still exists (for the placeholder
+ *    group, its course-level group still exists or it has no parent): `'keep-current'`.
  * 2. Its course-level group survives: the nearest surviving group above it
  *    in the snapshot, else the nearest below.
  * 3. Otherwise the last group of the nearest surviving course-level group
  *    above, else the first group of the nearest one below.
  * 4. Otherwise the first group of the first course-level group in
- *    `freshIndex` that has one and did not exist at the snapshot (another
- *    author may have added it). This reads `freshIndex` unfiltered, since a
- *    new course's outline may still be loading.
+ *    `freshIndex` that has one, did not exist at the snapshot (another
+ *    author may have added it), and whose course is in `accessibleCourseKeys`.
  * 5. Otherwise `null`.
  *
- * Nothing focused before the delete is `'unchanged'`. A placeholder rule box
- * (`ruleKey === null` with a real `groupId`) is treated as focus on that
- * group.
+ * Rules 2 and 3 apply only when the selected group is in `snapshot.entries`, and a surviving course-level group is
+ * one with a surviving rule group. A placeholder rule box (`ruleKey === null` with a real `groupId`) counts as a
+ * selection of its group.
  */
-export function focusTargetAfterRemoval(
+export function selectionTargetAfterRemoval(
   snapshot: PageOrderSnapshot,
   freshIndex: CompetencyCriteriaGroupsIndex,
-  focus: { groupId: number | null; ruleKey: string | null; } | null,
+  selection: SelectionRef | null,
   placeholderParentId: number | null,
-): number | 'unchanged' | null {
-  if (focus === null) {
-    return 'unchanged';
+  accessibleCourseKeys: ReadonlySet<string>,
+): number | 'keep-current' | null {
+  const survives: Survives = (id) => freshIndex.groupsById.has(id);
+  if (selection === null || selectionSurvives(selection, placeholderParentId, survives)) {
+    return 'keep-current';
   }
-  const survives = (id: number) => freshIndex.groupsById.has(id);
-  const focusedGroupId = focus.groupId;
-
-  let courseEntryPosition: number;
-  if (focusedGroupId === null) {
-    if (placeholderParentId === null || survives(placeholderParentId)) {
-      return 'unchanged';
-    }
-    courseEntryPosition = snapshot.entries.findIndex((entry) => entry.courseGroupId === placeholderParentId);
-  } else {
-    if (survives(focusedGroupId)) {
-      return 'unchanged';
-    }
-    courseEntryPosition = snapshot.entries.findIndex((entry) => entry.ruleGroupIds.includes(focusedGroupId));
-  }
-
-  if (courseEntryPosition !== -1) {
-    const entry = snapshot.entries[courseEntryPosition];
-    if (focusedGroupId !== null && survives(entry.courseGroupId)) {
-      const position = entry.ruleGroupIds.indexOf(focusedGroupId);
-      const above = entry.ruleGroupIds.slice(0, position).filter(survives).pop();
-      const below = entry.ruleGroupIds.slice(position + 1).find(survives);
-      const sibling = above ?? below;
-      if (sibling !== undefined) {
-        return sibling;
-      }
-    }
-
-    const survivingRuleGroups = (candidate: PageOrderEntry) => (
-      survives(candidate.courseGroupId) ? candidate.ruleGroupIds.filter(survives) : []
-    );
-    for (let i = courseEntryPosition - 1; i >= 0; i -= 1) {
-      const last = survivingRuleGroups(snapshot.entries[i]).pop();
-      if (last !== undefined) {
-        return last;
-      }
-    }
-    for (let i = courseEntryPosition + 1; i < snapshot.entries.length; i += 1) {
-      const [first] = survivingRuleGroups(snapshot.entries[i]);
-      if (first !== undefined) {
-        return first;
-      }
-    }
-  }
-
-  for (const courseGroup of freshIndex.courseGroups) {
-    // One that existed before was either handled by rules 2 and 3 or is
-    // inaccessible to the author, so focusing it would target nothing visible.
-    if (snapshot.knownCourseGroupIds.includes(courseGroup.id)) {
-      continue;
-    }
-    const [first] = bottomTierGroupsForCourse(freshIndex, courseGroup.courseKey);
-    if (first) {
-      return first.id;
-    }
-  }
-  return null;
+  const position = courseEntryPositionOf(snapshot, selection, placeholderParentId);
+  const inKnownCourse = position === -1
+    ? undefined
+    : nearestInCourseGroup(snapshot.entries[position], selection.groupId, survives)
+      ?? lastGroupOfCourseAbove(snapshot, position, survives)
+      ?? firstGroupOfCourseBelow(snapshot, position, survives);
+  return inKnownCourse ?? firstGroupOfNewCourse(snapshot, freshIndex, accessibleCourseKeys) ?? null;
 }

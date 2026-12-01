@@ -1,21 +1,22 @@
 import type {
-  CompetencyCriteriaGroupsResponse,
+  CompetencyCriteriaTree,
   CompetencyCriterion,
   GradeRulePayload,
   RuleBox,
 } from './data/types';
+import type { CompetencyCriteriaGroupsIndex, PageOrderSnapshot } from './utils';
 import {
   associatedObjectIds,
   bottomTierGroupsForCourse,
   buildCompetencyCriteriaGroupsIndex,
   effectiveRuleOf,
-  focusTargetAfterRemoval,
-  hasVisibleOrNewCourseGroup,
+  selectionTargetAfterRemoval,
   isRuleTakenInGroup,
   lastBottomTierGroupForCourse,
   lastRuleKeyIn,
   nextUnusedScore,
   ruleBoxesForGroup,
+  ruleKeyAfterRemoval,
   ruleKeyOf,
   snapshotPageOrder,
   visibleCourseGroups,
@@ -40,7 +41,7 @@ const buildCriterion = (overrides: Partial<CompetencyCriterion> = {}): Competenc
 // 103). Group ids and array order are deliberately out of numeric/array
 // order so tests can't pass by accident from iterating in id or array
 // order instead of by the fields the derivation actually sorts on.
-const fixtureResponse: CompetencyCriteriaGroupsResponse = {
+const fixtureResponse: CompetencyCriteriaTree = {
   groups: [
     {
       id: 100,
@@ -196,7 +197,7 @@ describe('lastRuleKeyIn', () => {
 });
 
 // The group with the higher id has the lower `ordering`, so sorting by `id` instead of `ordering` fails.
-const reversedIdsResponse: CompetencyCriteriaGroupsResponse = {
+const reversedIdsResponse: CompetencyCriteriaTree = {
   groups: [
     {
       id: 1,
@@ -229,6 +230,36 @@ const reversedIdsResponse: CompetencyCriteriaGroupsResponse = {
   criteria: [],
 };
 
+describe('ruleKeyAfterRemoval', () => {
+  it.each([
+    { name: 'the second of three', vanished: 'b', keysAfter: ['a', 'c'], expected: 'a' },
+    { name: 'the first of three', vanished: 'a', keysAfter: ['b', 'c'], expected: 'b' },
+    { name: 'the third of three', vanished: 'c', keysAfter: ['a', 'b'], expected: 'b' },
+  ])('prefers the box above, else below, when $name vanishes', ({ vanished, keysAfter, expected }) => {
+    expect(ruleKeyAfterRemoval(['a', 'b', 'c'], vanished, keysAfter)).toBe(expected);
+  });
+
+  it('skips a neighbour that vanished too and takes the nearest survivor above', () => {
+    expect(ruleKeyAfterRemoval(['a', 'b', 'c', 'd', 'e'], 'd', ['a', 'b', 'e'])).toBe('b');
+  });
+
+  it('takes the nearest survivor below, not the first box now, when none above survives', () => {
+    expect(ruleKeyAfterRemoval(['a', 'b', 'c', 'd', 'e'], 'b', ['x', 'd', 'e'])).toBe('d');
+  });
+
+  it('falls back to the first box now when every box it knew has gone but a new one is present', () => {
+    expect(ruleKeyAfterRemoval(['a', 'b'], 'b', ['x'])).toBe('x');
+  });
+
+  it('returns null when no box is left', () => {
+    expect(ruleKeyAfterRemoval(['a', 'b'], 'b', [])).toBeNull();
+  });
+
+  it('falls back to the first box now when the order before removal is unknown', () => {
+    expect(ruleKeyAfterRemoval([], 'b', ['x', 'y'])).toBe('x');
+  });
+});
+
 describe('bottomTierGroupsForCourse', () => {
   it('returns every bottom-tier group under the course, ordered by ordering then id', () => {
     const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
@@ -257,7 +288,7 @@ describe('lastBottomTierGroupForCourse', () => {
   });
 
   it('breaks a tie in ordering by the higher id', () => {
-    const tieResponse: CompetencyCriteriaGroupsResponse = {
+    const tieResponse: CompetencyCriteriaTree = {
       groups: [
         {
           id: 1,
@@ -300,7 +331,7 @@ describe('lastBottomTierGroupForCourse', () => {
   });
 
   it('returns null when the course-level group has no bottom-tier children yet', () => {
-    const noChildrenResponse: CompetencyCriteriaGroupsResponse = {
+    const noChildrenResponse: CompetencyCriteriaTree = {
       groups: [
         {
           id: 1,
@@ -361,7 +392,7 @@ describe('isRuleTakenInGroup / nextUnusedScore', () => {
     expect(isRuleTakenInGroup(ruleOf('gte', 75), [boxOf('gte', 75, 'other')])).toBe(false);
   });
 
-  it('ignores the box being edited, by key', () => {
+  it('does not count the box being edited as already using its own score', () => {
     const box = boxOf('gte', 75);
     expect(isRuleTakenInGroup(ruleOf('gte', 75), [box], box.key)).toBe(false);
   });
@@ -391,7 +422,7 @@ describe('isRuleTakenInGroup / nextUnusedScore', () => {
 
 /** A tree of course-level groups (ids 1, 2, 3...), each with the given leaf group ids, in order. */
 const buildTree = (courses: Array<{ id: number; ruleGroupIds: number[]; }>) => {
-  const response: CompetencyCriteriaGroupsResponse = {
+  const response: CompetencyCriteriaTree = {
     groups: [
       {
         id: 500,
@@ -434,6 +465,8 @@ describe('snapshotPageOrder', () => {
       id: 3,
       ruleGroupIds: [30],
     }]);
+    // `buildTree` assigns `ordering` by array position, so `[11, 10]` sorts 11 first. `accessible` is passed in reverse
+    // on purpose, to show the snapshot keeps the given order.
     // Course group 3 is not accessible, so it is left out of what is rendered.
     const accessible = [index.courseGroups[1], index.courseGroups[0]];
 
@@ -447,7 +480,19 @@ describe('snapshotPageOrder', () => {
   });
 });
 
-describe('focusTargetAfterRemoval', () => {
+const courseKeysOf = (index: CompetencyCriteriaGroupsIndex) =>
+  new Set(index.courseGroups.map((item) => item.courseKey));
+
+/** Treats every course group in `fresh` as accessible unless `accessibleCourseKeys` says otherwise. */
+const targetAfterRemoval = (
+  snapshot: PageOrderSnapshot,
+  fresh: CompetencyCriteriaGroupsIndex,
+  selection: Parameters<typeof selectionTargetAfterRemoval>[2],
+  placeholderParentId: number | null,
+  accessibleCourseKeys: ReadonlySet<string> = courseKeysOf(fresh),
+) => selectionTargetAfterRemoval(snapshot, fresh, selection, placeholderParentId, accessibleCourseKeys);
+
+describe('selectionTargetAfterRemoval', () => {
   // Course groups 1 (rule groups 10, 11, 12), 2 (20), 3 (30, 31), as rendered before a delete.
   const before = buildTree([
     { id: 1, ruleGroupIds: [10, 11, 12] },
@@ -456,38 +501,36 @@ describe('focusTargetAfterRemoval', () => {
   ]);
   const snapshot = snapshotPageOrder(before, before.courseGroups);
 
-  it('is unchanged when nothing was focused', () => {
+  it('is unchanged when nothing was selected', () => {
     const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 12] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, null, null)).toBe('unchanged');
+    expect(targetAfterRemoval(snapshot, fresh, null, null)).toBe('keep-current');
   });
 
-  it('is unchanged when the focused rule group still exists', () => {
+  it.each([
+    ['rule group', 'k'],
+    ['placeholder rule box in a rule group', null],
+  ])('is unchanged when the selected %s still exists', (_label, ruleKey) => {
     const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 12] }, { id: 2, ruleGroupIds: [20] }, {
       id: 3,
       ruleGroupIds: [30, 31],
     }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 12, ruleKey: 'k' }, null)).toBe('unchanged');
-  });
-
-  it('is unchanged for a placeholder rule box in a rule group that still exists', () => {
-    const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 12] }, { id: 2, ruleGroupIds: [20] }, {
-      id: 3,
-      ruleGroupIds: [30, 31],
-    }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 12, ruleKey: null }, null)).toBe('unchanged');
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 12, ruleKey }, null)).toBe('keep-current');
   });
 
   it('is unchanged for the placeholder rule group while its course group still exists', () => {
     const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 11, 12] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: null, ruleKey: null }, 1)).toBe('unchanged');
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: null, ruleKey: null }, 1)).toBe('keep-current');
   });
 
-  it('picks the nearest surviving rule group above when the focused one was deleted', () => {
+  it.each([
+    ['a rule group', 'k'],
+    ['a placeholder rule box in the rule group', null],
+  ])('picks the nearest surviving rule group above when selection on %s was deleted', (_label, ruleKey) => {
     const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 12] }, { id: 2, ruleGroupIds: [20] }, {
       id: 3,
       ruleGroupIds: [30, 31],
     }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 11, ruleKey: 'k' }, null)).toBe(10);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 11, ruleKey }, null)).toBe(10);
   });
 
   it('skips an above neighbor that was also removed', () => {
@@ -495,7 +538,7 @@ describe('focusTargetAfterRemoval', () => {
       id: 3,
       ruleGroupIds: [30, 31],
     }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 12, ruleKey: 'k' }, null)).toBe(10);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 12, ruleKey: 'k' }, null)).toBe(10);
   });
 
   it('picks the nearest surviving rule group below when the first one was deleted', () => {
@@ -503,87 +546,62 @@ describe('focusTargetAfterRemoval', () => {
       id: 3,
       ruleGroupIds: [30, 31],
     }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(11);
-  });
-
-  it('treats a placeholder rule box in the deleted rule group like focus on that group', () => {
-    const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 12] }, { id: 2, ruleGroupIds: [20] }, {
-      id: 3,
-      ruleGroupIds: [30, 31],
-    }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 11, ruleKey: null }, null)).toBe(10);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(11);
   });
 
   it('picks the last rule group of the surviving course group above when the course group cascaded away', () => {
     const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 11, 12] }, { id: 3, ruleGroupIds: [30, 31] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 20, ruleKey: 'k' }, null)).toBe(12);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 20, ruleKey: 'k' }, null)).toBe(12);
   });
 
   it('picks the first rule group of the surviving course group below when none survives above', () => {
     const fresh = buildTree([{ id: 2, ruleGroupIds: [20] }, { id: 3, ruleGroupIds: [30, 31] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(20);
-  });
-
-  it('skips a surviving course group above that has no rule groups left', () => {
-    const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 11, 12] }, { id: 2, ruleGroupIds: [] }, {
-      id: 3,
-      ruleGroupIds: [],
-    }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 30, ruleKey: 'k' }, null)).toBe(12);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(20);
   });
 
   it('finds the nearest surviving course group when the placeholder rule group\'s own course group was deleted', () => {
     const fresh = buildTree([{ id: 1, ruleGroupIds: [10, 11, 12] }, { id: 3, ruleGroupIds: [30, 31] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: null, ruleKey: null }, 2)).toBe(12);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: null, ruleKey: null }, 2)).toBe(12);
   });
 
   it('falls back to the first rule group of the first course group in the fresh data (another author\'s)', () => {
     const fresh = buildTree([{ id: 8, ruleGroupIds: [81, 80] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(81);
-  });
-
-  it('skips a fresh course group with no rule groups when falling back', () => {
-    const fresh = buildTree([{ id: 7, ruleGroupIds: [] }, { id: 8, ruleGroupIds: [80] }]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(80);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(81);
   });
 
   it('skips a course group that existed but was not rendered, since the author cannot see it', () => {
     const withHidden = buildTree([{ id: 1, ruleGroupIds: [10] }, { id: 4, ruleGroupIds: [40] }]);
+    // Course group 4 existed but was not rendered.
     const hiddenSnapshot = snapshotPageOrder(withHidden, [withHidden.courseGroups[0]]);
     const fresh = buildTree([{ id: 4, ruleGroupIds: [40] }]);
 
-    expect(focusTargetAfterRemoval(hiddenSnapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBeNull();
+    expect(targetAfterRemoval(hiddenSnapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBeNull();
   });
 
   it('picks a new course group past a hidden one that existed before', () => {
     const withHidden = buildTree([{ id: 1, ruleGroupIds: [10] }, { id: 4, ruleGroupIds: [40] }]);
+    // Course group 4 existed but was not rendered.
     const hiddenSnapshot = snapshotPageOrder(withHidden, [withHidden.courseGroups[0]]);
     const fresh = buildTree([{ id: 4, ruleGroupIds: [40] }, { id: 8, ruleGroupIds: [80] }]);
 
-    expect(focusTargetAfterRemoval(hiddenSnapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(80);
+    expect(targetAfterRemoval(hiddenSnapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBe(80);
+  });
+
+  it('skips a new course group whose course the author cannot access', () => {
+    const fresh = buildTree([{ id: 8, ruleGroupIds: [80] }, { id: 9, ruleGroupIds: [90] }]);
+    const accessibleCourseKeys = new Set([fresh.courseGroups[1].courseKey]);
+
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null, accessibleCourseKeys)).toBe(90);
+  });
+
+  it('is null when the only new course group is one the author cannot access', () => {
+    const fresh = buildTree([{ id: 8, ruleGroupIds: [80] }]);
+
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null, new Set())).toBeNull();
   });
 
   it('is null when no course group with a rule group is left', () => {
     const fresh = buildTree([]);
-    expect(focusTargetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBeNull();
-  });
-});
-
-describe('hasVisibleOrNewCourseGroup', () => {
-  const before = buildTree([{ id: 1, ruleGroupIds: [10] }, { id: 4, ruleGroupIds: [40] }]);
-  // Course group 4 existed but was not rendered.
-  const snapshot = snapshotPageOrder(before, [before.courseGroups[0]]);
-
-  it('is true for a course group that was rendered before', () => {
-    expect(hasVisibleOrNewCourseGroup(snapshot, buildTree([{ id: 1, ruleGroupIds: [] }]))).toBe(true);
-  });
-
-  it('is true for a course group added since', () => {
-    expect(hasVisibleOrNewCourseGroup(snapshot, buildTree([{ id: 8, ruleGroupIds: [80] }]))).toBe(true);
-  });
-
-  it('is false when only a course group that was never rendered is left, or none', () => {
-    expect(hasVisibleOrNewCourseGroup(snapshot, buildTree([{ id: 4, ruleGroupIds: [40] }]))).toBe(false);
-    expect(hasVisibleOrNewCourseGroup(snapshot, buildTree([]))).toBe(false);
+    expect(targetAfterRemoval(snapshot, fresh, { groupId: 10, ruleKey: 'k' }, null)).toBeNull();
   });
 });

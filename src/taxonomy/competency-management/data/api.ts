@@ -1,6 +1,7 @@
 import { camelCaseObject, getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import type {
+  CompetencyBlockedCourse,
   CompetencyCriteriaGroup,
   CompetencyCriteriaGroupsResponse,
   CompetencyCriterion,
@@ -26,21 +27,52 @@ const makeCbeV1Url = (path: string): string => new URL(path, getCbeV1Endpoint())
 export const apiUrls = {
   /** GET: the course-level and bottom-tier criteria groups, plus criteria, for one competency (tag). */
   competencyCriteriaGroups: (tagId: number) => makeUrl(`${tagId}/criteria-groups/`),
+  /** GET: the paginated list of courses where an ancestor or descendant competency blocks this one. */
+  competencyBlockedCourses: (tagId: number) => makeUrl(`${tagId}/blocked-courses/`),
   /** GET: the paginated list of competency rule profiles (see `scopeType` on `CompetencyRuleProfile`). */
   defaultCompetencyRuleProfile: () => makeCbeV1Url('rule_profiles/'),
   /** POST: create a new criterion under this competency (tag). */
   createCompetencyCriterion: (tagId: number) => makeUrl(`${tagId}/criteria/`),
+  /** One criteria group of a competency (tag). PATCH updates a bottom-tier group's any/all combining logic (`#760`),
+   * and DELETE removes a group and cascades to its descendants (`#709`).
+   */
+  competencyCriteriaGroup: (tagId: number, groupId: number) => makeUrl(`${tagId}/criteria-groups/${groupId}/`),
   /** DELETE: remove one criterion (association). Backs `#674`. */
   deleteCompetencyCriterion: (tagId: number, criterionId: number) => makeUrl(`${tagId}/criteria/${criterionId}/`),
-  /** PATCH: update a bottom-tier group's any/all combining logic. Backs `#760`. */
-  updateCompetencyCriteriaGroup: (tagId: number, groupId: number) => makeUrl(`${tagId}/criteria-groups/${groupId}/`),
   /** PATCH: batch-update a rule box's score across every criterion sharing it. Backs `#759`. */
   updateCompetencyCriteriaRule: (groupId: number) => makeCbeV1Url(`criteria-groups/${groupId}/criteria/bulk-update/`),
 } satisfies Record<string, (...args: any[]) => string>;
 
-export async function getCompetencyCriteriaGroups(tagId: number): Promise<CompetencyCriteriaGroupsResponse> {
-  const { data } = await getAuthenticatedHttpClient().get(apiUrls.competencyCriteriaGroups(tagId));
+/**
+ * Get one competency's existing criteria groups and criteria.
+ * @param tagId The id of the competency (tag) to load associations for.
+ * @param courseKeys The listed courses' keys, always sent (empty means instance-wide only).
+ */
+export async function getCompetencyCriteriaGroups(
+  tagId: number,
+  courseKeys: string[],
+): Promise<CompetencyCriteriaGroupsResponse> {
+  const { data } = await getAuthenticatedHttpClient().get(apiUrls.competencyCriteriaGroups(tagId), {
+    params: { course_keys: courseKeys.join(',') },
+  });
   return camelCaseObject(data);
+}
+
+/**
+ * Get which of the given courses are blocked for a competency, because an ancestor or descendant of it already has associations there.
+ *
+ * Reads only the first page. The backend returns at most one row per requested
+ * course and pins its page size to 100, while `courseKeys` holds one page of the
+ * course list (`PAGE_SIZE`, 10). Follow `next` if either number changes.
+ */
+export async function getCompetencyBlockedCourses(
+  tagId: number,
+  courseKeys: string[],
+): Promise<CompetencyBlockedCourse[]> {
+  const { data } = await getAuthenticatedHttpClient().get(apiUrls.competencyBlockedCourses(tagId), {
+    params: { course_keys: courseKeys.join(',') },
+  });
+  return camelCaseObject(data.results);
 }
 
 /**
@@ -63,10 +95,7 @@ export async function getDefaultCompetencyRuleProfile(): Promise<CompetencyRuleP
 
 /**
  * Create a new criterion associating a piece of course content with a
- * competency. Also creates the bottom-tier group itself (`#671`) when
- * `payload.group_id` is omitted and `payload.logic_operator` is given -
- * `payload` is posted as-is, so no extra handling is needed here for that
- * case.
+ * competency.
  * @param tagId The id of the competency (tag) the new criterion belongs to.
  * @param payload The new criterion's fields, snake_case per the wire format.
  */
@@ -91,7 +120,7 @@ export async function updateCompetencyCriteriaGroupOperator(
 ): Promise<CompetencyCriteriaGroup> {
   const payload: UpdateCompetencyCriteriaGroupPayload = { logic_operator: logicOperator };
   const { data } = await getAuthenticatedHttpClient().patch(
-    apiUrls.updateCompetencyCriteriaGroup(tagId, groupId),
+    apiUrls.competencyCriteriaGroup(tagId, groupId),
     payload,
   );
   return camelCaseObject(data);
@@ -103,7 +132,7 @@ export async function updateCompetencyCriteriaGroupOperator(
  * @param groupId The group to delete.
  */
 export async function deleteCompetencyCriteriaGroup(tagId: number, groupId: number): Promise<void> {
-  await getAuthenticatedHttpClient().delete(apiUrls.updateCompetencyCriteriaGroup(tagId, groupId));
+  await getAuthenticatedHttpClient().delete(apiUrls.competencyCriteriaGroup(tagId, groupId));
 }
 
 /**

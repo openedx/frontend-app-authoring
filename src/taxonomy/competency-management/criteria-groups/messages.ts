@@ -3,13 +3,39 @@ import { defineMessages } from '@edx/frontend-platform/i18n';
 const messages = defineMessages({
   ruleGroupMoreActionsLabel: {
     id: 'course-authoring.competency-management.criteria-groups.rule-group-more-actions-label',
-    defaultMessage: 'More actions for this group',
-    description: 'Accessible label for the ⋮ button that opens a rule group\'s actions menu.',
+    defaultMessage: 'More actions for rule group {position} in {courseName}',
+    description: 'Accessible label for the ⋮ button that opens a saved rule group\'s actions menu. '
+      + '{position} is the group\'s 1-based position among the rule groups of its course group, '
+      + 'and {courseName} is the name of the course the group belongs to.',
+  },
+  placeholderRuleGroupMoreActionsLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.placeholder-rule-group-more-actions-label',
+    defaultMessage: 'More actions for the new rule group in {courseName}',
+    description: 'Accessible label for the ⋮ button on the unsaved new rule group, which has no position yet. '
+      + '{courseName} is the name of the course the group belongs to.',
   },
   removeRuleGroupMenuItem: {
     id: 'course-authoring.competency-management.criteria-groups.remove-rule-group-menu-item',
     defaultMessage: 'Remove group',
     description: 'Menu item that removes a rule group, or discards the unsaved one, with its rule boxes.',
+  },
+  ruleBoxMoreActionsLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.rule-box-more-actions-label',
+    defaultMessage: 'More actions for the rule with a score of {score} in rule group {position} in {courseName}',
+    description: 'Accessible label for the ⋮ button that opens a saved rule box\'s actions menu. {score} is the '
+      + 'box\'s score with its comparison, such as "75% or higher", {position} is the 1-based position of the '
+      + 'box\'s rule group among the rule groups of its course group, and {courseName} is the name of the course '
+      + 'the group belongs to.',
+  },
+  placeholderRuleBoxMoreActionsLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.placeholder-rule-box-more-actions-label',
+    defaultMessage: 'More actions for the new rule',
+    description: 'Accessible label for the ⋮ button on a new, not-yet-saved rule box.',
+  },
+  removeRuleBoxMenuItem: {
+    id: 'course-authoring.competency-management.criteria-groups.remove-rule-box-menu-item',
+    defaultMessage: 'Remove rule',
+    description: 'Menu item that removes a rule box and all of its content, or discards the unsaved one.',
   },
   courseGroupMoreActionsLabel: {
     id: 'course-authoring.competency-management.criteria-groups.course-group-more-actions-label',
@@ -53,18 +79,19 @@ const messages = defineMessages({
     description: 'Header sentence on a bottom-tier group\'s bracket, naming how its rule boxes combine. '
       + '"{operator}" is replaced by the word "any" or "all".',
   },
+  scoreThresholdPhrase: {
+    id: 'course-authoring.competency-management.criteria-groups.score-threshold-phrase',
+    defaultMessage: '{op, select, gte {{value} or higher} lte {{value} or lower} other {{value}}}',
+    description: 'A rule\'s score threshold, for example "75% or higher". '
+      + '"{op}" is the comparison: gte (at least), lte (at most) or any other value for an exact match. '
+      + '"{value}" is the already formatted percentage.',
+  },
   scoreThresholdLabel: {
     id: 'course-authoring.competency-management.criteria-groups.score-threshold-label',
-    defaultMessage: 'With a score of <threshold>{op, select, gte {{value} or higher} lte {{value} or lower} other {{value}}}</threshold>',
+    defaultMessage: 'With a score of <threshold>{score}</threshold>',
     description: 'Label stating a rule box\'s score threshold, for example "With a score of 75% or higher". '
-      + '"{op}" is the comparison: gte (at least), lte (at most) or any other value for an exact match. '
-      + '"{value}" is the already formatted percentage. "<threshold>" wraps the part shown in the highlighted box.',
-  },
-  removeCriterionButtonLabel: {
-    id: 'course-authoring.competency-management.criteria-groups.remove-criterion-button-label',
-    defaultMessage: 'Remove the association with {subsectionName}',
-    description: 'Accessible label for the "x" icon on a rule box chip that removes the subsection\'s association '
-      + 'with the competency. {subsectionName} is the name of the subsection.',
+      + '"{score}" is the threshold phrase, such as "75% or higher". '
+      + '"<threshold>" wraps the part shown in the highlighted box.',
   },
   unknownSubsectionLabel: {
     id: 'course-authoring.competency-management.criteria-groups.unknown-subsection-label',
@@ -103,21 +130,51 @@ const messages = defineMessages({
   },
   noAssociationsMessage: {
     id: 'course-authoring.competency-management.criteria-groups.no-associations-message',
-    defaultMessage: 'No content associated.',
+    defaultMessage: 'No content associated with {competencyName} yet.',
     description: 'First line of the empty state shown in the associations block when the selected competency '
-      + 'has no course content associated with it yet.',
+      + 'has no criteria associations in any course. {competencyName} is the selected competency\'s name, '
+      + 'shown in bold.',
+  },
+  noAssociationsInListedCoursesMessage: {
+    id: 'course-authoring.competency-management.criteria-groups.no-associations-in-listed-courses-message',
+    defaultMessage: 'No content associated with {competencyName} in the courses listed here. '
+      + '{count, plural, one {# association is} other {# associations are}} in courses that are not listed.',
+    description: 'First line of the empty state shown in the associations block when the selected competency has '
+      + 'criteria associations, but none in the courses currently listed in the course list below that the user '
+      + 'can view. {competencyName} is the selected competency\'s name, shown in bold. {count} is the number of '
+      + 'the competency\'s criteria associations in courses that are not currently listed.',
+  },
+  noAccessibleAssociationsInListedCoursesMessage: {
+    id: 'course-authoring.competency-management.criteria-groups.no-accessible-associations-in-listed-courses-message',
+    defaultMessage: 'No content associated with {competencyName} that you can open in the courses listed here. '
+      + '{count, plural, one {# association is} other {# associations are}} in listed courses you can\'t open.',
+    description: 'First line of the empty state shown in the associations block when every one of the selected '
+      + 'competency\'s criteria associations is in a course currently listed in the course list below, but the user '
+      + 'cannot open any of those courses. {competencyName} is the selected competency\'s name, shown in bold. '
+      + '{count} is the number of the competency\'s criteria associations in those courses.',
+  },
+  someInaccessibleAssociationsInListedCoursesMessage: {
+    id: 'course-authoring.competency-management.criteria-groups.some-inaccessible-associations-in-listed-courses-message',
+    defaultMessage: 'No content associated with {competencyName} that you can open in the courses listed here. '
+      + '{inaccessibleCount, plural, one {# association is} other {# associations are}} in listed courses you '
+      + 'can\'t open, and {outOfViewCount, plural, one {# is} other {# are}} in courses that are not listed.',
+    description: 'First line of the empty state shown in the associations block when some of the selected '
+      + 'competency\'s criteria associations are in courses currently listed in the course list below that the '
+      + 'user cannot open, and the rest are in courses that are not currently listed. {competencyName} is the '
+      + 'selected competency\'s name, shown in bold. {inaccessibleCount} is the number of associations in listed '
+      + 'courses the user cannot open. {outOfViewCount} is the number in courses that are not currently listed.',
   },
   noAssociationsPromptMessage: {
     id: 'course-authoring.competency-management.criteria-groups.no-associations-prompt-message',
-    defaultMessage: 'Make content selections to associate this competency with course content.',
+    defaultMessage: 'Make content selections to create competency criteria associations.',
     description: 'Second line of the empty state shown in the associations block, prompting the user '
-      + 'to make content selections below.',
+      + 'to make content selections in the course list below.',
   },
   scoreThresholdInputAccessibleLabel: {
     id: 'course-authoring.competency-management.criteria-groups.score-threshold-input-accessible-label',
     defaultMessage: 'Score threshold percentage',
-    description: 'Accessible name for the editable score-threshold input, which otherwise relies on the '
-      + 'surrounding sentence ("With a score of ___% or higher") for sighted users only.',
+    description: 'Accessible name for the percentage input in the score settings popover, whose only visible '
+      + 'neighbors are the comparison menu and a "%" sign.',
   },
   duplicateScoreValidationMessage: {
     id: 'course-authoring.competency-management.criteria-groups.duplicate-score-validation-message',
@@ -141,8 +198,9 @@ const messages = defineMessages({
   defaultScoreTakenHint: {
     id: 'course-authoring.competency-management.criteria-groups.default-score-taken-hint',
     defaultMessage: 'Another rule in this group already uses {score}. Choose a different score.',
-    description: 'Guidance under a new, empty rule box whose score is already used by another rule in the same '
-      + 'group. "{score}" is the score as shown in the field, such as "75% or higher".',
+    description: 'Guidance shown inside the rule box\'s score settings popover when the displayed score is '
+      + 'already used by another box in the same group. "{score}" is the score as shown in the field, such as '
+      + '"75% or higher".',
   },
   useSuggestedScoreLink: {
     id: 'course-authoring.competency-management.criteria-groups.use-suggested-score-link',
@@ -160,11 +218,15 @@ const messages = defineMessages({
     defaultMessage: 'Rule Group',
     description: 'Label for the button that adds a new, not-yet-saved bottom-tier group to a course-level group.',
   },
-  addControlAccessiblePrefix: {
-    id: 'course-authoring.competency-management.criteria-groups.add-control-accessible-prefix',
-    defaultMessage: 'Add',
-    description: 'Visually hidden word placed before the "Rule" or "Rule Group" button label, so the '
-      + 'accessible name reads "Add Rule" while the visible label stays "Rule".',
+  addRuleAccessibleLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.add-rule-accessible-label',
+    defaultMessage: 'Add Rule',
+    description: 'Accessible name of the button that adds a new rule box, whose visible label is just "Rule".',
+  },
+  addRuleGroupAccessibleLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.add-rule-group-accessible-label',
+    defaultMessage: 'Add Rule Group',
+    description: 'Accessible name of the button that adds a new rule group, whose visible label is just "Rule Group".',
   },
   addControlDisabledTooltip: {
     id: 'course-authoring.competency-management.criteria-groups.add-control-disabled-tooltip',
@@ -172,142 +234,46 @@ const messages = defineMessages({
     description: 'Tooltip on a disabled "+ Rule"/"+ Rule Group" button, shown while a not-yet-saved placeholder '
       + 'already exists elsewhere in the tree.',
   },
+  addControlSavingTooltip: {
+    id: 'course-authoring.competency-management.criteria-groups.add-control-saving-tooltip',
+    defaultMessage: 'Wait for the save to finish before adding another.',
+    description: 'Tooltip on a disabled "+ Rule"/"+ Rule Group" button, shown while a create request is '
+      + 'still in flight.',
+  },
+  addControlLoadingTooltip: {
+    id: 'course-authoring.competency-management.criteria-groups.add-control-loading-tooltip',
+    defaultMessage: 'Wait for the course list to finish loading before adding another.',
+    description: 'Tooltip on a disabled "+ Rule"/"+ Rule Group" button, shown while the course list below is '
+      + 'reloading and the listed courses may change.',
+  },
+  addControlDeletingTooltip: {
+    id: 'course-authoring.competency-management.criteria-groups.add-control-deleting-tooltip',
+    defaultMessage: 'Wait for the removal to finish before adding another.',
+    description: 'Tooltip on a disabled "+ Rule"/"+ Rule Group" button, shown while a request to remove a group is '
+      + 'still in flight.',
+  },
   placeholderRuleBoxHint: {
     id: 'course-authoring.competency-management.criteria-groups.placeholder-rule-box-hint',
     defaultMessage: 'Select content below to add it here.',
     description: 'Hint text shown in place of chips on a not-yet-saved placeholder rule box, which has no '
       + 'content associated with it yet.',
   },
-  editConfirmationSaveButton: {
-    id: 'course-authoring.competency-management.criteria-groups.edit-confirmation-save-button',
-    defaultMessage: 'Save changes',
-    description: 'Primary button of the dialog that confirms an edit to a saved rule or rule group.',
-  },
-  editConfirmationErrorHeading: {
-    id: 'course-authoring.competency-management.criteria-groups.edit-confirmation-error-heading',
-    defaultMessage: 'Couldn\'t save this change',
-    description: 'Heading of the error alert shown in the edit confirmation dialog when saving fails.',
-  },
-  scoreThresholdPopoverTitle: {
-    id: 'course-authoring.competency-management.criteria-groups.score-threshold-popover-title',
+  scoreSettingsHeading: {
+    id: 'course-authoring.competency-management.criteria-groups.score-settings-heading',
     defaultMessage: 'Competency Completion Rule',
-    description: 'Title of the popover where a saved rule box\'s score threshold is edited.',
+    description: 'Heading of the popover where a rule box\'s comparison and score are edited.',
   },
-  scoreThresholdPopoverCancelButton: {
-    id: 'course-authoring.competency-management.criteria-groups.score-threshold-popover-cancel-button',
-    defaultMessage: 'Cancel',
-    description: 'Button that closes the score threshold popover without saving.',
+  comparisonOperatorAccessibleLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.comparison-operator-accessible-label',
+    defaultMessage: '{op, select, gte {Comparison, or higher} lte {Comparison, or lower} other {Comparison, equal to}}',
+    description: 'Accessible name of the menu button that picks how a score is compared. '
+      + '"{op}" is the current comparison: gte (at least), lte (at most) or any other value for an exact match.',
   },
-  scoreThresholdPopoverSaveButton: {
-    id: 'course-authoring.competency-management.criteria-groups.score-threshold-popover-save-button',
-    defaultMessage: 'Save',
-    description: 'Primary button of the score threshold popover that submits the edited score.',
-  },
-  scoreThresholdPopoverInputLabelGte: {
-    id: 'course-authoring.competency-management.criteria-groups.score-threshold-popover-input-label-gte',
-    defaultMessage: 'Minimum score percentage',
-    description: 'Accessible label of the score input in the score popover for an "at least" (>=) rule.',
-  },
-  scoreThresholdPopoverInputLabelEq: {
-    id: 'course-authoring.competency-management.criteria-groups.score-threshold-popover-input-label-eq',
-    defaultMessage: 'Exact score percentage',
-    description: 'Accessible label of the score input in the score popover for an "exactly" (=) rule.',
-  },
-  scoreThresholdPopoverInputLabelLte: {
-    id: 'course-authoring.competency-management.criteria-groups.score-threshold-popover-input-label-lte',
-    defaultMessage: 'Maximum score percentage',
-    description: 'Accessible label of the score input in the score popover for an "at most" (<=) rule.',
-  },
-  scoreOperatorGte: {
-    id: 'course-authoring.competency-management.criteria-groups.score-operator-gte',
-    defaultMessage: '>=',
-    description: 'Read-only symbol for the "at least" comparison, shown next to the score input in the popover.',
-  },
-  scoreOperatorEq: {
-    id: 'course-authoring.competency-management.criteria-groups.score-operator-eq',
-    defaultMessage: '=',
-    description: 'Read-only symbol for the "exactly" comparison, shown next to the score input in the popover.',
-  },
-  scoreOperatorLte: {
-    id: 'course-authoring.competency-management.criteria-groups.score-operator-lte',
-    defaultMessage: '<=',
-    description: 'Read-only symbol for the "at most" comparison, shown next to the score input in the popover.',
-  },
-  scoreOperatorSrGte: {
-    id: 'course-authoring.competency-management.criteria-groups.score-operator-sr-gte',
-    defaultMessage: 'at least',
-    description: 'Screen-reader text for the ">=" symbol shown next to the score input in the popover.',
-  },
-  scoreOperatorSrEq: {
-    id: 'course-authoring.competency-management.criteria-groups.score-operator-sr-eq',
-    defaultMessage: 'exactly',
-    description: 'Screen-reader text for the "=" symbol shown next to the score input in the popover.',
-  },
-  scoreOperatorSrLte: {
-    id: 'course-authoring.competency-management.criteria-groups.score-operator-sr-lte',
-    defaultMessage: 'at most',
-    description: 'Screen-reader text for the "<=" symbol shown next to the score input in the popover.',
-  },
-  scoreChangeConfirmationTitle: {
-    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-title',
-    defaultMessage: 'Change this rule to {newScore}?',
-    description: 'Title of the dialog that confirms a new score for a saved rule. "{newScore}" is the new score, '
-      + 'such as "80% or higher".',
-  },
-  scoreChangeConfirmationItemsText: {
-    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-items-text',
-    defaultMessage: 'The new score applies to the <b>{count, plural, one {# content item} other {# content items}}'
-      + '</b> in this rule.',
-    description: 'First paragraph of the score change dialog. "{count}" is the number of content items in the rule.',
-  },
-  scoreChangeConfirmationFutureText: {
-    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-future-text',
-    defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
-      + 'against {oldScore} keep the status they have.',
-    description: 'Second paragraph of the score change dialog. "{competencyName}" is the competency being edited '
-      + 'and "{oldScore}" is the score before the change, such as "70% or higher".',
-  },
-  scoreChangeFailedText: {
-    id: 'course-authoring.competency-management.criteria-groups.score-change-failed-text',
-    defaultMessage: 'The rule is still {oldScore}. Try again, or cancel to keep editing.',
-    description: 'Text of the error alert in the score change dialog when saving fails. "{oldScore}" is the score '
-      + 'the rule still has, such as "70% or higher".',
-  },
-  requireAllConfirmationTitle: {
-    id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-title',
-    defaultMessage: 'Require all content in this group?',
-    description: 'Title of the dialog confirming a change of a saved group from "any" to "all".',
-  },
-  requireAllConfirmationText: {
-    id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-text',
-    defaultMessage: 'Learners will need to meet the score on every content item in this group, not just one.',
-    description: 'First paragraph of the dialog confirming a change of a saved group from "any" to "all".',
-  },
-  requireAnyConfirmationTitle: {
-    id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-title',
-    defaultMessage: 'Require any content in this group?',
-    description: 'Title of the dialog confirming a change of a saved group from "all" to "any".',
-  },
-  requireAnyConfirmationText: {
-    id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-text',
-    defaultMessage: 'Learners will need to meet the score on just one content item in this group, not every one.',
-    description: 'First paragraph of the dialog confirming a change of a saved group from "all" to "any".',
-  },
-  logicChangeFutureText: {
-    id: 'course-authoring.competency-management.criteria-groups.logic-change-future-text',
-    defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
-      + 'keep the status they have.',
-    description: 'Second paragraph of the any/all change dialog. "{competencyName}" is the competency being edited.',
-  },
-  groupStillRequiresAnyText: {
-    id: 'course-authoring.competency-management.criteria-groups.group-still-requires-any-text',
-    defaultMessage: 'The group still requires any content. Try again, or cancel to keep it as it is.',
-    description: 'Text of the error alert in the any/all change dialog when saving fails and the group is still "any".',
-  },
-  groupStillRequiresAllText: {
-    id: 'course-authoring.competency-management.criteria-groups.group-still-requires-all-text',
-    defaultMessage: 'The group still requires all content. Try again, or cancel to keep it as it is.',
-    description: 'Text of the error alert in the any/all change dialog when saving fails and the group is still "all".',
+  comparisonOptionLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.comparison-option-label',
+    defaultMessage: '{op, select, gte {>= or higher} lte {<= or lower} other {= equal to}}',
+    description: 'Text of one item in the comparison menu: the symbol followed by its meaning in words. '
+      + '"{op}" is the comparison: gte (at least), lte (at most) or any other value for an exact match.',
   },
 });
 

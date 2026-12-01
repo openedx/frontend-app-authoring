@@ -1,47 +1,56 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import {
-  Dropdown,
-  Icon,
-  IconButton,
-} from '@openedx/paragon';
-import { MoreVert } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
-import type { BottomTierCompetencyCriteriaGroup, CompetencyGroupLogicOperator } from '../data/types';
+import type { BottomTierCompetencyCriteriaGroup } from '../data/types';
 import { ruleBoxesForGroup } from '../utils';
 import AddControl from './AddControl';
-import EditConfirmationModal from './EditConfirmationModal';
+import type { AddControlProps } from './AddControl';
 import LogicOperatorSelect from './LogicOperatorSelect';
+import MoreActionsMenu from './MoreActionsMenu';
 import RuleBoxList from './RuleBoxList';
 import messages from './messages';
+
+const isInputOrEditableElement = (element: Element | null): boolean => (
+  element instanceof HTMLInputElement
+  || element instanceof HTMLTextAreaElement
+  || element instanceof HTMLSelectElement
+  || (element instanceof HTMLElement && element.isContentEditable)
+);
 
 export interface CriteriaGroupBoxProps {
   /** `undefined` for the not-yet-saved placeholder group, which reads its any/all logic from the context. */
   group?: BottomTierCompetencyCriteriaGroup;
   subsectionNamesByUsageKey: Record<string, string>;
-  /** Name of the course these criteria belong to, read aloud for an unavailable chip. */
-  courseName?: string;
-  /** Whether the author can edit this group's any/all logic and its rule boxes' scores. */
+  /** Whether the author can edit this group's any/all logic and its rule boxes' scores, and whether the ⋮ menus
+   * show.
+   */
   canEdit: boolean;
+  /** The 1-based position of `group` among its course group's rule groups, which names its menu and its rule boxes'
+   * menus. Unused for the placeholder.
+   */
+  position: number;
+  /** The course the group belongs to, which names its menu and its rule boxes' menus. */
+  courseName: string;
 }
 
 /** One bottom-tier group's "By completing any/all of the following"
- * bracket, plus its rule boxes. The "By completing..." band focuses the
+ * bracket, plus its rule boxes. The "By completing..." band selects the
  * group; the rule boxes are its siblings, not descendants.
  *
- * At most one of the group and its rule boxes scrolls into view: a focused
- * rule box scrolls itself, and the group scrolls only when none of its boxes
- * matches the focused rule key.
+ * A selected rule box scrolls itself into view; the group scrolls only when
+ * it is selected and none of its rule boxes is. A saved group with no criteria
+ * has no rule key to match, so it is selected as its placeholder rule box by
+ * design, and that box scrolls.
  */
-const CriteriaGroupBox = ({ group, subsectionNamesByUsageKey, courseName, canEdit }: CriteriaGroupBoxProps) => {
+const CriteriaGroupBox = (
+  { group, subsectionNamesByUsageKey, canEdit, position, courseName }: CriteriaGroupBoxProps,
+) => {
   const intl = useIntl();
   const {
-    focus,
-    competencyName,
+    selection,
     placeholder,
-    focusGroup,
+    selectGroup,
     status,
     groupsIndex,
     systemDefaultProfile,
@@ -49,73 +58,66 @@ const CriteriaGroupBox = ({ group, subsectionNamesByUsageKey, courseName, canEdi
     addPlaceholderRuleBox,
     setPlaceholderLogicOperator,
     hasPlaceholder,
+    isAssociating,
+    courseList,
     deleteGroup,
-    isDeleting,
-    removePlaceholderGroup,
+    isDeletingGroupOrRuleBoxOrCriterion,
+    discardPlaceholderGroup,
     keyboardFocusRequest,
     consumeKeyboardFocusRequest,
   } = useCompetencyAssociations();
   const ref = useRef<HTMLDivElement>(null);
 
-  // `null` is the placeholder group's id in `CriteriaFocus`.
+  // `null` is the placeholder group's id in `CriteriaSelection`.
   const groupId = group?.id ?? null;
   const logicOperator = group ? group.logicOperator : placeholder.logicOperator;
-  const isFocused = focus?.groupId === groupId;
+  const isSelected = selection?.groupId === groupId;
   const boxes = status === 'success' && groupId !== null
     ? ruleBoxesForGroup(groupId, groupsIndex, systemDefaultProfile)
     : [];
-  // A placeholder rule box (`ruleKey === null`) scrolls itself.
-  const hasFocusedBox = isFocused && (focus.ruleKey === null || boxes.some((box) => box.key === focus.ruleKey));
+  const hasSelectedBox = isSelected &&
+    (selection.ruleKey === null || boxes.some((box) => box.key === selection.ruleKey));
 
   useEffect(() => {
-    if (isFocused && !hasFocusedBox) {
+    if (isSelected && !hasSelectedBox) {
       ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
-  }, [isFocused, hasFocusedBox]);
+  }, [isSelected, hasSelectedBox]);
 
   const selectButtonRef = useRef<HTMLButtonElement>(null);
-  const operatorRef = useRef<HTMLSpanElement>(null);
-  const [pendingLogicOperator, setPendingLogicOperator] = useState<CompetencyGroupLogicOperator | null>(null);
-  const focusTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(focusTimer.current), []);
+  const groupRequest = group !== undefined
+      && keyboardFocusRequest?.kind === 'group'
+      && keyboardFocusRequest.groupId === group.id
+    ? keyboardFocusRequest
+    : null;
+  const takesKeyboardFocus = groupRequest !== null;
+  // A moved selection scrolls its own rule box into view. An unchanged one has nothing else to scroll, so the focus does.
+  const selectionMoved = groupRequest?.selectionMoved ?? false;
 
-  // A refetch that already shows the pending value makes the confirmation moot.
-  useEffect(() => {
-    if (group && pendingLogicOperator === group.logicOperator) {
-      setPendingLogicOperator(null);
-    }
-  }, [group?.logicOperator, pendingLogicOperator]);
-
-  // The menu stays mounted but hidden, so the dialog's focus return fails; focus the toggle next tick.
-  const closeConfirmation = () => {
-    setPendingLogicOperator(null);
-    clearTimeout(focusTimer.current);
-    focusTimer.current = setTimeout(() => operatorRef.current?.querySelector('button')?.focus(), 0);
-  };
-  const takesKeyboardFocus = group !== undefined
-    && keyboardFocusRequest?.kind === 'group'
-    && keyboardFocusRequest.groupId === group.id;
   useEffect(() => {
     if (takesKeyboardFocus && selectButtonRef.current) {
-      // `preventScroll`: the focused rule box scrolls itself into view.
-      selectButtonRef.current.focus({ preventScroll: true });
+      // Moving focus off a text field would interrupt the author's typing.
+      if (!isInputOrEditableElement(document.activeElement)) {
+        selectButtonRef.current.focus({ preventScroll: selectionMoved });
+      }
       consumeKeyboardFocusRequest();
     }
-  }, [takesKeyboardFocus, consumeKeyboardFocusRequest]);
+  }, [takesKeyboardFocus, selectionMoved, consumeKeyboardFocusRequest]);
 
-  const handleLogicOperatorChange = (newLogicOperator: CompetencyGroupLogicOperator) => {
-    if (newLogicOperator !== group?.logicOperator) {
-      setPendingLogicOperator(newLogicOperator);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const isMenuDisabled = isDeletingGroupOrRuleBoxOrCriterion || isAssociating;
+  // Waits for the toggle to be enabled again, since a disabled button cannot take focus.
+  const takesMenuFocus = group !== undefined
+    && keyboardFocusRequest?.kind === 'menu'
+    && keyboardFocusRequest.groupId === group.id
+    && !isMenuDisabled;
+
+  useEffect(() => {
+    if (takesMenuFocus && menuToggleRef.current) {
+      menuToggleRef.current.focus();
+      consumeKeyboardFocusRequest();
     }
-  };
-
-  const handleConfirm = async () => {
-    await updateGroupOperator(group!.id, pendingLogicOperator!);
-    closeConfirmation();
-  };
-
-  const requiresAll = pendingLogicOperator === 'AND';
-  const richText = { b: (chunks: ReactNode) => <span className="font-weight-bold">{chunks}</span> };
+  }, [takesMenuFocus, consumeKeyboardFocusRequest]);
 
   const sentenceLabel = intl.formatMessage(messages.criteriaGroupBoxLabel, {
     operator: logicOperator === 'AND'
@@ -124,116 +126,102 @@ const CriteriaGroupBox = ({ group, subsectionNamesByUsageKey, courseName, canEdi
   });
   const sentence = intl.formatMessage(messages.criteriaGroupBoxLabel, {
     operator: (
-      <span key="operator" ref={operatorRef}>
-        <LogicOperatorSelect
-          className="criteria-group-box__header-operator"
-          value={pendingLogicOperator ?? logicOperator}
-          labels={{
-            and: intl.formatMessage(messages.logicOperatorAllLabel),
-            or: intl.formatMessage(messages.logicOperatorAnyLabel),
-          }}
-          onChange={canEdit ? (group ? handleLogicOperatorChange : setPlaceholderLogicOperator) : undefined}
-        />
-      </span>
+      <LogicOperatorSelect
+        key="operator"
+        className="criteria-group-box__header-operator"
+        value={logicOperator}
+        labels={{
+          and: intl.formatMessage(messages.logicOperatorAllLabel),
+          or: intl.formatMessage(messages.logicOperatorAnyLabel),
+        }}
+        onChange={canEdit
+          ? (newLogicOperator) => (
+            group ? updateGroupOperator(group.id, newLogicOperator) : setPlaceholderLogicOperator(newLogicOperator)
+          )
+          : undefined}
+      />
     ),
   });
 
+  let disabledReason: AddControlProps['disabledReason'] = null;
+  if (isAssociating) {
+    disabledReason = 'saving';
+  } else if (courseList.isPlaceholderData) {
+    // A reload can list other courses, which would discard an unsaved box started now.
+    disabledReason = 'loading';
+  } else if (isDeletingGroupOrRuleBoxOrCriterion) {
+    disabledReason = 'deleting';
+  } else if (hasPlaceholder) {
+    disabledReason = 'placeholder';
+  }
+
   return (
-    <>
-      <div
-        ref={ref}
-        className={classNames('criteria-group-box', { 'criteria-group-box--focused': isFocused })}
-      >
-        {canEdit
-          ? (
-            // The operator dropdown is a button, so the select control is a sibling laid over the band.
-            <div className="criteria-group-box__header-row d-flex align-items-center">
-              <div className="criteria-group-box__header flex-grow-1">
-                {group && (
-                  <button
-                    ref={selectButtonRef}
-                    type="button"
-                    className="criteria-group-box__select-button"
-                    aria-current={isFocused}
-                    onClick={() => focusGroup(group.id)}
-                  >
-                    <span className="sr-only">{sentenceLabel}</span>
-                  </button>
-                )}
-                {sentence}
-              </div>
-              <Dropdown>
-                <Dropdown.Toggle
-                  id={`rule-group-menu-toggle-${group?.id ?? 'placeholder'}`}
-                  as={IconButton}
-                  src={MoreVert}
-                  iconAs={Icon}
-                  variant="primary"
-                  aria-label={intl.formatMessage(messages.ruleGroupMoreActionsLabel)}
-                  size="inline"
-                  disabled={isDeleting}
-                />
-                <Dropdown.Menu>
-                  <Dropdown.Item onClick={() => (group ? deleteGroup(group.id) : removePlaceholderGroup())}>
-                    {intl.formatMessage(messages.removeRuleGroupMenuItem)}
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown>
-            </div>
-          )
-          : (
-            <button
-              type="button"
-              className="criteria-group-box__header"
-              aria-current={isFocused}
-              onClick={() => group && focusGroup(group.id)}
-            >
+    <div
+      ref={ref}
+      className={classNames('criteria-group-box', { 'criteria-group-box--selected': isSelected })}
+    >
+      {canEdit
+        ? (
+          // The operator dropdown is a button, so the select control is a sibling laid over the band.
+          <div className="criteria-group-box__header-row d-flex align-items-center">
+            <div className="criteria-group-box__header flex-grow-1">
+              {group && (
+                <button
+                  ref={selectButtonRef}
+                  type="button"
+                  className="criteria-group-box__select-button"
+                  aria-current={isSelected}
+                  onClick={() => selectGroup(group.id)}
+                >
+                  <span className="sr-only">{sentenceLabel}</span>
+                </button>
+              )}
               {sentence}
-            </button>
-          )}
-        {status === 'success' && (
-          <div className="criteria-group-box__rules">
-            <RuleBoxList
-              groupId={groupId}
-              boxes={boxes}
-              subsectionNamesByUsageKey={subsectionNamesByUsageKey}
-              courseName={courseName}
-              canEdit={canEdit}
+            </div>
+            <MoreActionsMenu
+              toggleRef={menuToggleRef}
+              id={`rule-group-menu-toggle-${group?.id ?? 'placeholder'}`}
+              toggleLabel={group
+                ? intl.formatMessage(messages.ruleGroupMoreActionsLabel, { position, courseName })
+                : intl.formatMessage(messages.placeholderRuleGroupMoreActionsLabel, { courseName })}
+              removeLabel={intl.formatMessage(messages.removeRuleGroupMenuItem)}
+              disabled={isMenuDisabled}
+              onRemove={() => (group ? deleteGroup(group.id) : discardPlaceholderGroup())}
             />
-            {canEdit && groupId !== null && (
-              <AddControl
-                label={intl.formatMessage(messages.addRuleButtonLabel)}
-                disabled={hasPlaceholder}
-                onClick={() => addPlaceholderRuleBox(groupId)}
-              />
-            )}
           </div>
+        )
+        : (
+          <button
+            ref={selectButtonRef}
+            type="button"
+            className="criteria-group-box__header"
+            aria-current={isSelected}
+            onClick={() => group && selectGroup(group.id)}
+          >
+            {sentence}
+          </button>
         )}
-      </div>
-      {group && pendingLogicOperator !== null && (
-        <EditConfirmationModal
-          isOpen
-          title={intl.formatMessage(
-            requiresAll ? messages.requireAllConfirmationTitle : messages.requireAnyConfirmationTitle,
+      {status === 'success' && (
+        <div className="criteria-group-box__rules">
+          <RuleBoxList
+            groupId={groupId}
+            boxes={boxes}
+            subsectionNamesByUsageKey={subsectionNamesByUsageKey}
+            canEdit={canEdit}
+            position={position}
+            courseName={courseName}
+          />
+          {canEdit && groupId !== null && (
+            <AddControl
+              label={intl.formatMessage(messages.addRuleButtonLabel)}
+              accessibleLabel={intl.formatMessage(messages.addRuleAccessibleLabel)}
+              disabledReason={disabledReason}
+              onClick={() => addPlaceholderRuleBox(groupId)}
+            />
           )}
-          body={
-            <>
-              <p>
-                {intl.formatMessage(
-                  requiresAll ? messages.requireAllConfirmationText : messages.requireAnyConfirmationText,
-                )}
-              </p>
-              <p>{intl.formatMessage(messages.logicChangeFutureText, { competencyName, ...richText })}</p>
-            </>
-          }
-          errorText={intl.formatMessage(
-            group.logicOperator === 'OR' ? messages.groupStillRequiresAnyText : messages.groupStillRequiresAllText,
-          )}
-          onConfirm={handleConfirm}
-          onCancel={closeConfirmation}
-        />
+        </div>
       )}
-    </>
+    </div>
   );
 };
 

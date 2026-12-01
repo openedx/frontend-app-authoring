@@ -4,7 +4,6 @@ import {
   screen,
   userEvent,
   waitFor,
-  within,
 } from '@src/testUtils';
 import { mockScrollIntoView, MockCompetencyAssociationsProvider, criterion, gteRule } from '../__mocks__';
 import type { MockCompetencyAssociationsOverrides } from '../__mocks__';
@@ -25,13 +24,26 @@ const renderRuleBox = (
         rule={rule}
         criteria={criteria}
         subsectionNamesByUsageKey={{ 'block-a': 'Subsection A' }}
+        position={1}
+        courseName="Demo Course"
         {...props}
       />
     </MockCompetencyAssociationsProvider>,
   )
 );
 
-describe('<RuleBox /> editing (#794, #785)', () => {
+const scoreSettingsButton = () => screen.getByRole('button', { name: 'With a score of 70% or higher' });
+
+const typeScore = async (user: ReturnType<typeof userEvent.setup>, score: string) => {
+  await user.click(scoreSettingsButton());
+  const input = screen.getByRole('textbox');
+  await user.clear(input);
+  await user.type(input, score);
+  await user.keyboard('{Enter}');
+  return input;
+};
+
+describe('<RuleBox /> editing (#794)', () => {
   mockScrollIntoView();
   let user: ReturnType<typeof userEvent.setup>;
 
@@ -40,231 +52,65 @@ describe('<RuleBox /> editing (#794, #785)', () => {
     user = userEvent.setup();
   });
 
-  it('renders the score as plain text, not an input, when canEdit is omitted', () => {
+  it('renders the score as plain text, not a score settings button, when canEdit is omitted', () => {
     renderRuleBox();
 
-    expect(screen.getByRole('button', { name: 'With a score of 70% or higher' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'With a score of 70% or higher' })).not.toHaveAttribute('aria-haspopup');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  const openPopoverAndType = async (value: string) => {
-    await user.click(screen.getByRole('button', { name: /70%/ }));
-    const input = screen.getByRole('textbox');
-    await user.clear(input);
-    await user.type(input, value);
-  };
-
-  const saveInPopover = () => user.click(screen.getByRole('button', { name: 'Save' }));
-
-  it('Save in the score popover shows the confirmation and saves nothing', async () => {
+  it('commits an edited score with the group id and every criterion id in the box', async () => {
     const updateRuleScore = jest.fn().mockResolvedValue(undefined);
     renderRuleBox({ updateRuleScore }, { canEdit: true });
 
-    await openPopoverAndType('85');
-    await saveInPopover();
-
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Change this rule to 85% or higher?')).toBeInTheDocument();
-    expect(within(dialog).getByText('1 content item')).toHaveClass('font-weight-bold');
-    expect(within(dialog).getByText('Competency')).toHaveClass('font-weight-bold');
-    expect(dialog).toHaveTextContent('The new score applies to the 1 content item in this rule.');
-    expect(dialog).toHaveTextContent(
-      'This only affects future evaluations of Competency. '
-        + 'Learners already evaluated against 70% or higher keep the status they have.',
-    );
-    expect(updateRuleScore).not.toHaveBeenCalled();
-  });
-
-  it('confirming saves the change with the group id and every criterion id, then closes both', async () => {
-    const updateRuleScore = jest.fn().mockResolvedValue(undefined);
-    renderRuleBox({ updateRuleScore }, { canEdit: true });
-
-    await openPopoverAndType('85');
-    await saveInPopover();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+    await typeScore(user, '85');
 
     expect(updateRuleScore).toHaveBeenCalledWith(10, [1], { op: 'gte', value: 0.85, scale: 'percent' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.queryByText('Competency Completion Rule')).not.toBeInTheDocument();
   });
 
-  it('cancelling reopens the popover with the typed value focused and saves nothing', async () => {
-    const updateRuleScore = jest.fn().mockResolvedValue(undefined);
-    renderRuleBox({ updateRuleScore }, { canEdit: true });
-
-    await openPopoverAndType('85');
-    await saveInPopover();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-
-    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('85'));
-    expect(screen.getByRole('textbox')).toHaveFocus();
-    expect(screen.getByRole('dialog', { name: 'Competency Completion Rule' })).toBeInTheDocument();
-    expect(updateRuleScore).not.toHaveBeenCalled();
-  });
-
-  it('cancels the confirmation with Escape and keeps the edit', async () => {
-    const updateRuleScore = jest.fn().mockResolvedValue(undefined);
-    renderRuleBox({ updateRuleScore }, { canEdit: true });
-
-    await openPopoverAndType('85');
-    await saveInPopover();
-    await user.keyboard('{Escape}');
-
-    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('85'));
-    expect(screen.getByRole('dialog', { name: 'Competency Completion Rule' })).toBeInTheDocument();
-    expect(screen.queryByText('Change this rule to 85% or higher?')).not.toBeInTheDocument();
-  });
-
-  it('closes the popover while the confirmation is open', async () => {
-    renderRuleBox({}, { canEdit: true });
-
-    await openPopoverAndType('85');
-    await saveInPopover();
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.queryByText('Competency Completion Rule')).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { hidden: true })).not.toBeInTheDocument();
-  });
-
-  it('marks the input invalid, describes it with the message, and refocuses it after a failed submit', async () => {
-    renderRuleBox({}, { canEdit: true });
-
-    await openPopoverAndType('150');
-    screen.getByRole('button', { name: 'Save' }).focus();
-    await saveInPopover();
-
-    const input = screen.getByRole('textbox');
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAccessibleDescription('Enter a whole number from 0 to 100.');
-    expect(input).toHaveFocus();
-  });
-
-  it('reports whether the trigger\'s popover is expanded, and names the popover as a dialog', async () => {
-    renderRuleBox({}, { canEdit: true });
-
-    const trigger = screen.getByRole('button', { name: /70%/ });
-    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
-
-    await user.click(trigger);
-
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('dialog', { name: 'Competency Completion Rule' })).toBeInTheDocument();
-  });
-
-  it('focuses its score trigger and consumes the request when a keyboard focus request names it', () => {
-    const consumeKeyboardFocusRequest = jest.fn();
-    renderRuleBox(
-      {
-        keyboardFocusRequest: { kind: 'ruleBox', groupId: 10, ruleKey: 'grade:gte:0.7:percent' },
-        consumeKeyboardFocusRequest,
-      },
-      { canEdit: true },
-    );
-
-    expect(screen.getByRole('button', { name: /70%/ })).toHaveFocus();
-    expect(consumeKeyboardFocusRequest).toHaveBeenCalledTimes(1);
-  });
-
-  it('ignores a keyboard focus request with the same rule key in another group', () => {
-    const consumeKeyboardFocusRequest = jest.fn();
-    renderRuleBox(
-      {
-        keyboardFocusRequest: { kind: 'ruleBox', groupId: 11, ruleKey: 'grade:gte:0.7:percent' },
-        consumeKeyboardFocusRequest,
-      },
-      { canEdit: true },
-    );
-
-    expect(screen.getByRole('button', { name: /70%/ })).not.toHaveFocus();
-    expect(consumeKeyboardFocusRequest).not.toHaveBeenCalled();
-  });
-
-  it('ignores a keyboard focus request that names another rule box', () => {
-    const consumeKeyboardFocusRequest = jest.fn();
-    renderRuleBox(
-      {
-        keyboardFocusRequest: { kind: 'ruleBox', groupId: 10, ruleKey: 'grade:gte:0.9:percent' },
-        consumeKeyboardFocusRequest,
-      },
-      { canEdit: true },
-    );
-
-    expect(screen.getByRole('button', { name: /70%/ })).not.toHaveFocus();
-    expect(consumeKeyboardFocusRequest).not.toHaveBeenCalled();
-  });
-
-  it('shows the failure and keeps the edit when the save is rejected', async () => {
-    const updateRuleScore = jest.fn().mockRejectedValue(new Error('boom'));
-    renderRuleBox({ updateRuleScore }, { canEdit: true });
-
-    await openPopoverAndType('85');
-    await saveInPopover();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
-
-    expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
-    expect(screen.getByText('The rule is still 70% or higher. Try again, or cancel to keep editing.'))
-      .toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('85'));
-  });
-
-  it('blocks Save and shows the message when getInlineValidationMessage flags a duplicate', async () => {
+  it('blocks the commit and shows the message when getInlineValidationMessage flags a duplicate', async () => {
     const updateRuleScore = jest.fn().mockResolvedValue(undefined);
     const getInlineValidationMessage = jest.fn().mockReturnValue(
       'Another rule box in this group already uses this score.',
     );
     renderRuleBox({ updateRuleScore }, { canEdit: true, getInlineValidationMessage });
 
-    await openPopoverAndType('85');
-    await saveInPopover();
+    await typeScore(user, '85');
 
-    expect(screen.queryByText(/^Change this rule to/)).not.toBeInTheDocument();
     expect(updateRuleScore).not.toHaveBeenCalled();
     expect(screen.getByText('Another rule box in this group already uses this score.')).toBeInTheDocument();
   });
 
-  it('closes the popover without confirmation when Save has an unchanged score', async () => {
+  it('does not call updateRuleScore when the input round-trips to the same displayed percent', async () => {
     const updateRuleScore = jest.fn().mockResolvedValue(undefined);
     renderRuleBox({ updateRuleScore }, { canEdit: true });
 
-    await user.click(screen.getByRole('button', { name: /70%/ }));
-    await saveInPopover();
+    await typeScore(user, '70');
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(updateRuleScore).not.toHaveBeenCalled();
   });
 
-  it('keeps the placeholder rule box editing inline, with no confirmation', async () => {
-    const setPlaceholderRulePayload = jest.fn();
-    renderRuleBox({ setPlaceholderRulePayload }, { canEdit: true, groupId: null, ruleKey: null });
+  it('reverts the input to the saved value when the commit is rejected', async () => {
+    const updateRuleScore = jest.fn().mockRejectedValue(new Error('save failed'));
+    renderRuleBox({ updateRuleScore }, { canEdit: true });
 
-    const input = screen.getByRole('textbox');
-    await user.clear(input);
-    await user.type(input, '85');
-    await user.keyboard('{Enter}');
+    const input = await typeScore(user, '85');
 
-    expect(setPlaceholderRulePayload).toHaveBeenCalledWith({ op: 'gte', value: 0.85, scale: 'percent' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(updateRuleScore).toHaveBeenCalledWith(10, [1], { op: 'gte', value: 0.85, scale: 'percent' });
+    await waitFor(() => expect(input).toHaveValue('70'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('does not focus the rule box when the score trigger is clicked', async () => {
-    const focusRuleBox = jest.fn();
-    renderRuleBox({ focusRuleBox }, { canEdit: true });
+  it('selects the rule box when its select button is clicked, not when the score settings button is', async () => {
+    const selectRuleBox = jest.fn();
+    renderRuleBox({ selectRuleBox }, { canEdit: true });
 
-    await user.click(screen.getByRole('button', { name: /70%/ }));
-
-    expect(focusRuleBox).not.toHaveBeenCalled();
-  });
-
-  it('focuses the rule box when its select button is clicked', async () => {
-    const focusRuleBox = jest.fn();
-    renderRuleBox({ focusRuleBox }, { canEdit: true });
+    await user.click(scoreSettingsButton());
+    expect(selectRuleBox).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
 
     await user.click(screen.getByRole('button', { name: 'Select this rule' }));
-
-    expect(focusRuleBox).toHaveBeenCalledWith(10, 'grade:gte:0.7:percent');
+    expect(selectRuleBox).toHaveBeenCalledWith(10, 'grade:gte:0.7:percent');
   });
 
   it('shows each chip\'s remove button only when the author can edit', () => {
@@ -277,14 +123,86 @@ describe('<RuleBox /> editing (#794, #785)', () => {
   });
 
   it('removes the chip\'s criterion without selecting the rule box when its remove button is clicked', async () => {
-    const user = userEvent.setup();
-    const focusRuleBox = jest.fn();
-    const removeAssociation = jest.fn();
-    renderRuleBox({ focusRuleBox, removeAssociation }, { canEdit: true });
+    const selectRuleBox = jest.fn();
+    const removeCriterion = jest.fn();
+    renderRuleBox({ selectRuleBox, removeCriterion }, { canEdit: true });
 
+    // The remove button sits inside the rule box's clickable area.
     await user.click(screen.getByRole('button', { name: 'Remove the association with Subsection A' }));
 
-    expect(removeAssociation).toHaveBeenCalledWith(1, 'group');
-    expect(focusRuleBox).not.toHaveBeenCalled();
+    expect(removeCriterion).toHaveBeenCalledWith(1, 'group');
+    expect(selectRuleBox).not.toHaveBeenCalled();
+  });
+
+  describe('rule box menu', () => {
+    const saved70PercentRuleBoxMenuName = 'More actions for the rule with a score of 70% or higher in rule group 1 in '
+      + 'Demo Course';
+    const placeholderMenuName = 'More actions for the new rule';
+
+    it('shows a menu button named after the box\'s score only when the author can edit', () => {
+      const { unmount } = renderRuleBox({}, { canEdit: true });
+      expect(screen.getByRole('button', { name: saved70PercentRuleBoxMenuName })).toBeInTheDocument();
+      unmount();
+
+      renderRuleBox({}, { canEdit: false });
+      expect(screen.queryByRole('button', { name: saved70PercentRuleBoxMenuName })).not.toBeInTheDocument();
+    });
+
+    it('calls deleteRuleBox with its group and key, without focusing the box, when Remove rule is chosen', async () => {
+      const deleteRuleBox = jest.fn();
+      const discardPlaceholderRuleBox = jest.fn();
+      const selectRuleBox = jest.fn();
+      renderRuleBox({ deleteRuleBox, discardPlaceholderRuleBox, selectRuleBox }, { canEdit: true });
+
+      await user.click(screen.getByRole('button', { name: saved70PercentRuleBoxMenuName }));
+      await user.click(screen.getByRole('button', { name: 'Remove rule' }));
+
+      expect(deleteRuleBox).toHaveBeenCalledTimes(1);
+      expect(deleteRuleBox).toHaveBeenCalledWith(10, 'grade:gte:0.7:percent');
+      expect(discardPlaceholderRuleBox).not.toHaveBeenCalled();
+      expect(selectRuleBox).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a delete', { isDeletingGroupOrRuleBoxOrCriterion: true }],
+      ['a create', { isAssociating: true }],
+    ])('disables the menu button while %s is in flight', (_name, overrides) => {
+      renderRuleBox(overrides, { canEdit: true });
+
+      expect(screen.getByRole('button', { name: saved70PercentRuleBoxMenuName })).toBeDisabled();
+    });
+
+    it('lets the placeholder rule box in a saved group discard itself without calling deleteRuleBox', async () => {
+      const deleteRuleBox = jest.fn();
+      const discardPlaceholderRuleBox = jest.fn();
+      renderRuleBox(
+        { deleteRuleBox, discardPlaceholderRuleBox },
+        { canEdit: true, ruleKey: null, criteria: [] },
+      );
+
+      await user.click(screen.getByRole('button', { name: placeholderMenuName }));
+      await user.click(screen.getByRole('button', { name: 'Remove rule' }));
+
+      expect(discardPlaceholderRuleBox).toHaveBeenCalledTimes(1);
+      expect(deleteRuleBox).not.toHaveBeenCalled();
+    });
+
+    it.each(['{Enter}', ' '])('opens from the keyboard and removes the rule with %j', async (activationKey) => {
+      const deleteRuleBox = jest.fn();
+      renderRuleBox({ deleteRuleBox }, { canEdit: true });
+
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Select this rule' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'With a score of 70% or higher' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: saved70PercentRuleBoxMenuName })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'Remove rule' })).toHaveFocus();
+      await user.keyboard(activationKey);
+
+      expect(deleteRuleBox).toHaveBeenCalledWith(10, 'grade:gte:0.7:percent');
+    });
   });
 });
