@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import classNames from 'classnames';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
-import type { BottomTierCompetencyCriteriaGroup } from '../data/types';
+import type { BottomTierCompetencyCriteriaGroup, CompetencyGroupLogicOperator } from '../data/types';
 import { ruleBoxesForGroup } from '../utils';
 import AddControl from './AddControl';
 import type { AddControlProps } from './AddControl';
+import EditConfirmationModal from './EditConfirmationModal';
 import LogicOperatorSelect from './LogicOperatorSelect';
 import MoreActionsMenu from './MoreActionsMenu';
 import RuleBoxList from './RuleBoxList';
@@ -38,6 +40,9 @@ export interface CriteriaGroupBoxProps {
  * bracket, plus its rule boxes. The "By completing..." band selects the
  * group; the rule boxes are its siblings, not descendants.
  *
+ * Choosing the other any/all value on a saved group opens a confirmation dialog, and the dropdown shows the
+ * chosen value until the author confirms or cancels. The placeholder group changes at once.
+ *
  * A selected rule box scrolls itself into view; the group scrolls only when
  * it is selected and none of its rule boxes is. A saved group with no criteria
  * has no rule key to match, so it is selected as its placeholder rule box by
@@ -49,6 +54,7 @@ const CriteriaGroupBox = (
   const intl = useIntl();
   const {
     selection,
+    competencyName,
     placeholder,
     selectGroup,
     status,
@@ -104,6 +110,43 @@ const CriteriaGroupBox = (
     }
   }, [takesKeyboardFocus, selectionMoved, consumeKeyboardFocusRequest]);
 
+  const [pendingLogicOperator, setPendingLogicOperator] = useState<CompetencyGroupLogicOperator | null>(null);
+  const operatorToggleRef = useRef<HTMLButtonElement>(null);
+  const hadPendingLogicOperator = useRef(false);
+
+  // A refetch that already shows the pending value makes the confirmation moot.
+  useEffect(() => {
+    if (group && pendingLogicOperator === group.logicOperator) {
+      setPendingLogicOperator(null);
+    }
+  }, [group?.logicOperator, pendingLogicOperator]);
+
+  // The dialog's focus lock returns focus to the hidden menu item that opened it, in a call it defers past the
+  // unmount, so the toggle takes focus after that call.
+  const focusTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(focusTimer.current), []);
+  useEffect(() => {
+    if (pendingLogicOperator === null && hadPendingLogicOperator.current) {
+      focusTimer.current = setTimeout(() => operatorToggleRef.current?.focus(), 0);
+    }
+    hadPendingLogicOperator.current = pendingLogicOperator !== null;
+  }, [pendingLogicOperator]);
+
+  const handleLogicOperatorChange = (newLogicOperator: CompetencyGroupLogicOperator) => {
+    if (!group) {
+      setPlaceholderLogicOperator(newLogicOperator);
+    } else if (newLogicOperator !== group.logicOperator) {
+      setPendingLogicOperator(newLogicOperator);
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (group && pendingLogicOperator) {
+      await updateGroupOperator(group.id, pendingLogicOperator);
+      setPendingLogicOperator(null);
+    }
+  };
+
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const isMenuDisabled = isDeletingGroupOrRuleBoxOrCriterion || isAssociating;
   // Waits for the toggle to be enabled again, since a disabled button cannot take focus.
@@ -129,19 +172,19 @@ const CriteriaGroupBox = (
       <LogicOperatorSelect
         key="operator"
         className="criteria-group-box__header-operator"
-        value={logicOperator}
+        value={pendingLogicOperator ?? logicOperator}
+        toggleRef={operatorToggleRef}
         labels={{
           and: intl.formatMessage(messages.logicOperatorAllLabel),
           or: intl.formatMessage(messages.logicOperatorAnyLabel),
         }}
-        onChange={canEdit
-          ? (newLogicOperator) => (
-            group ? updateGroupOperator(group.id, newLogicOperator) : setPlaceholderLogicOperator(newLogicOperator)
-          )
-          : undefined}
+        onChange={canEdit ? handleLogicOperatorChange : undefined}
       />
     ),
   });
+
+  const requiresAll = pendingLogicOperator === 'AND';
+  const richText = { b: (chunks: ReactNode) => <span className="font-weight-bold">{chunks}</span> };
 
   let disabledReason: AddControlProps['disabledReason'] = null;
   if (isAssociating) {
@@ -220,6 +263,29 @@ const CriteriaGroupBox = (
             />
           )}
         </div>
+      )}
+      {group && pendingLogicOperator !== null && (
+        <EditConfirmationModal
+          isOpen
+          title={intl.formatMessage(
+            requiresAll ? messages.requireAllConfirmationTitle : messages.requireAnyConfirmationTitle,
+          )}
+          body={
+            <>
+              <p>
+                {intl.formatMessage(
+                  requiresAll ? messages.requireAllConfirmationText : messages.requireAnyConfirmationText,
+                )}
+              </p>
+              <p>{intl.formatMessage(messages.logicChangeFutureText, { competencyName, ...richText })}</p>
+            </>
+          }
+          errorText={intl.formatMessage(
+            group.logicOperator === 'OR' ? messages.groupStillSetToAnyText : messages.groupStillSetToAllText,
+          )}
+          onConfirm={handleConfirm}
+          onCancel={() => setPendingLogicOperator(null)}
+        />
       )}
     </div>
   );

@@ -350,6 +350,20 @@ describe('useUpdateCompetencyCriteriaGroupOperator', () => {
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
   });
+
+  it('refetches that tagId\'s active groups query on failure too', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onPatch(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(500);
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaGroupOperator);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10, logicOperator: 'OR' }))
+        .rejects.toBeDefined();
+    });
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
 });
 
 describe('useDeleteCompetencyCriterion', () => {
@@ -659,6 +673,26 @@ describe('useUpdateCompetencyCriteriaRule', () => {
         ruleType: 'grade',
         rulePayload: { op: 'gte', value: 0.8, scale: 'percent' },
       });
+    });
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it('refetches that tagId\'s active groups query on failure too', async () => {
+    const { axiosMock } = initializeMocks();
+    const groupId = 10;
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onPatch(apiUrls.updateCompetencyCriteriaRule(groupId)).reply(500);
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaRule);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({
+        tagId,
+        groupId,
+        criterionIds: [101],
+        ruleType: 'grade',
+        rulePayload: { op: 'gte', value: 0.8, scale: 'percent' },
+      })).rejects.toBeDefined();
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));

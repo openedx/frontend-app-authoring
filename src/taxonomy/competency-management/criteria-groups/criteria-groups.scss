@@ -321,6 +321,10 @@
     text-decoration: underline;
   }
 
+  .score-settings__actions {
+    margin-top: var(--pgn-spacing-spacer-3);
+  }
+
   // `max-width` makes Paragon's own label truncation apply.
   .criterion-chip {
     --pgn-color-chip-bg-dark: var(--pgn-color-primary-500);

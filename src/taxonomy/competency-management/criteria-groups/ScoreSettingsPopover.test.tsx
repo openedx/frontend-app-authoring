@@ -343,4 +343,116 @@ describe('<ScoreSettingsPopover />', () => {
     expect(input.selectionStart).toBe(0);
     expect(input.selectionEnd).toBe(input.value.length);
   });
+
+  describe('Cancel and Save buttons', () => {
+    it('renders Cancel and Save buttons', () => {
+      renderPopover();
+
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    });
+
+    it('commits the typed percent and requests close when Save is clicked', async () => {
+      const user = userEvent.setup();
+      const { onCommit, onRequestClose } = renderPopover();
+
+      await typeScore(user, '85');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onCommit).toHaveBeenCalledWith({ op: 'gte', value: 0.85, scale: 'percent' });
+      await waitFor(() => expect(onRequestClose).toHaveBeenCalledTimes(1));
+    });
+
+    it('commits a changed operator when Save is clicked', async () => {
+      const user = userEvent.setup();
+      const { onCommit, onRequestClose } = renderPopover();
+
+      await user.click(screen.getByRole('button', { name: 'Comparison, or higher' }));
+      await user.click(screen.getByRole('button', { name: '<= or lower' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onCommit).toHaveBeenCalledWith({ op: 'lte', value: 0.7, scale: 'percent' });
+      await waitFor(() => expect(onRequestClose).toHaveBeenCalledTimes(1));
+    });
+
+    it('requests close without committing when Save is clicked with nothing changed', async () => {
+      const user = userEvent.setup();
+      const { onCommit, onRequestClose } = renderPopover();
+
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onCommit).not.toHaveBeenCalled();
+      await waitFor(() => expect(onRequestClose).toHaveBeenCalledTimes(1));
+    });
+
+    it('shows the message and does not close when Save is clicked with an invalid value', async () => {
+      const user = userEvent.setup();
+      const { onCommit, onRequestClose } = renderPopover();
+
+      await typeScore(user, '150');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(screen.getByText('Enter a whole number from 0 to 100.')).toBeInTheDocument();
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(onRequestClose).not.toHaveBeenCalled();
+    });
+
+    it('returns focus to the invalid input, described by the message, after a failed Save', async () => {
+      const user = userEvent.setup();
+      renderPopover();
+
+      await typeScore(user, '150');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      const input = screen.getByRole('textbox');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription('Enter a whole number from 0 to 100.');
+      expect(input).toHaveFocus();
+    });
+
+    it('discards the edit and requests close when Cancel is clicked', async () => {
+      const user = userEvent.setup();
+      const { onCommit, onRequestClose } = renderPopover();
+
+      const input = await typeScore(user, '99');
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(input).toHaveValue('70');
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(onRequestClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('initialDraft', () => {
+    const lte90 = { op: 'lte' as const, value: 0.9, scale: 'percent' as const };
+
+    it('starts with the draft\'s operator and percentage instead of the saved ones', () => {
+      renderPopover({ initialDraft: lte90 });
+
+      expect(screen.getByRole('button', { name: 'Comparison, or lower' })).toHaveTextContent('<=');
+      expect(screen.getByRole('textbox')).toHaveValue('90');
+    });
+
+    it('commits the draft against the saved rule when Save is clicked without further edits', async () => {
+      const user = userEvent.setup();
+      const { onCommit } = renderPopover({ initialDraft: lte90 });
+
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onCommit).toHaveBeenCalledWith(lte90);
+    });
+
+    it('reverts to the saved rule, not the draft, on Escape', async () => {
+      const user = userEvent.setup();
+      const { onCommit, onRequestClose } = renderPopover({ initialDraft: lte90 });
+
+      await user.click(screen.getByRole('textbox'));
+      await user.keyboard('{Escape}');
+
+      expect(screen.getByRole('textbox')).toHaveValue('70');
+      expect(screen.getByRole('button', { name: 'Comparison, or higher' })).toBeInTheDocument();
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(onRequestClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });

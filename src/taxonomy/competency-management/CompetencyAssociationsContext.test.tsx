@@ -281,10 +281,16 @@ const TestConsumer = () => {
     ['Add placeholder group under course A', () => ctx.addPlaceholderGroup(1)],
     ['Set placeholder logic operator to AND', () => ctx.setPlaceholderLogicOperator('AND')],
     ['Set placeholder score', () => ctx.setPlaceholderRulePayload({ op: 'gte', value: 0.85, scale: 'percent' })],
-    ['Update group operator', () => ctx.updateGroupOperator(10, 'OR')],
+    [
+      'Update group operator',
+      // The rejection is covered by the no-toast assertion, so it is swallowed here to avoid an unhandled rejection.
+      () => {
+        ctx.updateGroupOperator(10, 'OR').catch(() => {});
+      },
+    ],
     [
       'Update rule score',
-      // The rejection is covered by the toast assertion, so it is swallowed here to avoid an unhandled rejection.
+      // The rejection is covered by the no-toast assertion, so it is swallowed here to avoid an unhandled rejection.
       () => {
         ctx.updateRuleScore(10, [900], { op: 'gte', value: 0.8, scale: 'percent' }).catch(() => {});
       },
@@ -3308,7 +3314,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it('shows a failure toast on rejection', async () => {
+    it('rejects without a toast, leaving the failure to the confirmation dialog', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -3318,9 +3324,11 @@ describe('CompetencyAssociationsProvider', () => {
 
       await click('Update group operator');
 
-      await waitFor(() => {
-        expectToast('There was a problem updating this group\'s logic. Please try again.', ErrorIcon);
-      });
+      // The refetch starts once the request has been rejected, and the rejection reaches the caller after it lands.
+      await waitFor(() => expect(axiosMock.history.get.filter(({ url }) => url === groupsUrl)).toHaveLength(2));
+      await flushEffects(100);
+      expect(axiosMock.history.patch).toHaveLength(1);
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
 
@@ -3365,9 +3373,38 @@ describe('CompetencyAssociationsProvider', () => {
         rule_payload_override: { op: 'gte', value: 0.8, scale: 'percent' },
       });
       expect(await screen.findByText(selectionOn(10, 'grade:gte:0.8:percent'))).toBeInTheDocument();
+      expect(screen.getByText('Keyboard request: {"kind":"ruleBox","groupId":10,"ruleKey":"grade:gte:0.8:percent"}'))
+        .toBeInTheDocument();
     });
 
-    it('shows a failure toast on rejection, without changing selection', async () => {
+    it('leaves selection and keyboard focus alone when the competency changed during the request', async () => {
+      axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
+      axiosMock.onGet(otherGroupsUrl).reply(200, otherSingleGroupResponse);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      let respond: () => void = () => {};
+      axiosMock.onPatch(updateRuleScoreUrl).reply(() =>
+        new Promise((resolve) => {
+          respond = () => resolve([200, [createdCriterion(10)]]);
+        })
+      );
+      const { rerender } = renderProvider();
+      await waitForSuccess();
+
+      await click('Update rule score');
+      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
+      rerender(providerFor(otherTagId));
+      await screen.findByText(selectionOnGroup(30));
+      await act(async () => {
+        respond();
+      });
+      await flushEffects();
+
+      expect(screen.getByText(selectionOnGroup(30))).toBeInTheDocument();
+      expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
+    });
+
+    it('rejects without a toast, and without changing selection', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -3377,9 +3414,11 @@ describe('CompetencyAssociationsProvider', () => {
 
       await click('Update rule score');
 
-      await waitFor(() => {
-        expectToast('There was a problem updating this rule\'s score. Please try again.', ErrorIcon);
-      });
+      // The refetch starts once the request has been rejected, and the rejection reaches the caller after it lands.
+      await waitFor(() => expect(axiosMock.history.get.filter(({ url }) => url === groupsUrl)).toHaveLength(2));
+      await flushEffects(100);
+      expect(axiosMock.history.patch).toHaveLength(1);
+      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
     });
   });

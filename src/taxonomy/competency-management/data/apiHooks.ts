@@ -115,7 +115,8 @@ export const useCreateCompetencyCriterion = () => {
 };
 
 /** Build the mutation to update a bottom-tier group's any/all combining
- * logic (`#760`), refreshing the competency's criteria groups on success.
+ * logic (`#760`). It refreshes the competency's criteria groups on success and failure alike,
+ * and stays pending until that refresh lands.
  */
 export const useUpdateCompetencyCriteriaGroupOperator = () => {
   const queryClient = useQueryClient();
@@ -131,13 +132,14 @@ export const useUpdateCompetencyCriteriaGroupOperator = () => {
         logicOperator: CompetencyGroupLogicOperator;
       },
     ) => api.updateCompetencyCriteriaGroupOperator(tagId, groupId, logicOperator),
-    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
   });
 };
 
-/** Build the mutation to batch-update a rule box's score threshold (`#759`),
- * refreshing the competency's criteria groups on success. `tagId` is only
- * used for that refresh - the endpoint's own URL isn't nested under a competency.
+/** Build the mutation to batch-update a rule box's score threshold (`#759`).
+ * It refreshes the competency's criteria groups on success and failure alike, and stays pending until
+ * that refresh lands. `tagId` is only used for that refresh - the endpoint's own URL isn't nested under
+ * a competency.
  */
 export const useUpdateCompetencyCriteriaRule = () => {
   const queryClient = useQueryClient();
@@ -155,7 +157,7 @@ export const useUpdateCompetencyCriteriaRule = () => {
         rulePayload: GradeRulePayload;
       },
     ) => api.updateCompetencyCriteriaRule(groupId, criterionIds, ruleType, rulePayload),
-    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
   });
 };
 
