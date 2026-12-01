@@ -1,23 +1,23 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Card,
-  Dropdown,
-  Icon,
   IconButton,
   Stack,
 } from '@openedx/paragon';
-import { ExpandLess, ExpandMore, MoreVert } from '@openedx/paragon/icons';
+import { ExpandLess, ExpandMore } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 
 import { useCourseOutlineIndex } from '@src/course-outline/data';
-import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
-import { courseKeyOfFocus } from '../criterionTarget';
-import type { CourseCompetencyCriteriaGroup } from '../data/types';
-import { bottomTierGroupsForCourse } from '../utils';
+import { useCompetencyAssociations } from '@src/taxonomy/competency-management/CompetencyAssociationsContext';
+import { courseKeyOfSelection } from '@src/taxonomy/competency-management/criterionTarget';
+import type { CourseCompetencyCriteriaGroup } from '@src/taxonomy/competency-management/data/types';
+import { bottomTierGroupsForCourse } from '@src/taxonomy/competency-management/utils';
 import AddControl from './AddControl';
+import type { AddControlProps } from './AddControl';
 import CriteriaGroupBox from './CriteriaGroupBox';
 import GroupConnector from './GroupConnector';
+import MoreActionsMenu from './MoreActionsMenu';
 import messages from './messages';
 
 export interface CourseGroupSectionProps {
@@ -33,20 +33,24 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
   const {
     canEditCourse,
     expansionCountByCourseId,
-    focus,
+    selection,
     groupsIndex,
     status,
     placeholder,
     addPlaceholderGroup,
     discardPlaceholder,
     hasPlaceholder,
+    isAssociating,
+    courseList,
     competencyName,
     deleteGroup,
-    isDeleting,
+    isDeletingGroupOrRuleBoxOrCriterion,
     keyboardFocusRequest,
     consumeKeyboardFocusRequest,
   } = useCompetencyAssociations();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const sectionToggleRef = useRef<HTMLButtonElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const { data } = useCourseOutlineIndex(courseGroup.courseKey, { refetchOnMount: false });
 
   const subsectionNamesByUsageKey = useMemo(() => {
@@ -59,34 +63,46 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
     return names;
   }, [data]);
 
-  // A placeholder group (`focus.groupId === null`) is shown as one more card after the real ones.
-  const showPlaceholderGroup = focus?.groupId === null && placeholder.parentRuleGroupId === courseGroup.id;
-  const containsFocus = status === 'success' &&
-    courseKeyOfFocus(focus, placeholder, groupsIndex) === courseGroup.courseKey;
-  const holdsPlaceholderRuleBox = focus?.ruleKey === null
-    && focus.groupId !== null
-    && groupsIndex?.groupsById.get(focus.groupId)?.parentId === courseGroup.id;
+  // A placeholder group (`selection.groupId === null`) is shown as one more card after the real ones.
+  const showPlaceholderGroup = selection?.groupId === null && placeholder.parentRuleGroupId === courseGroup.id;
+  const containsSelection = status === 'success' &&
+    courseKeyOfSelection(selection, placeholder, groupsIndex) === courseGroup.courseKey;
+  const holdsPlaceholderRuleBox = selection?.ruleKey === null
+    && selection.groupId !== null
+    && groupsIndex?.groupsById.get(selection.groupId)?.parentId === courseGroup.id;
 
   const bottomTierGroups = status === 'success' ? bottomTierGroupsForCourse(groupsIndex, courseGroup.courseKey) : [];
 
-  // A collapsed section has not mounted its cards, so a pending keyboard focus request for one of them either opens
-  // the section or, when the author's collapse is to be kept, is dropped rather than left to linger.
-  const request = keyboardFocusRequest?.kind === 'group'
+  // A collapsed section has not mounted its cards. A request that moves selection into it is opened by the selection
+  // effect below. One that keeps the author's collapse, or a menu request, lands on the section's expand toggle instead.
+  const request = (keyboardFocusRequest?.kind === 'group' || keyboardFocusRequest?.kind === 'menu')
       && bottomTierGroups.some((group) => group.id === keyboardFocusRequest.groupId)
     ? keyboardFocusRequest
     : null;
   const holdsFocusRequestTarget = request !== null;
-  const requestExpandsSection = request?.expand === true;
+  const requestMovesSelection = request?.kind === 'group' && request.selectionMoved;
   useEffect(() => {
-    if (!holdsFocusRequestTarget || !isCollapsed) {
-      return;
-    }
-    if (requestExpandsSection) {
-      setIsCollapsed(false);
-    } else {
+    if (holdsFocusRequestTarget && isCollapsed && !requestMovesSelection) {
+      sectionToggleRef.current?.focus();
       consumeKeyboardFocusRequest();
     }
-  }, [holdsFocusRequestTarget, requestExpandsSection, isCollapsed, consumeKeyboardFocusRequest]);
+  }, [holdsFocusRequestTarget, requestMovesSelection, isCollapsed, consumeKeyboardFocusRequest]);
+
+  const isMenuDisabled = isDeletingGroupOrRuleBoxOrCriterion || isAssociating;
+  const canEdit = canEditCourse(courseGroup.courseKey);
+  const isRendered = status === 'success' && Boolean(data);
+  // Waits for the toggle to render and be enabled again, since a disabled button cannot take focus.
+  const takesMenuFocus = isRendered
+    && canEdit
+    && keyboardFocusRequest?.kind === 'menu'
+    && keyboardFocusRequest.groupId === courseGroup.id
+    && !isMenuDisabled;
+  useEffect(() => {
+    if (takesMenuFocus && menuToggleRef.current) {
+      menuToggleRef.current.focus();
+      consumeKeyboardFocusRequest();
+    }
+  }, [takesMenuFocus, consumeKeyboardFocusRequest]);
 
   const handleToggleCollapsed = () => {
     // A collapsed section hides its placeholder, so it is dropped instead of lingering unseen.
@@ -98,31 +114,43 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
 
   const expansionCount = expansionCountByCourseId[courseGroup.courseKey] ?? 0;
 
-  // A collapsed card reopens when the focus moves into it or its course is expanded, so the focused box is visible.
+  // A collapsed card reopens when the selection moves into it or its course is expanded, so the selected box is visible.
   useEffect(() => {
-    if (containsFocus) {
+    if (containsSelection) {
       setIsCollapsed(false);
     }
-  }, [focus, containsFocus, expansionCount]);
+  }, [selection, containsSelection, expansionCount]);
 
   if (status !== 'success' || !data) {
     return null;
   }
 
   const courseName = data.courseStructure.displayName;
-  const canEdit = canEditCourse(courseGroup.courseKey);
   const toggleLabel = intl.formatMessage(
     isCollapsed ? messages.expandCourseGroupButtonLabel : messages.collapseCourseGroupButtonLabel,
     { courseName },
   );
 
+  let disabledReason: AddControlProps['disabledReason'] = null;
+  if (isAssociating) {
+    disabledReason = 'saving';
+  } else if (courseList.isPlaceholderData) {
+    // A reload can list other courses, which would discard an unsaved box started now.
+    disabledReason = 'loading';
+  } else if (isDeletingGroupOrRuleBoxOrCriterion) {
+    disabledReason = 'deleting';
+  } else if (hasPlaceholder) {
+    disabledReason = 'placeholder';
+  }
+
   return (
-    <Card className={classNames('course-group-section', { 'course-group-section--focused': containsFocus })}>
+    <Card className={classNames('course-group-section', { 'course-group-section--selected': containsSelection })}>
       <Card.Header
         size="sm"
         title={
           <Stack direction="horizontal" gap={1} className="course-group-section__title">
             <IconButton
+              ref={sectionToggleRef}
               src={isCollapsed ? ExpandMore : ExpandLess}
               alt={toggleLabel}
               aria-label={toggleLabel}
@@ -138,23 +166,14 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
           </Stack>
         }
         actions={canEdit && (
-          <Dropdown>
-            <Dropdown.Toggle
-              id={`course-group-menu-toggle-${courseGroup.id}`}
-              as={IconButton}
-              src={MoreVert}
-              iconAs={Icon}
-              variant="primary"
-              aria-label={intl.formatMessage(messages.courseGroupMoreActionsLabel, { courseName })}
-              size="inline"
-              disabled={isDeleting}
-            />
-            <Dropdown.Menu>
-              <Dropdown.Item onClick={() => deleteGroup(courseGroup.id)}>
-                {intl.formatMessage(messages.removeFromCompetencyMenuItem, { competencyName })}
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown>
+          <MoreActionsMenu
+            toggleRef={menuToggleRef}
+            id={`course-group-menu-toggle-${courseGroup.id}`}
+            toggleLabel={intl.formatMessage(messages.courseGroupMoreActionsLabel, { courseName })}
+            removeLabel={intl.formatMessage(messages.removeFromCompetencyMenuItem, { competencyName })}
+            disabled={isMenuDisabled}
+            onRemove={() => deleteGroup(courseGroup.id)}
+          />
         )}
       />
       {!isCollapsed && (
@@ -166,8 +185,9 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
                 <CriteriaGroupBox
                   group={group}
                   subsectionNamesByUsageKey={subsectionNamesByUsageKey}
-                  courseName={courseName}
                   canEdit={canEdit}
+                  position={groupIndex + 1}
+                  courseName={courseName}
                 />
               </Fragment>
             ))}
@@ -176,15 +196,17 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
                 {bottomTierGroups.length > 0 && <GroupConnector logicOperator={courseGroup.logicOperator} />}
                 <CriteriaGroupBox
                   subsectionNamesByUsageKey={subsectionNamesByUsageKey}
-                  courseName={courseName}
                   canEdit={canEdit}
+                  position={bottomTierGroups.length + 1}
+                  courseName={courseName}
                 />
               </Fragment>
             )}
             {canEdit && (
               <AddControl
                 label={intl.formatMessage(messages.addRuleGroupButtonLabel)}
-                disabled={hasPlaceholder}
+                accessibleLabel={intl.formatMessage(messages.addRuleGroupAccessibleLabel)}
+                disabledReason={disabledReason}
                 onClick={() => addPlaceholderGroup(courseGroup.id)}
               />
             )}

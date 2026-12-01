@@ -82,12 +82,100 @@ const messages = defineMessages({
     description: 'Message shown in an expanded course row, in place of its outline, when the active competency\'s '
       + 'rules for that course run were archived.',
   },
+  hierarchyConflictTooltip: {
+    id: 'course-authoring.competency-management.course-search.hierarchy-conflict-tooltip',
+    defaultMessage: 'Already associated with {competencyName} in this course',
+    description: 'Tooltip on the disabled associate button of a graded subsection, explaining why it cannot be '
+      + 'associated with the selected competency. {competencyName} is a different competency (an ancestor or '
+      + 'descendant of the selected one) that already has content associated in this course, which blocks the '
+      + 'selected one here.',
+  },
   dateRangeLabel: {
     id: 'course-authoring.competency-management.course-search.date-range-label',
     defaultMessage: 'Start Date',
     description: 'Accessible name and visible text for the button that opens the course start-date range '
       + 'calendar, filtering the course list to courses starting on or after the chosen start date and/or on or '
       + 'before the chosen end date. Always reads this fixed text, even once a range is picked.',
+  },
+  coursesSummary: {
+    id: 'course-authoring.competency-management.course-search.courses-summary',
+    defaultMessage: 'Showing <strong>{listedCount}</strong> of '
+      + '<strong>{totalCount, plural, one {# Course} other {# Courses}}</strong>'
+      + ', and <strong>{listedAssociationCount}</strong> of <strong>{totalAssociationCount, plural, '
+      + 'one {# Competency Criteria Association} other {# Competency Criteria Associations}}</strong>',
+    description: 'Summary line under the course search field when no search term or start-date filter is '
+      + 'applied. {listedCount} is the number of courses on the current page of the course list; {totalCount} is '
+      + 'every course the user can access, ignoring any search or filter.'
+      + ' {listedAssociationCount} is the number of the competency\'s criteria associations in the listed '
+      + 'courses; {totalAssociationCount} is every one of its associations, in any course.',
+  },
+  coursesSummaryWithSearch: {
+    id: 'course-authoring.competency-management.course-search.courses-summary-with-search',
+    defaultMessage: 'Showing <strong>{listedCount}</strong> of '
+      + '<strong>{totalCount, plural, one {# Course} other {# Courses}}</strong> containing <strong>“{searchTerm}”</strong>'
+      + ', and <strong>{listedAssociationCount}</strong> of <strong>{totalAssociationCount, plural, '
+      + 'one {# Competency Criteria Association} other {# Competency Criteria Associations}}</strong>',
+    description: 'Summary line under the course search field when only a search term is applied. {listedCount} '
+      + 'is the number of courses on the current page of the course list; {totalCount} is every course the user '
+      + 'can access, ignoring any search or filter; {searchTerm} is the search term, possibly truncated.'
+      + ' {listedAssociationCount} is the number of the competency\'s criteria associations in the listed '
+      + 'courses; {totalAssociationCount} is every one of its associations, in any course.',
+  },
+  coursesSummaryWithStartDate: {
+    id: 'course-authoring.competency-management.course-search.courses-summary-with-start-date',
+    defaultMessage: 'Showing <strong>{listedCount}</strong> of '
+      + '<strong>{totalCount, plural, one {# Course} other {# Courses}}</strong> starting on or after '
+      + '<strong>{startDate}</strong>'
+      + ', and <strong>{listedAssociationCount}</strong> of <strong>{totalAssociationCount, plural, '
+      + 'one {# Competency Criteria Association} other {# Competency Criteria Associations}}</strong>',
+    description: 'Summary line under the course search field when only a start date (no end date) is picked in '
+      + 'the start-date filter. {listedCount} is the number of courses on the current page of the course list; '
+      + '{totalCount} is every course the user can access, ignoring any search or filter; {startDate} is the '
+      + 'picked date.'
+      + ' {listedAssociationCount} is the number of the competency\'s criteria associations in the listed '
+      + 'courses; {totalAssociationCount} is every one of its associations, in any course.',
+  },
+  coursesSummaryWithDateRange: {
+    id: 'course-authoring.competency-management.course-search.courses-summary-with-date-range',
+    defaultMessage: 'Showing <strong>{listedCount}</strong> of '
+      + '<strong>{totalCount, plural, one {# Course} other {# Courses}}</strong> starting between '
+      + '<strong>{startDate}</strong> and <strong>{endDate}</strong>'
+      + ', and <strong>{listedAssociationCount}</strong> of <strong>{totalAssociationCount, plural, '
+      + 'one {# Competency Criteria Association} other {# Competency Criteria Associations}}</strong>',
+    description: 'Summary line under the course search field when a start and end date are picked in the '
+      + 'start-date filter. {listedCount} is the number of courses on the current page of the course list; '
+      + '{totalCount} is every course the user can access, ignoring any search or filter; {startDate} and '
+      + '{endDate} are the picked dates.'
+      + ' {listedAssociationCount} is the number of the competency\'s criteria associations in the listed '
+      + 'courses; {totalAssociationCount} is every one of its associations, in any course.',
+  },
+  coursesSummaryWithSearchAndStartDate: {
+    id: 'course-authoring.competency-management.course-search.courses-summary-with-search-and-start-date',
+    defaultMessage: 'Showing <strong>{listedCount}</strong> of '
+      + '<strong>{totalCount, plural, one {# Course} other {# Courses}}</strong> containing <strong>“{searchTerm}”</strong>, '
+      + 'starting on or after <strong>{startDate}</strong>'
+      + ', and <strong>{listedAssociationCount}</strong> of <strong>{totalAssociationCount, plural, '
+      + 'one {# Competency Criteria Association} other {# Competency Criteria Associations}}</strong>',
+    description: 'Summary line under the course search field when a search term and a start date (no end date) '
+      + 'are applied. {listedCount} is the number of courses on the current page of the course list; {totalCount} '
+      + 'is every course the user can access, ignoring any search or filter; {searchTerm} is the search term, '
+      + 'possibly truncated; {startDate} is the picked date.'
+      + ' {listedAssociationCount} is the number of the competency\'s criteria associations in the listed '
+      + 'courses; {totalAssociationCount} is every one of its associations, in any course.',
+  },
+  coursesSummaryWithSearchAndDateRange: {
+    id: 'course-authoring.competency-management.course-search.courses-summary-with-search-and-date-range',
+    defaultMessage: 'Showing <strong>{listedCount}</strong> of '
+      + '<strong>{totalCount, plural, one {# Course} other {# Courses}}</strong> containing <strong>“{searchTerm}”</strong>, '
+      + 'starting between <strong>{startDate}</strong> and <strong>{endDate}</strong>'
+      + ', and <strong>{listedAssociationCount}</strong> of <strong>{totalAssociationCount, plural, '
+      + 'one {# Competency Criteria Association} other {# Competency Criteria Associations}}</strong>',
+    description: 'Summary line under the course search field when a search term and a start and end date are '
+      + 'applied. {listedCount} is the number of courses on the current page of the course list; {totalCount} is '
+      + 'every course the user can access, ignoring any search or filter; {searchTerm} is the search term, '
+      + 'possibly truncated; {startDate} and {endDate} are the picked dates.'
+      + ' {listedAssociationCount} is the number of the competency\'s criteria associations in the listed '
+      + 'courses; {totalAssociationCount} is every one of its associations, in any course.',
   },
   clearDateRangeButtonLabel: {
     id: 'course-authoring.competency-management.course-search.clear-date-range-button-label',
@@ -124,12 +212,6 @@ const messages = defineMessages({
     defaultMessage: 'Associated',
     description: 'Screen-reader-only text inside the pill on a subsection that is already associated with the '
       + 'active competency.',
-  },
-  removeAssociationButtonLabel: {
-    id: 'course-authoring.competency-management.course-search.remove-association-button-label',
-    defaultMessage: 'Remove the association with {subsectionName}',
-    description: 'Accessible label for the icon button on an associated subsection row that removes its '
-      + 'association with the competency. {subsectionName} is the name of the subsection.',
   },
 });
 

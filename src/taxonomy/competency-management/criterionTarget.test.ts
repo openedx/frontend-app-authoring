@@ -4,8 +4,8 @@ import type {
   CompetencyCriterion,
   CompetencyRuleProfile,
 } from './data/types';
-import { resolveCreateTarget, courseKeyOfFocus } from './criterionTarget';
-import { buildCompetencyCriteriaGroupsIndex, ruleBoxesForGroup } from './utils';
+import { resolveCreateTarget, courseKeyOfSelection } from './criterionTarget';
+import { buildCompetencyCriteriaGroupsIndex } from './utils';
 
 const C = 'course-v1:OrgX+CS101+2024';
 
@@ -52,48 +52,67 @@ const response: CompetencyCriteriaGroupsResponse = {
     }),
   ],
   archivedCourseKeys: [],
+  criteriaCount: 2,
+  totalCriteriaCount: 2,
 };
 
 const index = buildCompetencyCriteriaGroupsIndex(response);
-const untouched: CriteriaPlaceholder = { parentRuleGroupId: null, logicOperator: 'OR', rulePayload: null };
+const untouched: CriteriaPlaceholder = {
+  parentRuleGroupId: null,
+  logicOperator: 'OR',
+  rulePayload: null,
+  justAdded: false,
+};
 const changed = { op: 'gte', value: 0.85, scale: 'percent' } as const;
-const defaultBoxKey = ruleBoxesForGroup(10, index, profile)[0].key;
-const defaultBoxPayload = ruleBoxesForGroup(10, index, profile)[0].rule.rulePayload;
+const defaultBoxKey = 'grade:gte:0.7:percent';
+const defaultBoxPayload = { op: 'gte', value: 0.7, scale: 'percent' } as const;
+const takenNonDefaultPayload = { op: 'lte', value: 0.5, scale: 'percent' } as const;
 
-describe('courseKeyOfFocus', () => {
+describe('courseKeyOfSelection', () => {
   it('resolves a real group through its parent course group', () => {
-    expect(courseKeyOfFocus({ groupId: 10, ruleKey: 'x' }, untouched, index)).toBe(C);
+    expect(courseKeyOfSelection({ groupId: 10, ruleKey: 'x' }, untouched, index)).toBe(C);
   });
 
   it('resolves a placeholder group through the placeholder parent', () => {
-    expect(courseKeyOfFocus({ groupId: null, ruleKey: null }, { ...untouched, parentRuleGroupId: 1 }, index)).toBe(C);
+    expect(courseKeyOfSelection({ groupId: null, ruleKey: null }, { ...untouched, parentRuleGroupId: 1 }, index)).toBe(
+      C,
+    );
   });
 
-  it('returns undefined without focus', () => {
-    expect(courseKeyOfFocus(null, { ...untouched, parentRuleGroupId: 1 }, index)).toBeUndefined();
+  it('returns undefined without selection', () => {
+    expect(courseKeyOfSelection(null, { ...untouched, parentRuleGroupId: 1 }, index)).toBeUndefined();
   });
 
   it('returns undefined for an unknown group', () => {
-    expect(courseKeyOfFocus({ groupId: 999, ruleKey: null }, untouched, index)).toBeUndefined();
+    expect(courseKeyOfSelection({ groupId: 999, ruleKey: null }, untouched, index)).toBeUndefined();
   });
 });
 
 describe('resolveCreateTarget', () => {
-  const placeholderGroupFocus = { groupId: null, ruleKey: null };
+  const placeholderGroupSelection = { groupId: null, ruleKey: null };
   const underCourse = { ...untouched, parentRuleGroupId: 1 };
 
-  it('creates in the default place without focus', () => {
+  it.each([
+    ['a placeholder rule box in another course', 'course-v1:Other+X+1', { groupId: 10, ruleKey: null }, untouched],
+    ['a placeholder group in another course', 'course-v1:Other+X+1', placeholderGroupSelection, underCourse],
+    ['a placeholder group without a parent', C, placeholderGroupSelection, untouched],
+  ])('creates in the default place for %s', (_name, courseId, selection, placeholder) => {
+    expect(resolveCreateTarget(courseId, selection, placeholder, index, profile))
+      .toEqual({ kind: 'create', fields: {} });
+  });
+
+  it('creates in the default place without selection', () => {
     expect(resolveCreateTarget(C, null, untouched, index, profile)).toEqual({ kind: 'create', fields: {} });
   });
 
-  it('targets the focused real rule box with its own rule', () => {
+  it('targets the selected real rule box with its own rule', () => {
     expect(resolveCreateTarget(C, { groupId: 10, ruleKey: defaultBoxKey }, untouched, index, profile)).toEqual({
       kind: 'create',
       fields: { group_id: 10, rule_type_override: 'grade', rule_payload_override: defaultBoxPayload },
     });
   });
 
-  it('ignores a real rule box focused in another course', () => {
+  it('ignores a real rule box selected in another course', () => {
     expect(
       resolveCreateTarget('course-v1:Other+X+1', { groupId: 10, ruleKey: defaultBoxKey }, untouched, index, profile),
     )
@@ -110,22 +129,53 @@ describe('resolveCreateTarget', () => {
       .toEqual({ kind: 'duplicate' });
   });
 
-  it('ignores a placeholder rule box focused in another course', () => {
-    expect(resolveCreateTarget('course-v1:Other+X+1', { groupId: 10, ruleKey: null }, untouched, index, profile))
-      .toEqual({ kind: 'create', fields: {} });
-  });
-
   it('rejects a placeholder rule box whose chosen rule is taken', () => {
     expect(
       resolveCreateTarget(
         C,
-        { groupId: 10, ruleKey: null },
-        { ...untouched, rulePayload: defaultBoxPayload },
+        { groupId: 11, ruleKey: null },
+        { ...untouched, rulePayload: takenNonDefaultPayload },
         index,
         profile,
       ),
     )
       .toEqual({ kind: 'duplicate' });
+  });
+
+  it('rejects a placeholder rule box set back to a default rule that is taken', () => {
+    expect(
+      resolveCreateTarget(
+        C,
+        { groupId: 10, ruleKey: null },
+        { ...untouched, rulePayload: { ...defaultBoxPayload } },
+        index,
+        profile,
+      ),
+    )
+      .toEqual({ kind: 'duplicate' });
+  });
+
+  it('sends no override for a placeholder rule box set back to the default score', () => {
+    expect(
+      resolveCreateTarget(
+        C,
+        { groupId: 11, ruleKey: null },
+        { ...untouched, rulePayload: { ...defaultBoxPayload } },
+        index,
+        profile,
+      ),
+    )
+      .toEqual({ kind: 'create', fields: { group_id: 11 } });
+  });
+
+  it('sends no override for a placeholder group set back to the default score', () => {
+    expect(resolveCreateTarget(
+      C,
+      placeholderGroupSelection,
+      { ...underCourse, rulePayload: { ...defaultBoxPayload } },
+      index,
+      profile,
+    )).toEqual({ kind: 'create', fields: { logic_operator: 'OR' } });
   });
 
   it('sends the override pair for a changed placeholder rule box', () => {
@@ -144,14 +194,14 @@ describe('resolveCreateTarget', () => {
   });
 
   it('sends only the operator for an untouched placeholder group', () => {
-    expect(resolveCreateTarget(C, placeholderGroupFocus, underCourse, index, profile))
+    expect(resolveCreateTarget(C, placeholderGroupSelection, underCourse, index, profile))
       .toEqual({ kind: 'create', fields: { logic_operator: 'OR' } });
   });
 
   it('sends operator and override pair for a changed placeholder group', () => {
     expect(resolveCreateTarget(
       C,
-      placeholderGroupFocus,
+      placeholderGroupSelection,
       { ...underCourse, logicOperator: 'AND', rulePayload: changed },
       index,
       profile,
@@ -161,21 +211,11 @@ describe('resolveCreateTarget', () => {
     });
   });
 
-  it('ignores a placeholder group from another course', () => {
-    expect(resolveCreateTarget('course-v1:Other+X+1', placeholderGroupFocus, underCourse, index, profile))
-      .toEqual({ kind: 'create', fields: {} });
-  });
-
-  it('ignores a placeholder group without a parent', () => {
-    expect(resolveCreateTarget(C, placeholderGroupFocus, untouched, index, profile))
-      .toEqual({ kind: 'create', fields: {} });
-  });
-
   it('never rejects a placeholder group as a duplicate', () => {
     expect(
       resolveCreateTarget(
         C,
-        placeholderGroupFocus,
+        placeholderGroupSelection,
         { ...underCourse, rulePayload: defaultBoxPayload },
         index,
         profile,

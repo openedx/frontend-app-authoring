@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { Error } from '@openedx/paragon/icons';
+import { Error as ErrorIcon } from '@openedx/paragon/icons';
 
 import AlertMessage from '@src/generic/alert-message';
 import DeleteModal from '@src/generic/delete-modal/DeleteModal';
@@ -15,12 +15,13 @@ export interface EditConfirmationModalProps {
   errorText: string;
   /** Performs the save. A rejection keeps the dialog open and shows the error. */
   onConfirm: () => Promise<void>;
+  /** Called when the author cancels, with the Cancel button or Escape. Neither works while `onConfirm` is pending. */
   onCancel: () => void;
 }
 
 /**
- * Shared confirmation for rule edits (#775). A rejection keeps it open with an alert
- * so the author can retry.
+ * Confirmation dialog for an edit to a saved rule or rule group (#785). It opens with the edit still unsaved.
+ * `onConfirm` performs the save, and a rejection keeps the dialog open with an alert so the author can retry.
  */
 const EditConfirmationModal = ({
   isOpen,
@@ -65,7 +66,7 @@ const EditConfirmationModal = ({
           {hasError && (
             <AlertMessage
               variant="danger"
-              icon={Error}
+              icon={ErrorIcon}
               title={intl.formatMessage(messages.editConfirmationErrorHeading)}
               description={errorText}
             />

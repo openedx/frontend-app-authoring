@@ -16,7 +16,7 @@ export type MockCompetencyAssociationsOverrides = Partial<CompetencyAssociations
 };
 
 /** A full context value with only the fields a test cares about overridden, so
- * component tests can control focus and data without the real provider's HTTP requests.
+ * component tests can control selection and data without the real provider's HTTP requests.
  * The default is a loaded context over `singleGroupResponse` and the system default profile;
  * `groupsIndex` and `systemDefaultProfile` are dropped unless `status` is `'success'`.
  */
@@ -25,8 +25,8 @@ export const buildMockCompetencyAssociationsContextValue = (
 ): CompetencyAssociationsContextValue => {
   const shared: CompetencyAssociationsContextBase = {
     error: null,
-    focus: null,
-    placeholder: { parentRuleGroupId: null, logicOperator: 'OR', rulePayload: null },
+    selection: null,
+    placeholder: { parentRuleGroupId: null, logicOperator: 'OR', rulePayload: null, justAdded: false },
     hasPlaceholder: false,
     addPlaceholderRuleBox: jest.fn(),
     addPlaceholderGroup: jest.fn(),
@@ -34,16 +34,19 @@ export const buildMockCompetencyAssociationsContextValue = (
     setPlaceholderRulePayload: jest.fn(),
     discardPlaceholder: jest.fn(),
     placeholderDuplicateRejected: false,
-    focusGroup: jest.fn(),
-    focusRuleBox: jest.fn(),
+    placeholderDuplicateRejectionCount: 0,
+    selectGroup: jest.fn(),
+    selectRuleBox: jest.fn(),
     notifyCourseExpanded: jest.fn(),
     associateSubsection: jest.fn(),
     updateGroupOperator: jest.fn().mockResolvedValue(undefined),
     updateRuleScore: jest.fn().mockResolvedValue(undefined),
     deleteGroup: jest.fn(),
-    isDeleting: false,
-    removeAssociation: jest.fn(),
-    removePlaceholderGroup: jest.fn(),
+    isDeletingGroupOrRuleBoxOrCriterion: false,
+    discardPlaceholderGroup: jest.fn(),
+    removeCriterion: jest.fn(),
+    deleteRuleBox: jest.fn(),
+    discardPlaceholderRuleBox: jest.fn(),
     keyboardFocusRequest: null,
     consumeKeyboardFocusRequest: jest.fn(),
     isAssociating: false,
@@ -51,9 +54,25 @@ export const buildMockCompetencyAssociationsContextValue = (
     expansionCountByCourseId: {},
     canEditCourse: () => true,
     isCourseGroupArchived: () => false,
+    conflictingCompetencyName: () => undefined,
     associatedObjectIds: new Set(),
     accessibleCourseGroups: [],
     competencyExternalId: null,
+    courseList: {
+      courses: [],
+      numPages: 0,
+      isLoading: false,
+      isPlaceholderData: false,
+      isError: false,
+      isSuccess: true,
+    },
+    coursePage: 1,
+    courseSearch: '',
+    courseDateRange: [null, null],
+    setCoursePage: jest.fn(),
+    setCourseSearch: jest.fn(),
+    setCourseDateRange: jest.fn(),
+    criteriaCounts: { criteriaCount: 0, totalCriteriaCount: 0 },
     competencyName: 'Competency',
     ...overrides,
   };

@@ -54,16 +54,29 @@ export interface CompetencyCriterion {
   rulePayloadOverride: GradeRulePayload | null;
 }
 
-/** A flat `groups` array (root, course-level, and leaf rows mixed) plus a
- * flat `criteria` array, each criterion pointing at its leaf group by id.
+/** The flat groups-plus-criteria tree `#681`'s endpoint returns: a flat
+ * `groups` array (root, course-level, and leaf rows mixed - see
+ * `CompetencyCriteriaGroup`) plus a flat `criteria` array, each criterion
+ * pointing at its leaf group by id. See `buildCompetencyCriteriaGroupsIndex`
+ * in `../utils` for the tree this gets indexed into.
  */
-export interface CompetencyCriteriaGroupsResponse {
+export interface CompetencyCriteriaTree {
   groups: CompetencyCriteriaGroup[];
   criteria: CompetencyCriterion[];
   /** Course run keys whose course-level group for this competency is archived (`#840`).
    * A missing field, from a backend without #840, reads as empty.
    */
   archivedCourseKeys: string[];
+}
+
+/** `#681`'s response: the `CompetencyCriteriaTree`, scoped to the requested
+ * `course_keys`, plus the two counts `#682` adds.
+ */
+export interface CompetencyCriteriaGroupsResponse extends CompetencyCriteriaTree {
+  /** The number of criteria in this response, i.e. after scoping to `course_keys` (`#682`). */
+  criteriaCount: number;
+  /** The competency's non-archived criteria across the whole instance, ignoring `course_keys` (`#682`). */
+  totalCriteriaCount: number;
 }
 
 export interface CompetencyRuleProfile {
@@ -98,7 +111,7 @@ export interface EffectiveRule {
  */
 export interface RuleBox {
   /** The effective rule serialized as `ruleType:op:value:scale`, for example
-   * `grade:gte:0.7:percent`. It is what `focus.ruleKey` points at.
+   * `grade:gte:0.7:percent`. It is what `selection.ruleKey` points at.
    */
   key: string;
   rule: EffectiveRule;
@@ -138,4 +151,13 @@ export interface UpdateCompetencyCriteriaRulePayload {
   criterion_ids: number[];
   rule_type_override: string;
   rule_payload_override: GradeRulePayload;
+}
+
+/** One row of the blocked-courses response: a course that an ancestor or
+ * descendant competency (`conflictingTag*`) blocks by already having criteria there.
+ */
+export interface CompetencyBlockedCourse {
+  courseKey: string;
+  conflictingTagId: number;
+  conflictingTagValue: string;
 }

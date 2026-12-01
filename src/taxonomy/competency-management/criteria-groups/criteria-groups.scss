@@ -1,9 +1,14 @@
-// What Paragon has no prop for: the focus accent bars, the sentence layouts and the chip truncation.
+// What Paragon has no prop for: the selection accent bars, the sentence layouts and the chip truncation.
 .course-group-list__empty-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 13rem;
   margin-top: var(--pgn-spacing-spacer-2);
   padding: var(--pgn-spacing-spacer-4-5) var(--pgn-spacing-spacer-3);
-  border-radius: 12px;
+  border-radius: var(--pgn-size-border-radius-base);
   background-color: var(--pgn-color-info-100);
+  box-shadow: var(--pgn-elevation-box-shadow-centered-1);
   font-size: var(--pgn-typography-font-size-sm);
   line-height: var(--pgn-typography-line-height-base);
   letter-spacing: normal;
@@ -11,7 +16,10 @@
 }
 
 .course-group-list {
-  // The accent bar is always a left border so a focus change recolors it
+  // Lets the score settings popover cap its width to the list, so it fits the associations panel at narrow widths.
+  container-type: inline-size;
+
+  // The accent bar is always a left border so a selection change recolors it
   // instead of shifting the content.
   .course-group-section {
     --pgn-spacing-card-spacer-x: 0;
@@ -23,7 +31,7 @@
     background-color: var(--pgn-color-white);
     box-shadow: var(--pgn-elevation-box-shadow-centered-1);
 
-    &--focused {
+    &--selected {
       border-left-color: var(--pgn-color-info-600);
     }
 
@@ -44,6 +52,12 @@
     .pgn__card-header .pgn__card-header-content {
       margin-top: 0;
       overflow: visible;
+    }
+
+    // Paragon's actions keep their own top margin, which drops the ⋮ toggle below the title.
+    .pgn__card-header .pgn__card-header-actions {
+      margin-top: 0;
+      align-self: center;
     }
 
     &__title {
@@ -82,6 +96,13 @@
     }
   }
 
+  // Figma draws all ⋮ toggles at 24×24; Paragon's inline size pads them to 2em.
+  .more-actions-menu .btn-icon-inline {
+    --pgn-size-icon-button-diameter-inline: var(--pgn-size-icon-md);
+
+    padding: 0;
+  }
+
   .criteria-group-box {
     margin: 0 var(--pgn-spacing-spacer-2);
     padding: var(--pgn-spacing-spacer-1-5);
@@ -91,7 +112,7 @@
     background-color: var(--pgn-color-light-200);
     box-shadow: var(--pgn-elevation-box-shadow-centered-1);
 
-    &--focused {
+    &--selected {
       border-left-color: var(--pgn-color-info-400);
     }
 
@@ -136,7 +157,12 @@
       display: inline-block;
 
       .dropdown-toggle {
+        // `.btn-link` reads its color from these tokens.
+        --pgn-color-link-base: var(--pgn-color-gray-700);
+        --pgn-color-link-hover: var(--pgn-color-gray-900);
+
         vertical-align: baseline;
+        font-weight: inherit;
         // Layers above `&__select-button` so clicks land here.
         position: relative;
         z-index: 1;
@@ -195,11 +221,18 @@
       }
     }
 
-    &--focused {
+    &--selected {
       padding-left: var(--pgn-spacing-spacer-1-5);
       border-left: 6px solid var(--pgn-color-info-400);
       background-color: var(--pgn-color-info-100);
       box-shadow: var(--pgn-elevation-box-shadow-centered-2);
+    }
+
+    // Lifts only the toggle above `&__select-button`'s overlay; lifting the `.dropdown` wrapper traps the open menu.
+    // Paragon gives an IconButton toggle no `.dropdown-toggle`, so the toggle needs its own class.
+    &__menu-toggle {
+      position: relative;
+      z-index: 1;
     }
 
     // Stands in for the chips on the not-yet-saved placeholder box.
@@ -211,39 +244,85 @@
     }
   }
 
-  .score-threshold-field {
+  .score-threshold-field__sentence {
     display: inline-flex;
     align-items: center;
+    align-self: flex-start;
     gap: var(--pgn-spacing-spacer-1);
-    height: 1.9375rem;
+    min-height: 1.9375rem;
     padding: 3px 5px;
     border: 1px solid var(--pgn-color-gray-200);
     border-radius: 3px;
     background-color: var(--pgn-color-white);
     color: var(--pgn-color-gray-700);
+    text-align: start;
   }
 
-  .rule-box__score-trigger {
-    // Layers above `.rule-box__select-button` so clicks open the popover.
-    position: relative;
-    z-index: 1;
+  // The line height fits one line in the sentence's `min-height`. It's set here because the button's `font: inherit`
+  // would reset it on the sentence.
+  .score-threshold-field__label {
+    line-height: 1.4375rem;
   }
 
   .score-threshold-field__value {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--pgn-spacing-spacer-1);
     color: var(--pgn-color-info-600);
   }
 
-  // `display: block` from `Form.Control` would stretch this input across the whole rule box.
-  .score-threshold-field__input {
-    display: inline-block;
-    width: 3.5em;
-    text-align: center;
-    // Layers above `.rule-box__select-button` so clicks land here.
+  // The score settings button layers above `.rule-box__select-button` so clicks land here.
+  .score-threshold-field__score-settings-button {
     position: relative;
     z-index: 1;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .score-threshold-field__panel {
+    border-radius: var(--pgn-size-border-radius-base);
+  }
+
+  .score-settings {
+    width: 338px;
+    max-width: 100cqi;
+    padding: .75rem 1rem 1rem;
+    background-color: var(--pgn-color-white);
+    border-radius: var(--pgn-size-border-radius-base);
+    // Darkens the default hint only; the invalid variant keeps Paragon's feedback color.
+    --pgn-color-text-muted: var(--pgn-color-gray-700);
+  }
+
+  .score-settings__heading {
+    margin-bottom: .75rem;
+    font-size: var(--pgn-typography-font-size-sm);
+    line-height: 1.5556;
+    color: var(--pgn-color-gray-500);
+  }
+
+  .score-settings__row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .5rem;
+  }
+
+  // Paragon puts `className` on the decorator-group wrapper, which grows in the row, so the wrapper is sized,
+  // not the input.
+  .score-settings .score-settings__input {
+    flex: 0 0 auto;
+    width: 3.5em;
+
+    .form-control {
+      text-align: center;
+    }
+  }
+
+  .score-settings__suggestion {
+    margin-top: .25rem;
+    font-size: var(--pgn-typography-font-size-sm);
+    text-decoration: underline;
+  }
+
+  .score-settings__actions {
+    margin-top: var(--pgn-spacing-spacer-3);
   }
 
   // `max-width` makes Paragon's own label truncation apply.
@@ -251,6 +330,7 @@
     --pgn-color-chip-bg-dark: var(--pgn-color-primary-500);
     --pgn-color-chip-border-base: var(--pgn-color-primary-500);
     --pgn-spacing-chip-padding-y: 2px;
+    --pgn-size-chip-icon: var(--pgn-size-icon-xs);
 
     box-sizing: border-box;
     max-width: 160px;
@@ -260,18 +340,18 @@
       font-weight: 400;
     }
 
+    // Paragon sizes the icon with a literal `1.5rem`, not a token, so it takes a direct override.
+    .pgn__chip__icon-after .btn-icon__icon-container .pgn__icon.btn-icon__icon {
+      width: var(--pgn-size-icon-xs);
+      height: var(--pgn-size-icon-xs);
+    }
+
     // Paragon's `Chip` has no warning variant, so the light variant's
     // background token is retinted instead.
     &--unavailable {
       --pgn-color-chip-bg-light: var(--pgn-color-warning-200);
 
-      max-width: none;
-
-      .pgn__chip__label {
-        overflow: visible;
-        white-space: normal;
-        text-overflow: clip;
-      }
+      max-width: 100%;
     }
   }
 
@@ -281,13 +361,19 @@
     z-index: 2;
   }
 
-  .group-connector {
-    &__line {
-      flex: 1;
-      height: 1px;
-      background-color: var(--pgn-color-gray-200);
-    }
+  .connector-line {
+    flex: 1;
+    height: 1px;
+    background-color: var(--pgn-color-gray-200);
+  }
 
+  .add-control {
+    width: 100%;
+    max-width: 400px;
+    margin-inline: auto;
+  }
+
+  .group-connector {
     &__label {
       font-size: var(--pgn-typography-font-size-sm);
       font-weight: 700;
@@ -295,16 +381,19 @@
     }
   }
 
-  // The "+ Rule" and "+ Rule Group" control: a button between two lines styled like `.group-connector`'s.
-  .add-control {
-    display: flex;
-    align-items: center;
-    gap: var(--pgn-spacing-spacer-2);
+  // `aria-disabled` alone gets no disabled look from Paragon, and `.disabled` would drop the focus ring.
+  .add-control .btn[aria-disabled='true'] {
+    --pgn-btn-color: var(--pgn-btn-disabled-color);
+    --pgn-btn-bg: var(--pgn-btn-disabled-bg);
+    --pgn-btn-border-color: var(--pgn-btn-disabled-border-color);
+    --pgn-btn-hover-color: var(--pgn-btn-disabled-color);
+    --pgn-btn-hover-bg: var(--pgn-btn-disabled-bg);
+    --pgn-btn-hover-border-color: var(--pgn-btn-disabled-border-color);
+    --pgn-btn-active-color: var(--pgn-btn-disabled-color);
+    --pgn-btn-active-bg: var(--pgn-btn-disabled-bg);
+    --pgn-btn-active-border-color: var(--pgn-btn-disabled-border-color);
 
-    &__line {
-      flex: 1;
-      height: 1px;
-      background-color: var(--pgn-color-gray-200);
-    }
+    opacity: var(--pgn-other-btn-disabled-opacity);
+    cursor: default;
   }
 }

@@ -16,14 +16,18 @@ import {
   waitFor,
 } from '@src/testUtils';
 import {
+  buildCourseListResponse,
   courseA,
   courseB,
   courseBGroupsResponse,
+  courseListUrl,
   courseOther,
   criterion,
   defaultProfileResponse as profileResponse,
   eqRule,
+  group,
   gteRule,
+  mockHeldGroupsRefetch,
   noGroupsResponse,
   otherSingleGroupResponse,
   singleGroupResponse,
@@ -34,7 +38,7 @@ import {
 import { CompetencyAssociationsProvider, useCompetencyAssociations } from './CompetencyAssociationsContext';
 import { apiUrls } from './data/api';
 import { competencyQueryKeys } from './data/apiHooks';
-import type { GradeRulePayload } from './data/types';
+import type { CompetencyCriteriaGroupsResponse, GradeRulePayload } from './data/types';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
 let mockShowToast: ReturnType<typeof initializeMocks>['mockShowToast'];
@@ -42,11 +46,12 @@ let queryClient: ReturnType<typeof initializeMocks>['queryClient'];
 let user: ReturnType<typeof userEvent.setup>;
 
 const otherTagId = 43;
-const gteKey = 'grade:gte:0.7:percent';
+const gte70PercentRuleKey = 'grade:gte:0.7:percent';
 const eqKey = 'grade:eq:1:percent';
 
 const groupsUrl = apiUrls.competencyCriteriaGroups(tagId);
 const otherGroupsUrl = apiUrls.competencyCriteriaGroups(otherTagId);
+const blockedCoursesUrl = apiUrls.competencyBlockedCourses(tagId);
 const profileUrl = apiUrls.defaultCompetencyRuleProfile();
 const createUrl = apiUrls.createCompetencyCriterion(tagId);
 /** `twoGroupsResponse`'s two leaf groups, each holding one default-rule criterion. */
@@ -57,8 +62,29 @@ const twoGroupsWithCriteriaResponse = {
 
 /** `twoGroupsWithCriteriaResponse` after group 10 was deleted. */
 const afterDeletingGroup10Response = {
-  groups: twoGroupsWithCriteriaResponse.groups.filter((group) => group.id !== 10),
+  groups: twoGroupsWithCriteriaResponse.groups.filter((item) => item.id !== 10),
   criteria: twoGroupsWithCriteriaResponse.criteria.filter((item) => item.groupId !== 10),
+};
+
+/** Course A with leaf groups 10, 11 and 12. Groups 11 and 12 each hold two rule boxes, the default `gte` first and
+ * an `eq` second.
+ */
+const eqOverride = { ruleProfileId: null, ruleTypeOverride: 'grade', rulePayloadOverride: eqRule } as const;
+const threeGroupsWithCriteriaResponse = {
+  groups: [...twoGroupsResponse.groups, group(12, 1, null, 2)],
+  criteria: [
+    criterion(901, 'sub-a', 10),
+    criterion(902, 'sub-b', 11),
+    criterion(903, 'sub-c', 11, eqOverride),
+    criterion(904, 'sub-d', 12),
+    criterion(905, 'sub-e', 12, eqOverride),
+  ],
+};
+
+/** `threeGroupsWithCriteriaResponse` after group 10 was deleted. */
+const afterDeletingGroup10OfThreeResponse = {
+  groups: threeGroupsWithCriteriaResponse.groups.filter((item) => item.id !== 10),
+  criteria: threeGroupsWithCriteriaResponse.criteria.filter((item) => item.groupId !== 10),
 };
 
 /** Course A (group 10) and course B (group 20), each leaf holding one default-rule criterion. */
@@ -68,7 +94,7 @@ const twoCoursesWithCriteriaResponse = {
 };
 
 /** Group 10 holds two criteria (`sub-a` at the default 70%, `sub-c` at 80%), so each is its own rule box. */
-const twoBoxesInGroupResponse = {
+const twoCriteriaInGroupResponse = {
   ...singleGroupResponse,
   criteria: [
     criterion(901, 'sub-a', 10),
@@ -80,20 +106,86 @@ const twoBoxesInGroupResponse = {
   ],
 };
 
-/** `twoBoxesInGroupResponse` after `sub-a` was removed. */
+/** `twoCriteriaInGroupResponse` after `sub-a` was removed. */
 const afterRemovingSubAResponse = {
-  ...twoBoxesInGroupResponse,
-  criteria: twoBoxesInGroupResponse.criteria.filter((item) => item.id !== 901),
+  ...twoCriteriaInGroupResponse,
+  criteria: twoCriteriaInGroupResponse.criteria.filter((item) => item.id !== 901),
+};
+
+const gte80PercentRuleKey = 'grade:gte:0.8:percent';
+const gte90PercentRuleKey = 'grade:gte:0.9:percent';
+
+/** A criterion in group `groupId` at `percent`, or one resolving through the 70% default profile when `percent` is null. */
+const criterionInGroupAtScore = (id: number, groupId: number, percent: number | null) => (
+  percent === null
+    ? criterion(id, `sub-${id}`, groupId)
+    : criterion(id, `sub-${id}`, groupId, {
+      ruleProfileId: null,
+      ruleTypeOverride: 'grade',
+      rulePayloadOverride: { op: 'gte', value: percent / 100, scale: 'percent' },
+    })
+);
+
+const responseWithoutCriteria = (response: CompetencyCriteriaGroupsResponse, criterionIds: number[]) => ({
+  ...response,
+  criteria: response.criteria.filter((item) => !criterionIds.includes(item.id)),
+});
+
+// Criterion ids in `threeRuleBoxesInGroup10Response` and `fourRuleBoxesInGroup10Response`, named by the rule box each
+// belongs to. Each box in those responses holds one criterion. `twoGroupsWithCriteriaResponse` gives group 10 and
+// group 11 one 70% box each, with the same ids as the 70% boxes here.
+const criterionIdIn70PercentRuleBoxOfGroup10 = 901;
+const criterionIdIn80PercentRuleBoxOfGroup10 = 903;
+const criterionIdIn90PercentRuleBoxOfGroup10 = 904;
+const criterionIdIn95PercentRuleBoxOfGroup10 = 907;
+const criterionIdIn70PercentRuleBoxOfGroup11 = 902;
+
+/** Group 10 holds three rule boxes (70%, 80%, 90%) and group 11 one (70%), so a box can vanish while its group
+ * survives.
+ */
+const threeRuleBoxesInGroup10Response: CompetencyCriteriaGroupsResponse = {
+  ...twoGroupsResponse,
+  criteria: [
+    criterionInGroupAtScore(criterionIdIn70PercentRuleBoxOfGroup10, 10, null),
+    criterionInGroupAtScore(criterionIdIn80PercentRuleBoxOfGroup10, 10, 80),
+    criterionInGroupAtScore(criterionIdIn90PercentRuleBoxOfGroup10, 10, 90),
+    criterionInGroupAtScore(criterionIdIn70PercentRuleBoxOfGroup11, 11, null),
+  ],
+};
+
+/** `threeRuleBoxesInGroup10Response` plus a fourth box (95%) in group 10, so a removed box has a neighbor on each
+ * side.
+ */
+const fourRuleBoxesInGroup10Response: CompetencyCriteriaGroupsResponse = {
+  ...threeRuleBoxesInGroup10Response,
+  criteria: [
+    ...threeRuleBoxesInGroup10Response.criteria,
+    criterionInGroupAtScore(criterionIdIn95PercentRuleBoxOfGroup10, 10, 95),
+  ],
+};
+
+// Criterion ids in `threeCriteriaInOneRuleBoxResponse`, in the order the API lists them.
+const criterionIdsIn70PercentRuleBox = [901, 905, 906];
+const criterionIdsIn80PercentRuleBox = [903];
+
+/** Group 10 holds a 70% rule box with three criteria and an 80% rule box with one. */
+const threeCriteriaInOneRuleBoxResponse: CompetencyCriteriaGroupsResponse = {
+  ...singleGroupResponse,
+  criteria: [
+    ...criterionIdsIn70PercentRuleBox.map((id) => criterionInGroupAtScore(id, 10, null)),
+    ...criterionIdsIn80PercentRuleBox.map((id) => criterionInGroupAtScore(id, 10, 80)),
+  ],
 };
 
 const courseAOutlineUrl = getCourseOutlineIndexApiUrl(courseA);
 const courseBOutlineUrl = getCourseOutlineIndexApiUrl(courseB);
-const updateGroupOperatorUrl = apiUrls.updateCompetencyCriteriaGroup(tagId, 10);
+const updateGroupOperatorUrl = apiUrls.competencyCriteriaGroup(tagId, 10);
 const updateRuleScoreUrl = apiUrls.updateCompetencyCriteriaRule(10);
 
 const outlineFixture = buildOutlineIndex();
 
 const createFailedMessage = 'There was a problem creating this association. Please try again.';
+const removeFailedMessage = 'There was a problem removing this association. Please try again.';
 
 /** The body of a 201 from the create endpoint: an override rule when `rule` is
  * given, otherwise the default profile.
@@ -119,32 +211,70 @@ const deferred = () => {
 const TestConsumer = () => {
   const ctx = useCompetencyAssociations();
   const actions: Array<[string, () => void]> = [
-    ['Focus group 999', () => ctx.focusGroup(999)],
-    ['Focus group 10', () => ctx.focusGroup(10)],
-    ['Focus group 20', () => ctx.focusGroup(20)],
-    ['Focus group 21', () => ctx.focusGroup(21)],
-    ['Focus rule box 10 gte', () => ctx.focusRuleBox(10, gteKey)],
-    ['Focus rule box 21 gte', () => ctx.focusRuleBox(21, gteKey)],
+    ['Select group 999', () => ctx.selectGroup(999)],
+    ['Select rule box 999 gte', () => ctx.selectRuleBox(999, gte70PercentRuleKey)],
+    ['Select group 10', () => ctx.selectGroup(10)],
+    ['Select group 20', () => ctx.selectGroup(20)],
+    ['Select group 21', () => ctx.selectGroup(21)],
+    ['Select rule box 10 gte', () => ctx.selectRuleBox(10, gte70PercentRuleKey)],
+    ['Select the 80% rule box in group 10', () => ctx.selectRuleBox(10, gte80PercentRuleKey)],
+    ['Select the 90% rule box in group 10', () => ctx.selectRuleBox(10, gte90PercentRuleKey)],
+    ['Select rule box 21 gte', () => ctx.selectRuleBox(21, gte70PercentRuleKey)],
+    ['Select rule box 12 eq', () => ctx.selectRuleBox(12, eqKey)],
     ['Expand course A', () => ctx.notifyCourseExpanded(courseA)],
     ['Expand course B', () => ctx.notifyCourseExpanded(courseB)],
     ['Associate in course A', () => ctx.associateSubsection('new-sub', courseA)],
     ['Associate in course B', () => ctx.associateSubsection('new-sub', courseB)],
     ['Associate in another course', () => ctx.associateSubsection('new-sub', courseOther)],
     ['Associate duplicate', () => ctx.associateSubsection('existing-sub', courseA)],
+    ['Search for course B', () => ctx.setCourseSearch('b')],
+    ['Search for another course', () => ctx.setCourseSearch('other')],
+    ['Search for the same courses', () => ctx.setCourseSearch('same')],
+    ['Go to page 2', () => ctx.setCoursePage(2)],
+    ['Go to page 1', () => ctx.setCoursePage(1)],
     ['Discard placeholder', () => ctx.discardPlaceholder()],
-    ['Focus group 11', () => ctx.focusGroup(11)],
+    ['Select group 11', () => ctx.selectGroup(11)],
     ['Delete group 10', () => ctx.deleteGroup(10)],
     ['Delete group 20', () => ctx.deleteGroup(20)],
-    ['Remove placeholder group', () => ctx.removePlaceholderGroup()],
-    ['Remove existing-sub chip', () => ctx.removeAssociation(900, 'group')],
-    ['Remove sub-a chip', () => ctx.removeAssociation(901, 'group')],
-    ['Remove criterion 902', () => ctx.removeAssociation(902, 'group')],
-    ['Remove sub-a from browse', () => ctx.removeAssociation(901, 'subsection')],
+    ['Delete group 30', () => ctx.deleteGroup(30)],
+    ['Delete course group 1', () => ctx.deleteGroup(1)],
+    [
+      'Delete group 10 twice',
+      () => {
+        ctx.deleteGroup(10);
+        ctx.deleteGroup(10);
+      },
+    ],
+    ['Discard placeholder group', () => ctx.discardPlaceholderGroup()],
+    ['Delete the 70% rule box in group 10', () => ctx.deleteRuleBox(10, gte70PercentRuleKey)],
+    ['Delete the 80% rule box in group 10', () => ctx.deleteRuleBox(10, gte80PercentRuleKey)],
+    ['Delete the 90% rule box in group 10', () => ctx.deleteRuleBox(10, gte90PercentRuleKey)],
+    ['Delete the 70% rule box in group 11', () => ctx.deleteRuleBox(11, gte70PercentRuleKey)],
+    ['Delete the 70% rule box in group 20', () => ctx.deleteRuleBox(20, gte70PercentRuleKey)],
+    [
+      'Delete the 70% rule box in group 10 twice in one tick',
+      () => {
+        ctx.deleteRuleBox(10, gte70PercentRuleKey);
+        ctx.deleteRuleBox(10, gte70PercentRuleKey);
+      },
+    ],
+    [
+      'Delete the 70% rule box in group 10, then group 11, in one tick',
+      () => {
+        ctx.deleteRuleBox(10, gte70PercentRuleKey);
+        ctx.deleteGroup(11);
+      },
+    ],
+    ['Discard placeholder rule box', () => ctx.discardPlaceholderRuleBox()],
+    ['Remove existing-sub chip', () => ctx.removeCriterion(900, 'group')],
+    ['Remove sub-a chip', () => ctx.removeCriterion(901, 'group')],
+    ['Remove criterion 902', () => ctx.removeCriterion(902, 'group')],
+    ['Remove sub-a from browse', () => ctx.removeCriterion(901, 'subsection')],
     [
       'Remove sub-a twice',
       () => {
-        ctx.removeAssociation(901, 'group');
-        ctx.removeAssociation(901, 'group');
+        ctx.removeCriterion(901, 'group');
+        ctx.removeCriterion(901, 'group');
       },
     ],
     ['Add placeholder rule box in group 10', () => ctx.addPlaceholderRuleBox(10)],
@@ -160,7 +290,7 @@ const TestConsumer = () => {
     ],
     [
       'Update rule score',
-      // The rejection is covered by the toast assertion, so it is swallowed here to avoid an unhandled rejection.
+      // The rejection is covered by the no-toast assertion, so it is swallowed here to avoid an unhandled rejection.
       () => {
         ctx.updateRuleScore(10, [900], { op: 'gte', value: 0.8, scale: 'percent' }).catch(() => {});
       },
@@ -175,10 +305,12 @@ const TestConsumer = () => {
   ];
   return (
     <div>
-      <p>Focus: {ctx.focus ? `group ${ctx.focus.groupId}, rule ${ctx.focus.ruleKey ?? 'none'}` : 'none'}</p>
+      <p>
+        Selection: {ctx.selection ? `group ${ctx.selection.groupId}, rule ${ctx.selection.ruleKey ?? 'none'}` : 'none'}
+      </p>
       <p>Status: {ctx.status}</p>
       <p>Has placeholder: {String(ctx.hasPlaceholder)}</p>
-      <p>Deleting: {String(ctx.isDeleting)}</p>
+      <p>Deleting: {String(ctx.isDeletingGroupOrRuleBoxOrCriterion)}</p>
       <p>
         Criterion ids: {JSON.stringify(
           ctx.groupsIndex?.criteriaByGroupId && [...ctx.groupsIndex.criteriaByGroupId.values()].flat().map((c) => c.id),
@@ -186,12 +318,21 @@ const TestConsumer = () => {
       </p>
       <p>Keyboard request: {JSON.stringify(ctx.keyboardFocusRequest)}</p>
       <p>Duplicate rejected: {String(ctx.placeholderDuplicateRejected)}</p>
+      <p>Duplicate rejection count: {ctx.placeholderDuplicateRejectionCount}</p>
       <p>Placeholder: {JSON.stringify(ctx.placeholder)}</p>
       <p>Error: {ctx.error?.message ?? 'none'}</p>
       <p>Associating: {String(ctx.isAssociating)}</p>
       <p>Course A expansions: {ctx.expansionCountByCourseId[courseA] ?? 0}</p>
       <p>Groups index: {ctx.groupsIndex ? 'loaded' : 'missing'}</p>
+      <p>Listed course keys: {JSON.stringify(ctx.courseList.courses.map((course) => course.courseKey))}</p>
+      <p>Course list: {ctx.courseList.isError ? 'error' : ctx.courseList.isLoading ? 'loading' : 'loaded'}</p>
+      <p>Course list reloading: {String(ctx.courseList.isPlaceholderData)}</p>
+      <p>Course page: {ctx.coursePage}</p>
+      <p>Course search: {JSON.stringify(ctx.courseSearch)}</p>
+      <p>Criteria counts: {JSON.stringify(ctx.criteriaCounts ?? null)}</p>
       <p>Competency: {String(ctx.competencyExternalId)}</p>
+      <p>Conflict in course A: {ctx.conflictingCompetencyName(courseA) ?? 'none'}</p>
+      <p>Conflict in course B: {ctx.conflictingCompetencyName(courseB) ?? 'none'}</p>
       <p>Can edit course B: {String(ctx.canEditCourse(courseB))}</p>
       <p>Can edit another course: {String(ctx.canEditCourse(courseOther))}</p>
       <p>Course A archived: {String(ctx.isCourseGroupArchived(courseA))}</p>
@@ -207,6 +348,19 @@ const TestConsumer = () => {
   );
 };
 
+/** The courses the list endpoint returns by default: every course the fixtures use. */
+const defaultListedCourseKeys = [courseA, courseB];
+
+/** Answers the list request by its `search` parameter, so a test changes the listed courses through
+ * `setCourseSearch`: 'b' (or page 2) lists course B, 'other' a course outside the fixtures, anything else the default pair.
+ */
+const listedCoursesFor = ({ search, page }: { search?: string; page?: number; }) => {
+  if (search === 'b' || page === 2) {
+    return [courseB];
+  }
+  return search === 'other' ? [courseOther] : defaultListedCourseKeys;
+};
+
 const providerFor = (id: number, children: ReactNode = <TestConsumer />) => (
   <CompetencyAssociationsProvider tagId={id} competencyName="Competency" competencyExternalId="CCRS-1.3">
     {children}
@@ -219,9 +373,19 @@ const click = (name: string) => user.click(screen.getByRole('button', { name }))
 
 const waitForSuccess = () => screen.findByText('Status: success');
 const accessibleCourses = () => screen.getByRole('list', { name: 'Accessible courses' });
-const noFocus = () => screen.getByText('Focus: none');
-const focusOnGroup = (groupId: number) => new RegExp(`^Focus: group ${groupId},`);
-const focusOn = (groupId: number, ruleKey: string | null) => `Focus: group ${groupId}, rule ${ruleKey ?? 'none'}`;
+const noSelection = () => screen.getByText('Selection: none');
+const selectionOnGroup = (groupId: number) => new RegExp(`^Selection: group ${groupId},`);
+const selectionOn = (groupId: number, ruleKey: string | null) =>
+  `Selection: group ${groupId}, rule ${ruleKey ?? 'none'}`;
+/** The text of the "Criterion ids" line, which lists the criteria of every saved rule box, in the order shown. */
+const criterionIdsShown = (ids: number[]) => `Criterion ids: ${JSON.stringify(ids)}`;
+
+/** Clears the initial selection the way an author can: by starting a placeholder rule box and discarding it. */
+const clearSelectionByAddingAndDiscardingPlaceholderRuleBox = async () => {
+  await click('Add placeholder rule box in group 10');
+  await click('Discard placeholder');
+  expect(noSelection()).toBeInTheDocument();
+};
 
 /** Lets effects and the state updates they dispatch run to completion. */
 const flushEffects = (ms = 0) =>
@@ -244,23 +408,24 @@ describe('CompetencyAssociationsProvider', () => {
   beforeEach(() => {
     ({ axiosMock, mockShowToast, queryClient } = initializeMocks());
     user = userEvent.setup();
+    axiosMock.onGet(courseListUrl()).reply((config) => [200, buildCourseListResponse(listedCoursesFor(config.params))]);
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  describe('initial focus', () => {
-    it('focuses the sole bottom-tier group once the groups query and every visible course outline resolve', async () => {
+  describe('initial selection', () => {
+    it('selects the sole bottom-tier group once the groups query and every visible course outline resolve', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       renderProvider();
 
-      expect(await screen.findByText(focusOn(10, gteKey))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
     });
 
-    it('leaves focus unset when more than one bottom-tier group exists across visible course groups', async () => {
+    it('leaves selection unset when more than one bottom-tier group exists across visible course groups', async () => {
       axiosMock.onGet(groupsUrl).reply(200, twoGroupsResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -268,34 +433,34 @@ describe('CompetencyAssociationsProvider', () => {
 
       await waitForSuccess();
       await flushEffects();
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
 
-    it('leaves focus unset when there are no visible course-level groups', async () => {
+    it('leaves selection unset when there are no visible course-level groups', async () => {
       axiosMock.onGet(groupsUrl).reply(200, noGroupsResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       renderProvider();
 
       await waitForSuccess();
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
 
-    it('keeps a click made before the data resolves instead of auto-focusing the sole group (10)', async () => {
+    it('keeps a click made before the data resolves instead of auto-selecting the sole group (10)', async () => {
       const outlineGate = deferred();
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(() => outlineGate.released.then(() => [200, outlineFixture]));
       renderProvider();
 
-      await click('Focus group 999');
-      expect(screen.getByText(focusOnGroup(999))).toBeInTheDocument();
+      await click('Select rule box 999 gte');
+      expect(screen.getByText(selectionOnGroup(999))).toBeInTheDocument();
 
       await act(async () => {
         outlineGate.release();
       });
       await waitForSuccess();
 
-      expect(screen.getByText(focusOnGroup(999))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(999))).toBeInTheDocument();
     });
   });
 
@@ -349,7 +514,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(screen.getByText(/^Error: .*500/)).toBeInTheDocument();
     });
 
-    it('excludes every course-level group and auto-focuses nothing when every course outline fails', async () => {
+    it('excludes every course-level group and auto-selects nothing when every course outline fails', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(403);
@@ -358,7 +523,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await flushEffects();
       expect(accessibleCourses()).toBeEmptyDOMElement();
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
 
     it('does not count a course whose outline is still loading as accessible, and stays pending', async () => {
@@ -373,7 +538,7 @@ describe('CompetencyAssociationsProvider', () => {
       await screen.findByText('Groups index: loaded');
       expect(accessibleCourses()).toBeEmptyDOMElement();
       expect(screen.getByText('Status: pending')).toBeInTheDocument();
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
 
     it('treats a course whose outline request is paused offline as unresolved', async () => {
@@ -396,7 +561,7 @@ describe('CompetencyAssociationsProvider', () => {
         await flushEffects(50);
         expect(axiosMock.history.get.some((req) => req.url === courseAOutlineUrl)).toBe(false);
         expect(screen.getByText('Status: pending')).toBeInTheDocument();
-        expect(noFocus()).toBeInTheDocument();
+        expect(noSelection()).toBeInTheDocument();
       } finally {
         onlineManager.setOnline(true);
       }
@@ -432,7 +597,7 @@ describe('CompetencyAssociationsProvider', () => {
     expect(screen.getByText('Status: success')).toBeInTheDocument();
   });
 
-  it('does not delay initial focus when a group-less course is expanded', async () => {
+  it('does not delay initial selection when a group-less course is expanded', async () => {
     const outlineGate = deferred();
     axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
     axiosMock.onGet(profileUrl).reply(200, profileResponse);
@@ -444,7 +609,7 @@ describe('CompetencyAssociationsProvider', () => {
       outlineGate.release();
     });
 
-    expect(await screen.findByText(focusOnGroup(10))).toBeInTheDocument();
+    expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
   });
 
   it('keeps an expanded group-less course editable after the competency changes', async () => {
@@ -465,7 +630,7 @@ describe('CompetencyAssociationsProvider', () => {
     expect(screen.getByText('Can edit course B: true')).toBeInTheDocument();
   });
 
-  describe('notifyCourseExpanded focus', () => {
+  describe('notifyCourseExpanded selection', () => {
     const renderWithCourseB = async () => {
       axiosMock.onGet(groupsUrl).reply(200, courseBGroupsResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
@@ -475,35 +640,35 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
     };
 
-    it('moves focus from course A\'s group to course B\'s last group by ordering (21) and its last rule box', async () => {
+    it('moves selection from course A\'s group to course B\'s last group by ordering (21) and its last rule box', async () => {
       await renderWithCourseB();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await click('Expand course B');
 
-      expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
     });
 
-    it('moves focus again when an already-expanded course is expanded after focus went back to another course', async () => {
+    it('moves selection again when an already-expanded course is expanded after selection went back to another course', async () => {
       await renderWithCourseB();
-      await click('Focus group 10');
+      await click('Select group 10');
       await click('Expand course B');
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await click('Expand course B');
 
-      expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
     });
 
-    it('focuses course B\'s last group by ordering (21) when nothing is focused', async () => {
+    it('selects course B\'s last group by ordering (21) when nothing is selected', async () => {
       await renderWithCourseB();
 
       await click('Expand course B');
 
-      expect(screen.getByText(focusOnGroup(21))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(21))).toBeInTheDocument();
     });
 
-    it('counts every expansion of a course, even one that leaves focus unchanged', async () => {
+    it('counts every expansion of a course, even one that leaves selection unchanged', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -515,36 +680,36 @@ describe('CompetencyAssociationsProvider', () => {
       await click('Expand course A');
 
       expect(screen.getByText('Course A expansions: 2')).toBeInTheDocument();
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     });
 
-    it('leaves focus unchanged when the expanded course has no groups', async () => {
+    it('leaves selection unchanged when the expanded course has no groups', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await click('Expand course B');
 
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     });
 
-    it('leaves focus unchanged when it is already on a group of the expanded course', async () => {
+    it('leaves selection unchanged when it is already on a group of the expanded course', async () => {
       await renderWithCourseB();
-      await click('Focus group 20');
-      expect(screen.getByText(focusOn(20, null))).toBeInTheDocument();
+      await click('Select group 20');
+      expect(screen.getByText(selectionOn(20, null))).toBeInTheDocument();
 
       await click('Expand course B');
 
-      expect(screen.getByText(focusOn(20, null))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(20, null))).toBeInTheDocument();
     });
 
-    it('associates into course B\'s last group by ordering (21), the group that expansion focused', async () => {
+    it('associates into course B\'s last group by ordering (21), the group that expansion selected', async () => {
       await renderWithCourseB();
       axiosMock.onPost(createUrl).reply(201, createdCriterion(21, eqRule));
-      await click('Focus group 10');
+      await click('Select group 10');
       await click('Expand course B');
 
       await click('Associate in course B');
@@ -585,15 +750,15 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
     };
 
-    it('focuses course B\'s last group by ordering (21) and rule box once the data arrives, and associates into it', async () => {
+    it('selects course B\'s last group by ordering (21) and rule box once the data arrives, and associates into it', async () => {
       renderWithPendingGroupsAndProfile();
       axiosMock.onPost(createUrl).reply(201, createdCriterion(21, eqRule));
       await click('Expand course B');
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
 
       await finishLoading();
 
-      expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
       await click('Associate in course B');
       await expectSinglePost({
         object_id: 'new-sub',
@@ -603,45 +768,45 @@ describe('CompetencyAssociationsProvider', () => {
       });
     });
 
-    it('keeps the author\'s own pick (10) over the expansion focus (21) when they picked after expanding', async () => {
+    it('keeps the author\'s own pick (10) over the expansion selection (21) when they picked after expanding', async () => {
       renderWithPendingGroupsAndProfile();
       await click('Expand course B');
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await finishLoading();
 
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     });
 
-    it('moves focus to course B\'s last group (21) when an earlier pick (10) also has a stale rule key', async () => {
+    it('moves selection to course B\'s last group (21) when an earlier pick (10) also has a stale rule key', async () => {
       renderWithPendingGroupsAndProfile();
-      await click('Focus rule box 10 gte');
+      await click('Select rule box 10 gte');
       await click('Expand course B');
 
       await finishLoading();
 
-      expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
     });
 
-    it('focuses course A\'s only group (10) when course A is expanded after course B', async () => {
+    it('selects course A\'s only group (10) when course A is expanded after course B', async () => {
       renderWithPendingGroupsAndProfile();
       await click('Expand course B');
       await click('Expand course A');
 
       await finishLoading();
 
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     });
 
-    it('focuses the expanded course\'s last group (21) rather than the sole accessible group (10)', async () => {
-      // Course B's outline fails, so auto-focus alone would choose group 10, course A's only leaf.
+    it('selects the expanded course\'s last group (21) rather than the sole accessible group (10)', async () => {
+      // Course B's outline fails, so auto-selection alone would choose group 10, course A's only leaf.
       renderWithPendingGroupsAndProfile({ courseBOutlineStatus: 403 });
       await click('Expand course B');
 
       await finishLoading();
       await waitFor(() => expect(accessibleCourses()).toHaveTextContent(courseA));
 
-      expect(screen.getByText(focusOnGroup(21))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(21))).toBeInTheDocument();
     });
 
     it('does not apply a pending expansion to a previously loaded competency it switches to', async () => {
@@ -657,7 +822,7 @@ describe('CompetencyAssociationsProvider', () => {
       await click('Expand course B');
       rerender(providerFor(otherTagId));
 
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
 
     it('is dropped when the competency changes', async () => {
@@ -671,7 +836,7 @@ describe('CompetencyAssociationsProvider', () => {
       rerender(providerFor(otherTagId));
       await waitForSuccess();
 
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
   });
 
@@ -747,7 +912,7 @@ describe('CompetencyAssociationsProvider', () => {
         );
       };
       render(<Parent />);
-      await screen.findByText(focusOnGroup(10));
+      await screen.findByText(selectionOnGroup(10));
       const rendersBefore = probeRenders;
 
       await click('Re-render provider');
@@ -817,40 +982,40 @@ describe('CompetencyAssociationsProvider', () => {
     });
   });
 
-  describe('focusGroup', () => {
-    it('keeps the selected rule box when the already-focused group is focused again', async () => {
+  describe('selectGroup', () => {
+    it('keeps the selected rule box when the already-selected group is selected again', async () => {
       axiosMock.onGet(groupsUrl).reply(200, courseBGroupsResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 21');
-      expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
-      await click('Focus rule box 21 gte');
-      expect(screen.getByText(focusOn(21, gteKey))).toBeInTheDocument();
+      await click('Select group 21');
+      expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
+      await click('Select rule box 21 gte');
+      expect(screen.getByText(selectionOn(21, gte70PercentRuleKey))).toBeInTheDocument();
 
-      await click('Focus group 21');
+      await click('Select group 21');
 
-      expect(screen.getByText(focusOn(21, gteKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, gte70PercentRuleKey))).toBeInTheDocument();
     });
 
-    it('moves focus to the rule box\'s own group when a rule box of another group is focused', async () => {
+    it('moves selection to the rule box\'s own group when a rule box of another group is selected', async () => {
       axiosMock.onGet(groupsUrl).reply(200, courseBGroupsResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
-      await click('Focus rule box 21 gte');
+      await click('Select rule box 21 gte');
 
-      expect(screen.getByText(focusOn(21, gteKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, gte70PercentRuleKey))).toBeInTheDocument();
     });
   });
 
-  describe('when the focused rule key matches none of the focused group\'s rule boxes', () => {
+  describe('when the selected rule key matches none of the selected group\'s rule boxes', () => {
     const groupsWithRule = (rule: GradeRulePayload | null) => ({
       ...singleGroupResponse,
       criteria: rule
@@ -879,14 +1044,14 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
     });
 
-    it('moves focus to the group\'s last rule box and creates into it', async () => {
+    it('moves selection to the group\'s last rule box and creates into it', async () => {
       axiosMock.onPost(createUrl).reply(201, createdCriterion(10, eqRule));
       renderProvider();
-      await screen.findByText(focusOn(10, gteKey));
+      await screen.findByText(selectionOn(10, gte70PercentRuleKey));
 
       await refetchGroupsAs(groupsWithRule(eqRule));
 
-      expect(await screen.findByText(focusOn(10, eqKey))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, eqKey))).toBeInTheDocument();
       await click('Associate in course A');
       await expectSinglePost({
         object_id: 'new-sub',
@@ -896,21 +1061,21 @@ describe('CompetencyAssociationsProvider', () => {
       });
     });
 
-    it('keeps the group focused with no rule box when it has none left, and creates into it', async () => {
+    it('keeps the group selected with no rule box when it has none left, and creates into it', async () => {
       axiosMock.onPost(createUrl).reply(201, createdCriterion(10));
       renderProvider();
-      await screen.findByText(focusOn(10, gteKey));
+      await screen.findByText(selectionOn(10, gte70PercentRuleKey));
 
       await refetchGroupsAs(groupsWithRule(null));
 
-      expect(await screen.findByText(focusOn(10, null))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, null))).toBeInTheDocument();
       await click('Associate in course A');
       await expectSinglePost({ object_id: 'new-sub', group_id: 10 });
     });
 
-    // Unlike "focuses the response's group and rule after a successful create", whose group 999 is absent from the
-    // tree so re-resolution never runs, this refetches a tree containing the new box and checks focus stays on it.
-    it('keeps focus on the rule box a create just added to the focused group', async () => {
+    // Unlike "selects the response's group and rule after a successful create", whose group 999 is absent from the
+    // tree so re-resolution never runs, this refetches a tree containing the new box and checks selection stays on it.
+    it('keeps selection on the rule box a create just added to the selected group', async () => {
       axiosMock.onPost(createUrl).reply(() => {
         groupsReply = {
           ...singleGroupResponse,
@@ -926,13 +1091,13 @@ describe('CompetencyAssociationsProvider', () => {
         return [201, createdCriterion(10, eqRule)];
       });
       renderProvider();
-      await screen.findByText(focusOn(10, gteKey));
+      await screen.findByText(selectionOn(10, gte70PercentRuleKey));
 
       await click('Associate in course A');
 
-      expect(await screen.findByText(focusOn(10, eqKey))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, eqKey))).toBeInTheDocument();
       await flushEffects();
-      expect(screen.getByText(focusOn(10, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, eqKey))).toBeInTheDocument();
     });
   });
 
@@ -955,19 +1120,365 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
     });
 
-    it('resets focus and re-arms the auto-focus when both competencies\' trees are already cached', async () => {
+    it('resets selection and re-arms the auto-selection when both competencies\' trees are already cached', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(otherGroupsUrl).reply(200, otherSingleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       const { rerender } = renderProvider();
-      await screen.findByText(focusOnGroup(10));
+      await screen.findByText(selectionOnGroup(10));
       rerender(providerFor(otherTagId));
-      await screen.findByText(focusOnGroup(30));
+      await screen.findByText(selectionOnGroup(30));
 
       rerender(providerFor(tagId));
 
-      expect(await screen.findByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
+    });
+  });
+
+  describe('listed course changes (#683)', () => {
+    const groupsRequests = () => axiosMock.history.get.filter((req) => req.url === groupsUrl);
+
+    beforeEach(() => {
+      axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+    });
+
+    it('stays pending and sends no groups request until the course list has loaded', async () => {
+      const listGate = deferred();
+      axiosMock.onGet(courseListUrl()).reply(() =>
+        listGate.released.then(() => [200, buildCourseListResponse([courseA])])
+      );
+      renderProvider();
+      await waitFor(() => expect(axiosMock.history.get.some((req) => req.url === profileUrl)).toBe(true));
+      await flushEffects();
+
+      expect(screen.getByText('Status: pending')).toBeInTheDocument();
+      expect(screen.getByText('Course list: loading')).toBeInTheDocument();
+      expect(groupsRequests()).toHaveLength(0);
+
+      await act(async () => {
+        listGate.release();
+      });
+      await waitForSuccess();
+      expect(groupsRequests()).toHaveLength(1);
+    });
+
+    it('scopes the groups request to the listed course keys and exposes the response counts', async () => {
+      renderProvider();
+      await waitForSuccess();
+
+      expect(groupsRequests()).toHaveLength(1);
+      expect(groupsRequests()[0].params).toEqual({ course_keys: defaultListedCourseKeys.join(',') });
+      expect(screen.getByText(`Listed course keys: ${JSON.stringify(defaultListedCourseKeys)}`)).toBeInTheDocument();
+      expect(screen.getByText('Criteria counts: {"criteriaCount":1,"totalCriteriaCount":1}')).toBeInTheDocument();
+    });
+
+    it('requests the list with the page and search, returning to page 1 when the search changes', async () => {
+      renderProvider();
+      await waitForSuccess();
+      await click('Go to page 2');
+      await screen.findByText('Course page: 2');
+
+      await click('Search for the same courses');
+
+      await screen.findByText('Course search: "same"');
+      expect(screen.getByText('Course page: 1')).toBeInTheDocument();
+      const listRequests = axiosMock.history.get.filter((req) => req.url === courseListUrl());
+      // No render paired the new search with the old page.
+      expect(listRequests.map((req) => [req.params.page, req.params.search])).toEqual([[1, ''], [2, ''], [1, 'same']]);
+    });
+
+    it('keeps the previous scope, with no groups request for other keys, while the next page loads', async () => {
+      const page2Gate = deferred();
+      axiosMock.onGet(courseListUrl()).reply((config) => (
+        config.params.page === 2
+          ? page2Gate.released.then(() => [200, buildCourseListResponse([courseB])])
+          : [200, buildCourseListResponse(defaultListedCourseKeys)]
+      ));
+      axiosMock.onGet(groupsUrl).reply((config) => [
+        200,
+        config.params.course_keys === courseB ? courseBGroupsResponse : singleGroupResponse,
+      ]);
+      axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
+      renderProvider();
+      await waitForSuccess();
+
+      await click('Go to page 2');
+      await screen.findByText('Course list reloading: true');
+      await flushEffects();
+
+      // The previous page is still the listed one, so the groups keep their scope and stay settled.
+      expect(screen.getByText(`Listed course keys: ${JSON.stringify(defaultListedCourseKeys)}`)).toBeInTheDocument();
+      expect(screen.getByText('Status: success')).toBeInTheDocument();
+      expect(groupsRequests()).toHaveLength(1);
+
+      await act(async () => {
+        page2Gate.release();
+      });
+      await screen.findByText(`Listed course keys: ${JSON.stringify([courseB])}`);
+      await waitForSuccess();
+      expect(groupsRequests().map((req) => req.params.course_keys)).toEqual([
+        defaultListedCourseKeys.join(','),
+        courseB,
+      ]);
+    });
+
+    it('is pending again until a newly listed course\'s outline loads', async () => {
+      const courseBOutlineGate = deferred();
+      axiosMock.onGet(groupsUrl).reply((config) => [
+        200,
+        config.params.course_keys === courseB ? twoCoursesResponse : singleGroupResponse,
+      ]);
+      axiosMock.onGet(courseBOutlineUrl).reply(() => courseBOutlineGate.released.then(() => [200, outlineFixture]));
+      renderProvider();
+      await waitForSuccess();
+
+      await click('Search for course B');
+      await screen.findByText('Groups index: loaded');
+      await screen.findByText(`Listed course keys: ${JSON.stringify([courseB])}`);
+      await flushEffects();
+      expect(screen.getByText('Status: pending')).toBeInTheDocument();
+
+      await act(async () => {
+        courseBOutlineGate.release();
+      });
+      await waitForSuccess();
+    });
+
+    it.each([
+      ['rule box', 'Add placeholder rule box in group 10'],
+      ['group', 'Add placeholder group under course A'],
+    ])(
+      'discards a placeholder %s, and goes pending, when a search lists different courses',
+      async (_label, addButton) => {
+        const groupsGate = deferred();
+        axiosMock.onGet(groupsUrl).reply((config) => (
+          config.params.course_keys === courseOther
+            ? groupsGate.released.then(() => [200, noGroupsResponse])
+            : [200, singleGroupResponse]
+        ));
+        renderProvider();
+        await waitForSuccess();
+        await click(addButton);
+        expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+
+        await click('Search for another course');
+
+        await screen.findByText('Status: pending');
+        expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+        expect(noSelection()).toBeInTheDocument();
+
+        await act(async () => {
+          groupsGate.release();
+        });
+        await waitForSuccess();
+      },
+    );
+
+    it('keeps a placeholder, with no groups refetch, when a search lists the same courses', async () => {
+      renderProvider();
+      await waitForSuccess();
+      await click('Add placeholder rule box in group 10');
+
+      await click('Search for the same courses');
+      await screen.findByText('Course search: "same"');
+      await waitFor(() => expect(screen.getByText('Course list reloading: false')).toBeInTheDocument());
+      await flushEffects();
+
+      expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, null))).toBeInTheDocument();
+      expect(screen.getByText('Status: success')).toBeInTheDocument();
+      expect(groupsRequests()).toHaveLength(1);
+    });
+
+    it('keeps a selected saved rule box when a search lists different courses', async () => {
+      renderProvider();
+      await waitForSuccess();
+      await click('Select rule box 10 gte');
+
+      await click('Search for another course');
+      await flushEffects();
+
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+    });
+
+    it('reports an error, and sends no groups request, when the course list fails', async () => {
+      axiosMock.onGet(courseListUrl()).reply(500);
+      renderProvider();
+
+      await screen.findByText('Status: error');
+      expect(screen.getByText('Course list: error')).toBeInTheDocument();
+      expect(screen.getByText(/^Error: .*500/)).toBeInTheDocument();
+      expect(groupsRequests()).toHaveLength(0);
+    });
+
+    it('ignores a kept selection whose group is out of scope: a create in a listed course sends no group fields', async () => {
+      axiosMock.onGet(groupsUrl).reply((config) => [
+        200,
+        config.params.course_keys === courseOther ? noGroupsResponse : singleGroupResponse,
+      ]);
+      axiosMock.onPost(createUrl).reply(201, createdCriterion(30));
+      renderProvider();
+      await waitForSuccess();
+      await click('Select rule box 10 gte'); // group 10 belongs to course A
+
+      await click('Search for another course');
+      await screen.findByText('Status: pending');
+      await waitForSuccess();
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+
+      await click('Associate in another course');
+
+      await expectSinglePost({ object_id: 'new-sub' });
+    });
+  });
+
+  describe('blocked courses', () => {
+    const blockedCoursesBody = (rows: { course_key: string; conflicting_tag_value: string; }[]) => ({
+      count: rows.length,
+      next: null,
+      previous: null,
+      results: rows.map((row) => ({ ...row, conflicting_tag_id: 7 })),
+    });
+    const blockedCoursesRequests = (url = blockedCoursesUrl) => axiosMock.history.get.filter((req) => req.url === url);
+
+    beforeEach(() => {
+      axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+    });
+
+    it('names the related competency for a blocked listed course, and nothing for the others', async () => {
+      axiosMock.onGet(blockedCoursesUrl).reply(
+        200,
+        blockedCoursesBody([
+          { course_key: courseA, conflicting_tag_value: 'Inference' },
+        ]),
+      );
+      renderProvider();
+
+      expect(await screen.findByText('Conflict in course A: Inference')).toBeInTheDocument();
+      expect(screen.getByText('Conflict in course B: none')).toBeInTheDocument();
+    });
+
+    it.each([404, 500])('names nothing, and shows no toast, when the lookup fails with %s', async (status) => {
+      axiosMock.onGet(blockedCoursesUrl).reply(status);
+      renderProvider();
+
+      await waitFor(() => (
+        expect(
+          queryClient.getQueryState(
+            competencyQueryKeys.competencyBlockedCourses(tagId, defaultListedCourseKeys),
+          )?.status,
+        ).toEqual('error')
+      ));
+      expect(screen.getByText('Conflict in course A: none')).toBeInTheDocument();
+      expect(await waitForSuccess()).toBeInTheDocument();
+      expect(screen.getByText('Error: none')).toBeInTheDocument();
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it('asks again each time the author returns to a page, once the app\'s one-hour stale time applies', async () => {
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+      axiosMock.onGet(blockedCoursesUrl).reply(200, blockedCoursesBody([]));
+      renderProvider();
+      await waitFor(() => expect(blockedCoursesRequests()).toHaveLength(1));
+
+      await click('Go to page 2');
+      await waitFor(() => expect(blockedCoursesRequests()).toHaveLength(2));
+      expect(await screen.findByText('Course list reloading: false')).toBeInTheDocument();
+      await click('Go to page 1');
+
+      await waitFor(() => expect(blockedCoursesRequests()).toHaveLength(3));
+    });
+
+    it('asks again after the backend rejects an add as a hierarchy conflict, and then names the competency', async () => {
+      axiosMock.onGet(blockedCoursesUrl)
+        .replyOnce(200, blockedCoursesBody([]))
+        .onGet(blockedCoursesUrl)
+        .reply(200, blockedCoursesBody([{ course_key: courseA, conflicting_tag_value: 'Inference' }]));
+      axiosMock.onPost(createUrl).reply(400, {
+        tag_id: ['An ancestor or descendant competency already has criteria in this course.'],
+      });
+      renderProvider();
+      await waitForSuccess();
+      await waitFor(() => expect(blockedCoursesRequests()).toHaveLength(1));
+      expect(screen.getByText('Conflict in course A: none')).toBeInTheDocument();
+
+      await click('Associate in course A');
+
+      await waitFor(() => expect(blockedCoursesRequests()).toHaveLength(2));
+      expect(await screen.findByText('Conflict in course A: Inference')).toBeInTheDocument();
+    });
+
+    it('re-scopes to the keys of the next course list page, keeping no previous conflict while they load', async () => {
+      axiosMock.onGet(blockedCoursesUrl).reply((config) => (
+        config.params.course_keys.includes(courseA)
+          ? [200, blockedCoursesBody([{ course_key: courseA, conflicting_tag_value: 'Inference' }])]
+          : new Promise(() => {})
+      ));
+      renderProvider();
+      expect(await screen.findByText('Conflict in course A: Inference')).toBeInTheDocument();
+
+      await click('Go to page 2');
+
+      await waitFor(() => expect(blockedCoursesRequests()).toHaveLength(2));
+      expect(blockedCoursesRequests()[1].params).toEqual({ course_keys: courseB });
+      expect(screen.getByText('Conflict in course A: none')).toBeInTheDocument();
+    });
+
+    it('keeps the previous page\'s conflict, and sends no request, while the next page of courses loads', async () => {
+      const pageTwoGate = deferred();
+      axiosMock.onGet(courseListUrl()).reply((config) => (
+        config.params.page === 2
+          ? pageTwoGate.released.then(() => [200, buildCourseListResponse([courseB])])
+          : [200, buildCourseListResponse(defaultListedCourseKeys)]
+      ));
+      axiosMock.onGet(blockedCoursesUrl).reply((config) => (
+        config.params.course_keys === courseB
+          ? [200, blockedCoursesBody([{ course_key: courseB, conflicting_tag_value: 'Deduction' }])]
+          : [200, blockedCoursesBody([{ course_key: courseA, conflicting_tag_value: 'Inference' }])]
+      ));
+      renderProvider();
+      expect(await screen.findByText('Conflict in course A: Inference')).toBeInTheDocument();
+
+      await click('Go to page 2');
+
+      expect(await screen.findByText('Course list reloading: true')).toBeInTheDocument();
+      await flushEffects();
+      expect(screen.getByText('Conflict in course A: Inference')).toBeInTheDocument();
+      expect(blockedCoursesRequests()).toHaveLength(1);
+
+      await act(async () => {
+        pageTwoGate.release();
+      });
+
+      expect(await screen.findByText('Conflict in course B: Deduction')).toBeInTheDocument();
+      expect(screen.getByText('Conflict in course A: none')).toBeInTheDocument();
+      expect(blockedCoursesRequests()).toHaveLength(2);
+      expect(blockedCoursesRequests()[1].params).toEqual({ course_keys: courseB });
+    });
+
+    it('fetches again for a newly selected competency, keeping no previous conflict while it loads', async () => {
+      axiosMock.onGet(otherGroupsUrl).reply(200, noGroupsResponse);
+      axiosMock.onGet(blockedCoursesUrl).reply(
+        200,
+        blockedCoursesBody([
+          { course_key: courseA, conflicting_tag_value: 'Inference' },
+        ]),
+      );
+      axiosMock.onGet(apiUrls.competencyBlockedCourses(otherTagId)).reply(() => new Promise(() => {}));
+      const { rerender } = renderProvider();
+      expect(await screen.findByText('Conflict in course A: Inference')).toBeInTheDocument();
+
+      rerender(providerFor(otherTagId));
+
+      await waitFor(() => (
+        expect(blockedCoursesRequests(apiUrls.competencyBlockedCourses(otherTagId))).toHaveLength(1)
+      ));
+      expect(screen.getByText('Conflict in course A: none')).toBeInTheDocument();
     });
   });
 
@@ -979,87 +1490,78 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
-      renderProvider();
+      const view = renderProvider();
       await waitForSuccess();
+      return view;
     };
 
-    it('adding a rule box focuses the group with no rule key', async () => {
+    it('adding a rule box selects the group with no rule key', async () => {
       await renderLoaded();
 
       await click('Add placeholder rule box in group 10');
 
-      expect(screen.getByText(focusOn(10, null))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, null))).toBeInTheDocument();
       expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
     });
 
-    it('adding a group replaces a placeholder rule box, since focus has one slot', async () => {
+    it('adding a group replaces a placeholder rule box, since selection has one slot', async () => {
       await renderLoaded();
       await click('Add placeholder rule box in group 10');
+      expect(screen.getByText(selectionOn(10, null))).toBeInTheDocument();
 
       await click('Add placeholder group under course A');
 
-      expect(screen.getByText('Focus: group null, rule none')).toBeInTheDocument();
+      expect(screen.getByText('Selection: group null, rule none')).toBeInTheDocument();
       expect(screen.getByText(/"parentRuleGroupId":1,"logicOperator":"OR"/)).toBeInTheDocument();
     });
 
-    it('focusing a real group clears the placeholder', async () => {
+    it('selecting a real group clears the placeholder', async () => {
       await renderLoaded(courseBGroupsResponse);
       await click('Add placeholder rule box in group 10');
       expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
 
-      await click('Focus group 21');
+      await click('Select group 21');
 
       expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
-      expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
     });
 
-    it('keeps the placeholder rule box focus instead of resolving its null key to the last box', async () => {
+    it('keeps the placeholder rule box selection instead of resolving its null key to the last box', async () => {
       await renderLoaded();
       await click('Add placeholder rule box in group 10');
       await flushEffects();
 
-      expect(screen.getByText(focusOn(10, null))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, null))).toBeInTheDocument();
     });
 
-    it('moves focus off a placeholder onto another course\'s last group when that course expands', async () => {
+    it('moves selection off a placeholder onto another course\'s last group when that course expands', async () => {
       await renderLoaded(twoCoursesResponse);
       await click('Add placeholder rule box in group 10');
 
       await click('Expand course B');
 
-      expect(await screen.findByText(focusOnGroup(20))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOnGroup(20))).toBeInTheDocument();
     });
 
     it.each([
-      ['rule box in a real group', 'Add placeholder rule box in group 10', focusOn(10, null)],
-      ['group', 'Add placeholder group under course A', 'Focus: group null, rule none'],
-    ])('keeps a placeholder %s focused when its own course expands', async (_label, addAction, expectedFocus) => {
+      ['rule box in a real group', 'Add placeholder rule box in group 10', selectionOn(10, null)],
+      ['group', 'Add placeholder group under course A', 'Selection: group null, rule none'],
+    ])('keeps a placeholder %s selected when its own course expands', async (_label, addAction, expectedSelection) => {
       await renderLoaded();
       await click(addAction);
 
       await click('Expand course A');
 
-      expect(screen.getByText(expectedFocus)).toBeInTheDocument();
+      expect(screen.getByText(expectedSelection)).toBeInTheDocument();
     });
 
-    it('discarding the placeholder clears focus', async () => {
+    it('discarding the placeholder clears selection', async () => {
       await renderLoaded();
       await click('Add placeholder group under course A');
 
       await click('Discard placeholder');
 
-      expect(noFocus()).toBeInTheDocument();
-      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
-    });
-
-    it('sends only group_id for a placeholder rule box whose default score no other box uses', async () => {
-      axiosMock.onPost(createUrl).reply(201, createdCriterion(10));
-      await renderLoaded(twoGroupsResponse);
-      await click('Add placeholder rule box in group 10');
-
-      await click('Associate in course A');
-
-      await expectSinglePost({ object_id: 'new-sub', group_id: 10 });
+      expect(noSelection()).toBeInTheDocument();
     });
 
     it('sends nothing and flags a rejection when the placeholder\'s default score duplicates a box', async () => {
@@ -1085,30 +1587,75 @@ describe('CompetencyAssociationsProvider', () => {
       expect(screen.getByText('Duplicate rejected: false')).toBeInTheDocument();
     });
 
-    it('sends group_id and both rule fields for a placeholder rule box with a score', async () => {
-      axiosMock.onPost(createUrl).reply(201, createdCriterion(10, placeholderScore as GradeRulePayload));
+    it('drops the selection on a group missing from the loaded tree', async () => {
       await renderLoaded();
-      await click('Add placeholder rule box in group 10');
-      await click('Set placeholder score');
 
-      await click('Associate in course A');
+      await click('Select group 999');
 
-      await expectSinglePost({
-        object_id: 'new-sub',
-        group_id: 10,
-        rule_type_override: 'grade',
-        rule_payload_override: placeholderScore,
-      });
+      expect(noSelection()).toBeInTheDocument();
     });
 
-    it('sends logic_operator and no group_id for a placeholder group in the clicked course', async () => {
-      axiosMock.onPost(createUrl).reply(201, createdCriterion(11));
+    it('counts each rejection, including a repeat while the flag is already set', async () => {
       await renderLoaded();
-      await click('Add placeholder group under course A');
+      await click('Add placeholder rule box in group 10');
 
       await click('Associate in course A');
+      expect(screen.getByText('Duplicate rejection count: 1')).toBeInTheDocument();
+      await click('Associate in course A');
 
-      await expectSinglePost({ object_id: 'new-sub', logic_operator: 'OR' });
+      expect(screen.getByText('Duplicate rejection count: 2')).toBeInTheDocument();
+      expect(screen.getByText('Duplicate rejected: true')).toBeInTheDocument();
+    });
+
+    it('resets the rejection count when the competency changes', async () => {
+      axiosMock.onGet(otherGroupsUrl).reply(200, otherSingleGroupResponse);
+      const view = await renderLoaded();
+      await click('Add placeholder rule box in group 10');
+      await click('Associate in course A');
+      expect(screen.getByText('Duplicate rejection count: 1')).toBeInTheDocument();
+
+      view.rerender(providerFor(otherTagId));
+
+      await waitFor(() => expect(screen.getByText('Duplicate rejection count: 0')).toBeInTheDocument());
+    });
+
+    describe('when a groups refetch removes what the placeholder belongs to', () => {
+      const refetchGroupsAs = async (reply: typeof singleGroupResponse) => {
+        axiosMock.onGet(groupsUrl).reply(200, reply);
+        await act(async () => {
+          await queryClient.invalidateQueries({ queryKey: competencyQueryKeys.competencyCriteriaGroups(tagId) });
+        });
+      };
+
+      it('drops a placeholder rule box whose group is gone', async () => {
+        await renderLoaded();
+        await click('Add placeholder rule box in group 10');
+        expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+
+        await refetchGroupsAs(otherSingleGroupResponse);
+
+        await waitFor(() => expect(screen.getByText('Has placeholder: false')).toBeInTheDocument());
+      });
+
+      it('drops a placeholder group whose parent course-level group is gone', async () => {
+        await renderLoaded();
+        await click('Add placeholder group under course A');
+        expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+
+        await refetchGroupsAs(noGroupsResponse);
+
+        await waitFor(() => expect(screen.getByText('Has placeholder: false')).toBeInTheDocument());
+      });
+
+      it('keeps a placeholder whose group is still there', async () => {
+        await renderLoaded();
+        await click('Add placeholder rule box in group 10');
+
+        await refetchGroupsAs(twoGroupsResponse);
+        await flushEffects();
+
+        expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+      });
     });
 
     it('sends the chosen logic_operator and score together for a placeholder group', async () => {
@@ -1140,30 +1687,23 @@ describe('CompetencyAssociationsProvider', () => {
   });
 
   describe('deleteGroup', () => {
-    const deleteUrl = apiUrls.updateCompetencyCriteriaGroup(tagId, 10);
+    const deleteUrl = apiUrls.competencyCriteriaGroup(tagId, 10);
     const groupsReads = () => axiosMock.history.get.filter((request) => request.url === groupsUrl);
     const keyboardRequest = (request: object | null) => `Keyboard request: ${JSON.stringify(request)}`;
 
-    /** Serves `initial` once, then `refetched` (held until `release` is called) for every later GET. */
+    /** `mockHeldGroupsRefetch`, plus the profile and both course outline reads. */
     const mockGroupsReads = (initial: object, refetched: object) => {
-      const control = { release: () => {} };
-      axiosMock.onGet(groupsUrl).replyOnce(200, initial);
-      axiosMock.onGet(groupsUrl).reply(() => (
-        new Promise((resolve) => {
-          control.release = () => resolve([200, refetched]);
-        })
-      ));
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
-      return control;
+      return mockHeldGroupsRefetch(axiosMock, tagId, initial, refetched);
     };
 
-    const renderWithFocusOnGroup10 = async () => {
+    const renderWithSelectionOnGroup10 = async () => {
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
+      await click('Select group 10');
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     };
 
     const deleteAndRefetch = async (action: string, reads: { release: () => void; }) => {
@@ -1174,140 +1714,917 @@ describe('CompetencyAssociationsProvider', () => {
       });
     };
 
-    it('stays pending until the refetch lands, then focuses the neighbor and requests keyboard focus for it', async () => {
+    it('stays pending until the refetch lands, then selects the neighbor and requests keyboard focus for it', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, {});
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
-      await renderWithFocusOnGroup10();
+      await renderWithSelectionOnGroup10();
 
       await click('Delete group 10');
 
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       // The delete itself has resolved, but the refetch has not.
       expect(screen.getByText('Deleting: true')).toBeInTheDocument();
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
 
       await act(async () => {
         reads.release();
       });
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(focusOn(11, gteKey))).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, expand: true }))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
+        .toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it('treats a 404 as success: no toast, and focus still moves off the vanished group', async () => {
+    it('treats a 404 as success: no toast', async () => {
       axiosMock.onDelete(deleteUrl).reply(404);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
-      await renderWithFocusOnGroup10();
-
-      await deleteAndRefetch('Delete group 10', reads);
-
-      expect(await screen.findByText(focusOnGroup(11))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
-    });
-
-    it('toasts on a failure, keeps focus when the group is still there, and requests no keyboard focus', async () => {
-      axiosMock.onDelete(deleteUrl).reply(500);
-      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
-      await renderWithFocusOnGroup10();
+      await renderWithSelectionOnGroup10();
 
       await deleteAndRefetch('Delete group 10', reads);
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expectToast('Couldn\'t remove the group. The panel was refreshed.', ErrorIcon);
-      expect(screen.getByText(focusOnGroup(10))).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it('requests the empty state when the delete leaves no course group', async () => {
+    it('toasts on a failure, keeps selection when the group is still there, and asks to focus its menu', async () => {
+      axiosMock.onDelete(deleteUrl).reply(500);
+      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
+      await renderWithSelectionOnGroup10();
+
+      await deleteAndRefetch('Delete group 10', reads);
+
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+      expectToast('There was a problem removing this group. Please try again.', ErrorIcon);
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'menu', groupId: 10 }))).toBeInTheDocument();
+    });
+
+    it('clears selection when the refetch after a successful delete fails', async () => {
+      axiosMock.onDelete(deleteUrl).reply(200, {});
+      axiosMock.onGet(groupsUrl).replyOnce(200, twoGroupsWithCriteriaResponse).onGet(groupsUrl).reply(500);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      await renderWithSelectionOnGroup10();
+
+      await click('Delete group 10');
+
+      expect(await screen.findByText('Status: error')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByText('Deleting: false')).toBeInTheDocument());
+      expect(noSelection()).toBeInTheDocument();
+    });
+
+    it('drops a second call made while the first delete is pending, so one request is sent', async () => {
+      const deleteGate = deferred();
+      axiosMock.onDelete(deleteUrl).reply(() => deleteGate.released.then(() => [200, {}]));
+      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
+      await renderWithSelectionOnGroup10();
+
+      await click('Delete group 10 twice');
+      await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+      await act(async () => {
+        deleteGate.release();
+      });
+      await waitFor(() => expect(groupsReads()).toHaveLength(2));
+      await act(async () => {
+        reads.release();
+      });
+
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+      expect(axiosMock.history.delete).toHaveLength(1);
+      expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+    });
+
+    it.each([
+      { selected: 'the group', setUp: async () => {} },
+      { selected: 'nothing', setUp: clearSelectionByAddingAndDiscardingPlaceholderRuleBox },
+    ])('requests the empty state when the delete leaves no course group and $selected was selected', async (
+      { setUp },
+    ) => {
       axiosMock.onDelete(deleteUrl).reply(200, {});
       const reads = mockGroupsReads(singleGroupResponse, noGroupsResponse);
       renderProvider();
-      expect(await screen.findByText(focusOnGroup(10))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
+      await setUp();
 
       await deleteAndRefetch('Delete group 10', reads);
 
       expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
 
-    it('clears the keyboard focus request when focus is written some other way', async () => {
+    it('clears the keyboard focus request when selection is written some other way', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, {});
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
-      await renderWithFocusOnGroup10();
+      await renderWithSelectionOnGroup10();
       await deleteAndRefetch('Delete group 10', reads);
-      expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, expand: true })))
+      expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
         .toBeInTheDocument();
 
-      await click('Focus group 11');
+      await click('Select group 11');
 
       expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
     });
 
-    it('focuses the course group above when deleting the only rule group removes its course group', async () => {
-      axiosMock.onDelete(apiUrls.updateCompetencyCriteriaGroup(tagId, 20)).reply(200, {});
+    it('selects the last rule group of the course group above when deleting the only rule group removes its course group', async () => {
+      axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 20)).reply(200, {});
       const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, {
-        groups: twoCoursesWithCriteriaResponse.groups.filter((group) => group.id !== 2 && group.id !== 20),
+        groups: twoCoursesWithCriteriaResponse.groups.filter((item) => item.id !== 2 && item.id !== 20),
         criteria: twoCoursesWithCriteriaResponse.criteria.filter((item) => item.groupId === 10),
       });
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 20');
+      await click('Select group 20');
 
       await deleteAndRefetch('Delete group 20', reads);
 
-      expect(await screen.findByText(focusOn(10, gteKey))).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, expand: true }))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
+        .toBeInTheDocument();
     });
 
-    it('keeps focus, and asks to keep sections as they are, when the deleted group did not hold focus', async () => {
+    it('lands on the first rule box of the neighbor group, not its last', async () => {
+      // Group 11 holds a `gte` box, then an `eq` box.
       axiosMock.onDelete(deleteUrl).reply(200, {});
-      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
+      const reads = mockGroupsReads(threeGroupsWithCriteriaResponse, afterDeletingGroup10OfThreeResponse);
+      await renderWithSelectionOnGroup10();
+
+      await deleteAndRefetch('Delete group 10', reads);
+
+      expect(await screen.findByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+    });
+
+    it('keeps selection, and asks to keep sections as they are, when the deleted group did not hold selection', async () => {
+      axiosMock.onDelete(deleteUrl).reply(200, {});
+      const reads = mockGroupsReads(threeGroupsWithCriteriaResponse, afterDeletingGroup10OfThreeResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 11');
+      await click('Select rule box 12 eq');
 
       await deleteAndRefetch('Delete group 10', reads);
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(focusOn(11, gteKey))).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, expand: false }))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(12, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 12, selectionMoved: false })))
+        .toBeInTheDocument();
     });
 
-    it('respects a click made on another group while the delete is pending', async () => {
+    it('respects a click made on another group\'s rule box while the delete is pending', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, {});
-      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
-      await renderWithFocusOnGroup10();
+      const reads = mockGroupsReads(threeGroupsWithCriteriaResponse, afterDeletingGroup10OfThreeResponse);
+      await renderWithSelectionOnGroup10();
 
       await click('Delete group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
-      await click('Focus group 11');
+      await click('Select rule box 12 eq');
       await act(async () => {
         reads.release();
       });
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(focusOn(11, gteKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(12, eqKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 12, selectionMoved: false })))
+        .toBeInTheDocument();
+    });
+
+    describe('when the author switches competency while a delete is pending', () => {
+      const renderSwitchedWhileDeleting = async () => {
+        const deleteGate = deferred();
+        axiosMock.onDelete(deleteUrl).reply(() => deleteGate.released.then(() => [200, {}]));
+        mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
+        axiosMock.onGet(otherGroupsUrl).reply(200, otherSingleGroupResponse);
+        const { rerender } = renderProvider();
+        await waitForSuccess();
+        await click('Select group 10');
+        await click('Delete group 10');
+        await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+        rerender(providerFor(otherTagId));
+        await screen.findByText(selectionOnGroup(30));
+        return deleteGate;
+      };
+
+      it('leaves the new competency\'s selection alone when the delete settles', async () => {
+        const deleteGate = await renderSwitchedWhileDeleting();
+
+        await act(async () => {
+          deleteGate.release();
+        });
+        await flushEffects();
+
+        expect(screen.getByText(selectionOnGroup(30))).toBeInTheDocument();
+        expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
+      });
+
+      it('does not report the other competency\'s delete as in flight', async () => {
+        await renderSwitchedWhileDeleting();
+
+        expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+      });
+
+      it('sends a delete started in the new competency', async () => {
+        axiosMock.onDelete(apiUrls.competencyCriteriaGroup(otherTagId, 30)).reply(200, {});
+        await renderSwitchedWhileDeleting();
+
+        await click('Delete group 30');
+
+        await waitFor(() => expect(axiosMock.history.delete).toHaveLength(2));
+      });
     });
 
     it('requests the empty state when only a course group the author cannot see is left', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, {});
       const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, {
-        groups: twoCoursesWithCriteriaResponse.groups.filter((group) => group.id !== 1 && group.id !== 10),
+        groups: twoCoursesWithCriteriaResponse.groups.filter((item) => item.id !== 1 && item.id !== 10),
         criteria: twoCoursesWithCriteriaResponse.criteria.filter((item) => item.groupId === 20),
       });
       axiosMock.onGet(courseBOutlineUrl).reply(403);
-      await renderWithFocusOnGroup10();
+      await renderWithSelectionOnGroup10();
 
       await deleteAndRefetch('Delete group 10', reads);
 
       expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
+    });
+
+    describe('when a course group is deleted', () => {
+      const courseGroupUrl = apiUrls.competencyCriteriaGroup(tagId, 1);
+      const afterDeletingCourseGroup1Response = {
+        groups: twoCoursesWithCriteriaResponse.groups.filter((item) => item.id !== 1 && item.id !== 10),
+        criteria: twoCoursesWithCriteriaResponse.criteria.filter((item) => item.groupId === 20),
+      };
+
+      it('toasts on a failure, keeps selection, and asks to focus the course group\'s menu', async () => {
+        axiosMock.onDelete(courseGroupUrl).reply(500);
+        const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, twoCoursesWithCriteriaResponse);
+        await renderWithSelectionOnGroup10();
+
+        await deleteAndRefetch('Delete course group 1', reads);
+
+        expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+        expectToast('There was a problem removing this group. Please try again.', ErrorIcon);
+        expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
+        expect(screen.getByText(keyboardRequest({ kind: 'menu', groupId: 1 }))).toBeInTheDocument();
+      });
+
+      it('treats a 404 as success: no toast, and selection moves off the vanished course group', async () => {
+        axiosMock.onDelete(courseGroupUrl).reply(404);
+        const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, afterDeletingCourseGroup1Response);
+        await renderWithSelectionOnGroup10();
+
+        await deleteAndRefetch('Delete course group 1', reads);
+
+        expect(await screen.findByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
+        expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 20, selectionMoved: true })))
+          .toBeInTheDocument();
+        expect(mockShowToast).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when the deleted group held no selection', () => {
+      it('requests keyboard focus on its nearest surviving neighbor and leaves selection unset', async () => {
+        axiosMock.onDelete(deleteUrl).reply(200, {});
+        const reads = mockGroupsReads(threeGroupsWithCriteriaResponse, afterDeletingGroup10OfThreeResponse);
+        renderProvider();
+        await waitForSuccess();
+
+        await deleteAndRefetch('Delete group 10', reads);
+
+        expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: false })))
+          .toBeInTheDocument();
+        expect(noSelection()).toBeInTheDocument();
+      });
+
+      it('requests keyboard focus on the neighbor and keeps the placeholder group selected', async () => {
+        axiosMock.onDelete(deleteUrl).reply(200, {});
+        const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
+        renderProvider();
+        await waitForSuccess();
+        await click('Add placeholder group under course A');
+
+        await deleteAndRefetch('Delete group 10', reads);
+
+        expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: false })))
+          .toBeInTheDocument();
+        expect(screen.getByText('Selection: group null, rule none')).toBeInTheDocument();
+      });
+
+      it('requests the empty state when the delete leaves no group', async () => {
+        axiosMock.onDelete(deleteUrl).reply(200, {});
+        const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, noGroupsResponse);
+        renderProvider();
+        await waitForSuccess();
+
+        await deleteAndRefetch('Delete group 10', reads);
+
+        expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
+        expect(noSelection()).toBeInTheDocument();
+      });
+    });
+
+    it('selects the first rule box of a new course group once its outline loads, and requests keyboard focus', async () => {
+      axiosMock.onDelete(deleteUrl).reply(200, {});
+      const reads = mockGroupsReads(singleGroupResponse, {
+        groups: twoCoursesResponse.groups.filter((item) => item.id !== 1 && item.id !== 10),
+        criteria: [criterion(902, 'sub-b', 20)],
+      });
+      renderProvider();
+      expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
+
+      await deleteAndRefetch('Delete group 10', reads);
+
+      expect(await screen.findByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 20, selectionMoved: true })))
+        .toBeInTheDocument();
+    });
+
+    it('drops a pending new course group when a search lists other courses before its outline loads', async () => {
+      const otherCourseResponse = {
+        groups: [group(500, null, null, 0), group(3, 500, courseOther, 0), group(30, 3, null, 0)],
+        criteria: [criterion(930, 'other-sub', 30)],
+        criteriaCount: 1,
+        totalCriteriaCount: 1,
+      };
+      let defaultScopeReads = 0;
+      axiosMock.onGet(groupsUrl).reply((config) => {
+        if (config.params.course_keys === courseOther) {
+          return [200, otherCourseResponse];
+        }
+        defaultScopeReads += 1;
+        return [
+          200,
+          defaultScopeReads === 1 ? singleGroupResponse : {
+            groups: twoCoursesResponse.groups.filter((item) => item.id !== 1 && item.id !== 10),
+            criteria: [criterion(902, 'sub-b', 20)],
+          },
+        ];
+      });
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      axiosMock.onGet(courseBOutlineUrl).reply(() => new Promise(() => {}));
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseOther)).reply(200, outlineFixture);
+      axiosMock.onDelete(deleteUrl).reply(200, {});
+      renderProvider();
+      expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
+
+      await click('Delete group 10');
+      await waitFor(() => expect(defaultScopeReads).toBe(2));
+      await screen.findByText('Deleting: false');
+      await click('Search for another course');
+      await waitFor(() => expect(screen.getByText('Status: success')).toBeInTheDocument());
+      await flushEffects();
+
+      expect(noSelection()).toBeInTheDocument();
+      expect(screen.queryByText(keyboardRequest({ kind: 'group', groupId: 30, selectionMoved: true })))
+        .not.toBeInTheDocument();
+    });
+
+    it('clears selection and requests the empty state when only a new course the author cannot access remains', async () => {
+      axiosMock.onDelete(deleteUrl).reply(200, {});
+      const reads = mockGroupsReads(singleGroupResponse, {
+        groups: twoCoursesResponse.groups.filter((item) => item.id !== 1 && item.id !== 10),
+        criteria: [],
+      });
+      axiosMock.onGet(courseBOutlineUrl).reply(403);
+      renderProvider();
+      expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
+
+      await deleteAndRefetch('Delete group 10', reads);
+
+      expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
     });
   });
 
-  describe('removeAssociation', () => {
+  describe('deleteRuleBox', () => {
+    const deleteUrlOf = (criterionId: number) => apiUrls.deleteCompetencyCriterion(tagId, criterionId);
+    const sentDeleteUrls = () => axiosMock.history.delete.map((request) => request.url);
+    const groupsReads = () => axiosMock.history.get.filter((request) => request.url === groupsUrl);
+    const keyboardRequest = (request: object | null) => `Keyboard request: ${JSON.stringify(request)}`;
+    // An unmatched URL answers 404, which counts as removed, so every DELETE is mocked and the sent URLs asserted.
+    const mockDeletes = (...criterionIds: number[]) => {
+      criterionIds.forEach((id) => {
+        axiosMock.onDelete(deleteUrlOf(id)).reply(200, { id, archived: false });
+      });
+    };
+
+    /** `mockHeldGroupsRefetch`, plus the profile and course A outline reads. */
+    const mockGroupsReads = (initial: object, refetched: object) => {
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      return mockHeldGroupsRefetch(axiosMock, tagId, initial, refetched);
+    };
+
+    const renderLoaded = async () => {
+      renderProvider();
+      await waitForSuccess();
+      await waitFor(() => expect(accessibleCourses()).toHaveTextContent(courseA));
+    };
+
+    /** Clicks `name`, then lets the held refetch land and the delete settle. */
+    const clickAndSettle = async (name: string, reads: { release: () => void; }) => {
+      await click(name);
+      await waitFor(() => expect(groupsReads()).toHaveLength(2));
+      await act(async () => {
+        reads.release();
+      });
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+    };
+
+    it('sends exactly the box\'s criteria in order, refetches once, and leaves the other boxes alone', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box.
+      // After: only the 80% box (903) is left. Selection is not checked here.
+      mockDeletes(...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox);
+      const reads = mockGroupsReads(
+        threeCriteriaInOneRuleBoxResponse,
+        responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
+      );
+      await renderLoaded();
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
+      expect(groupsReads()).toHaveLength(2);
+      expect(screen.getByText(criterionIdsShown(criterionIdsIn80PercentRuleBox))).toBeInTheDocument();
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it('does not send content that shows up at the same score during the run, and keeps that box selected', async () => {
+      // Start: group 10 holds a 70% box (901, 905) and an 80% box (903), and the 70% box is selected.
+      // During the run: another session removes 901 and 905 and adds criterion 908 at 70%.
+      // Remove: the 70% box, which showed 901 and 905 when it was clicked.
+      // After: the 70% box holds 908, which was never deleted, and is still selected. The 80% box (903) is untouched.
+      const criterionIdsInBoxWhenClicked = [901, 905];
+      const criterionIdAddedByAnotherSession = 908;
+      const responseWhenClicked: CompetencyCriteriaGroupsResponse = {
+        ...singleGroupResponse,
+        criteria: [
+          ...criterionIdsInBoxWhenClicked.map((id) => criterionInGroupAtScore(id, 10, null)),
+          ...criterionIdsIn80PercentRuleBox.map((id) => criterionInGroupAtScore(id, 10, 80)),
+        ],
+      };
+      const responseAfterAnotherSessionAddedACriterion: CompetencyCriteriaGroupsResponse = {
+        ...singleGroupResponse,
+        criteria: [
+          criterionInGroupAtScore(criterionIdAddedByAnotherSession, 10, null),
+          ...criterionIdsIn80PercentRuleBox.map((id) => criterionInGroupAtScore(id, 10, 80)),
+        ],
+      };
+      mockDeletes(...criterionIdsInBoxWhenClicked, ...criterionIdsIn80PercentRuleBox, criterionIdAddedByAnotherSession);
+      const reads = mockGroupsReads(responseWhenClicked, responseAfterAnotherSessionAddedACriterion);
+      await renderLoaded();
+      await click('Select rule box 10 gte');
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(sentDeleteUrls()).toEqual(criterionIdsInBoxWhenClicked.map(deleteUrlOf));
+      expect(screen.getByText(criterionIdsShown([criterionIdAddedByAnotherSession, ...criterionIdsIn80PercentRuleBox])))
+        .toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+    });
+
+    it('sends nothing for a rule key the group does not have', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903). Group 10 has no 90% box.
+      // Remove: the 90% box, which does not exist.
+      // After: nothing was sent and nothing was refetched.
+      mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
+      await renderLoaded();
+
+      await click('Delete the 90% rule box in group 10');
+
+      expect(axiosMock.history.delete).toHaveLength(0);
+      expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+      expect(groupsReads()).toHaveLength(1);
+    });
+
+    it.each([
+      {
+        // Group 10's boxes: 70% (removed, selected), 80%, 90%. Nothing is above the removed box, so the box below
+        // (80%) is selected.
+        name: 'the first of three boxes',
+        initial: threeRuleBoxesInGroup10Response,
+        selectAction: 'Select rule box 10 gte',
+        deleteAction: 'Delete the 70% rule box in group 10',
+        removedCriterionId: criterionIdIn70PercentRuleBoxOfGroup10,
+        expectedSelectionKey: gte80PercentRuleKey,
+      },
+      {
+        // Group 10's boxes: 70%, 80%, 90% (removed, selected), 95%. The box above (80%) is selected. It is neither
+        // the group's first box nor the box below (95%).
+        name: 'the third of four boxes',
+        initial: fourRuleBoxesInGroup10Response,
+        selectAction: 'Select the 90% rule box in group 10',
+        deleteAction: 'Delete the 90% rule box in group 10',
+        removedCriterionId: criterionIdIn90PercentRuleBoxOfGroup10,
+        expectedSelectionKey: gte80PercentRuleKey,
+      },
+    ])('moves selection to the box above, else below, when $name was selected and removed', async (
+      { initial, selectAction, deleteAction, removedCriterionId, expectedSelectionKey },
+    ) => {
+      mockDeletes(removedCriterionId);
+      const reads = mockGroupsReads(initial, responseWithoutCriteria(initial, [removedCriterionId]));
+      await renderLoaded();
+      await click(selectAction);
+
+      await clickAndSettle(deleteAction, reads);
+
+      expect(sentDeleteUrls()).toEqual([deleteUrlOf(removedCriterionId)]);
+      expect(screen.getByText(selectionOn(10, expectedSelectionKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: false })))
+        .toBeInTheDocument();
+    });
+
+    it.each([
+      {
+        selected: 'on another box of the same group',
+        selectAction: 'Select rule box 10 gte',
+        selectionText: selectionOn(10, gte70PercentRuleKey),
+        keyboardGroupId: 10,
+      },
+      {
+        selected: 'in another group',
+        selectAction: 'Select group 11',
+        selectionText: selectionOn(11, gte70PercentRuleKey),
+        keyboardGroupId: 11,
+      },
+      { selected: 'nothing', selectAction: null, selectionText: 'Selection: none', keyboardGroupId: 10 },
+    ])('keeps the selection ($selected) and asks group $keyboardGroupId to take keyboard focus', async (
+      { selectAction, selectionText, keyboardGroupId },
+    ) => {
+      // Start: group 10 holds a 70% box (901), an 80% box (903) and a 90% box (904), and group 11 a 70% box (902).
+      //   Per case, the selection is on group 10's 70% box, on group 11, or nothing.
+      // Remove: group 10's 80% box, which is never the selected one.
+      // After: group 10 holds its 70% and 90% boxes, and the selection is unchanged.
+      mockDeletes(criterionIdIn80PercentRuleBoxOfGroup10);
+      const reads = mockGroupsReads(
+        threeRuleBoxesInGroup10Response,
+        responseWithoutCriteria(threeRuleBoxesInGroup10Response, [criterionIdIn80PercentRuleBoxOfGroup10]),
+      );
+      await renderLoaded();
+      if (selectAction !== null) {
+        await click(selectAction);
+      }
+      expect(screen.getByText(selectionText)).toBeInTheDocument();
+
+      await clickAndSettle('Delete the 80% rule box in group 10', reads);
+
+      expect(screen.getByText(selectionText)).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: keyboardGroupId, selectionMoved: false })))
+        .toBeInTheDocument();
+    });
+
+    it('selects the neighbor group\'s first box when the last box takes its group away', async () => {
+      // Start: group 10 holds a 70% box (901) and group 11 holds a 70% box (902). Group 10 is selected.
+      // Remove: group 10's only box, so group 10 goes too.
+      // After: group 11 and its 70% box are selected.
+      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
+      await renderLoaded();
+      await click('Select group 10');
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
+        .toBeInTheDocument();
+    });
+
+    it('selects the group above, with its first box, when the last box takes its own group away', async () => {
+      // Start: group 10 holds a 70% box (901) and group 11 holds a 70% box (902). Group 11 is selected.
+      // Remove: group 11's only box, so group 11 goes too.
+      // After: group 10 and its 70% box are selected.
+      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup11);
+      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, {
+        groups: twoGroupsWithCriteriaResponse.groups.filter((group) => group.id !== 11),
+        criteria: twoGroupsWithCriteriaResponse.criteria.filter((item) => item.groupId !== 11),
+      });
+      await renderLoaded();
+      await click('Select group 11');
+
+      await clickAndSettle('Delete the 70% rule box in group 11', reads);
+
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
+        .toBeInTheDocument();
+    });
+
+    it('follows the selection move, not the vanished group, when another author deleted the selected group meanwhile', async () => {
+      // Start: group 10 holds a 70% box (901), an 80% box (903) and a 90% box (904), and group 11 a 70% box (902).
+      //   Group 11 is selected.
+      // During the run: another author deletes group 11.
+      // Remove: group 10's 80% box.
+      // After: group 10 holds its 70% and 90% boxes, and group 10 is selected, because the selection moved off the
+      // vanished group 11.
+      mockDeletes(criterionIdIn80PercentRuleBoxOfGroup10);
+      const reads = mockGroupsReads(threeRuleBoxesInGroup10Response, {
+        groups: threeRuleBoxesInGroup10Response.groups.filter((group) => group.id !== 11),
+        criteria: responseWithoutCriteria(
+          threeRuleBoxesInGroup10Response,
+          [criterionIdIn80PercentRuleBoxOfGroup10, criterionIdIn70PercentRuleBoxOfGroup11],
+        ).criteria,
+      });
+      await renderLoaded();
+      await click('Select group 11');
+
+      await clickAndSettle('Delete the 80% rule box in group 10', reads);
+
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
+        .toBeInTheDocument();
+    });
+
+    it('selects the other section\'s group when the last box takes its whole section away', async () => {
+      // Start: course A's group 10 holds a 70% box (901) and course B's group 20 holds a 70% box (902).
+      //   Group 20 is selected.
+      // Remove: group 20's only box, so group 20 and course B's section go too.
+      // After: group 10 and its 70% box are selected.
+      const criterionIdInGroup20 = 902;
+      mockDeletes(criterionIdInGroup20);
+      axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
+      const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, {
+        groups: twoCoursesWithCriteriaResponse.groups.filter((group) => group.id !== 2 && group.id !== 20),
+        criteria: twoCoursesWithCriteriaResponse.criteria.filter((item) => item.groupId === 10),
+      });
+      await renderLoaded();
+      await waitFor(() => expect(accessibleCourses()).toHaveTextContent(courseB));
+      await click('Select group 20');
+
+      await clickAndSettle('Delete the 70% rule box in group 20', reads);
+
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
+        .toBeInTheDocument();
+    });
+
+    it.each([
+      { selected: 'its group', setUp: async () => {} },
+      { selected: 'nothing', setUp: clearSelectionByAddingAndDiscardingPlaceholderRuleBox },
+    ])('requests the empty state when the last box on the page goes and $selected was selected', async (
+      { setUp },
+    ) => {
+      // Start: group 10 is the only group, and holds one 70% box (criterion 900). Per case, group 10 is selected
+      //   or nothing is.
+      // Remove: that box, so group 10 and the page's last group go too.
+      // After: nothing is selected, and the empty state takes keyboard focus.
+      const criterionIdInOnlyRuleBox = 900;
+      mockDeletes(criterionIdInOnlyRuleBox);
+      const reads = mockGroupsReads(singleGroupResponse, noGroupsResponse);
+      renderProvider();
+      expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
+      await setUp();
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(noSelection()).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
+    });
+
+    it('moves a selected placeholder rule box out of the group that vanished', async () => {
+      // Start: group 10 holds a 70% box (901) and group 11 holds a 70% box (902). A placeholder rule box in group 10
+      //   is selected.
+      // Remove: group 10's only saved box, so group 10 goes too, and the placeholder with it.
+      // After: group 11 and its 70% box are selected, and there is no placeholder.
+      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
+      await renderLoaded();
+      await click('Add placeholder rule box in group 10');
+      expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+    });
+
+    it('moves a selected placeholder group out of the section that vanished', async () => {
+      // Start: course A's group 10 holds a 70% box (901) and course B's group 20 holds a 70% box (902). A
+      //   placeholder group under course A is selected.
+      // Remove: group 10's only box, so group 10 and course A's section go too, and the placeholder with them.
+      // After: group 20 and its 70% box are selected, and there is no placeholder.
+      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
+      const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, {
+        groups: twoCoursesWithCriteriaResponse.groups.filter((group) => group.id !== 1 && group.id !== 10),
+        criteria: twoCoursesWithCriteriaResponse.criteria.filter((item) => item.groupId === 20),
+      });
+      await renderLoaded();
+      await waitFor(() => expect(accessibleCourses()).toHaveTextContent(courseB));
+      await click('Add placeholder group under course A');
+      expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(screen.getByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+    });
+
+    it('stops at a failure partway, shows the partial-failure toast, and keeps the selection', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903), and the 70% box is selected.
+      // Remove: the 70% box, but 905 answers 500, so 906 is never sent.
+      // After: 901 is gone. 905, 906 and the 80% box (903) are left, and the 70% box is still selected.
+      const [firstCriterion, failingCriterion, thirdCriterion] = criterionIdsIn70PercentRuleBox;
+      mockDeletes(firstCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox);
+      axiosMock.onDelete(deleteUrlOf(failingCriterion)).reply(500);
+      const reads = mockGroupsReads(
+        threeCriteriaInOneRuleBoxResponse,
+        responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, [firstCriterion]),
+      );
+      await renderLoaded();
+      await click('Select rule box 10 gte');
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(sentDeleteUrls()).toEqual([deleteUrlOf(firstCriterion), deleteUrlOf(failingCriterion)]);
+      expect(mockShowToast).toHaveBeenCalledTimes(1);
+      expectToast('Some of this rule\'s associations couldn\'t be removed. Please try again.', ErrorIcon);
+      expect(screen.getByText(criterionIdsShown([failingCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox])))
+        .toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: false })))
+        .toBeInTheDocument();
+    });
+
+    it('shows the nothing-removed toast, not the partial one, when the first request fails', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box, but 901 answers 500, so nothing is removed and no other delete is sent.
+      // After: all four criteria are still there.
+      const [failingFirstCriterion, ...otherCriteria] = criterionIdsIn70PercentRuleBox;
+      const allCriterionIds = [...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox];
+      axiosMock.onDelete(deleteUrlOf(failingFirstCriterion)).reply(500);
+      mockDeletes(...otherCriteria, ...criterionIdsIn80PercentRuleBox);
+      const reads = mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
+      await renderLoaded();
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(sentDeleteUrls()).toEqual([deleteUrlOf(failingFirstCriterion)]);
+      expect(mockShowToast).toHaveBeenCalledTimes(1);
+      expectToast('There was a problem removing this rule. Please try again.', ErrorIcon);
+      expect(screen.getByText(criterionIdsShown(allCriterionIds))).toBeInTheDocument();
+    });
+
+    it('shows the partial-failure toast when the refetch after a partial failure fails too', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box, but 905 answers 500, and then the refetch answers 500 too.
+      // After: the panel still shows the data from before the delete, and the partial-failure toast appears.
+      const [firstCriterion, failingCriterion, thirdCriterion] = criterionIdsIn70PercentRuleBox;
+      mockDeletes(firstCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox);
+      axiosMock.onDelete(deleteUrlOf(failingCriterion)).reply(500);
+      axiosMock.onGet(groupsUrl).replyOnce(200, threeCriteriaInOneRuleBoxResponse);
+      axiosMock.onGet(groupsUrl).reply(500);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      await renderLoaded();
+
+      await click('Delete the 70% rule box in group 10');
+      await waitFor(() => expect(groupsReads()).toHaveLength(2));
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+
+      expect(sentDeleteUrls()).toEqual([deleteUrlOf(firstCriterion), deleteUrlOf(failingCriterion)]);
+      expect(mockShowToast).toHaveBeenCalledTimes(1);
+      expectToast('Some of this rule\'s associations couldn\'t be removed. Please try again.', ErrorIcon);
+    });
+
+    it('counts a 404 in the middle as removed: every criterion is tried, no toast, the box is gone', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903), and the 70% box is selected.
+      // Remove: the 70% box. 905 answers 404, which counts as removed, so 906 is still sent.
+      // After: only the 80% box (903) is left, and it is selected, because the removed box had no box above.
+      const [firstCriterion, missingCriterion, thirdCriterion] = criterionIdsIn70PercentRuleBox;
+      mockDeletes(firstCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox);
+      axiosMock.onDelete(deleteUrlOf(missingCriterion)).reply(404);
+      const reads = mockGroupsReads(
+        threeCriteriaInOneRuleBoxResponse,
+        responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
+      );
+      await renderLoaded();
+      await click('Select rule box 10 gte');
+
+      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+
+      expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
+      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(screen.getByText(criterionIdsShown(criterionIdsIn80PercentRuleBox))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, gte80PercentRuleKey))).toBeInTheDocument();
+    });
+
+    it('lets a retry send only what is left after a partial failure', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // First remove: 901 is deleted, 905 answers 500, so 905, 906 and the 80% box (903) are left.
+      // Second remove: 905 and 906 are deleted this time, so only the 80% box (903) is left.
+      const [firstCriterion, retriedCriterion, thirdCriterion] = criterionIdsIn70PercentRuleBox;
+      const afterFirstDeleteResponse = responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, [firstCriterion]);
+      const afterRetryResponse = responseWithoutCriteria(
+        threeCriteriaInOneRuleBoxResponse,
+        criterionIdsIn70PercentRuleBox,
+      );
+      const idsAfterFirstDelete = [retriedCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox];
+      mockDeletes(firstCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox);
+      axiosMock.onDelete(deleteUrlOf(retriedCriterion)).replyOnce(500);
+      axiosMock.onDelete(deleteUrlOf(retriedCriterion)).reply(200, { id: retriedCriterion, archived: false });
+      axiosMock.onGet(groupsUrl).replyOnce(200, threeCriteriaInOneRuleBoxResponse);
+      axiosMock.onGet(groupsUrl).replyOnce(200, afterFirstDeleteResponse);
+      axiosMock.onGet(groupsUrl).reply(200, afterRetryResponse);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      await renderLoaded();
+
+      await click('Delete the 70% rule box in group 10');
+      expect(await screen.findByText(criterionIdsShown(idsAfterFirstDelete))).toBeInTheDocument();
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+      expect(mockShowToast).toHaveBeenCalledTimes(1);
+
+      await click('Delete the 70% rule box in group 10');
+      expect(await screen.findByText(criterionIdsShown(criterionIdsIn80PercentRuleBox))).toBeInTheDocument();
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+
+      expect(sentDeleteUrls()).toEqual(
+        [firstCriterion, retriedCriterion, retriedCriterion, thirdCriterion].map(deleteUrlOf),
+      );
+      expect(mockShowToast).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a second call made in the same tick as the first, so one run is sent', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box, asked for twice in one click.
+      // After: one run of three deletes was sent, and one refetch was made.
+      mockDeletes(...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox);
+      const reads = mockGroupsReads(
+        threeCriteriaInOneRuleBoxResponse,
+        responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
+      );
+      await renderLoaded();
+
+      await clickAndSettle('Delete the 70% rule box in group 10 twice in one tick', reads);
+
+      expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
+      expect(groupsReads()).toHaveLength(2);
+    });
+
+    it('drops a group delete made in the same tick as a rule box delete, so only the rule box is deleted', async () => {
+      // Start: group 10 holds a 70% box (901), an 80% box (903) and a 90% box (904), and group 11 a 70% box (902).
+      // Remove: group 10's 70% box, and ask to delete group 11 in the same click.
+      // After: only the 70% box's criterion (901) was sent for deletion, and group 11 was not deleted.
+      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 11)).reply(200, {});
+      const reads = mockGroupsReads(
+        threeRuleBoxesInGroup10Response,
+        responseWithoutCriteria(threeRuleBoxesInGroup10Response, [criterionIdIn70PercentRuleBoxOfGroup10]),
+      );
+      await renderLoaded();
+
+      await clickAndSettle('Delete the 70% rule box in group 10, then group 11, in one tick', reads);
+
+      expect(sentDeleteUrls()).toEqual([deleteUrlOf(criterionIdIn70PercentRuleBoxOfGroup10)]);
+      expect(groupsReads()).toHaveLength(2);
+    });
+
+    it('drops a second call made while the first is still deleting, so one run is sent', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box, then click remove again while the first run is still deleting.
+      // After: one run of three deletes was sent, and no toast was shown.
+      mockDeletes(...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox);
+      const reads = mockGroupsReads(
+        threeCriteriaInOneRuleBoxResponse,
+        responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
+      );
+      await renderLoaded();
+      await click('Delete the 70% rule box in group 10');
+      expect(await screen.findByText('Deleting: true')).toBeInTheDocument();
+
+      await click('Delete the 70% rule box in group 10');
+      await waitFor(() => expect(groupsReads()).toHaveLength(2));
+      await act(async () => {
+        reads.release();
+      });
+
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+      expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it('drops a call made while an association is being created, so no delete is sent', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903), and a create is in flight.
+      // Remove: the 70% box, while the create is still pending.
+      // After: no delete was sent, and no toast was shown.
+      mockDeletes(...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox);
+      axiosMock.onPost(createUrl).reply(() => new Promise(() => {}));
+      mockGroupsReads(
+        threeCriteriaInOneRuleBoxResponse,
+        responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
+      );
+      await renderLoaded();
+      await click('Associate in course A');
+      await screen.findByText('Associating: true');
+
+      await click('Delete the 70% rule box in group 10');
+
+      expect(sentDeleteUrls()).toEqual([]);
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('removeCriterion', () => {
     const deleteUrl = apiUrls.deleteCompetencyCriterion(tagId, 901);
     const groupsReads = () => axiosMock.history.get.filter((request) => request.url === groupsUrl);
     const keyboardRequest = (request: object | null) => `Keyboard request: ${JSON.stringify(request)}`;
@@ -1337,10 +2654,10 @@ describe('CompetencyAssociationsProvider', () => {
 
     it('keeps the group and its other criteria, and asks the group box to take focus without expanding', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, afterRemovingSubAResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await click('Remove sub-a chip');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
@@ -1351,34 +2668,37 @@ describe('CompetencyAssociationsProvider', () => {
       });
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, expand: false }))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: false })))
+        .toBeInTheDocument();
+      expect(screen.getByText('Criterion ids: [903]')).toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it('moves focus off a vanished rule box to the box that remains', async () => {
+    it('moves selection off a vanished rule box to the box that remains', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, afterRemovingSubAResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus rule box 10 gte');
-      expect(screen.getByText(focusOn(10, gteKey))).toBeInTheDocument();
+      await click('Select rule box 10 gte');
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
 
       await clickAndSettle('Remove sub-a chip', reads);
 
-      expect(await screen.findByText(focusOn(10, 'grade:gte:0.8:percent'))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, 'grade:gte:0.8:percent'))).toBeInTheDocument();
     });
 
-    it('focuses the neighbor group when the removal cascades the group away', async () => {
+    it('selects the neighbor group when the removal cascades the group away', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await clickAndSettle('Remove sub-a chip', reads);
 
-      expect(screen.getByText(focusOn(11, gteKey))).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, expand: true }))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
+        .toBeInTheDocument();
     });
 
     it('requests the empty state when the removal cascades away the last group', async () => {
@@ -1386,7 +2706,7 @@ describe('CompetencyAssociationsProvider', () => {
       const reads = mockGroupsReads(singleGroupResponse, noGroupsResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await clickAndSettle('Remove existing-sub chip', reads);
 
@@ -1395,56 +2715,61 @@ describe('CompetencyAssociationsProvider', () => {
 
     it('treats a 404 as success when the refetch no longer has the criterion: no toast', async () => {
       axiosMock.onDelete(deleteUrl).reply(404);
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, afterRemovingSubAResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
+      expect(screen.getByText('Criterion ids: [901,903]')).toBeInTheDocument();
 
       await clickAndSettle('Remove sub-a chip', reads);
 
       expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText('Criterion ids: [903]')).toBeInTheDocument();
-      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, expand: false }))).toBeInTheDocument();
+      expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: false })))
+        .toBeInTheDocument();
     });
 
-    it('toasts on a 404 when the refetch still has the criterion', async () => {
+    it('treats a 404 as success even when the refetch still has the criterion: no toast', async () => {
       axiosMock.onDelete(deleteUrl).reply(404);
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, twoBoxesInGroupResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, twoCriteriaInGroupResponse);
       renderProvider();
       await waitForSuccess();
 
       await clickAndSettle('Remove sub-a chip', reads);
 
-      expectToast('Couldn\'t remove the association. The panel was refreshed.', ErrorIcon);
+      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText('Criterion ids: [901,903]')).toBeInTheDocument();
     });
 
     it('toasts on a failure and requests no keyboard focus, since the association is still there', async () => {
       axiosMock.onDelete(deleteUrl).reply(500);
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, twoBoxesInGroupResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, twoCriteriaInGroupResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await clickAndSettle('Remove sub-a chip', reads);
 
-      expectToast('Couldn\'t remove the association. The panel was refreshed.', ErrorIcon);
+      expectToast(removeFailedMessage, ErrorIcon);
+      expect(screen.getByText('Criterion ids: [901,903]')).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
     });
 
     it('toasts on a failure and still returns focus to the subsection row', async () => {
       axiosMock.onDelete(deleteUrl).reply(500);
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, twoBoxesInGroupResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, twoCriteriaInGroupResponse);
       renderProvider();
       await waitForSuccess();
 
       await clickAndSettle('Remove sub-a from browse', reads);
 
-      expectToast('Couldn\'t remove the association. The panel was refreshed.', ErrorIcon);
+      expectToast(removeFailedMessage, ErrorIcon);
       expect(screen.getByText(keyboardRequest({ kind: 'subsection', objectId: 'sub-a' }))).toBeInTheDocument();
     });
 
     it('deletes the criterion with the given id when another group holds one for the same subsection', async () => {
+      // This page cannot create that data, but the backend allows it for a different explicit group, so the delete
+      // must be keyed by criterion id and not by subsection.
       const urlOf902 = apiUrls.deleteCompetencyCriterion(tagId, 902);
       axiosMock.onDelete(urlOf902).reply(200, { id: 902 });
       const sameSubsectionInTwoGroups = {
@@ -1465,30 +2790,126 @@ describe('CompetencyAssociationsProvider', () => {
       expect(screen.getByText('Criterion ids: [901]')).toBeInTheDocument();
     });
 
-    it('drops a second call made while the first is still deleting, so one request is sent', async () => {
+    it('sends one request when two calls are made in the same event', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, afterRemovingSubAResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
+      renderProvider();
+      await waitForSuccess();
+
+      await clickAndSettle('Remove sub-a twice', reads);
+
+      expect(axiosMock.history.delete).toHaveLength(1);
+    });
+
+    it('drops a group delete started while a removal is pending', async () => {
+      const deleteGate = deferred();
+      axiosMock.onDelete(deleteUrl).reply(() => deleteGate.released.then(() => [200, { id: 901 }]));
+      mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
       renderProvider();
       await waitForSuccess();
       await click('Remove sub-a chip');
-      expect(await screen.findByText('Deleting: true')).toBeInTheDocument();
+      await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+
+      await click('Delete group 10');
+
+      expect(axiosMock.history.delete).toHaveLength(1);
+    });
+
+    it('drops a call made while an association is being created', async () => {
+      axiosMock.onPost(createUrl).reply(() => new Promise(() => {}));
+      mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
+      renderProvider();
+      await waitForSuccess();
+      await click('Associate in course A');
+      await screen.findByText('Associating: true');
 
       await click('Remove sub-a chip');
-      await waitFor(() => expect(groupsReads()).toHaveLength(2));
-      await act(async () => {
-        reads.release();
+
+      expect(axiosMock.history.delete).toHaveLength(0);
+    });
+
+    describe('when the cached groups change while a removal is pending', () => {
+      /** Serves the groups with `sub-a` until the DELETE has been answered, and without it afterwards. */
+      const mockGroupsReadsAroundDelete = (deleteGate: ReturnType<typeof deferred>, deleteStatus = 200) => {
+        let isRemoved = false;
+        axiosMock.onDelete(deleteUrl).reply(() => (
+          deleteGate.released.then(() => {
+            isRemoved = deleteStatus === 200;
+            return [deleteStatus, { id: 901 }];
+          })
+        ));
+        axiosMock.onGet(groupsUrl).reply(
+          () => [200, isRemoved ? afterRemovingSubAResponse : twoCriteriaInGroupResponse],
+        );
+        axiosMock.onGet(otherGroupsUrl).reply(200, otherSingleGroupResponse);
+        axiosMock.onGet(profileUrl).reply(200, profileResponse);
+        axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+        axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
+      };
+
+      it('shows no toast when the author searches the course list during the removal', async () => {
+        const deleteGate = deferred();
+        mockGroupsReadsAroundDelete(deleteGate);
+        renderProvider();
+        await waitForSuccess();
+        await click('Remove sub-a chip');
+        await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+
+        await click('Search for course B');
+        await screen.findByText(`Listed course keys: ${JSON.stringify([courseB])}`);
+        await act(async () => {
+          deleteGate.release();
+        });
+
+        expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+        expect(await screen.findByText('Criterion ids: [903]')).toBeInTheDocument();
+        expect(mockShowToast).not.toHaveBeenCalled();
       });
 
-      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(axiosMock.history.delete).toHaveLength(1);
+      it('shows no toast, and requests no focus, when the author switches competency during the removal', async () => {
+        const deleteGate = deferred();
+        mockGroupsReadsAroundDelete(deleteGate);
+        const { rerender } = renderProvider();
+        await waitForSuccess();
+        await click('Remove sub-a from browse');
+        await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+
+        rerender(providerFor(otherTagId));
+        await screen.findByText(selectionOnGroup(30));
+        expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+        await act(async () => {
+          deleteGate.release();
+        });
+        await flushEffects();
+
+        expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
+        expect(mockShowToast).not.toHaveBeenCalled();
+        rerender(providerFor(tagId));
+        expect(await screen.findByText('Criterion ids: [903]')).toBeInTheDocument();
+      });
+
+      it('shows no toast when the refetch after the removal fails', async () => {
+        axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
+        axiosMock.onGet(groupsUrl).replyOnce(200, twoCriteriaInGroupResponse).onGet(groupsUrl).reply(500);
+        axiosMock.onGet(profileUrl).reply(200, profileResponse);
+        axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+        renderProvider();
+        await waitForSuccess();
+
+        await click('Remove sub-a chip');
+
+        expect(await screen.findByText('Status: error')).toBeInTheDocument();
+        expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+        expect(mockShowToast).not.toHaveBeenCalled();
+      });
     });
 
     it('requests keyboard focus for the subsection row when the removal came from the content panel', async () => {
       axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
-      const reads = mockGroupsReads(twoBoxesInGroupResponse, afterRemovingSubAResponse);
+      const reads = mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
       renderProvider();
       await waitForSuccess();
-      await click('Focus group 10');
+      await click('Select group 10');
 
       await clickAndSettle('Remove sub-a from browse', reads);
 
@@ -1496,28 +2917,98 @@ describe('CompetencyAssociationsProvider', () => {
     });
   });
 
-  describe('removePlaceholderGroup', () => {
-    it('sends no request, and focuses the last saved group of the placeholder\'s course with a keyboard request', async () => {
+  describe('a delete that settles after the competency changed', () => {
+    it.each([
+      { deleteAction: 'Delete group 10' },
+      { deleteAction: 'Remove sub-a chip' },
+      { deleteAction: 'Delete the 70% rule box in group 10' },
+    ])('leaves the new competency\'s selection and keyboard focus alone ($deleteAction)', async ({ deleteAction }) => {
+      axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(200, {});
+      axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(200, { id: 901, archived: false });
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
+      const reads = mockHeldGroupsRefetch(
+        axiosMock,
+        tagId,
+        twoGroupsWithCriteriaResponse,
+        afterDeletingGroup10Response,
+      );
+      axiosMock.onGet(otherGroupsUrl).reply(200, courseBGroupsResponse);
+      const { rerender } = renderProvider();
+      await waitForSuccess();
+      await click(deleteAction);
+      await waitFor(() => expect(axiosMock.history.get.filter((request) => request.url === groupsUrl)).toHaveLength(2));
+
+      rerender(providerFor(otherTagId));
+      await waitForSuccess();
+      await click('Select group 20');
+      expect(screen.getByText(selectionOnGroup(20))).toBeInTheDocument();
+      await act(async () => {
+        reads.release();
+      });
+
+      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(20))).toBeInTheDocument();
+      expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it('shows no failure toast for a rule box delete that fails after the switch', async () => {
+      axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(500);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
+      const reads = mockHeldGroupsRefetch(
+        axiosMock,
+        tagId,
+        twoGroupsWithCriteriaResponse,
+        twoGroupsWithCriteriaResponse,
+      );
+      axiosMock.onGet(otherGroupsUrl).reply(200, courseBGroupsResponse);
+      const { rerender } = renderProvider();
+      await waitForSuccess();
+      await click('Delete the 70% rule box in group 10');
+      await waitFor(() => expect(axiosMock.history.get.filter((request) => request.url === groupsUrl)).toHaveLength(2));
+      expect(axiosMock.history.delete).toHaveLength(1);
+
+      rerender(providerFor(otherTagId));
+      await waitForSuccess();
+      await act(async () => {
+        reads.release();
+      });
+      await flushEffects();
+
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('discardPlaceholderGroup', () => {
+    it('sends no request, and selects the last saved group of the placeholder\'s course with a keyboard request', async () => {
       axiosMock.onGet(groupsUrl).reply(200, twoGroupsWithCriteriaResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       renderProvider();
       await waitForSuccess();
       await click('Add placeholder group under course A');
-      expect(screen.getByText('Focus: group null, rule none')).toBeInTheDocument();
+      expect(screen.getByText('Selection: group null, rule none')).toBeInTheDocument();
 
-      await click('Remove placeholder group');
+      await click('Discard placeholder group');
 
-      expect(screen.getByText(focusOn(11, gteKey))).toBeInTheDocument();
-      expect(screen.getByText('Keyboard request: {"kind":"group","groupId":11,"expand":true}')).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+      expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+      expect(screen.getByText('Associating: false')).toBeInTheDocument();
+      expect(screen.getByText('Keyboard request: {"kind":"group","groupId":11,"selectionMoved":true}'))
+        .toBeInTheDocument();
       expect(axiosMock.history.delete).toHaveLength(0);
       expect(axiosMock.history.patch).toHaveLength(0);
       expect(axiosMock.history.post).toHaveLength(0);
     });
 
-    it('clears focus, with no keyboard request, when the placeholder\'s course group has no saved group', async () => {
+    it('clears selection, with no keyboard request, when the placeholder\'s course group is gone', async () => {
       axiosMock.onGet(groupsUrl).reply(200, {
-        groups: singleGroupResponse.groups.filter((group) => group.id !== 10),
+        groups: singleGroupResponse.groups.filter((item) => item.id !== 10 && item.id !== 1),
         criteria: [],
       });
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
@@ -1526,15 +3017,91 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Add placeholder group under course A');
 
-      await click('Remove placeholder group');
+      await click('Discard placeholder group');
 
-      expect(noFocus()).toBeInTheDocument();
+      expect(noSelection()).toBeInTheDocument();
+      expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
+    });
+  });
+
+  describe('discardPlaceholderRuleBox', () => {
+    const renderLoaded = async (response: CompetencyCriteriaGroupsResponse) => {
+      axiosMock.onGet(groupsUrl).reply(200, response);
+      axiosMock.onGet(profileUrl).reply(200, profileResponse);
+      axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
+      renderProvider();
+      await waitForSuccess();
+    };
+
+    const renderWithPlaceholderRuleBox = async (response: CompetencyCriteriaGroupsResponse) => {
+      await renderLoaded(response);
+      await click('Add placeholder rule box in group 10');
+      expect(screen.getByText(selectionOn(10, null))).toBeInTheDocument();
+      expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
+    };
+
+    it('sends no request, and selects the group\'s last saved box with a keyboard request', async () => {
+      await renderWithPlaceholderRuleBox(twoCriteriaInGroupResponse);
+
+      await click('Discard placeholder rule box');
+
+      expect(screen.getByText(selectionOn(10, gte80PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+      expect(screen.getByText('Keyboard request: {"kind":"group","groupId":10,"selectionMoved":true}'))
+        .toBeInTheDocument();
+      expect(axiosMock.history.delete).toHaveLength(0);
+      expect(axiosMock.history.patch).toHaveLength(0);
+      expect(axiosMock.history.post).toHaveLength(0);
+    });
+
+    it('does not carry the discarded placeholder\'s chosen score into the next placeholder rule box', async () => {
+      await renderWithPlaceholderRuleBox(twoCriteriaInGroupResponse);
+      await click('Set placeholder score');
+      expect(screen.getByText(/"rulePayload":\{"op":"gte","value":0.85/)).toBeInTheDocument();
+
+      await click('Discard placeholder rule box');
+      await click('Add placeholder rule box in group 10');
+
+      expect(screen.getByText(
+        'Placeholder: {"parentRuleGroupId":null,"logicOperator":"OR","rulePayload":null,"justAdded":true}',
+      )).toBeInTheDocument();
+    });
+
+    it('clears a duplicate rejection along with the placeholder', async () => {
+      await renderWithPlaceholderRuleBox(twoCriteriaInGroupResponse);
+      // The untouched placeholder's default score duplicates the group's saved default box.
+      await click('Associate in course A');
+      expect(screen.getByText('Duplicate rejected: true')).toBeInTheDocument();
+
+      await click('Discard placeholder rule box');
+
+      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+      expect(screen.getByText('Duplicate rejected: false')).toBeInTheDocument();
+    });
+
+    it('clears selection when the group has no saved box to return to', async () => {
+      // The API cannot create a saved group with no criteria, so this data is only a way to cover the fallback.
+      await renderWithPlaceholderRuleBox(twoGroupsResponse);
+
+      await click('Discard placeholder rule box');
+
+      expect(noSelection()).toBeInTheDocument();
+      expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
+    });
+
+    it('does nothing when no placeholder rule box is selected', async () => {
+      await renderLoaded(twoCriteriaInGroupResponse);
+      await click('Select rule box 10 gte');
+
+      await click('Discard placeholder rule box');
+
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
     });
   });
 
   describe('associateSubsection', () => {
-    it('sends the focused group\'s id and rule when the focus is a group belonging to the clicked subsection\'s course', async () => {
+    it('sends the selected group\'s id and rule when the selection is a group belonging to the clicked subsection\'s course', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -1542,7 +3109,7 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       await waitForSuccess();
 
-      await click('Focus rule box 10 gte');
+      await click('Select rule box 10 gte');
       await click('Associate in course A');
 
       await expectSinglePost({
@@ -1553,7 +3120,7 @@ describe('CompetencyAssociationsProvider', () => {
       });
     });
 
-    it('omits group_id and rule fields when focus is unset and the course has no groups', async () => {
+    it('omits group_id and rule fields when selection is unset and the course has no groups', async () => {
       axiosMock.onGet(groupsUrl).reply(200, noGroupsResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onPost(createUrl).reply(201, createdCriterion(20));
@@ -1565,7 +3132,7 @@ describe('CompetencyAssociationsProvider', () => {
       await expectSinglePost({ object_id: 'new-sub' });
     });
 
-    describe('when focus is not on the clicked subsection\'s course, and the course has groups', () => {
+    describe('when selection is not on the clicked subsection\'s course, and the course has groups', () => {
       beforeEach(() => {
         axiosMock.onGet(groupsUrl).reply(200, courseBGroupsResponse);
         axiosMock.onGet(profileUrl).reply(200, profileResponse);
@@ -1573,11 +3140,11 @@ describe('CompetencyAssociationsProvider', () => {
         axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
       });
 
-      it('targets the course\'s last group and rule box when nothing is focused, and focuses them', async () => {
+      it('targets the course\'s last group and rule box when nothing is selected, and selects them', async () => {
         axiosMock.onPost(createUrl).reply(201, createdCriterion(21, eqRule));
         renderProvider();
         await waitForSuccess();
-        noFocus();
+        noSelection();
 
         await click('Associate in course B');
 
@@ -1587,26 +3154,26 @@ describe('CompetencyAssociationsProvider', () => {
           rule_type_override: 'grade',
           rule_payload_override: eqRule,
         });
-        expect(screen.getByText(focusOn(21, eqKey))).toBeInTheDocument();
+        expect(screen.getByText(selectionOn(21, eqKey))).toBeInTheDocument();
       });
 
-      it('targets the course\'s last group when focus is on another course\'s group', async () => {
+      it('targets the course\'s last group when selection is on another course\'s group', async () => {
         axiosMock.onPost(createUrl).reply(201, createdCriterion(10));
         renderProvider();
         await waitForSuccess();
-        await click('Focus group 21');
+        await click('Select group 21');
 
         await click('Associate in course A');
 
         await expectSinglePost({ object_id: 'new-sub', group_id: 10 });
-        expect(screen.getByText(focusOn(10, null))).toBeInTheDocument();
+        expect(screen.getByText(selectionOn(10, null))).toBeInTheDocument();
       });
 
-      it('targets the course\'s last group when the focused group no longer exists in the tree', async () => {
+      it('targets the course\'s last group when the selected group no longer exists in the tree', async () => {
         axiosMock.onPost(createUrl).reply(201, createdCriterion(21, eqRule));
         renderProvider();
         await waitForSuccess();
-        await click('Focus group 999');
+        await click('Select rule box 999 gte');
 
         await click('Associate in course B');
 
@@ -1619,7 +3186,7 @@ describe('CompetencyAssociationsProvider', () => {
       });
     });
 
-    it('omits group_id and rule fields when focus is a group belonging to a different course', async () => {
+    it('omits group_id and rule fields when selection is a group belonging to a different course', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -1627,7 +3194,7 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       await waitForSuccess();
 
-      await click('Focus rule box 10 gte');
+      await click('Select rule box 10 gte');
       await click('Associate in another course');
 
       await expectSinglePost({ object_id: 'new-sub' });
@@ -1647,7 +3214,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(axiosMock.history.post).toHaveLength(0);
     });
 
-    it('focuses the response\'s group and rule after a successful create, not a stale local read', async () => {
+    it('selects the response\'s group and rule after a successful create, not a stale local read', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -1658,7 +3225,7 @@ describe('CompetencyAssociationsProvider', () => {
 
       await click('Associate in course A');
 
-      expect(await screen.findByText(focusOn(999, eqKey))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(999, eqKey))).toBeInTheDocument();
     });
 
     it.each([
@@ -1678,7 +3245,7 @@ describe('CompetencyAssociationsProvider', () => {
 
       visits.forEach((id) => rerender(providerFor(id)));
       await waitForSuccess();
-      await click('Focus group 999');
+      await click('Select rule box 999 gte');
       await act(async () => {
         createGate.release();
         await new Promise((resolve) => {
@@ -1686,7 +3253,7 @@ describe('CompetencyAssociationsProvider', () => {
         });
       });
 
-      expect(screen.getByText(focusOnGroup(999))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(999))).toBeInTheDocument();
     });
 
     it('handles the result of every create when several are started before the first one settles', async () => {
@@ -1700,7 +3267,7 @@ describe('CompetencyAssociationsProvider', () => {
       await click('Associate two in one tick');
 
       await waitFor(() => expectToast(createFailedMessage, ErrorIcon));
-      await screen.findByText(focusOnGroup(888));
+      await screen.findByText(selectionOnGroup(888));
       expect(axiosMock.history.post).toHaveLength(2);
     });
 
@@ -1807,14 +3374,16 @@ describe('CompetencyAssociationsProvider', () => {
 
       await click('Update group operator');
 
-      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
-      await flushEffects();
+      // The refetch starts once the request has been rejected, and the rejection reaches the caller after it lands.
+      await waitFor(() => expect(axiosMock.history.get.filter(({ url }) => url === groupsUrl)).toHaveLength(2));
+      await flushEffects(100);
+      expect(axiosMock.history.patch).toHaveLength(1);
       expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
 
   describe('updateRuleScore', () => {
-    it('sends the batch payload and focuses the rule box keyed from the response on success', async () => {
+    it('sends the batch payload and selects the rule box keyed from the response on success', async () => {
       // The refetch after the save returns the edited rule, as the server would.
       let groupsReply = singleGroupResponse;
       axiosMock.onGet(groupsUrl).reply(() => [200, groupsReply]);
@@ -1853,14 +3422,14 @@ describe('CompetencyAssociationsProvider', () => {
         rule_type_override: 'grade',
         rule_payload_override: { op: 'gte', value: 0.8, scale: 'percent' },
       });
-      expect(await screen.findByText(focusOn(10, 'grade:gte:0.8:percent'))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, 'grade:gte:0.8:percent'))).toBeInTheDocument();
       expect(screen.getByText('Keyboard request: {"kind":"ruleBox","groupId":10,"ruleKey":"grade:gte:0.8:percent"}'))
         .toBeInTheDocument();
     });
 
-    it('leaves focus and keyboard focus alone when the competency changed during the request', async () => {
+    it('leaves selection and keyboard focus alone when the competency changed during the request', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
-      axiosMock.onGet(otherGroupsUrl).reply(200, noGroupsResponse);
+      axiosMock.onGet(otherGroupsUrl).reply(200, otherSingleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       let respond: () => void = () => {};
@@ -1869,37 +3438,38 @@ describe('CompetencyAssociationsProvider', () => {
           respond = () => resolve([200, [createdCriterion(10)]]);
         })
       );
-      const { rerender } = render(providerFor(tagId));
+      const { rerender } = renderProvider();
       await waitForSuccess();
 
       await click('Update rule score');
       await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
       rerender(providerFor(otherTagId));
-      await waitForSuccess();
-      await click('Focus group 999');
+      await screen.findByText(selectionOnGroup(30));
       await act(async () => {
         respond();
       });
       await flushEffects();
 
-      expect(screen.getByText(focusOnGroup(999))).toBeInTheDocument();
+      expect(screen.getByText(selectionOnGroup(30))).toBeInTheDocument();
       expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
     });
 
-    it('rejects without a toast, and without changing focus', async () => {
+    it('rejects without a toast, and without changing selection', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       axiosMock.onPatch(updateRuleScoreUrl).reply(500);
       renderProvider();
-      expect(await screen.findByText(focusOn(10, gteKey))).toBeInTheDocument();
+      expect(await screen.findByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
 
       await click('Update rule score');
 
-      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
-      await flushEffects();
+      // The refetch starts once the request has been rejected, and the rejection reaches the caller after it lands.
+      await waitFor(() => expect(axiosMock.history.get.filter(({ url }) => url === groupsUrl)).toHaveLength(2));
+      await flushEffects(100);
+      expect(axiosMock.history.patch).toHaveLength(1);
       expect(mockShowToast).not.toHaveBeenCalled();
-      expect(screen.getByText(focusOn(10, gteKey))).toBeInTheDocument();
+      expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
     });
   });
 });

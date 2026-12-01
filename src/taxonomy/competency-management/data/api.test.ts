@@ -1,8 +1,10 @@
+import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { initializeMocks } from '@src/testUtils';
 import {
   apiUrls,
   createCompetencyCriterion,
   deleteCompetencyCriteriaGroup,
+  getCompetencyBlockedCourses,
   deleteCompetencyCriterion,
   getCompetencyCriteriaGroups,
   getDefaultCompetencyRuleProfile,
@@ -12,17 +14,81 @@ import {
 import type { CompetencyCriteriaGroupsResponse } from './types';
 
 const tagId = 42;
+const emptyGroupsBody = { groups: [], criteria: [], criteria_count: 0, total_criteria_count: 0 };
+
+/** The `course_keys` value as it appears in the serialized request URL, or `null` when the param is absent. */
+const sentCourseKeysParam = (request: Parameters<ReturnType<typeof getAuthenticatedHttpClient>['getUri']>[0]) => (
+  new URL(getAuthenticatedHttpClient().getUri(request)).searchParams.get('course_keys')
+);
 
 describe('competency-management api calls', () => {
   it('gets a competency\'s criteria groups', async () => {
     const { axiosMock } = initializeMocks();
-    const mockResponse: CompetencyCriteriaGroupsResponse = { groups: [], criteria: [], archivedCourseKeys: [] };
-    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, mockResponse);
+    // Distinct, nonzero counts, so a missed or swapped camel-casing of either one fails the test.
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, {
+      groups: [],
+      criteria: [],
+      archived_course_keys: [],
+      criteria_count: 2,
+      total_criteria_count: 5,
+    });
+    const expected: CompetencyCriteriaGroupsResponse = {
+      groups: [],
+      criteria: [],
+      archivedCourseKeys: [],
+      criteriaCount: 2,
+      totalCriteriaCount: 5,
+    };
 
-    const result = await getCompetencyCriteriaGroups(tagId);
+    const result = await getCompetencyCriteriaGroups(tagId, ['course-v1:OrgX+CS101+2024']);
 
     expect(axiosMock.history.get[0].url).toEqual(apiUrls.competencyCriteriaGroups(tagId));
-    expect(result).toEqual(mockResponse);
+    expect(result).toEqual(expected);
+  });
+
+  it('sends the course keys as one comma-separated course_keys param, in the order given', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    // Deliberately not sorted, so a sort anywhere on the way out would show.
+    const courseKeys = ['course-v1:OrgX+CS301+2024', 'course-v1:OrgX+CS101+2024', 'course-v1:OrgX+CS201+2024'];
+
+    await getCompetencyCriteriaGroups(tagId, courseKeys);
+
+    const request = axiosMock.history.get[0];
+    expect(request.params).toEqual({ course_keys: courseKeys.join(',') });
+    expect(sentCourseKeysParam(request)).toEqual(courseKeys.join(','));
+  });
+
+  it('still sends course_keys, as an empty value, for an empty list', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+
+    await getCompetencyCriteriaGroups(tagId, []);
+
+    const request = axiosMock.history.get[0];
+    expect(request.params).toEqual({ course_keys: '' });
+    // Omitting the param would mean "unscoped" to the backend; an empty value means "no listed courses".
+    expect(sentCourseKeysParam(request)).toEqual('');
+  });
+
+  it('gets the blocked courses for the given course keys, camelCasing the rows', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyBlockedCourses(tagId)).reply(200, {
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ course_key: 'course-v1:OrgX+CS101+2024', conflicting_tag_id: 7, conflicting_tag_value: 'Inference' }],
+    });
+    const courseKeys = ['course-v1:OrgX+CS201+2024', 'course-v1:OrgX+CS101+2024'];
+
+    const result = await getCompetencyBlockedCourses(tagId, courseKeys);
+
+    expect(result).toEqual([
+      { courseKey: 'course-v1:OrgX+CS101+2024', conflictingTagId: 7, conflictingTagValue: 'Inference' },
+    ]);
+    const request = axiosMock.history.get[0];
+    expect(request.url).toEqual(apiUrls.competencyBlockedCourses(tagId));
+    expect(sentCourseKeysParam(request)).toEqual(courseKeys.join(','));
   });
 
   it('gets the default competency rule profile out of the paginated list response, camelCased', async () => {
@@ -135,7 +201,7 @@ describe('competency-management api calls', () => {
     });
   });
 
-  it('passes a new criterion\'s logic_operator through unchanged (creating a new bottom-tier group, #671)', async () => {
+  it('passes a new criterion\'s logic_operator through unchanged', async () => {
     const { axiosMock } = initializeMocks();
     const payload = { object_id: 'block-a', logic_operator: 'OR' as const };
     axiosMock.onPost(apiUrls.createCompetencyCriterion(tagId)).reply(201, {
@@ -154,7 +220,7 @@ describe('competency-management api calls', () => {
 
   it('updates a group\'s operator at its URL, sending a snake_case body and camelCasing the response', async () => {
     const { axiosMock } = initializeMocks();
-    axiosMock.onPatch(apiUrls.updateCompetencyCriteriaGroup(tagId, 10)).reply(200, {
+    axiosMock.onPatch(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(200, {
       id: 10,
       parent_id: 1,
       tag_id: tagId,
@@ -167,7 +233,7 @@ describe('competency-management api calls', () => {
 
     const result = await updateCompetencyCriteriaGroupOperator(tagId, 10, 'OR');
 
-    expect(axiosMock.history.patch[0].url).toEqual(apiUrls.updateCompetencyCriteriaGroup(tagId, 10));
+    expect(axiosMock.history.patch[0].url).toEqual(apiUrls.competencyCriteriaGroup(tagId, 10));
     expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({ logic_operator: 'OR' });
     expect(result).toEqual({
       id: 10,
@@ -183,20 +249,15 @@ describe('competency-management api calls', () => {
 
   it('sends a DELETE request to the criteria group URL', async () => {
     const { axiosMock } = initializeMocks();
-    axiosMock.onDelete(apiUrls.updateCompetencyCriteriaGroup(tagId, 10)).reply(200, {
-      id: 10,
-      archived: false,
-      cascaded_group_count: 0,
-      cascaded_criteria_count: 1,
-    });
+    axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(200, {});
 
     await expect(deleteCompetencyCriteriaGroup(tagId, 10)).resolves.toBeUndefined();
 
     expect(axiosMock.history.delete).toHaveLength(1);
-    expect(axiosMock.history.delete[0].url).toEqual(apiUrls.updateCompetencyCriteriaGroup(tagId, 10));
+    expect(axiosMock.history.delete[0].url).toEqual(apiUrls.competencyCriteriaGroup(tagId, 10));
   });
 
-  it('deletes a criterion at its own URL, ignoring the response body', async () => {
+  it('sends a DELETE request to the criterion URL', async () => {
     const { axiosMock } = initializeMocks();
     axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 101)).reply(200, { id: 101, archived: false });
 
