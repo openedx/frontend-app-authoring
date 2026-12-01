@@ -188,6 +188,7 @@ const RuleBox = ({
           <CriterionChipList
             criteria={criteria}
             subsectionNamesByUsageKey={subsectionNamesByUsageKey}
+            courseName={courseName}
             canEdit={canEdit}
           />
         )}
