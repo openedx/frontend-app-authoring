@@ -68,6 +68,7 @@ const renderComponent = ({ requestType }) => render(
 
 describe('<UpdateForm />', () => {
   beforeEach(() => {
+    onSubmitMock.mockClear();
     initializeMockApp({
       authenticatedUser: {
         userId: 3,
@@ -154,6 +155,50 @@ describe('<UpdateForm />', () => {
     await waitFor(() => {
       expect(getByText(messages.updateFormInValid.defaultMessage)).toBeInTheDocument();
       expect(getByRole('button', { name: messages.postButton.defaultMessage })).toBeDisabled();
+    });
+  });
+
+  describe('OpenLMS title and description', () => {
+    it('shows Title and Description for updates but not for handouts', () => {
+      const { getByTestId, unmount } = renderComponent({ requestType: REQUEST_TYPES.add_new_update });
+      expect(getByTestId('course-updates-title')).toBeInTheDocument();
+      expect(getByTestId('course-updates-description')).toBeInTheDocument();
+      unmount();
+
+      const { queryByTestId } = renderComponent({ requestType: REQUEST_TYPES.edit_handouts });
+      expect(queryByTestId('course-updates-title')).not.toBeInTheDocument();
+      expect(queryByTestId('course-updates-description')).not.toBeInTheDocument();
+    });
+
+    it('requires both for a new update, without showing the date error', async () => {
+      const { getByRole, getByTestId, queryByText } = renderComponent({ requestType: REQUEST_TYPES.add_new_update });
+      const postButton = getByRole('button', { name: messages.postButton.defaultMessage });
+
+      await waitFor(() => expect(postButton).toBeDisabled());
+      expect(queryByText(messages.updateFormInValid.defaultMessage)).not.toBeInTheDocument();
+
+      fireEvent.change(getByTestId('course-updates-title'), { target: { value: 'Midterm moved' } });
+      await waitFor(() => expect(postButton).toBeDisabled());
+
+      fireEvent.change(getByTestId('course-updates-description'), { target: { value: 'Now on Friday.' } });
+      await waitFor(() => expect(postButton).toBeEnabled());
+
+      await act(async () => {
+        fireEvent.click(postButton);
+      });
+      await waitFor(() => {
+        expect(onSubmitMock).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Midterm moved', description: 'Now on Friday.' }),
+          expect.anything(),
+        );
+      });
+    });
+
+    it('keeps them optional when editing an older update', async () => {
+      const { getByRole } = renderComponent({ requestType: REQUEST_TYPES.edit_update });
+      await waitFor(() => {
+        expect(getByRole('button', { name: messages.postButton.defaultMessage })).toBeEnabled();
+      });
     });
   });
 });

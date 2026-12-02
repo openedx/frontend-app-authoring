@@ -2,6 +2,7 @@ import * as Yup from 'yup';
 
 import { REQUEST_TYPES } from '../constants';
 import messages from './messages';
+import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH } from './openlmsHeadline';
 
 /**
  * Get Update form settings depending on requestType
@@ -16,10 +17,23 @@ import messages from './messages';
  *  }}
  */
 const geUpdateFormSettings = (requestType, courseUpdatesInitialValues, intl) => {
-  const updatesValidationSchema = Yup.object().shape({
+  const tooLong = (max) => intl.formatMessage(messages.updateFormTooLong, { max });
+  const required = intl.formatMessage(messages.updateFormRequired);
+  // OpenLMS (PRD LMS 4.6): new updates need a headline and summary for the learner widget.
+  // Editing an older update keeps them optional so it can still be saved without one.
+  const headlineSchema = (isRequired) => ({
+    title: isRequired
+      ? Yup.string().trim().required(required).max(TITLE_MAX_LENGTH, tooLong(TITLE_MAX_LENGTH))
+      : Yup.string().trim().max(TITLE_MAX_LENGTH, tooLong(TITLE_MAX_LENGTH)),
+    description: isRequired
+      ? Yup.string().trim().required(required).max(DESCRIPTION_MAX_LENGTH, tooLong(DESCRIPTION_MAX_LENGTH))
+      : Yup.string().trim().max(DESCRIPTION_MAX_LENGTH, tooLong(DESCRIPTION_MAX_LENGTH)),
+  });
+  const updatesValidationSchema = (isNew) => Yup.object().shape({
     id: Yup.number().required(),
     date: Yup.date().required(),
     content: Yup.string(),
+    ...headlineSchema(isNew),
   });
 
   switch (requestType) {
@@ -35,7 +49,7 @@ const geUpdateFormSettings = (requestType, courseUpdatesInitialValues, intl) => 
       return {
         currentContent: courseUpdatesInitialValues.content,
         formTitle: intl.formatMessage(messages.addNewUpdateTitle),
-        validationSchema: updatesValidationSchema,
+        validationSchema: updatesValidationSchema(true),
         contentFieldName: 'content',
         submitButtonText: intl.formatMessage(messages.postButton),
       };
@@ -43,7 +57,7 @@ const geUpdateFormSettings = (requestType, courseUpdatesInitialValues, intl) => 
       return {
         currentContent: courseUpdatesInitialValues.content,
         formTitle: intl.formatMessage(messages.editUpdateTitle),
-        validationSchema: updatesValidationSchema,
+        validationSchema: updatesValidationSchema(false),
         contentFieldName: 'content',
         submitButtonText: intl.formatMessage(messages.postButton),
       };

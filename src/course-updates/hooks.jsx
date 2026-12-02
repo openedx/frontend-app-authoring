@@ -15,10 +15,13 @@ import {
   fetchCourseHandoutsQuery,
   fetchCourseUpdatesQuery,
 } from './data/thunk';
+import { joinHeadline, splitHeadline } from './update-form/openlmsHeadline';
 
 const useCourseUpdates = ({ courseId }) => {
   const dispatch = useDispatch();
-  const initialUpdate = { id: 0, date: moment().utc().toDate(), content: '' };
+  const initialUpdate = {
+    id: 0, date: moment().utc().toDate(), content: '', title: '', description: '',
+  };
 
   const [requestType, setRequestType] = useState('');
   const [isUpdateFormOpen, openUpdateForm, closeUpdateForm] = useToggle(false);
@@ -39,9 +42,14 @@ const useCourseUpdates = ({ courseId }) => {
       case REQUEST_TYPES.add_new_update:
         setCurrentUpdate(initialUpdate);
         break;
-      case REQUEST_TYPES.edit_update:
-        setCurrentUpdate(courseUpdate);
+      case REQUEST_TYPES.edit_update: {
+        // OpenLMS: show the stored headline/summary in their own fields, and only the body in the editor.
+        const { title, description, body } = splitHeadline(courseUpdate.content);
+        setCurrentUpdate({
+          ...courseUpdate, title, description, content: body,
+        });
         break;
+      }
       default:
         window.scrollTo(0, 0);
     }
@@ -61,7 +69,11 @@ const useCourseUpdates = ({ courseId }) => {
       ...data,
       date: moment(dateWithoutTimezone).format(COMMA_SEPARATED_DATE_FORMAT),
     };
-    const { id, date, content } = dataToSend;
+    const { id, date } = dataToSend;
+    // OpenLMS: store the headline/summary as marked elements at the top of the update HTML.
+    const content = joinHeadline({
+      title: dataToSend.title, description: dataToSend.description, body: dataToSend.content,
+    });
 
     const handleQuerySubmit = (handler) => {
       closeUpdateForm();

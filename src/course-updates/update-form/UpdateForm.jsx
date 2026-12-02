@@ -22,6 +22,7 @@ import { WysiwygEditor } from '../../generic/WysiwygEditor';
 import { REQUEST_TYPES } from '../constants';
 import { geUpdateFormSettings } from './utils';
 import messages from './messages';
+import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH } from './openlmsHeadline';
 
 const UpdateForm = ({
   close,
@@ -55,10 +56,53 @@ const UpdateForm = ({
         onSubmit={onSubmit}
       >
         {({
-          values, handleSubmit, isValid, setFieldValue,
+          values, errors, touched, handleSubmit, handleBlur, isValid, setFieldValue,
         }) => (
           <>
             <h3 className="update-form-title">{formTitle}</h3>
+            {/* OpenLMS (PRD LMS 4.6): standard headline + summary for the learner Updates widget. */}
+            {(requestType !== REQUEST_TYPES.edit_handouts) && (
+              <>
+                <Form.Group className="mb-3" isInvalid={Boolean(touched.title && errors.title)}>
+                  <Form.Control
+                    name="title"
+                    floatingLabel={intl.formatMessage(messages.updateFormTitle)}
+                    value={values.title ?? ''}
+                    maxLength={TITLE_MAX_LENGTH}
+                    onChange={(e) => setFieldValue('title', e.target.value)}
+                    onBlur={handleBlur}
+                    data-testid="course-updates-title"
+                  />
+                  {touched.title && errors.title ? (
+                    <Form.Control.Feedback type="invalid">{errors.title}</Form.Control.Feedback>
+                  ) : (
+                    <Form.Control.Feedback>
+                      {intl.formatMessage(messages.updateFormTitleHelp, { max: TITLE_MAX_LENGTH })}
+                    </Form.Control.Feedback>
+                  )}
+                </Form.Group>
+                <Form.Group className="mb-4" isInvalid={Boolean(touched.description && errors.description)}>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    name="description"
+                    floatingLabel={intl.formatMessage(messages.updateFormDescription)}
+                    value={values.description ?? ''}
+                    maxLength={DESCRIPTION_MAX_LENGTH}
+                    onChange={(e) => setFieldValue('description', e.target.value)}
+                    onBlur={handleBlur}
+                    data-testid="course-updates-description"
+                  />
+                  {touched.description && errors.description ? (
+                    <Form.Control.Feedback type="invalid">{errors.description}</Form.Control.Feedback>
+                  ) : (
+                    <Form.Control.Feedback>
+                      {intl.formatMessage(messages.updateFormDescriptionHelp, { max: DESCRIPTION_MAX_LENGTH })}
+                    </Form.Control.Feedback>
+                  )}
+                </Form.Group>
+              </>
+            )}
             {(requestType !== REQUEST_TYPES.edit_handouts) && (
               <Form.Group className="mb-4 datepicker-field datepicker-custom">
                 <Form.Control.Feedback className="datepicker-float-labels">
@@ -76,7 +120,7 @@ const UpdateForm = ({
                     selected={isValidDate(values.date) ? convertToDateFromString(values.date) : ''}
                     dateFormat={DATE_FORMAT}
                     className={classNames('datepicker-custom-control', {
-                      'datepicker-custom-control_isInvalid': !isValid,
+                      'datepicker-custom-control_isInvalid': Boolean(errors.date),
                     })}
                     autoComplete="off"
                     selectsStart
@@ -89,7 +133,8 @@ const UpdateForm = ({
                     }}
                   />
                 </div>
-                {!isValid && (
+                {/* Only a date problem shows the date error (not, e.g., an empty title). */}
+                {Boolean(errors.date) && (
                   <div className="datepicker-field-error">
                     <Icon src={ErrorIcon} className="text-danger-500" alt={intl.formatMessage(messages.updateFormErrorAltText)} />
                     <span className="message-error">{intl.formatMessage(messages.updateFormInValid)}</span>
