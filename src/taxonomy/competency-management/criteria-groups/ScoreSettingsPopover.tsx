@@ -21,7 +21,8 @@ export interface ScoreSettingsPopoverProps {
   rulePayload: GradeRulePayload;
   /** An unsaved edit to start from, in place of `rulePayload`. Cancel and Escape still revert to `rulePayload`. */
   initialDraft?: GradeRulePayload;
-  /** Receives a changed, valid payload when the author saves it. A rejection reverts the form. */
+  /** Receives a changed, valid payload when the author saves it. The promise is awaited, and the popover stays
+   * busy until it settles. */
   onCommit: (rulePayload: GradeRulePayload) => Promise<void>;
   /** Asks the owner to close. Called after a commit, a save with nothing changed, Cancel, or Escape. */
   onRequestClose: () => void;
@@ -44,7 +45,7 @@ const OPERATOR_SYMBOLS: Record<GradeRulePayload['op'], string> = { gte: '>=', lt
 
 export interface ScoreSettingsPopoverHandle {
   /** Resolves `true` when the owner may close (committed, or nothing changed) and `false` when
-   * validation failed, a commit is already in flight, or the commit was rejected.
+   * validation failed or a commit is already in flight.
    */
   commit: () => Promise<boolean>;
 }
@@ -116,9 +117,6 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
     try {
       await onCommit({ ...rulePayload, op: localOp, value: numericPercent / 100 });
       return true;
-    } catch {
-      revertToLastPersisted();
-      return false;
     } finally {
       commitInFlight.current = false;
       setIsSaving(false);
@@ -260,7 +258,7 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
           })}
         </Button>
       )}
-      <ActionRow className="score-settings__actions">
+      <ActionRow className="mt-3">
         <Button variant="tertiary" size="sm" disabled={isSaving} onClick={discard}>
           {intl.formatMessage(messages.scoreSettingsCancelButton)}
         </Button>

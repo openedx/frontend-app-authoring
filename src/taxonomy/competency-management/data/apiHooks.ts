@@ -96,6 +96,18 @@ const refreshCompetencyCriteriaGroups = (queryClient: QueryClient, tagId: number
   return queryClient.invalidateQueries({ queryKey });
 };
 
+/**
+ * Refresh the groups after a failed save only when the server answered with a 4xx, so the groups may have changed
+ * under the author. With no response (network down) or a 5xx, the refetch would likely fail too, and its error
+ * would replace the tree and the confirmation dialog still showing the save's own failure.
+ */
+const refreshGroupsAfterRejectedSave = (queryClient: QueryClient, tagId: number, error: unknown) => {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return status !== undefined && status >= 400 && status < 500
+    ? refreshCompetencyCriteriaGroups(queryClient, tagId)
+    : undefined;
+};
+
 /** Build the mutation to create a new criterion under a competency,
  * refreshing its criteria groups on success.
  */
@@ -115,8 +127,8 @@ export const useCreateCompetencyCriterion = () => {
 };
 
 /** Build the mutation to update a bottom-tier group's any/all combining
- * logic (`#760`). It refreshes the competency's criteria groups on success and failure alike,
- * and stays pending until that refresh lands.
+ * logic (`#760`). It refreshes the competency's criteria groups on success, and on failure only when the server
+ * answered with a 4xx. It stays pending until a refresh it started lands.
  */
 export const useUpdateCompetencyCriteriaGroupOperator = () => {
   const queryClient = useQueryClient();
@@ -132,14 +144,15 @@ export const useUpdateCompetencyCriteriaGroupOperator = () => {
         logicOperator: CompetencyGroupLogicOperator;
       },
     ) => api.updateCompetencyCriteriaGroupOperator(tagId, groupId, logicOperator),
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
 /** Build the mutation to batch-update a rule box's score threshold (`#759`).
- * It refreshes the competency's criteria groups on success and failure alike, and stays pending until
- * that refresh lands. `tagId` is only used for that refresh - the endpoint's own URL isn't nested under
- * a competency.
+ * It refreshes the competency's criteria groups on success, and on failure only when the server answered with
+ * a 4xx. It stays pending until a refresh it started lands. `tagId` is only used for that refresh - the
+ * endpoint's own URL isn't nested under a competency.
  */
 export const useUpdateCompetencyCriteriaRule = () => {
   const queryClient = useQueryClient();
@@ -157,7 +170,8 @@ export const useUpdateCompetencyCriteriaRule = () => {
         rulePayload: GradeRulePayload;
       },
     ) => api.updateCompetencyCriteriaRule(groupId, criterionIds, ruleType, rulePayload),
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 

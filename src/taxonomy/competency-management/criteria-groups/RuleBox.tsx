@@ -18,8 +18,8 @@ import MoreActionsMenu from './MoreActionsMenu';
 import ScoreThresholdField from './ScoreThresholdField';
 import messages from './messages';
 
-/** The stage of a score edit on a saved rule box. `editing` holds the popover open, with an unsaved `draft` when the
- * author came back from the confirmation, and `confirming` holds the confirmation dialog open for `rulePayload`.
+/** The stage of a score edit on a saved rule box. `draft` is set only when the author came back from the
+ * confirmation.
  */
 type EditState =
   | { kind: 'closed'; }
@@ -135,8 +135,8 @@ const RuleBox = ({
     return Promise.resolve();
   };
 
-  // The popover's open and close requests are ignored while the confirmation is open, so the popover closing after
-  // Save does not drop the edit that is waiting for confirmation.
+  // A state.kind of 'confirming' should do nothing, so the popover closing after Save does not drop the edit that is
+  // waiting for confirmation.
   const handlePopoverOpenChange = (open: boolean) => {
     setEditState((state) => {
       if (open) {

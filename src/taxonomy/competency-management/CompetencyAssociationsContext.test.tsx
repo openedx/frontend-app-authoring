@@ -210,6 +210,7 @@ const deferred = () => {
 /** Renders every context value as text and every action as a button. */
 const TestConsumer = () => {
   const ctx = useCompetencyAssociations();
+  const [saveOutcome, setSaveOutcome] = useState('none');
   const actions: Array<[string, () => void]> = [
     ['Select group 999', () => ctx.selectGroup(999)],
     ['Select rule box 999 gte', () => ctx.selectRuleBox(999, gte70PercentRuleKey)],
@@ -283,16 +284,15 @@ const TestConsumer = () => {
     ['Set placeholder score', () => ctx.setPlaceholderRulePayload({ op: 'gte', value: 0.85, scale: 'percent' })],
     [
       'Update group operator',
-      // The rejection is covered by the no-toast assertion, so it is swallowed here to avoid an unhandled rejection.
       () => {
-        ctx.updateGroupOperator(10, 'OR').catch(() => {});
+        ctx.updateGroupOperator(10, 'OR').then(() => setSaveOutcome('resolved'), () => setSaveOutcome('rejected'));
       },
     ],
     [
       'Update rule score',
-      // The rejection is covered by the no-toast assertion, so it is swallowed here to avoid an unhandled rejection.
       () => {
-        ctx.updateRuleScore(10, [900], { op: 'gte', value: 0.8, scale: 'percent' }).catch(() => {});
+        ctx.updateRuleScore(10, [900], { op: 'gte', value: 0.8, scale: 'percent' })
+          .then(() => setSaveOutcome('resolved'), () => setSaveOutcome('rejected'));
       },
     ],
     [
@@ -309,6 +309,7 @@ const TestConsumer = () => {
         Selection: {ctx.selection ? `group ${ctx.selection.groupId}, rule ${ctx.selection.ruleKey ?? 'none'}` : 'none'}
       </p>
       <p>Status: {ctx.status}</p>
+      <p>Save outcome: {saveOutcome}</p>
       <p>Has placeholder: {String(ctx.hasPlaceholder)}</p>
       <p>Deleting: {String(ctx.isDeletingGroupOrRuleBoxOrCriterion)}</p>
       <p>
@@ -3314,11 +3315,11 @@ describe('CompetencyAssociationsProvider', () => {
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it('rejects without a toast, leaving the failure to the confirmation dialog', async () => {
+    it('rejects, refetches the groups, and shows no toast when the request fails', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
-      axiosMock.onPatch(updateGroupOperatorUrl).reply(500);
+      axiosMock.onPatch(updateGroupOperatorUrl).reply(409);
       renderProvider();
       await waitForSuccess();
 
@@ -3328,6 +3329,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitFor(() => expect(axiosMock.history.get.filter(({ url }) => url === groupsUrl)).toHaveLength(2));
       await flushEffects(100);
       expect(axiosMock.history.patch).toHaveLength(1);
+      expect(screen.getByText('Save outcome: rejected')).toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
@@ -3404,11 +3406,11 @@ describe('CompetencyAssociationsProvider', () => {
       expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
     });
 
-    it('rejects without a toast, and without changing selection', async () => {
+    it('rejects, refetches the groups, shows no toast, and keeps the selection when the request fails', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
-      axiosMock.onPatch(updateRuleScoreUrl).reply(500);
+      axiosMock.onPatch(updateRuleScoreUrl).reply(409);
       renderProvider();
       expect(await screen.findByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
 
@@ -3418,6 +3420,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitFor(() => expect(axiosMock.history.get.filter(({ url }) => url === groupsUrl)).toHaveLength(2));
       await flushEffects(100);
       expect(axiosMock.history.patch).toHaveLength(1);
+      expect(screen.getByText('Save outcome: rejected')).toBeInTheDocument();
       expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
     });

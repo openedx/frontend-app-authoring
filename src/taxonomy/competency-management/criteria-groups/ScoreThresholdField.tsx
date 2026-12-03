@@ -16,7 +16,7 @@ export interface ScoreThresholdFieldProps {
   rulePayload: GradeRulePayload;
   /** When given, the label is a button that opens the score settings popover. The author's changed payload is
    * passed to it from the popover's Save button, from Enter, and from a click outside unless
-   * `discardOnOutsideClick` is set. Returns a `Promise` so a rejection reverts the popover's form.
+   * `discardOnOutsideClick` is set. The popover awaits the returned `Promise` before it closes.
    */
   onChange?: (rulePayload: GradeRulePayload) => Promise<void>;
   /** An unsaved edit the popover starts from, in place of `rulePayload`. */

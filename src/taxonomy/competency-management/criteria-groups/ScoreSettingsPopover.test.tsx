@@ -171,19 +171,6 @@ describe('<ScoreSettingsPopover />', () => {
     expect(onRequestClose).not.toHaveBeenCalled();
   });
 
-  it('reverts the input and stays open when the commit is rejected', async () => {
-    const user = userEvent.setup();
-    const onCommit = jest.fn().mockRejectedValue(new Error('save failed'));
-    const { onRequestClose } = renderPopover({ onCommit });
-
-    const input = await typeScore(user, '85');
-    await user.keyboard('{Enter}');
-
-    await waitFor(() => expect(input).toHaveValue('70'));
-    expect(input).toHaveFocus();
-    expect(onRequestClose).not.toHaveBeenCalled();
-  });
-
   it('ignores a second commit while one is in flight', async () => {
     const user = userEvent.setup();
     const ref = createRef<ScoreSettingsPopoverHandle>();
@@ -385,7 +372,7 @@ describe('<ScoreSettingsPopover />', () => {
       await waitFor(() => expect(onRequestClose).toHaveBeenCalledTimes(1));
     });
 
-    it('shows the message and does not close when Save is clicked with an invalid value', async () => {
+    it('does not close and returns focus to the invalid input, described by the message, when Save is clicked with an invalid value', async () => {
       const user = userEvent.setup();
       const { onCommit, onRequestClose } = renderPopover();
 
@@ -395,15 +382,6 @@ describe('<ScoreSettingsPopover />', () => {
       expect(screen.getByText('Enter a whole number from 0 to 100.')).toBeInTheDocument();
       expect(onCommit).not.toHaveBeenCalled();
       expect(onRequestClose).not.toHaveBeenCalled();
-    });
-
-    it('returns focus to the invalid input, described by the message, after a failed Save', async () => {
-      const user = userEvent.setup();
-      renderPopover();
-
-      await typeScore(user, '150');
-      await user.click(screen.getByRole('button', { name: 'Save' }));
-
       const input = screen.getByRole('textbox');
       expect(input).toHaveAttribute('aria-invalid', 'true');
       expect(input).toHaveAccessibleDescription('Enter a whole number from 0 to 100.');
@@ -442,12 +420,18 @@ describe('<ScoreSettingsPopover />', () => {
       expect(onCommit).toHaveBeenCalledWith(lte90);
     });
 
-    it('reverts to the saved rule, not the draft, on Escape', async () => {
+    it.each([
+      [
+        'Cancel is clicked',
+        (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Cancel' })),
+      ],
+      ['Escape is pressed', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+    ])('reverts to the saved rule, not the draft, when %s', async (_name, dismiss) => {
       const user = userEvent.setup();
       const { onCommit, onRequestClose } = renderPopover({ initialDraft: lte90 });
 
       await user.click(screen.getByRole('textbox'));
-      await user.keyboard('{Escape}');
+      await dismiss(user);
 
       expect(screen.getByRole('textbox')).toHaveValue('70');
       expect(screen.getByRole('button', { name: 'Comparison, or higher' })).toBeInTheDocument();

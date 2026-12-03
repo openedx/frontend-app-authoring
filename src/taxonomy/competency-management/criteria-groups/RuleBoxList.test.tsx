@@ -187,7 +187,7 @@ describe('<RuleBoxList />', () => {
 
       await typeInFirstBox('80');
 
-      expect(screen.queryByText('Change this rule to 80% or higher?')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: /^Change this rule to/ })).not.toBeInTheDocument();
       expect(updateRuleScore).not.toHaveBeenCalled();
       expect(screen.getByText('Another rule box in this group already uses this score.')).toBeInTheDocument();
     });
