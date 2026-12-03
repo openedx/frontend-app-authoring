@@ -1,4 +1,5 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import {
   screen,
   initializeMocks,
@@ -18,7 +19,6 @@ describe('ResetCard', () => {
   const courseOptions = {
     learningContextId: 'course-v1:Org+COURSE+RUN',
     blockType: 'problem',
-    studioEndpointUrl: 'http://studio.test',
   };
 
   beforeEach(() => {
@@ -67,7 +67,7 @@ describe('ResetCard', () => {
       expect(screen.getByRole('link', { name: 'Set a default value in advanced settings in a new tab' }))
         .toHaveAttribute(
           'href',
-          'http://studio.test/settings/advanced/course-v1:Org+COURSE+RUN#show_reset_button',
+          `${getConfig().STUDIO_BASE_URL}/settings/advanced/course-v1:Org+COURSE+RUN#show_reset_button`,
         );
     });
 

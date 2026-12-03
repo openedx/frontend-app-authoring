@@ -58,8 +58,6 @@ export interface GameEditorProps extends ViewActions {
   onSave: () => Promise<unknown>;
   returnFunction?: BlockEditorProps['returnFunction'];
   blockFinished: boolean;
-  /** The block's Studio, which its relative image URLs are shown from. */
-  studioEndpointUrl: string;
   settings: GameSettings;
   type: GameType;
   list: Card[];
@@ -81,7 +79,6 @@ const GameEditor = ({
   onSave,
   returnFunction = null,
   blockFinished,
-  studioEndpointUrl,
 
   settings,
   setShuffleStatus,
@@ -196,13 +193,13 @@ const GameEditor = ({
   const openImageSettings = useCallback((card: Card, index: number, imageType: ImageType) => {
     setImageSettings({
       imageData: {
-        url: imageDisplayUrl(card[`${imageType}_image`], studioEndpointUrl),
+        url: imageDisplayUrl(card[`${imageType}_image`]),
         altText: card[`${imageType}_image_alt`] || '',
       },
       cardIndex: index,
       imageType,
     });
-  }, [studioEndpointUrl]);
+  }, []);
 
   const handleImageSettingsSave = useCallback(({ altText }: { altText: string; }) => {
     // A modal that was already open when Save was clicked must not write
@@ -275,7 +272,6 @@ const GameEditor = ({
               card={card}
               index={index}
               type={type}
-              studioEndpointUrl={studioEndpointUrl}
               errors={{
                 term: validationErrors[fieldKey(card.id, 'term')],
                 definition: validationErrors[fieldKey(card.id, 'definition')],

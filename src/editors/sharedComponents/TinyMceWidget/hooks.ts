@@ -131,7 +131,6 @@ export const replaceStaticWithAsset = ({
   initialContent,
   learningContextId,
   editorType,
-  lmsEndpointUrl,
 }) => {
   let content = initialContent;
   let hasChanges = false;
@@ -169,9 +168,9 @@ export const replaceStaticWithAsset = ({
         }
       } else if (editorType === 'expandable') {
         if (isCorrectAssetFormat) {
-          staticFullUrl = `${lmsEndpointUrl}${assetSrc}`;
+          staticFullUrl = `${getConfig().LMS_BASE_URL}${assetSrc}`;
         } else if (isDirectStaticFile) {
-          staticFullUrl = `${lmsEndpointUrl}${getRelativeUrl({ courseId: learningContextId, displayName })}`;
+          staticFullUrl = `${getConfig().LMS_BASE_URL}${getRelativeUrl({ courseId: learningContextId, displayName })}`;
         }
       } else if (!isCorrectAssetFormat && isDirectStaticFile) {
         staticFullUrl = getRelativeUrl({ courseId: learningContextId, displayName });
@@ -326,7 +325,6 @@ export const setupCustomBehavior = ({
   editorType,
   images,
   setImage,
-  lmsEndpointUrl,
   learningContextId,
   imageToolbar,
 }) =>
@@ -399,7 +397,6 @@ export const setupCustomBehavior = ({
       const newContent = replaceStaticWithAsset({
         initialContent,
         editorType,
-        lmsEndpointUrl,
         learningContextId,
       });
       // istanbul ignore if
@@ -428,7 +425,6 @@ export const setupCustomBehavior = ({
       const newContent = replaceStaticWithAsset({
         initialContent,
         editorType,
-        lmsEndpointUrl,
         learningContextId,
       });
       if (newContent) {
@@ -465,9 +461,7 @@ export const editorConfig = ({
   staticRootUrl,
   enableImageUpload,
 }) => {
-  const lmsEndpointUrl = getConfig().LMS_BASE_URL;
-
-  const baseURL = staticRootUrl || lmsEndpointUrl;
+  const baseURL = staticRootUrl || getConfig().LMS_BASE_URL;
   const {
     toolbar,
     config,
@@ -501,7 +495,6 @@ export const editorConfig = ({
         updateContent,
         openImgModal,
         openSourceCodeModal,
-        lmsEndpointUrl,
         setImage: setSelection,
         // @ts-ignore FIXME: 'content' is not an accepted parameter of setupCustomBehavior()
         content,
@@ -565,17 +558,19 @@ export const sourceCodeModalToggle = (editorRef) => {
   };
 };
 
-export const setAssetToStaticUrl = ({ editorValue, lmsEndpointUrl }) => {
+export const setAssetToStaticUrl = ({ editorValue, removeLmsBaseUrl = false }) => {
   /* For assets to remain usable across course instances, we convert their url to be course-agnostic.
    * For example, /assets/course/<asset hash>/filename gets converted to /static/filename. This is
    * important for rerunning courses and importing/exporting course as the /static/ part of the url
    * allows the asset to be mapped to the new course run.
+   *
+   * With `removeLmsBaseUrl`, every occurrence of the `LMS_BASE_URL` setting is removed first, so absolute asset
+   * links become relative ones. Only the problem editor asks for this; the other callers never did.
   */
 
   // TODO: should probably move this to when the assets are being looped through in the off chance that
-  // some of the text in the editor contains the lmsEndpointUrl
-  const regExLmsEndpointUrl = RegExp(lmsEndpointUrl, 'g');
-  let content = editorValue.replace(regExLmsEndpointUrl, '');
+  // some of the text in the editor contains the LMS base URL
+  let content = removeLmsBaseUrl ? editorValue.replace(RegExp(getConfig().LMS_BASE_URL, 'g'), '') : editorValue;
 
   const assetSrcs = typeof content === 'string' ? content.split(/(src="|src=&quot;|href="|href=&quot)/g) : [];
   assetSrcs.filter(src => src.startsWith('/asset')).forEach(src => {

@@ -10,15 +10,13 @@ jest.mock('../../hooks', () => ({
 
 const learningContextId = 'course-v1:Org+TS100+24';
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
-const studioEndpointUrl = 'http://studio.test';
-const videosUrl = urls.courseVideos({ studioEndpointUrl, learningContextId });
+const videosUrl = urls.courseVideos({ learningContextId });
 
 const wrapper = () =>
   makeEditorWrapper({
     learningContextId,
     blockId,
     blockType: 'video_upload',
-    studioEndpointUrl,
   });
 
 const fileData = (name) => {

@@ -1,17 +1,6 @@
 import { useState, useEffect } from 'react';
-import { StrictDict } from '../../../../../utils';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
-import { ProblemTypeKeys } from '../../../../../data/constants/problem';
+import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
 import { fetchEditorContent } from '../hooks';
-
-export const state = StrictDict({
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  isFeedbackVisible: (val) => useState(val),
-});
 
 // `deleteAnswer`, `updateAnswer` and `setDirty` below are the matching functions from `useProblemState()`.
 
@@ -70,7 +59,7 @@ export const setUnselectedFeedback = ({ answer, hasSingleAnswer, updateAnswer })
 };
 
 export const useFeedback = (answer) => {
-  const [isFeedbackVisible, setIsFeedbackVisible] = module.state.isFeedbackVisible(false);
+  const [isFeedbackVisible, setIsFeedbackVisible] = useState(false);
   useEffect(() => {
     // Show feedback fields if feedback is present
     const isVisible = !!answer.selectedFeedback || !!answer.unselectedFeedback;
@@ -110,7 +99,6 @@ export const useAnswerContainer = ({ answers, updateField }) => {
 };
 
 export default {
-  state,
   removeAnswer,
   setAnswer,
   setAnswerTitle,

@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import * as urls from '@src/editors/data/services/cms/urls';
 
 export const useAssetUpload = ({ blockId, isLibrary }: { blockId: string; isLibrary: boolean; }) => {
-  const { learningContextId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId } = useEditorContext();
   const client = getAuthenticatedHttpClient();
   return useMutation({
     mutationFn: async (file: File) => {
@@ -14,7 +14,6 @@ export const useAssetUpload = ({ blockId, isLibrary }: { blockId: string; isLibr
         data.append('content', file);
         return client.put(
           urls.libraryAssets({
-            studioEndpointUrl,
             learningContextId,
             blockId,
             assetName: file.name,
@@ -24,7 +23,7 @@ export const useAssetUpload = ({ blockId, isLibrary }: { blockId: string; isLibr
       }
       data.append('file', file);
       return client.post(
-        urls.courseAssets({ studioEndpointUrl, learningContextId }),
+        urls.courseAssets({ learningContextId }),
         data,
       );
     },

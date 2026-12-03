@@ -1,4 +1,5 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import {
   screen,
   initializeMocks,
@@ -11,7 +12,6 @@ import { GradingMethodKeys } from '../../../../../../data/constants/problem';
 const courseOptions = {
   learningContextId: 'course-v1:Org+COURSE+RUN',
   blockType: 'problem',
-  studioEndpointUrl: 'http://studio.test',
 };
 const render = (ui, options = courseOptions) => editorRender(ui, options);
 
@@ -52,7 +52,7 @@ describe('ScoringCard', () => {
     fireEvent.click(screen.getByText('Scoring'));
     expect(screen.getByText('Set a default value in advanced settings').closest('a')).toHaveAttribute(
       'href',
-      'http://studio.test/settings/advanced/course-v1:Org+COURSE+RUN#max_attempts',
+      `${getConfig().STUDIO_BASE_URL}/settings/advanced/course-v1:Org+COURSE+RUN#max_attempts`,
     );
   });
 

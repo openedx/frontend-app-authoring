@@ -45,7 +45,6 @@ jest.mock('./components/EditProblemView', () =>
     );
   });
 
-const studioEndpointUrl = 'http://studio.test';
 const courseId = 'course-v1:Org+COURSE+RUN';
 const blockId = 'block-v1:Org+COURSE+RUN+type@problem+block@test-block';
 const libraryId = 'lib:Org:LIB';
@@ -70,11 +69,10 @@ describe('ProblemEditor', () => {
       learningContextId: courseId,
       blockId,
       blockType: 'problem',
-      studioEndpointUrl,
     });
 
   const mockAdvancedSettings = () =>
-    axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId })).reply(200, {
+    axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId })).reply(200, {
       max_attempts: { value: 3 },
       showanswer: { value: 'always' },
       unrelated: { value: 'x' },
@@ -93,19 +91,19 @@ describe('ProblemEditor', () => {
   it('shows the block failed message at once, without trying the request again', async () => {
     // The app retries failed queries by default; the editor's queries must not.
     queryClient.setDefaultOptions({ queries: { retry: 3, retryDelay: 0 } });
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).replyOnce(500);
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.block({ blockId })).replyOnce(500);
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
     mockAdvancedSettings();
     renderCourseEditor();
     expect(await screen.findByText(messages.blockFailed.defaultMessage)).toBeInTheDocument();
-    expect(axiosMock.history.get.filter((request) => request.url === urls.block({ studioEndpointUrl, blockId })))
+    expect(axiosMock.history.get.filter((request) => request.url === urls.block({ blockId })))
       .toHaveLength(1);
   });
 
   it('carries on without the course defaults at once, without trying the request again', async () => {
     queryClient.setDefaultOptions({ queries: { retry: 3, retryDelay: 0 } });
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
-    axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId })).replyOnce(500);
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId })).replyOnce(500);
     mockAdvancedSettings();
     renderCourseEditor();
     expect(await screen.findByText(/maxAttempts=undefined/)).toBeInTheDocument();
@@ -113,21 +111,21 @@ describe('ProblemEditor', () => {
   });
 
   it('looks up the unit alongside the block, without waiting for it', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(() => new Promise(() => {}));
-    axiosMock.onGet(urls.blockAncestor({ studioEndpointUrl, blockId })).reply(200, { ancestors: [] });
+    axiosMock.onGet(urls.block({ blockId })).reply(() => new Promise(() => {}));
+    axiosMock.onGet(urls.blockAncestor({ blockId })).reply(200, { ancestors: [] });
     mockAdvancedSettings();
     renderCourseEditor();
     await waitFor(() =>
       expect(
-        axiosMock.history.get.some((request) => request.url === urls.blockAncestor({ studioEndpointUrl, blockId })),
+        axiosMock.history.get.some((request) => request.url === urls.blockAncestor({ blockId })),
       ).toBe(true)
     );
     expect(screen.getByText('Loading Problem Editor')).toBeInTheDocument();
   });
 
   it('does not ask again for course defaults that failed when the window gets the focus back', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
-    axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId })).reply(500);
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId })).reply(500);
     renderCourseEditor();
     expect(await screen.findByText(/SelectTypeModal/)).toBeInTheDocument();
 
@@ -147,9 +145,9 @@ describe('ProblemEditor', () => {
   });
 
   it('keeps the form when course defaults that failed are fetched again', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
     // A failing request that takes a little while, as a real one does.
-    axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId })).reply(
+    axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId })).reply(
       () =>
         new Promise((resolve) => {
           setTimeout(() => resolve([500]), 20);
@@ -170,7 +168,7 @@ describe('ProblemEditor', () => {
   });
 
   it('renders a spinner while the block loads', () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(() => new Promise(() => {}));
+    axiosMock.onGet(urls.block({ blockId })).reply(() => new Promise(() => {}));
     mockAdvancedSettings();
     renderCourseEditor();
     const spinnerText = screen.getByText('Loading Problem Editor');
@@ -178,8 +176,8 @@ describe('ProblemEditor', () => {
   });
 
   it('renders a spinner while the course defaults load', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
-    axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId }))
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId }))
       .reply(() => new Promise(() => {}));
     renderCourseEditor();
     expect(await screen.findByText('Loading Problem Editor')).toBeInTheDocument();
@@ -187,14 +185,14 @@ describe('ProblemEditor', () => {
   });
 
   it('renders the block failed message when the block cannot be loaded', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(500);
+    axiosMock.onGet(urls.block({ blockId })).reply(500);
     mockAdvancedSettings();
     renderCourseEditor();
     expect(await screen.findByText(messages.blockFailed.defaultMessage)).toBeInTheDocument();
   });
 
   it('renders the type selection for a blank problem, with the course defaults', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
     mockAdvancedSettings();
     renderCourseEditor();
     expect(await screen.findByText(/SelectTypeModal withOnClose/)).toBeInTheDocument();
@@ -202,22 +200,22 @@ describe('ProblemEditor', () => {
   });
 
   it('carries on without the course defaults if they cannot be loaded', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
-    axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId })).reply(500);
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId })).reply(500);
     renderCourseEditor();
     expect(await screen.findByText(/SelectTypeModal/)).toBeInTheDocument();
     expect(screen.getByText(/maxAttempts=undefined/)).toBeInTheDocument();
   });
 
   it('opens the type selection on the advanced types when asked to', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
     mockAdvancedSettings();
     renderCourseEditor({ extraProps: { problemType: 'advanced' } });
     expect(await screen.findByText(/SelectTypeModal withOnClose openAdvanced/)).toBeInTheDocument();
   });
 
   it('renders the editor for an existing problem', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(advancedProblemOlX.rawOLX));
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(advancedProblemOlX.rawOLX));
     mockAdvancedSettings();
     renderCourseEditor();
     expect(await screen.findByText(/EditProblemView withReturnFunction type=advanced title=Saved title/))
@@ -225,7 +223,7 @@ describe('ProblemEditor', () => {
   });
 
   it('applies a problem type chosen up front, and its title', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
+    axiosMock.onGet(urls.block({ blockId })).reply(200, blockFields(blankProblemOLX.rawOLX));
     mockAdvancedSettings();
     renderCourseEditor({ extraProps: { problemType: 'numericalresponse' } });
     const expected =
@@ -234,13 +232,12 @@ describe('ProblemEditor', () => {
   });
 
   it('does not request the course defaults for a library block', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: libraryBlockId }))
+    axiosMock.onGet(urls.block({ blockId: libraryBlockId }))
       .reply(200, { ...blockFields(blankProblemOLX.rawOLX), id: libraryBlockId });
     editorRender(<ProblemEditor {...baseProps} />, {
       learningContextId: libraryId,
       blockId: libraryBlockId,
       blockType: 'problem',
-      studioEndpointUrl,
     });
     expect(await screen.findByText(/SelectTypeModal/)).toBeInTheDocument();
     expect(axiosMock.history.get.some(request => request.url?.includes('advanced_settings'))).toBe(false);
@@ -251,7 +248,6 @@ describe('ProblemEditor', () => {
       learningContextId: libraryId,
       blockId: '',
       blockType: 'problem',
-      studioEndpointUrl,
     });
     expect(await screen.findByText(/SelectTypeModal/)).toBeInTheDocument();
   });

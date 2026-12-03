@@ -1,6 +1,5 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { getConfig } from '@edx/frontend-platform';
 
 import EditorPage from '../editors/EditorPage';
 
@@ -27,8 +26,6 @@ const EditModal = ({
       courseId={courseId}
       blockType="html"
       blockId={pageId}
-      studioEndpointUrl={getConfig().STUDIO_BASE_URL}
-      lmsEndpointUrl={getConfig().LMS_BASE_URL}
       returnFunction={onClose}
     />
   </div>

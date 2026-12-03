@@ -25,7 +25,7 @@ jest.mock('@edx/frontend-platform/analytics', () => ({
   sendTrackEvent: jest.fn(),
 }));
 
-const studio = 'http://studio.test';
+const studio = getConfig().STUDIO_BASE_URL;
 const courseId = 'course-v1:Org+COURSE+RUN';
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@b1';
 const blockUrl = `${studio}/xblock/${blockId}`;
@@ -51,7 +51,6 @@ const renderContainer = (
       learningContextId: courseId,
       blockId,
       blockType: 'html',
-      studioEndpointUrl: studio,
       ...options,
     },
   );

@@ -1,6 +1,7 @@
 import React from 'react';
 import isNil from 'lodash/isNil';
 import PropTypes from 'prop-types';
+import { getConfig } from '@edx/frontend-platform';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Form, Hyperlink } from '@openedx/paragon';
 import { useEditorContext } from '@src/editors/EditorContext';
@@ -15,7 +16,7 @@ const ScoringCard = ({
   updateSettings,
 }) => {
   const intl = useIntl();
-  const { studioEndpointUrl, learningContextId, isLibrary } = useEditorContext();
+  const { learningContextId, isLibrary } = useEditorContext();
   const {
     handleUnlimitedChange,
     handleMaxAttemptChange,
@@ -120,7 +121,7 @@ const ScoringCard = ({
       </Form.Group>
       {!isLibrary && (
         <Hyperlink
-          destination={`${studioEndpointUrl}/settings/advanced/${learningContextId}#max_attempts`}
+          destination={`${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#max_attempts`}
           target="_blank"
         >
           <FormattedMessage {...messages.advancedSettingsLinkText} />

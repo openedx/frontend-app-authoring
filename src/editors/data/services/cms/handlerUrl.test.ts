@@ -16,7 +16,6 @@ describe('resolveHandlerUrl', () => {
 
   it('builds the fixed handler route for a course block without a request', async () => {
     const url = await resolveHandlerUrl({
-      studioEndpointUrl: studio(),
       blockId: courseBlockId,
       handlerName: 'get_settings',
       isLibrary: false,
@@ -32,7 +31,6 @@ describe('resolveHandlerUrl', () => {
       .onGet(`${studio()}/api/xblock/v2/xblocks/${libraryBlockId}/handler_url/get_settings/`)
       .reply(200, { handler_url: 'http://studio/secure/get_settings' });
     const url = await resolveHandlerUrl({
-      studioEndpointUrl: studio(),
       blockId: libraryBlockId,
       handlerName: 'get_settings',
       isLibrary: true,

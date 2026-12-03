@@ -1,3 +1,4 @@
+import { getConfig } from '@edx/frontend-platform';
 import type { Card, GameState } from './types';
 
 /** Why a field failed validation: missing text, or an image with no text beside it. */
@@ -23,9 +24,9 @@ export const fieldKey = (cardId: string, field: TextField) => `${cardId}_${field
  * saves, so learner content never names the Studio host. The editor runs on
  * a different origin, so it adds the host when it renders.
  */
-export const imageDisplayUrl = (url: string, studioEndpointUrl: string): string => {
+export const imageDisplayUrl = (url: string): string => {
   if (!url || url.startsWith('http')) { return url; }
-  return `${studioEndpointUrl}${url}`;
+  return `${getConfig().STUDIO_BASE_URL}${url}`;
 };
 
 /**

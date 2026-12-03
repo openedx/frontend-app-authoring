@@ -11,7 +11,7 @@ const PdfEditor: React.FC<EditorComponent> = (props) => {
   const { blockId } = useEditorContext();
 
   return (
-    <PdfBlockContextProvider blockId={blockId || ''}>
+    <PdfBlockContextProvider blockId={blockId}>
       <PdfEditorContainer {...props} />
     </PdfBlockContextProvider>
   );

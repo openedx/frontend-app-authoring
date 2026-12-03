@@ -4,7 +4,7 @@ import { makeEditorWrapper } from '@src/editors/editorTestRender';
 import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
 import * as hooks from './hooks';
 import * as appHooks from '../../hooks';
-import { filterKeys } from './utils';
+import { filterKeys, filterMessages } from './utils';
 
 jest.mock('../../hooks', () => ({
   navigateTo: jest.fn(),
@@ -13,7 +13,6 @@ jest.mock('../../hooks', () => ({
 
 const learningContextId = 'course-v1:Org+TS100+24';
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
-const studioEndpointUrl = 'http://studio.test';
 
 describe('hooks module', () => {
   describe('useSearchAndSortProps', () => {
@@ -73,24 +72,35 @@ describe('hooks module', () => {
 
   describe('buildVideos', () => {
     it('converts rawVideos into display format', () => {
-      jest.spyOn(hooks, 'getstatusBadgeVariant').mockReturnValue('light');
-      jest.spyOn(hooks, 'getStatusMessage').mockReturnValue('Uploading');
-
       const rawVideos = {
         one: {
           edx_video_id: 'vid1',
           client_video_id: 'Video 1',
           course_video_image_url: 'img1.jpg',
           created: '2024-01-01T00:00:00Z',
-          status_nontranslated: 'uploading',
+          status_nontranslated: filterKeys.uploading,
           duration: '10:00',
           transcripts: [],
         },
       };
       const result = hooks.buildVideos({ rawVideos });
-      expect(result[0].id).toBe('vid1');
-      expect(result[0].statusBadgeVariant).toBe('light');
-      expect(result[0].statusMessage).toBe('Uploading');
+      expect(result).toEqual([{
+        id: 'vid1',
+        displayName: 'Video 1',
+        externalUrl: 'img1.jpg',
+        dateAdded: new Date('2024-01-01T00:00:00Z'),
+        locked: false,
+        thumbnail: 'img1.jpg',
+        status: filterKeys.uploading,
+        statusBadgeVariant: 'light',
+        statusMessage: filterMessages.uploading,
+        duration: '10:00',
+        transcripts: [],
+      }]);
+    });
+
+    it('returns an empty list when there are no videos', () => {
+      expect(hooks.buildVideos({ rawVideos: {} })).toEqual([]);
     });
   });
 
@@ -104,7 +114,6 @@ describe('hooks module', () => {
         learningContextId,
         blockId,
         blockType: 'video',
-        studioEndpointUrl,
       });
     });
 
@@ -186,7 +195,6 @@ describe('hooks module', () => {
         learningContextId,
         blockId,
         blockType: 'video',
-        studioEndpointUrl,
       });
     });
 

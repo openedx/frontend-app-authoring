@@ -12,19 +12,16 @@ import { GamesEditorForBlock } from './GamesEditor';
  * React Query and store state.
  */
 const GamesEditor: React.FC<EditorComponent> = ({ onClose = null, returnFunction = null }) => {
-  // The context falls back to the configured Studio when the page gives no endpoint.
-  const { blockId, studioEndpointUrl } = useEditorContext();
+  const { blockId } = useEditorContext();
 
-  // One editor instance per block and per Studio. Keying remounts everything
-  // when the page moves to another block without unmounting, so the previous
-  // block's cards, pending uploads and waiting saves cannot leak into the new
-  // one (its cards would otherwise stay "loaded", and saveable, until the new
-  // fetch resolved). The same id on a different Studio is different content.
+  // One editor instance per block. Keying remounts everything when the page
+  // moves to another block without unmounting, so the previous block's cards,
+  // pending uploads and waiting saves cannot leak into the new one (its cards
+  // would otherwise stay "loaded", and saveable, until the new fetch resolved).
   return (
     <GamesEditorForBlock
-      key={`${blockId}|${studioEndpointUrl}`}
+      key={blockId}
       blockId={blockId}
-      studioEndpointUrl={studioEndpointUrl}
       onClose={onClose}
       returnFunction={returnFunction}
     />

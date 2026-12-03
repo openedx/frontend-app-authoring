@@ -24,7 +24,7 @@ export const useBlockHandlerData = <T>({
   handlerName,
   defaultData,
 }: UseBlockDataParams<T>) => {
-  const { studioEndpointUrl, isLibrary } = useEditorContext();
+  const { isLibrary } = useEditorContext();
   const client = getAuthenticatedHttpClient();
   return useQuery<T>({
     queryKey: ['blockHandlerData', blockId, uniqueId, handlerName],
@@ -37,7 +37,6 @@ export const useBlockHandlerData = <T>({
       return client.get(
         await resolveHandlerUrl({
           blockId,
-          studioEndpointUrl,
           handlerName,
           isLibrary,
         }),

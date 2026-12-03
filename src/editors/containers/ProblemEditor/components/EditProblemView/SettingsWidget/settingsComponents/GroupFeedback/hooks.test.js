@@ -1,46 +1,46 @@
-import { useEffect } from 'react';
-import { MockUseState } from '../../../../../../../testUtils';
+import { renderHook } from '@testing-library/react';
 import messages from './messages';
 import * as hooks from './hooks';
 
-jest.mock('react', () => {
-  const updateState = jest.fn();
-  return {
-    updateState,
-    useEffect: jest.fn(),
-    useState: jest.fn(val => [{ state: val }, (newVal) => updateState({ val, newVal })]),
-  };
-});
-
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  defineMessages: m => m,
-}));
-
-const state = new MockUseState(hooks);
-
 describe('groupFeedbackCardHooks', () => {
-  let output;
+  // Hoisted, so each render gets the same lists and the summary effect does not loop.
+  const noFeedbacks = [];
+  const answers = [{ id: 'A' }, { id: 'B' }];
   let updateSettings;
-  let groupFeedbacks;
+  const render = (groupFeedbacks) =>
+    renderHook(
+      ({ value }) => hooks.groupFeedbackCardHooks(value, updateSettings, answers),
+      { initialProps: { value: groupFeedbacks } },
+    );
+
   beforeEach(() => {
     updateSettings = jest.fn();
-    groupFeedbacks = [];
-    state.mock();
   });
-  afterEach(() => {
-    state.restore();
-    useEffect.mockClear();
+  test('summarizes no group feedback', () => {
+    const { result } = render(noFeedbacks);
+    expect(result.current.summary).toEqual({ message: messages.noGroupFeedbackSummary, values: {} });
   });
-  describe('Show advanced settings', () => {
-    beforeEach(() => {
-      output = hooks.groupFeedbackCardHooks(groupFeedbacks, updateSettings);
+  test('summarizes each group feedback with the answers that still exist, following changes', () => {
+    const feedbacks = [{ id: 0, answers: ['A', 'C'], feedback: 'fEEdback' }];
+    const { result, rerender } = render(feedbacks);
+    expect(result.current.summary).toEqual({
+      message: messages.groupFeedbackSummary,
+      values: { groupFeedback: ['A fEEdback\n'] },
     });
-    test('default state is false', () => {
-      expect(output.summary.message).toEqual(messages.noGroupFeedbackSummary);
-    });
-    test('Event adds a new feedback', () => {
-      output.handleAdd();
-      expect(updateSettings).toHaveBeenCalledWith({ groupFeedbackList: [{ id: 0, answers: [], feedback: '' }] });
+    rerender({ value: noFeedbacks });
+    expect(result.current.summary).toEqual({ message: messages.noGroupFeedbackSummary, values: {} });
+  });
+  test('Event adds a new feedback', () => {
+    const { result } = render(noFeedbacks);
+    result.current.handleAdd();
+    expect(updateSettings).toHaveBeenCalledWith({ groupFeedbackList: [{ id: 0, answers: [], feedback: '' }] });
+  });
+  test('a new feedback gets the next id', () => {
+    const feedbacks = [{ id: 3, answers: [], feedback: '' }];
+    const { result } = render(feedbacks);
+    result.current.handleAdd();
+    expect(updateSettings).toHaveBeenCalledWith({
+      groupFeedbackList: [...feedbacks, { id: 4, answers: [], feedback: '' }],
     });
   });
 });
@@ -56,11 +56,6 @@ describe('groupFeedbackRowHooks', () => {
   beforeEach(() => {
     updateSettings = jest.fn();
     groupFeedbacks = [{ id: mockId, answers: [mockAnswer], feedback: mockFeedback }];
-    state.mock();
-  });
-  afterEach(() => {
-    state.restore();
-    useEffect.mockClear();
   });
   describe('Show advanced settings', () => {
     beforeEach(() => {

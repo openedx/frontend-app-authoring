@@ -9,7 +9,6 @@ import { makeEditorWrapper, type EditorTestOptions } from '@src/editors/editorTe
 import * as urls from '@src/editors/data/services/cms/urls';
 import { useCourseLicense, useInitialVideoState } from './hooks';
 
-const studioEndpointUrl = 'http://studio.test';
 const courseId = 'course-v1:Org+TS100+24';
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
 const libraryId = 'lib:Org:lib1';
@@ -20,7 +19,6 @@ const courseOptions: EditorTestOptions = {
   learningContextId: courseId,
   blockId,
   blockType: 'video',
-  studioEndpointUrl,
 };
 
 const block = {
@@ -30,9 +28,9 @@ const block = {
 };
 
 const mockCourseBlock = () => {
-  axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, block);
-  axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId })).reply(200, { html: '' });
-  axiosMock.onGet(urls.courseDetailsUrl({ studioEndpointUrl, learningContextId: courseId }))
+  axiosMock.onGet(urls.block({ blockId })).reply(200, block);
+  axiosMock.onGet(urls.blockStudioView({ blockId })).reply(200, { html: '' });
+  axiosMock.onGet(urls.courseDetailsUrl({ learningContextId: courseId }))
     .reply(200, { license: 'all-rights-reserved' });
 };
 
@@ -57,7 +55,7 @@ describe('useInitialVideoState', () => {
 
   it('still builds the state when the studio view fails to load', async () => {
     mockCourseBlock();
-    axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId })).reply(500);
+    axiosMock.onGet(urls.blockStudioView({ blockId })).reply(500);
     const { result } = renderHook(
       () => useInitialVideoState({}),
       { wrapper: makeEditorWrapper(courseOptions) },
@@ -69,7 +67,7 @@ describe('useInitialVideoState', () => {
   it('keeps the state it built when a request that failed is tried again', async () => {
     mockCourseBlock();
     // A failing request that takes a little while, as a real one does.
-    axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId })).reply(
+    axiosMock.onGet(urls.blockStudioView({ blockId })).reply(
       () =>
         new Promise((resolve) => {
           setTimeout(() => resolve([500]), 50);
@@ -94,7 +92,7 @@ describe('useInitialVideoState', () => {
       void queryClient.refetchQueries(); // eslint-disable-line no-void
     });
     const studioViewRequests = () => (
-      axiosMock.history.get.filter((r) => r.url === urls.blockStudioView({ studioEndpointUrl, blockId }))
+      axiosMock.history.get.filter((r) => r.url === urls.blockStudioView({ blockId }))
     );
     await waitFor(() => expect(studioViewRequests().length).toBeGreaterThan(1));
     expect(seen.every((state) => state === built)).toBe(true);
@@ -102,7 +100,7 @@ describe('useInitialVideoState', () => {
 
   it('does not ask again for a studio view that failed when the window gets the focus back', async () => {
     mockCourseBlock();
-    axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId })).reply(500);
+    axiosMock.onGet(urls.blockStudioView({ blockId })).reply(500);
     const { result } = renderHook(
       () => useInitialVideoState({}),
       { wrapper: makeEditorWrapper(courseOptions) },
@@ -118,13 +116,13 @@ describe('useInitialVideoState', () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 20);
     });
-    expect(axiosMock.history.get.filter((r) => r.url === urls.blockStudioView({ studioEndpointUrl, blockId })))
+    expect(axiosMock.history.get.filter((r) => r.url === urls.blockStudioView({ blockId })))
       .toHaveLength(1);
   });
 
   it('waits for the course videos when a video was picked, and uses it', async () => {
     mockCourseBlock();
-    axiosMock.onGet(urls.courseVideos({ studioEndpointUrl, learningContextId: courseId })).reply(200, {
+    axiosMock.onGet(urls.courseVideos({ learningContextId: courseId })).reply(200, {
       videos: [{ edx_video_id: 'picked', course_video_image_url: 'http://picked.png', transcripts: [] }],
     });
     const { result } = renderHook(
@@ -152,7 +150,7 @@ describe('useCourseLicense', () => {
   });
 
   it('parses the course license', async () => {
-    axiosMock.onGet(urls.courseDetailsUrl({ studioEndpointUrl, learningContextId: courseId }))
+    axiosMock.onGet(urls.courseDetailsUrl({ learningContextId: courseId }))
       .reply(200, { license: 'creative-commons: ver=4.0 BY SA' });
     const { result } = renderHook(() => useCourseLicense(), { wrapper: makeEditorWrapper(courseOptions) });
     expect(result.current.courseLicenseType).toBeNull();

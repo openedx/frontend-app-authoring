@@ -126,30 +126,26 @@ export const openLanguages = (transcripts: string[] | null | undefined): string[
 /** Where to download a transcript from. Library blocks go through the block's transcript handler. */
 export const getTranscriptDownloadUrl = ({
   isLibrary,
-  studioEndpointUrl,
   blockId,
   transcriptHandlerUrl = '',
   language,
 }: {
   isLibrary: boolean;
-  studioEndpointUrl: string;
-  blockId: string | null;
+  blockId: string;
   transcriptHandlerUrl?: string;
   language: string;
 }): string => {
   if (isLibrary) {
     return downloadVideoTranscriptURLV2({ transcriptHandlerUrl, language });
   }
-  return downloadVideoTranscriptURL({ studioEndpointUrl, blockId: blockId as string, language });
+  return downloadVideoTranscriptURL({ blockId, language });
 };
 
 /** The download link of a transcript of a video picked from the course's videos. */
-export const buildTranscriptUrl = ({ studioEndpointUrl, transcriptUrl }: {
-  studioEndpointUrl: string;
+export const buildTranscriptUrl = ({ transcriptUrl }: {
   transcriptUrl: string;
-}): string => mediaTranscriptURL({ studioEndpointUrl, transcriptUrl });
+}): string => mediaTranscriptURL({ transcriptUrl });
 
-export const getHandoutDownloadUrl = ({ studioEndpointUrl, handout }: {
-  studioEndpointUrl: string;
+export const getHandoutDownloadUrl = ({ handout }: {
   handout?: string | null;
-}): string => downloadVideoHandoutUrl({ studioEndpointUrl, handout: handout as string });
+}): string => downloadVideoHandoutUrl({ handout: handout as string });

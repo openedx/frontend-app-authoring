@@ -9,7 +9,7 @@ import {
   libraryBlockId,
   libraryId,
   makeVideoEditorWrapper,
-  studioEndpointUrl,
+  studioBaseUrl,
   type VideoTestOptions,
 } from './videoEditorTestRender';
 
@@ -18,7 +18,7 @@ let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
 const renderVideoEditorHook = (options: VideoTestOptions = {}) =>
   renderHook(() => useVideoEditor(), { wrapper: makeVideoEditorWrapper(options) });
 
-const transcriptUrl = urls.videoTranscripts({ studioEndpointUrl, blockId: courseBlockId });
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
 const file = (name: string) => new File(['content'], name);
 
 describe('VideoEditorProvider', () => {
@@ -41,13 +41,13 @@ describe('VideoEditorProvider', () => {
   });
 
   describe('uploadThumbnail', () => {
-    const thumbnailUrl = urls.thumbnailUpload({ studioEndpointUrl, learningContextId: courseId, videoId: 'vid' });
+    const thumbnailUrl = urls.thumbnailUpload({ learningContextId: courseId, videoId: 'vid' });
 
     it('uploads the thumbnail for the current video and shows the uploaded one', async () => {
       axiosMock.onPost(thumbnailUrl).reply(200, { image_url: '/thumb.png' });
       const { result } = renderVideoEditorHook({ videoState: { videoId: 'vid' } });
       act(() => result.current.uploadThumbnail({ thumbnail: file('t.png') }));
-      await waitFor(() => expect(result.current.state.thumbnail).toEqual(`${studioEndpointUrl}/thumb.png`));
+      await waitFor(() => expect(result.current.state.thumbnail).toEqual(`${studioBaseUrl()}/thumb.png`));
     });
 
     it('does not show the blank thumbnail that replaces a deleted one', async () => {
@@ -70,7 +70,7 @@ describe('VideoEditorProvider', () => {
   });
 
   describe('uploadHandout', () => {
-    const assetsUrl = urls.courseAssets({ studioEndpointUrl, learningContextId: courseId });
+    const assetsUrl = urls.courseAssets({ learningContextId: courseId });
 
     it('uploads the handout and sets it', async () => {
       axiosMock.onPost(assetsUrl).reply(200, { asset: { url: '/asset-v1:x+type@asset+block@h.pdf' } });
@@ -167,7 +167,6 @@ describe('VideoEditorProvider', () => {
 
     it('sends library transcript requests to the handler url', async () => {
       axiosMock.onGet(urls.boundHandlerUrl({
-        studioEndpointUrl,
         blockId: libraryBlockId,
         handlerName: 'studio_transcript',
       })).reply(200, { handler_url: 'http://handler/' });

@@ -1,47 +1,32 @@
-import { useEffect } from 'react';
-import { MockUseState } from '../../../../../../../testUtils';
+import { renderHook } from '@testing-library/react';
+import { RandomizationTypes, RandomizationTypesKeys } from '@src/editors/data/constants/problem';
 import * as hooks from './hooks';
-import { RandomizationTypes, RandomizationTypesKeys } from '../../../../../../../data/constants/problem';
 
-jest.mock('react', () => {
-  const updateState = jest.fn();
-  return {
-    updateState,
-    useEffect: jest.fn(),
-    useState: jest.fn(val => [{ state: val }, (newVal) => updateState({ val, newVal })]),
-  };
-});
-
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  defineMessages: m => m,
-}));
-
-const state = new MockUseState(hooks);
-
-describe('Problem settings hooks', () => {
-  let output;
+describe('useRandomizationSettingStatus', () => {
   let updateSettings;
-  let randomization;
+  const render = (randomization) =>
+    renderHook(
+      ({ value }) => hooks.useRandomizationSettingStatus({ randomization: value, updateSettings }),
+      { initialProps: { value: randomization } },
+    );
+
   beforeEach(() => {
     updateSettings = jest.fn();
-    randomization = 'sOmE_vAlUe';
-    state.mock();
   });
-  afterEach(() => {
-    state.restore();
-    useEffect.mockClear();
+
+  test('summarizes an unset randomization as never', () => {
+    const { result } = render(null);
+    expect(result.current.summary).toEqual({ message: RandomizationTypes[RandomizationTypesKeys.NEVER] });
   });
-  describe('Show advanced settings', () => {
-    beforeEach(() => {
-      output = hooks.useRandomizationSettingStatus({ randomization, updateSettings });
-    });
-    test('default state is false', () => {
-      expect(output.summary).toEqual({ message: RandomizationTypes[RandomizationTypesKeys.NEVER], values: {} });
-    });
-    test('showAdvancedCards sets state to true', () => {
-      const mockEvent = { target: { value: 'sOmE_otheR_ValUe' } };
-      output.handleChange(mockEvent);
-      expect(updateSettings).toHaveBeenCalledWith({ randomization: mockEvent.target.value });
-    });
+  test('summarizes the randomization, following changes', () => {
+    const { result, rerender } = render(RandomizationTypesKeys.ALWAYS);
+    expect(result.current.summary).toEqual({ message: RandomizationTypes[RandomizationTypesKeys.ALWAYS] });
+    rerender({ value: RandomizationTypesKeys.PERSTUDENT });
+    expect(result.current.summary).toEqual({ message: RandomizationTypes[RandomizationTypesKeys.PERSTUDENT] });
+  });
+  test('handleChange saves the picked randomization', () => {
+    const { result } = render(RandomizationTypesKeys.ALWAYS);
+    result.current.handleChange({ target: { value: RandomizationTypesKeys.ONRESET } });
+    expect(updateSettings).toHaveBeenCalledWith({ randomization: RandomizationTypesKeys.ONRESET });
   });
 });

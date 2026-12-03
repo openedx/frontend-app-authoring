@@ -1,4 +1,5 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import {
   fireEvent,
   initializeMocks,
@@ -9,7 +10,7 @@ import { editorRender } from '@src/editors/editorTestRender';
 import { PendingImagesProvider, usePendingImages } from '../PendingImagesContext';
 import SelectImageModal from '.';
 
-const studio = 'http://studio.test';
+const studio = getConfig().STUDIO_BASE_URL;
 const courseId = 'course-v1:Org+COURSE+RUN';
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@b1';
 const assetsUrl = `${studio}/assets/${courseId}/`;
@@ -49,7 +50,7 @@ const renderModal = (
       />
       <PendingImageNames />
     </PendingImagesProvider>,
-    { learningContextId: courseId, blockId, studioEndpointUrl: studio, ...options },
+    { learningContextId: courseId, blockId, ...options },
   );
   return { setSelection };
 };

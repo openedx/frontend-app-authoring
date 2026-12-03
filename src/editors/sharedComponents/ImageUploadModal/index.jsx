@@ -1,14 +1,10 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { getConfig } from '@edx/frontend-platform';
 
 import * as tinyMCEKeys from '../../data/constants/tinyMCE';
 import ImageSettingsModal from './ImageSettingsModal';
 import SelectImageModal from './SelectImageModal';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from '.';
 import { updateImageDimensions } from '../TinyMceWidget/hooks';
 
 export const propsString = (props) => (
@@ -20,14 +16,13 @@ export const propsString = (props) => (
 export const imgProps = ({
   settings,
   selection,
-  lmsEndpointUrl,
   editorType,
   isLibrary,
 }) => {
+  const lmsBaseUrl = getConfig().LMS_BASE_URL;
   let url = selection?.externalUrl;
-  if (url?.startsWith(lmsEndpointUrl) && editorType !== 'expandable') {
-    const sourceEndIndex = lmsEndpointUrl.length;
-    url = url.substring(sourceEndIndex);
+  if (url?.startsWith(lmsBaseUrl) && editorType !== 'expandable') {
+    url = url.substring(lmsBaseUrl.length);
   }
   if (isLibrary) {
     const index = url.indexOf('static/');
@@ -44,18 +39,31 @@ export const imgProps = ({
   };
 };
 
+const imgTag = ({
+  settings,
+  selection,
+  editorType,
+  isLibrary,
+}) => {
+  const props = imgProps({
+    settings,
+    selection,
+    editorType,
+    isLibrary,
+  });
+  return `<img ${propsString(props)} />`;
+};
+
 export const saveToEditor = ({
   settings,
   selection,
-  lmsEndpointUrl,
   editorType,
   editorRef,
   isLibrary,
 }) => {
-  const newImgTag = module.hooks.imgTag({
+  const newImgTag = imgTag({
     settings,
     selection,
-    lmsEndpointUrl,
     editorType,
     isLibrary,
   });
@@ -127,22 +135,7 @@ export const hooks = {
     clearSelection();
     close();
   },
-  imgTag: ({
-    settings,
-    selection,
-    lmsEndpointUrl,
-    editorType,
-    isLibrary,
-  }) => {
-    const props = module.imgProps({
-      settings,
-      selection,
-      lmsEndpointUrl,
-      editorType,
-      isLibrary,
-    });
-    return `<img ${propsString(props)} />`;
-  },
+  imgTag,
   updateReactState,
   updateImagesRef,
   saveToEditor,
@@ -160,7 +153,6 @@ const ImageUploadModal = ({
   setSelection,
   images,
   editorType,
-  lmsEndpointUrl,
   isLibrary,
 }) => {
   if (selection && selection.externalUrl) {
@@ -168,17 +160,16 @@ const ImageUploadModal = ({
       <ImageSettingsModal
         {...{
           isOpen,
-          close: module.hooks.onClose({ clearSelection, close }),
+          close: hooks.onClose({ clearSelection, close }),
           selection,
           images,
-          saveToEditor: module.hooks.createSaveCallback({
+          saveToEditor: hooks.createSaveCallback({
             close,
             images,
             editorRef,
             editorType,
             selection,
             setSelection,
-            lmsEndpointUrl,
             clearSelection,
             isLibrary,
           }),
@@ -221,7 +212,6 @@ ImageUploadModal.propTypes = {
   }),
   setSelection: PropTypes.func.isRequired,
   images: PropTypes.shape({}).isRequired,
-  lmsEndpointUrl: PropTypes.string.isRequired,
   editorType: PropTypes.string,
   isLibrary: PropTypes.bool,
 };

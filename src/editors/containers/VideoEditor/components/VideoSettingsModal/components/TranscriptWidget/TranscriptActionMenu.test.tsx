@@ -12,12 +12,12 @@ import {
   libraryBlockId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
+  studioBaseUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import TranscriptActionMenu from './TranscriptActionMenu';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-const transcriptUrl = urls.videoTranscripts({ studioEndpointUrl, blockId: courseBlockId });
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
 
 const props = {
   index: 1,
@@ -40,7 +40,6 @@ describe('TranscriptActionMenu', () => {
 
   it('links to the transcript download of a library block, through its handler', async () => {
     axiosMock.onGet(urls.boundHandlerUrl({
-      studioEndpointUrl,
       blockId: libraryBlockId,
       handlerName: 'studio_transcript',
     })).reply(200, { handler_url: 'http://handler/' });
@@ -55,7 +54,7 @@ describe('TranscriptActionMenu', () => {
   it('links to the transcript of a video picked from the course videos', () => {
     renderWithVideoEditor(<TranscriptActionMenu {...props} transcriptUrl="/media/en.srt" />);
     openMenu();
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${studioEndpointUrl}/media/en.srt`);
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${studioBaseUrl()}/media/en.srt`);
   });
 
   it('asks to confirm deleting', () => {

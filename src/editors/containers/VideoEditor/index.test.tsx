@@ -8,7 +8,6 @@ import { editorRender } from '@src/editors/editorTestRender';
 import Editor from '@src/editors/Editor';
 import * as urls from '@src/editors/data/services/cms/urls';
 
-const studioEndpointUrl = 'http://studio.test';
 const courseId = 'course-v1:Org+TS100+24';
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
 const unitId = 'block-v1:Org+TS100+24+type@vertical+block@unit';
@@ -28,8 +27,8 @@ const block = {
 };
 
 const mockBlockEndpoints = () => {
-  axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, block);
-  axiosMock.onGet(urls.blockAncestor({ studioEndpointUrl, blockId })).reply(200, {
+  axiosMock.onGet(urls.block({ blockId })).reply(200, block);
+  axiosMock.onGet(urls.blockAncestor({ blockId })).reply(200, {
     ancestors: [{
       id: unitId,
       display_name: 'Unit',
@@ -37,9 +36,9 @@ const mockBlockEndpoints = () => {
       has_children: true,
     }],
   });
-  axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId })).reply(200, { html: '' });
-  axiosMock.onGet(urls.courseDetailsUrl({ studioEndpointUrl, learningContextId: courseId })).reply(200, {});
-  axiosMock.onGet(urls.courseVideos({ studioEndpointUrl, learningContextId: courseId })).reply(200, {
+  axiosMock.onGet(urls.blockStudioView({ blockId })).reply(200, { html: '' });
+  axiosMock.onGet(urls.courseDetailsUrl({ learningContextId: courseId })).reply(200, {});
+  axiosMock.onGet(urls.courseVideos({ learningContextId: courseId })).reply(200, {
     videos: [{
       edx_video_id: 'picked-id',
       client_video_id: 'picked.mp4',
@@ -51,7 +50,7 @@ const mockBlockEndpoints = () => {
       transcripts: [],
     }],
   });
-  axiosMock.onGet(urls.videoFeatures({ studioEndpointUrl })).reply(200, {
+  axiosMock.onGet(urls.videoFeatures()).reply(200, {
     allowThumbnailUpload: true,
     videoSharingEnabled: false,
   });
@@ -63,9 +62,6 @@ const renderEditor = (path = '/') => {
     <Editor
       blockType="video"
       blockId={blockId}
-      learningContextId={courseId}
-      studioEndpointUrl={studioEndpointUrl}
-      lmsEndpointUrl="http://lms.test"
       onClose={jest.fn()}
       returnFunction={returnFunction}
     />,
@@ -73,7 +69,6 @@ const renderEditor = (path = '/') => {
       learningContextId: courseId,
       blockId,
       blockType: 'video',
-      studioEndpointUrl,
       routerProps: { initialEntries: [path] },
     },
   );
@@ -90,7 +85,7 @@ describe('VideoEditor', () => {
     mockBlockEndpoints();
     // Hold the studio view back, so the spinner shows
     let releaseStudioView: () => void = () => {};
-    axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId })).reply(() =>
+    axiosMock.onGet(urls.blockStudioView({ blockId })).reply(() =>
       new Promise((resolve) => {
         releaseStudioView = () => resolve([200, { html: '' }]);
       })
@@ -106,7 +101,7 @@ describe('VideoEditor', () => {
 
   it('saves the settings as edited, including an edit still in focus when Save is clicked', async () => {
     mockBlockEndpoints();
-    axiosMock.onPost(urls.block({ studioEndpointUrl, blockId })).reply(200, { id: blockId });
+    axiosMock.onPost(urls.block({ blockId })).reply(200, { id: blockId });
     const { returnFunction } = renderEditor();
     const urlInput = await screen.findByDisplayValue('http://video.mp4');
     fireEvent.change(urlInput, { target: { value: 'http://other.mp4' } });

@@ -1,15 +1,16 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { initializeMocks } from '@src/testUtils';
 import { makeEditorWrapper } from '@src/editors/editorTestRender';
 import { makePendingImage, PendingImagesProvider, usePendingImages } from './PendingImagesContext';
 import { usePickableImages } from './usePickableImages';
 
-const studio = 'http://studio.test';
+const studio = getConfig().STUDIO_BASE_URL;
 const courseId = 'course-v1:Org+COURSE+RUN';
 
 const makeWrapper = (options: Parameters<typeof makeEditorWrapper>[0]) => {
-  const EditorWrapper = makeEditorWrapper({ studioEndpointUrl: studio, ...options });
+  const EditorWrapper = makeEditorWrapper({ ...options });
   return ({ children }: { children: React.ReactNode; }) => (
     <EditorWrapper>
       <PendingImagesProvider>{children}</PendingImagesProvider>
