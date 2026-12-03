@@ -1,20 +1,7 @@
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
-import { actions } from '../../../../../../data/redux';
-import { LicenseTypes } from '../../../../../../data/constants/licenses';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
+import { LicenseTypes } from '@src/editors/data/constants/licenses';
 import * as module from './hooks';
 import messages from './messages';
-
-jest.mock('../../../../../../data/redux', () => ({
-  actions: {
-    video: {
-      updateField: jest.fn(args => ({ updateField: args })).mockName('actions.video.updateField'),
-    },
-  },
-}));
 
 describe('VideoEditorTranscript hooks', () => {
   describe('determineLicense', () => {
@@ -82,28 +69,18 @@ describe('VideoEditorTranscript hooks', () => {
     });
   });
   describe('onSelectLicense', () => {
-    // const mockEvent = { target: { value: mockLangValue } };
-    const mockDispatch = jest.fn();
-    test('it dispatches the correct thunk for all rights reserved', () => {
-      const mockLicenseValue = 'all-rights-reserved';
-      const callBack = module.onSelectLicense({ dispatch: mockDispatch });
-      callBack(mockLicenseValue);
-      expect(actions.video.updateField).toHaveBeenCalledWith({
+    const updateField = jest.fn();
+    beforeEach(() => updateField.mockClear());
+    test('it sets all rights reserved', () => {
+      module.onSelectLicense({ updateField })('all-rights-reserved');
+      expect(updateField).toHaveBeenCalledWith({
         licenseType: LicenseTypes.allRightsReserved,
         licenseDetails: {},
       });
-      expect(mockDispatch).toHaveBeenCalledWith({
-        updateField: {
-          licenseType: LicenseTypes.allRightsReserved,
-          licenseDetails: {},
-        },
-      });
     });
-    test('it dispatches the correct thunk for creative commons', () => {
-      const mockLicenseValue = 'creative-commons';
-      const callBack = module.onSelectLicense({ dispatch: mockDispatch });
-      callBack(mockLicenseValue);
-      expect(actions.video.updateField).toHaveBeenCalledWith({
+    test('it sets creative commons with its default options', () => {
+      module.onSelectLicense({ updateField })('creative-commons');
+      expect(updateField).toHaveBeenCalledWith({
         licenseType: LicenseTypes.creativeCommons,
         licenseDetails: {
           attribution: true,
@@ -112,24 +89,10 @@ describe('VideoEditorTranscript hooks', () => {
           shareAlike: false,
         },
       });
-      expect(mockDispatch).toHaveBeenCalledWith({
-        updateField: {
-          licenseType: LicenseTypes.creativeCommons,
-          licenseDetails: {
-            attribution: true,
-            noncommercial: true,
-            noDerivatives: true,
-            shareAlike: false,
-          },
-        },
-      });
     });
-    test('it dispatches the correct thunk for no license type', () => {
-      const mockLicenseValue = 'sOMEliCENse';
-      const callBack = module.onSelectLicense({ dispatch: mockDispatch });
-      callBack(mockLicenseValue);
-      expect(actions.video.updateField).toHaveBeenCalledWith({ licenseType: LicenseTypes.select });
-      expect(mockDispatch).toHaveBeenCalledWith({ updateField: { licenseType: LicenseTypes.select } });
+    test('it goes back to picking a license for anything else', () => {
+      module.onSelectLicense({ updateField })('sOMEliCENse');
+      expect(updateField).toHaveBeenCalledWith({ licenseType: LicenseTypes.select });
     });
   });
 });

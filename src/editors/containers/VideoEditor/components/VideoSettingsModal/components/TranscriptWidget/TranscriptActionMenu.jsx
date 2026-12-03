@@ -1,28 +1,24 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { connect, useDispatch } from 'react-redux';
 
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
 import { Dropdown, Icon, IconButton } from '@openedx/paragon';
 import { MoreHoriz } from '@openedx/paragon/icons';
 
-import { thunkActions, selectors } from '../../../../../../data/redux';
-
-import { FileInput, fileInput } from '../../../../../../sharedComponents/FileInput';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './TranscriptActionMenu';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { useHandlerUrl } from '@src/editors/data/apiHooks';
+import { FileInput, fileInput } from '@src/editors/sharedComponents/FileInput';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
+import { buildTranscriptUrl, getTranscriptDownloadUrl } from '@src/editors/containers/VideoEditor/data/videoState';
 import messages from './messages';
 
 export const hooks = {
-  replaceFileCallback: ({ language, dispatch }) => (file) => {
-    dispatch(thunkActions.video.replaceTranscript({
+  replaceFileCallback: ({ language, replaceTranscript }) => (file) => {
+    replaceTranscript({
       newFile: file,
       newFilename: file.name,
       language,
-    }));
+    });
   },
 };
 
@@ -31,12 +27,20 @@ const TranscriptActionMenu = ({
   language,
   transcriptUrl,
   launchDeleteConfirmation,
-  // redux
-  getTranscriptDownloadUrl,
-  buildTranscriptUrl,
 }) => {
-  const input = fileInput({ onAddFile: module.hooks.replaceFileCallback({ language, dispatch: useDispatch() }) });
-  const downloadLink = transcriptUrl ? buildTranscriptUrl({ transcriptUrl }) : getTranscriptDownloadUrl({ language });
+  const { isLibrary, studioEndpointUrl, blockId } = useEditorContext();
+  const { replaceTranscript } = useVideoEditor();
+  const { data: transcriptHandlerUrl } = useHandlerUrl('studio_transcript');
+  const input = fileInput({ onAddFile: hooks.replaceFileCallback({ language, replaceTranscript }) });
+  const downloadLink = transcriptUrl
+    ? buildTranscriptUrl({ studioEndpointUrl, transcriptUrl })
+    : getTranscriptDownloadUrl({
+      isLibrary,
+      studioEndpointUrl,
+      blockId,
+      transcriptHandlerUrl,
+      language,
+    });
   return (
     <Dropdown>
       <Dropdown.Toggle
@@ -75,19 +79,6 @@ TranscriptActionMenu.propTypes = {
   language: PropTypes.string.isRequired,
   transcriptUrl: PropTypes.string,
   launchDeleteConfirmation: PropTypes.func.isRequired,
-  // redux
-  getTranscriptDownloadUrl: PropTypes.func.isRequired,
-  buildTranscriptUrl: PropTypes.func.isRequired,
 };
 
-export const mapStateToProps = (state) => ({
-  getTranscriptDownloadUrl: selectors.video.getTranscriptDownloadUrl(state),
-  buildTranscriptUrl: selectors.video.buildTranscriptUrl(state),
-});
-
-export const mapDispatchToProps = {
-  downloadTranscript: thunkActions.video.downloadTranscript,
-};
-
-export const TranscriptActionMenuInternal = TranscriptActionMenu; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(TranscriptActionMenu);
+export default TranscriptActionMenu;

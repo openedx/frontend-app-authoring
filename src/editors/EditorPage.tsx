@@ -1,7 +1,5 @@
 import React from 'react';
-import { Provider } from 'react-redux';
 
-import store from './data/store';
 import Editor from './Editor';
 import ErrorBoundary from './sharedComponents/ErrorBoundary';
 import { EditorComponent } from './EditorComponent';
@@ -17,8 +15,7 @@ interface Props extends EditorComponent {
 }
 
 /**
- * Wraps the editors with the redux state provider.
- * TODO: refactor some of this to be React Context and React Query
+ * Wraps the editors with the editor context and an error boundary.
  */
 const EditorPage: React.FC<Props> = ({
   courseId,
@@ -30,29 +27,33 @@ const EditorPage: React.FC<Props> = ({
   returnFunction = null,
   extraProps = null,
 }) => (
-  <Provider store={store}>
+  <EditorContextProvider
+    learningContextId={courseId}
+    blockId={blockId}
+    blockType={blockType}
+    studioEndpointUrl={studioEndpointUrl}
+    lmsEndpointUrl={lmsEndpointUrl}
+  >
     <ErrorBoundary
       {...{
         learningContextId: courseId,
         studioEndpointUrl,
       }}
     >
-      <EditorContextProvider learningContextId={courseId}>
-        <Editor
-          {...{
-            onClose,
-            learningContextId: courseId,
-            blockType,
-            blockId,
-            lmsEndpointUrl,
-            studioEndpointUrl,
-            returnFunction,
-            extraProps,
-          }}
-        />
-      </EditorContextProvider>
+      <Editor
+        {...{
+          onClose,
+          learningContextId: courseId,
+          blockType,
+          blockId,
+          lmsEndpointUrl,
+          studioEndpointUrl,
+          returnFunction,
+          extraProps,
+        }}
+      />
     </ErrorBoundary>
-  </Provider>
+  </EditorContextProvider>
 );
 
 export default EditorPage;

@@ -1,6 +1,6 @@
-import { thunkActions } from '../../data/redux';
-import { MockUseState } from '../../testUtils';
+import { MockUseState } from '@src/editors/testUtils';
 
+import { initialVideoState, videoSettings } from './data/videoState';
 import * as hooks from './hooks';
 
 jest.mock('react', () => ({
@@ -8,21 +8,6 @@ jest.mock('react', () => ({
   useRef: jest.fn(val => ({ current: val })),
   useEffect: jest.fn(),
   useCallback: (cb, prereqs) => ({ cb, prereqs }),
-}));
-
-const mockDispatchFn = jest.fn();
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  dispatch: mockDispatchFn,
-  useDispatch: jest.fn(() => mockDispatchFn),
-}));
-
-jest.mock('../../data/redux', () => ({
-  thunkActions: {
-    video: {
-      saveVideoData: jest.fn(),
-    },
-  },
 }));
 
 const state = new MockUseState(hooks);
@@ -93,9 +78,14 @@ describe('VideoEditorHooks', () => {
     });
   });
   describe('fetchVideoContent', () => {
-    it('equals dispatch(thunkActions.video.saveVideoData())', () => {
-      hook = hooks.fetchVideoContent()({ dispatch: mockDispatchFn });
-      expect(hook).toEqual(mockDispatchFn(thunkActions.video.saveVideoData()));
+    it('returns the settings of the state in the ref when called', () => {
+      const stateRef = { current: { ...initialVideoState, videoId: 'one' } };
+      const getContent = hooks.fetchVideoContent(stateRef);
+      stateRef.current = { ...initialVideoState, videoId: 'two' };
+      expect(getContent()).toEqual(videoSettings(stateRef.current));
+    });
+    it('returns nothing to save before the state has loaded', () => {
+      expect(hooks.fetchVideoContent({ current: null })()).toBeNull();
     });
   });
 });

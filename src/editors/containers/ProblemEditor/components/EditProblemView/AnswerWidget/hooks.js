@@ -5,7 +5,6 @@ import { StrictDict } from '../../../../../utils';
 // should be re-thought and cleaned up to avoid this pattern.
 // eslint-disable-next-line import/no-self-import
 import * as module from './hooks';
-import { actions } from '../../../../../data/redux';
 import { ProblemTypeKeys } from '../../../../../data/constants/problem';
 import { fetchEditorContent } from '../hooks';
 
@@ -14,26 +13,29 @@ export const state = StrictDict({
   isFeedbackVisible: (val) => useState(val),
 });
 
+// `deleteAnswer`, `updateAnswer` and `setDirty` below are the matching functions from `useProblemState()`.
+
 export const removeAnswer = ({
   answer,
-  dispatch,
+  deleteAnswer,
 }) =>
 () => {
-  dispatch(actions.problem.deleteAnswer({
+  deleteAnswer({
     id: answer.id,
     correct: answer.correct,
     editorState: fetchEditorContent({ format: '' }),
-  }));
+  });
 };
 
-export const setAnswer = ({ answer, hasSingleAnswer, dispatch }) => (payload) => {
-  dispatch(actions.problem.updateAnswer({ id: answer.id, hasSingleAnswer, ...payload }));
+export const setAnswer = ({ answer, hasSingleAnswer, updateAnswer }) => (payload) => {
+  updateAnswer({ id: answer.id, hasSingleAnswer, ...payload });
 };
 
 export const setAnswerTitle = ({
   answer,
   hasSingleAnswer,
-  dispatch,
+  updateAnswer,
+  setDirty,
   problemType,
 }) =>
 (updatedTitle, isDirty) => {
@@ -41,29 +43,29 @@ export const setAnswerTitle = ({
   if ([ProblemTypeKeys.TEXTINPUT, ProblemTypeKeys.NUMERIC, ProblemTypeKeys.DROPDOWN].includes(problemType)) {
     title = updatedTitle.target.value;
   }
-  dispatch(actions.problem.updateAnswer({ id: answer.id, hasSingleAnswer, title }));
+  updateAnswer({ id: answer.id, hasSingleAnswer, title });
   if (isDirty !== undefined) {
-    dispatch(actions.problem.setDirty(isDirty));
+    setDirty(isDirty);
   }
 };
 
-export const setSelectedFeedback = ({ answer, hasSingleAnswer, dispatch }) => (value) => {
+export const setSelectedFeedback = ({ answer, hasSingleAnswer, updateAnswer }) => (value) => {
   if (value) {
-    dispatch(actions.problem.updateAnswer({
+    updateAnswer({
       id: answer.id,
       hasSingleAnswer,
       selectedFeedback: value,
-    }));
+    });
   }
 };
 
-export const setUnselectedFeedback = ({ answer, hasSingleAnswer, dispatch }) => (value) => {
+export const setUnselectedFeedback = ({ answer, hasSingleAnswer, updateAnswer }) => (value) => {
   if (value) {
-    dispatch(actions.problem.updateAnswer({
+    updateAnswer({
       id: answer.id,
       hasSingleAnswer,
       unselectedFeedback: value,
-    }));
+    });
   }
 };
 

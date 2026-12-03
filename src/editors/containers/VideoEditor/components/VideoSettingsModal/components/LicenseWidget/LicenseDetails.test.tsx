@@ -1,85 +1,70 @@
 import React from 'react';
 import {
-  render,
-  screen,
+  fireEvent,
   initializeMocks,
+  screen,
 } from '@src/testUtils';
+import type { VideoState } from '@src/editors/containers/VideoEditor/data/videoState';
+import { renderWithVideoEditor } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import LicenseDetails from './LicenseDetails';
 
-import { actions } from '../../../../../../data/redux';
-import { LicenseDetailsInternal as LicenseDetails, mapStateToProps, mapDispatchToProps } from './LicenseDetails';
+const details = {
+  attribution: true,
+  noncommercial: false,
+  noDerivatives: false,
+  shareAlike: false,
+};
 
-jest.mock('../../../../../../data/redux', () => ({
-  actions: {
-    video: {
-      updateField: jest.fn().mockName('actions.video.updateField'),
-    },
-  },
-}));
+const renderDetails = (props: { license: string; level: string; }) => {
+  const stateRef = { current: null } as React.MutableRefObject<VideoState | null>;
+  renderWithVideoEditor(<LicenseDetails details={details} {...props} />, { stateRef });
+  return stateRef;
+};
 
 describe('LicenseDetails', () => {
-  const props = {
-    license: '',
-    details: {
-      attribution: false,
-      noncommercial: false,
-      noDerivatives: false,
-      shareAlike: false,
-    },
-    level: 'course',
-    updateField: jest.fn().mockName('args.updateField'),
-  };
-
   beforeEach(() => {
     initializeMocks();
   });
 
-  describe('renders', () => {
-    test('renders as expected with default props', () => {
-      const { container } = render(<LicenseDetails {...props} />);
-      const reduxWrapper = container.firstChild as HTMLElement;
-      expect(reduxWrapper?.innerHTML).toBe('');
-      expect(screen.queryByText('License Details')).not.toBeInTheDocument();
-    });
-
-    test('renders as expected with level set to library', () => {
-      render(<LicenseDetails {...props} level="library" />);
-      expect(screen.queryByText('License Details')).toBeInTheDocument();
-    });
-
-    test('renders as expected with level set to block and license set to select', () => {
-      const { container } = render(<LicenseDetails {...props} level="block" license="select" />);
-      const reduxWrapper = container.firstChild as HTMLElement;
-      expect(reduxWrapper?.innerHTML).toBe('');
-      expect(screen.queryByText('License Details')).not.toBeInTheDocument();
-    });
-
-    test('renders as expected with level set to block and license set to all rights reserved', () => {
-      render(<LicenseDetails {...props} level="block" license="all-rights-reserved" />);
-      expect(screen.queryByText('License Details')).toBeInTheDocument();
-      expect(screen.queryByText('You reserve all rights for your work.')).toBeInTheDocument();
-    });
-
-    test('renders as expected with level set to block and license set to Creative Commons', () => {
-      render(<LicenseDetails {...props} level="block" license="creative-commons" />);
-      expect(screen.queryByText('License Details')).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Attribution' })).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Noncommercial' })).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Share Alike' })).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'No Derivatives' })).toBeInTheDocument();
-    });
+  it('shows nothing at the course level', () => {
+    renderDetails({ license: 'creative-commons', level: 'course' });
+    expect(screen.queryByText('License Details')).not.toBeInTheDocument();
   });
-  describe('mapStateToProps', () => {
-    const testState = { A: 'pple', B: 'anana', C: 'ucumber' };
-    test('mapStateToProps equals an empty object', () => {
-      // @ts-ignore-next-line
-      expect(mapStateToProps(testState)).toEqual({});
-    });
+
+  it('shows nothing while a license is still to be picked', () => {
+    renderDetails({ license: 'select', level: 'block' });
+    expect(screen.queryByText('License Details')).not.toBeInTheDocument();
   });
-  describe('mapDispatchToProps', () => {
-    const dispatch = jest.fn();
-    test('updateField from actions.video.updateField', () => {
-      // @ts-ignore-next-line
-      expect(mapDispatchToProps.updateField).toEqual(dispatch(actions.video.updateField));
-    });
+
+  it('shows the details at the library level', () => {
+    renderDetails({ license: 'all-rights-reserved', level: 'library' });
+    expect(screen.getByText('License Details')).toBeInTheDocument();
+  });
+
+  it('explains all rights reserved', () => {
+    renderDetails({ license: 'all-rights-reserved', level: 'block' });
+    expect(screen.getByText('You reserve all rights for your work.')).toBeInTheDocument();
+  });
+
+  it('shows the creative commons options', () => {
+    renderDetails({ license: 'creative-commons', level: 'block' });
+    expect(screen.getByRole('checkbox', { name: 'Attribution' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Noncommercial' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Share Alike' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'No Derivatives' })).toBeInTheDocument();
+  });
+
+  it('updates the license details when an option changes', () => {
+    const stateRef = renderDetails({ license: 'creative-commons', level: 'block' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Noncommercial' }));
+    expect(stateRef.current?.licenseDetails).toEqual({ ...details, noncommercial: true });
+  });
+
+  it('turns share alike off when no derivatives is turned on, and the other way around', () => {
+    const stateRef = renderDetails({ license: 'creative-commons', level: 'block' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'No Derivatives' }));
+    expect(stateRef.current?.licenseDetails).toEqual({ ...details, noDerivatives: true, shareAlike: false });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Share Alike' }));
+    expect(stateRef.current?.licenseDetails).toEqual({ ...details, shareAlike: true, noDerivatives: false });
   });
 });

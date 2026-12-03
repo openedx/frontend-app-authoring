@@ -1,12 +1,10 @@
 import React from 'react';
 import {
-  render,
   screen,
   initializeMocks,
   fireEvent,
 } from '@src/testUtils';
-import * as reactredux from 'react-redux';
-import { formatMessage } from '../../../../../../testUtils';
+import { editorRender } from '@src/editors/editorTestRender';
 import ResetCard from './ResetCard';
 import * as hooks from '../hooks';
 
@@ -16,54 +14,65 @@ describe('ResetCard', () => {
   const props = {
     showResetButton: false,
     updateSettings: jest.fn().mockName('args.updateSettings'),
-    intl: { formatMessage },
   };
-
-  const resetCardHooksProps = {
-    setResetTrue: jest.fn().mockName('resetCardHooks.setResetTrue'),
-    setResetFalse: jest.fn().mockName('resetCardHooks.setResetFalse'),
+  const courseOptions = {
+    learningContextId: 'course-v1:Org+COURSE+RUN',
+    blockType: 'problem',
+    studioEndpointUrl: 'http://studio.test',
   };
 
   beforeEach(() => {
     initializeMocks();
-    jest.spyOn(reactredux, 'useSelector').mockImplementation((args) => args);
   });
 
   describe('behavior', () => {
     it('calls resetCardHooks when initialized', () => {
-      jest.spyOn(hooks, 'resetCardHooks').mockReturnValue(resetCardHooksProps);
-      render(<ResetCard {...props} />);
+      jest.spyOn(hooks, 'resetCardHooks');
+      editorRender(<ResetCard {...props} />, courseOptions);
       expect(hooks.resetCardHooks).toHaveBeenCalledWith(props.updateSettings);
+    });
+
+    it('updates the setting when a button is clicked', () => {
+      editorRender(<ResetCard {...props} />, courseOptions);
+      fireEvent.click(screen.getByText('Show reset option'));
+      fireEvent.click(screen.getByRole('button', { name: 'True' }));
+      expect(props.updateSettings).toHaveBeenCalledWith({ showResetButton: true });
     });
   });
 
   describe('renders', () => {
     test('renders reset true setting card', () => {
-      render(<ResetCard {...props} showResetButton />);
+      editorRender(<ResetCard {...props} showResetButton />, courseOptions);
       expect(screen.getByText('Show reset option')).toBeInTheDocument();
       expect(screen.getByText('True')).toBeInTheDocument();
     });
 
     test('renders reset false setting card', () => {
-      render(<ResetCard {...props} />);
+      editorRender(<ResetCard {...props} />, courseOptions);
       expect(screen.getByText('Show reset option')).toBeInTheDocument();
       expect(screen.getByText('False')).toBeInTheDocument();
     });
 
-    test('renders link when isLibrary is false', () => {
-      jest.spyOn(reactredux, 'useSelector').mockReturnValueOnce(false); // mock isLibrary value
-      render(<ResetCard {...props} />);
+    test('falls back to the default value', () => {
+      editorRender(<ResetCard {...props} showResetButton={null} defaultValue />, courseOptions);
+      expect(screen.getByText('True')).toBeInTheDocument();
+    });
+
+    test('renders link to the course advanced settings when not in a library', () => {
+      editorRender(<ResetCard {...props} />, courseOptions);
       const resetOption = screen.getByText('Show reset option');
       expect(resetOption).toBeInTheDocument();
       fireEvent.click(resetOption);
       expect(screen.getByText(resetText)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Set a default value in advanced settings in a new tab' }))
-        .toBeInTheDocument();
+        .toHaveAttribute(
+          'href',
+          'http://studio.test/settings/advanced/course-v1:Org+COURSE+RUN#show_reset_button',
+        );
     });
 
     test('do not render link when isLibrary is true', () => {
-      jest.spyOn(reactredux, 'useSelector').mockReturnValueOnce(true); // mock isLibrary value
-      render(<ResetCard {...props} />);
+      editorRender(<ResetCard {...props} />, { learningContextId: 'lib:Org:LIB', blockType: 'problem' });
       const resetOption = screen.getByText('Show reset option');
       expect(resetOption).toBeInTheDocument();
       fireEvent.click(resetOption);

@@ -1,77 +1,122 @@
 import React from 'react';
+import userEvent from '@testing-library/user-event';
 import {
-  render,
   screen,
   initializeMocks,
+  fireEvent,
 } from '@src/testUtils';
-import * as redux from 'react-redux';
+import { editorRender } from '@src/editors/editorTestRender';
+import { useBlockTitle, useEditorBlock } from '@src/editors/data/apiHooks';
 
-import * as hooks from './hooks';
 import TitleHeader from '.';
 
+const studioEndpointUrl = 'http://studio.test';
+const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@test-block';
+const blockUrl = `${studioEndpointUrl}/xblock/${blockId}`;
+
+type HeaderProps = Partial<React.ComponentProps<typeof TitleHeader>>;
+
+/**
+ * The header as EditorContainer shows it: initialized once the block has loaded (unless a test says otherwise),
+ * next to the title a save would send, so tests can see what the header committed.
+ */
+const Harness = (props: HeaderProps) => {
+  const { isSuccess } = useEditorBlock();
+  return (
+    <>
+      <TitleHeader isInitialized={isSuccess} {...props} />
+      <div data-testid="title-to-save">{`To save: ${useBlockTitle() ?? '(none)'}`}</div>
+    </>
+  );
+};
+
+const renderHeader = (props: HeaderProps = {}, options: Parameters<typeof editorRender>[1] = {}) =>
+  editorRender(<Harness {...props} />, { blockId, blockType: 'html', studioEndpointUrl, ...options });
+
 describe('TitleHeader', () => {
-  // setting any type to prevent warnings on the mockReturnValue
-  const localTitleHooksProps: any = {
-    inputRef: jest.fn().mockName('localTitleHooks.inputRef'),
-    isEditing: false,
-    handleChange: jest.fn().mockName('localTitleHooks.handleChange'),
-    handleKeyDown: jest.fn().mockName('localTitleHooks.handleKeyDown'),
-    localTitle: 'TeST LocALtitLE',
-    startEditing: jest.fn().mockName('localTitleHooks.startEditing'),
-    updateTitle: jest.fn().mockName('localTitleHooks.updateTitle'),
-  };
+  let axiosMock;
 
   beforeEach(() => {
-    initializeMocks();
-    jest.spyOn(hooks, 'localTitleHooks').mockReturnValue(localTitleHooksProps);
-    jest.spyOn(redux, 'useSelector').mockReturnValueOnce('Title mock');
+    ({ axiosMock } = initializeMocks());
+    axiosMock.onGet(blockUrl).reply(200, { display_name: 'Saved title', data: '', metadata: {} });
   });
 
-  const props = {
-    isInitialized: true,
-  };
-
-  describe('behavior', () => {
-    it('calls localTitleHooks with initialization args', () => {
-      const mockDispatch = jest.fn();
-      jest.spyOn(redux, 'useDispatch').mockReturnValueOnce(mockDispatch);
-      render(<TitleHeader {...props} />);
-      expect(screen.getByText('Title mock')).toBeInTheDocument();
-      expect(hooks.localTitleHooks).toHaveBeenCalledWith({ dispatch: mockDispatch });
-    });
+  it('shows a loading message until the editor is initialized', () => {
+    renderHeader({ isInitialized: false });
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Title' })).not.toBeInTheDocument();
   });
 
-  describe('renders', () => {
-    test('component is not initialized and renders loading text', () => {
-      render(<TitleHeader isInitialized={false} />);
-      expect(screen.getByText('Loading...')).toBeInTheDocument();
-    });
+  it('shows the saved title', async () => {
+    renderHeader();
+    expect(await screen.findByText('Saved title')).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Title' })).toBeInTheDocument();
+  });
 
-    test('renders component correctly when initialized is true', () => {
-      render(<TitleHeader {...props} />);
-      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
-      expect(screen.getByText('Title mock')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Edit Title' })).toBeInTheDocument();
-    });
+  it.each([
+    ['html', 'Text'],
+    ['problem', 'Problem'],
+  ])('names a new %s block after its type', (blockType, expected) => {
+    renderHeader({ isInitialized: true }, { blockId: '', blockType });
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
 
-    test('disables the edit button while editing is locked', () => {
-      render(<TitleHeader {...props} isEditDisabled />);
-      expect(screen.getByRole('button', { name: 'Edit Title' })).toBeDisabled();
-    });
+  it('commits an edited title when the field loses focus', async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    const field = screen.getByRole('textbox');
+    expect(field).toHaveDisplayValue('Saved title');
 
-    test('shows the plain title, not the input, when locked mid-edit', () => {
-      jest.spyOn(hooks, 'localTitleHooks').mockReturnValue({ ...localTitleHooksProps, isEditing: true });
-      render(<TitleHeader {...props} isEditDisabled />);
-      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-      expect(screen.getByText('Title mock')).toBeInTheDocument();
-    });
+    await user.clear(field);
+    await user.type(field, 'New title');
+    expect(screen.getByTestId('title-to-save')).toHaveTextContent('Saved title');
+    fireEvent.blur(field);
 
-    test('renders editing component', () => {
-      jest.spyOn(hooks, 'localTitleHooks').mockReturnValue({ ...localTitleHooksProps, isEditing: true });
-      render(<TitleHeader {...props} />);
-      const editable = screen.getByRole('textbox');
-      expect(editable).toBeInTheDocument();
-      expect(editable).toHaveDisplayValue('TeST LocALtitLE');
-    });
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByText('New title')).toBeInTheDocument();
+    expect(screen.getByTestId('title-to-save')).toHaveTextContent('New title');
+  });
+
+  it('keeps the title when the edit is cancelled', async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    await user.type(screen.getByRole('textbox'), ' changed');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByText('Saved title')).toBeInTheDocument();
+    expect(screen.getByTestId('title-to-save')).toHaveTextContent('Saved title');
+  });
+
+  it('does not commit an empty title', async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    const field = screen.getByRole('textbox');
+    await user.clear(field);
+    fireEvent.blur(field);
+
+    expect(screen.getByText('Saved title')).toBeInTheDocument();
+    expect(screen.getByTestId('title-to-save')).toHaveTextContent('Saved title');
+  });
+
+  it('disables the edit button while editing is locked', async () => {
+    renderHeader({ isEditDisabled: true });
+    expect(await screen.findByText('Saved title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Title' })).toBeDisabled();
+  });
+
+  it('shows the plain title, not the input, when locked mid-edit', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderHeader();
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+
+    rerender(<Harness isEditDisabled />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByText('Saved title')).toBeInTheDocument();
   });
 });

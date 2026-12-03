@@ -48,7 +48,7 @@ describe('EditorPage', () => {
   });
 
   test('it can display the Text (html) editor in a modal', async () => {
-    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementationOnce(async () => (
+    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementation(async () => (
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
@@ -64,7 +64,7 @@ describe('EditorPage', () => {
   });
 
   test('it shows the Advanced Editor if there is no corresponding editor', async () => {
-    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementationOnce(async () => ( // eslint-disable-next-line
+    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementation(async () => ( // eslint-disable-next-line
       { status: 200, data: { display_name: 'Fake Un-editable Block', category: 'fake', metadata: {}, data: '' } }
     ));
 

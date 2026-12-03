@@ -1,7 +1,5 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 
-import { thunkActions } from '../../../data/redux';
 // This 'module' self-import hack enables mocking during tests.
 // See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
 // should be re-thought and cleaned up to avoid this pattern.
@@ -53,9 +51,8 @@ export const imgListHooks = ({
   setSelection,
   images,
   imageCount,
+  fetchNextPage,
 }) => {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
   const [highlighted, setHighlighted] = module.state.highlighted(null);
   const [
     showSelectImageError,
@@ -86,7 +83,7 @@ export const imgListHooks = ({
       onHighlightChange: (e) => setHighlighted(e.target.value),
       emptyGalleryLabel: messages.emptyGalleryLabel,
       allowLazyLoad: true,
-      fetchNextPage: ({ pageNumber }) => dispatch(thunkActions.app.fetchImages({ pageNumber })),
+      fetchNextPage,
       assetCount: imageCount,
     },
     // highlight by id
@@ -117,9 +114,12 @@ export const checkValidFileSize = ({
   return true;
 };
 
-export const fileInputHooks = ({ setSelection, clearSelection, imgList }) => {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
+export const fileInputHooks = ({
+  setSelection,
+  clearSelection,
+  imgList,
+  uploadImage,
+}) => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const ref = React.useRef();
   const click = () => ref.current.click();
@@ -134,12 +134,10 @@ export const fileInputHooks = ({ setSelection, clearSelection, imgList }) => {
         },
       })
     ) {
-      dispatch(
-        thunkActions.app.uploadAsset({
-          file: selectedFile,
-          setSelection,
-        }),
-      );
+      uploadImage({
+        file: selectedFile,
+        setSelection,
+      });
     }
   };
 
@@ -155,6 +153,8 @@ export const imgHooks = ({
   clearSelection,
   images,
   imageCount,
+  fetchNextPage,
+  uploadImage,
 }) => {
   const searchSortProps = module.searchAndSortHooks();
   const imgList = module.imgListHooks({
@@ -162,11 +162,13 @@ export const imgHooks = ({
     searchSortProps,
     images,
     imageCount,
+    fetchNextPage,
   });
   const fileInput = module.fileInputHooks({
     setSelection,
     clearSelection,
     imgList,
+    uploadImage,
   });
   const {
     galleryError,

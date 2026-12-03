@@ -1,103 +1,84 @@
 import React from 'react';
 import {
-  render,
-  fireEvent,
   act,
+  fireEvent,
+  initializeMocks,
   screen,
-} from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { configureStore } from '@reduxjs/toolkit';
-import { AppProvider } from '@edx/frontend-platform/react';
-import '@testing-library/jest-dom';
-import * as redux from 'react-redux';
-import * as hooks from './hooks';
+  waitFor,
+} from '@src/testUtils';
+import { editorRender } from '@src/editors/editorTestRender';
+import * as urls from '@src/editors/data/services/cms/urls';
 import { VideoUploader } from './VideoUploader';
 
-jest.unmock('react-redux');
-jest.unmock('@edx/frontend-platform/i18n');
-jest.unmock('@openedx/paragon');
-jest.unmock('@openedx/paragon/icons');
+const learningContextId = 'course-v1:Org+TS100+24';
+const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
+const studioEndpointUrl = 'http://studio.test';
+const videosUrl = urls.courseVideos({ studioEndpointUrl, learningContextId });
+
+let axiosMock;
+
+const renderComponent = (props = {}) =>
+  editorRender(<VideoUploader setLoading={jest.fn()} {...props} />, {
+    learningContextId,
+    blockId,
+    blockType: 'video_upload',
+    studioEndpointUrl,
+  });
+
+const dropFile = async () => {
+  const dropzone = screen.getByTestId('dropzone-container');
+  const file = new File(['file'], 'video.mp4', { type: 'video/mp4' });
+  Object.defineProperty(dropzone, 'files', { value: [file] });
+  await act(async () => fireEvent.drop(dropzone));
+};
 
 describe('VideoUploader', () => {
-  const setLoadingMock = jest.fn();
-  const onURLUploadMock = jest.fn();
-  let store;
-
-  beforeEach(async () => {
-    store = configureStore({
-      reducer: (state, action) => ((action && action.newState) ? action.newState : state),
-      preloadedState: {
-        app: {
-          learningContextId: 'course-v1:test+test+test',
-          blockId: 'some-block-id',
-        },
-      },
-    });
-
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'test-user',
-        administrator: true,
-        roles: [],
-      },
-    });
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
   });
 
-  const renderComponent = async (storeParam, setLoadingMockParam) =>
-    render(
-      <AppProvider store={storeParam}>
-        <IntlProvider locale="en">
-          <VideoUploader setLoading={setLoadingMockParam} />
-        </IntlProvider>,
-      </AppProvider>,
-    );
-
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('renders as expected with default behavior', async () => {
-    await renderComponent(store);
+  it('renders as expected with default behavior', () => {
+    renderComponent();
     expect(screen.getByPlaceholderText('Paste your video ID or URL')).toBeInTheDocument();
     expect(screen.getByText('Drag and drop video here or click to upload')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument();
   });
 
-  it('calls onURLUpload when URL submit button is clicked', async () => {
-    const onVideoUploadSpy = jest.spyOn(hooks, 'onVideoUpload').mockImplementation(() => onURLUploadMock);
-
-    const { getByPlaceholderText, getAllByRole } = await renderComponent(store, setLoadingMock);
-
-    const urlInput = getByPlaceholderText('Paste your video ID or URL');
-    const urlSubmitButton = getAllByRole('button', { name: /submit/i });
-    expect(urlSubmitButton).toHaveLength(1);
-
-    fireEvent.change(urlInput, { target: { value: 'https://example.com/video.mp4' } });
-    urlSubmitButton.forEach((button) => fireEvent.click(button));
-    expect(onURLUploadMock).toHaveBeenCalledWith('https://example.com/video.mp4');
-
-    onVideoUploadSpy.mockRestore();
+  it('calls onUpload with an entered URL', () => {
+    const onUpload = jest.fn();
+    renderComponent({ onUpload });
+    fireEvent.change(screen.getByPlaceholderText('Paste your video ID or URL'), {
+      target: { value: 'https://example.com/video.mp4' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+    expect(onUpload).toHaveBeenCalledWith('https://example.com/video.mp4', learningContextId, blockId);
   });
 
-  it('calls handleProcessUpload when file is selected', async () => {
-    const useDispatchSpy = jest.spyOn(redux, 'useDispatch');
-    const mockDispatchFn = jest.fn();
-    useDispatchSpy.mockReturnValue(mockDispatchFn);
+  it('ignores an empty URL', () => {
+    const onUpload = jest.fn();
+    renderComponent({ onUpload });
+    fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+    expect(onUpload).not.toHaveBeenCalled();
+  });
 
-    const { getByTestId } = await renderComponent(store, setLoadingMock);
+  it('uploads a dropped file and calls onUpload with its video id', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true });
+    axiosMock.onPost(videosUrl).reply(200, {
+      files: [{ file_name: 'video.mp4', edx_video_id: 'vid', upload_url: 'http://upload/video' }],
+    });
+    const onUpload = jest.fn();
+    const setLoading = jest.fn();
+    renderComponent({ onUpload, setLoading });
+    await dropFile();
+    await waitFor(() => expect(onUpload).toHaveBeenCalledWith('vid', learningContextId, blockId));
+    expect(setLoading).toHaveBeenCalledWith(true);
+  });
 
-    const fileInput = getByTestId('dropzone-container');
-    const file = new File(['file'], 'video.mp4', {
-      type: 'video/mp4',
-    });
-    Object.defineProperty(fileInput, 'files', {
-      value: [file],
-    });
-    await act(async () => fireEvent.drop(fileInput));
-    // Test dispacting thunkAction
-    expect(mockDispatchFn).toHaveBeenCalledWith(expect.any(Function));
-    useDispatchSpy.mockRestore();
+  it('reports a failure to register the upload', async () => {
+    axiosMock.onPost(videosUrl).reply(500);
+    const onUploadError = jest.fn();
+    renderComponent({ onUploadError });
+    await dropFile();
+    await waitFor(() => expect(onUploadError).toHaveBeenLastCalledWith(true));
   });
 });

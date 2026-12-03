@@ -9,7 +9,6 @@ import {
 import editorCmsApi from '../../data/services/cms/api';
 
 import EditorPage from '../../EditorPage';
-import * as hooks from './hooks';
 
 // Always mock out the "fetch course images" endpoint:
 jest.spyOn(editorCmsApi, 'fetchCourseImages').mockImplementation(async () => ( // eslint-disable-next-line
@@ -65,7 +64,7 @@ describe('EditorContainer', () => {
   });
 
   test('it displays a confirmation dialog when closing the editor modal if data is changed', async () => {
-    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementationOnce(async () => (
+    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementation(async () => (
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
@@ -104,7 +103,7 @@ describe('EditorContainer', () => {
   });
 
   test('it does not display any confirmation dialog when closing the editor modal if data is not changed', async () => {
-    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementationOnce(async () => (
+    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementation(async () => (
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
@@ -129,13 +128,13 @@ describe('EditorContainer', () => {
   });
 
   test('it disables the save button until the fields have been loaded', async () => {
-    // Mock that loading the block data has begun but not completed yet:
+    // Mock that loading the block data has begun but not completed yet. (Every request for the block waits on the
+    // same response.)
     let resolver: (result: { data: any; }) => void;
-    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementationOnce(() =>
-      new Promise((r) => {
-        resolver = r;
-      })
-    );
+    const response = new Promise<{ data: any; }>((r) => {
+      resolver = r;
+    });
+    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementation(() => response);
 
     render(<EditorPage {...defaultPropsHtml} />);
 
@@ -152,7 +151,7 @@ describe('EditorContainer', () => {
   });
 
   test('beforeunload event is triggered on page unload if data is changed', async () => {
-    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementationOnce(async () => (
+    jest.spyOn(editorCmsApi, 'fetchBlockById').mockImplementation(async () => (
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
@@ -167,15 +166,5 @@ describe('EditorContainer', () => {
     expect(mockEvent.preventDefault).toHaveBeenCalled();
     expect(mockEvent.returnValue).toBe(true);
   });
-  test('should display an alert when is an error creating a new block', async () => {
-    jest.spyOn(hooks, 'createFailed').mockImplementation(() => ({ createFailed: true, createFailedError: 'error' }));
-    render(<EditorPage {...{ ...defaultPropsHtml, blockId: '' }} />);
-    expect(await screen.findByText(/There was an error creating the content/i)).toBeInTheDocument();
-  });
-  test('should display an alert when is an error saving the changes', async () => {
-    jest.spyOn(hooks, 'saveFailed').mockImplementation(() => true);
-    render(<EditorPage {...defaultPropsHtml} />);
-    expect(await screen.findByText(/Error: Content save failed. Please check recent changes and try again later./i))
-      .toBeInTheDocument();
-  });
+  // The save and create flows themselves are tested in save.test.tsx.
 });

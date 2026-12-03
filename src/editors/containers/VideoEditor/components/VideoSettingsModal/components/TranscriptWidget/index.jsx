@@ -1,6 +1,4 @@
 import React from 'react';
-import { connect, useDispatch, useSelector } from 'react-redux';
-import PropTypes from 'prop-types';
 import {
   FormattedMessage,
   useIntl,
@@ -17,55 +15,20 @@ import {
 } from '@openedx/paragon';
 import { Add, InfoOutline } from '@openedx/paragon/icons';
 
-import { thunkActions, actions, selectors } from '@src/editors/data/redux';
-
-import { RequestKeys } from '@src/editors/data/constants/requests';
-import { in8lTranscriptLanguages } from '@src/editors/data/constants/video';
-
+import { useEditorContext } from '@src/editors/EditorContext';
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
 
 import { ErrorContext } from '@src/editors/containers/VideoEditor/hooks';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import ImportTranscriptCard from './ImportTranscriptCard';
 import Transcript from './Transcript';
+import { hasTranscripts, transcriptLanguages } from './transcriptLanguages';
 import messages from './messages';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './index';
 
 export const hooks = {
-  updateErrors: ({ isUploadError, isDeleteError }) => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    const [error, setError] = React.useContext(ErrorContext).transcripts;
-    if (isUploadError) {
-      setError({ ...error, uploadError: messages.uploadTranscriptError.defaultMessage });
-    }
-    if (isDeleteError) {
-      setError({ ...error, deleteError: messages.deleteTranscriptError.defaultMessage });
-    }
-  },
-  transcriptLanguages: (transcripts, intl) => {
-    const languages = [];
-    if (transcripts && transcripts.length > 0) {
-      const fullTextTranslatedStrings = in8lTranscriptLanguages(intl);
-      transcripts.forEach(transcript => {
-        if (!(transcript === '')) {
-          languages.push(fullTextTranslatedStrings[transcript]);
-        }
-      });
-
-      return languages.join(', ');
-    }
-    return 'None';
-  },
-  hasTranscripts: (transcripts) => {
-    if (transcripts && transcripts.length > 0) {
-      return true;
-    }
-    return false;
-  },
+  transcriptLanguages,
+  hasTranscripts,
   onAddNewTranscript: ({ transcripts, updateField }) => {
     // keep blank lang code for now, will be updated once lang is selected.
     if (!transcripts) {
@@ -80,28 +43,24 @@ export const hooks = {
 /**
  * Collapsible Form widget controlling video transcripts
  */
-const TranscriptWidget = ({
-  // redux
-  transcripts,
-  selectedVideoTranscriptUrls,
-  allowTranscriptDownloads,
-  showTranscriptByDefault,
-  allowTranscriptImport,
-  updateField,
-  isUploadError,
-  isDeleteError,
-}) => {
+const TranscriptWidget = () => {
   const intl = useIntl();
+  const { shouldCreateBlock: isCreateWorkflow } = useEditorContext();
+  const {
+    state: {
+      transcripts,
+      selectedVideoTranscriptUrls,
+      allowTranscriptDownloads,
+      showTranscriptByDefault,
+      allowTranscriptImport,
+    },
+    updateField,
+    isTranscriptUploadError: isUploadError,
+    isTranscriptDeleteError: isDeleteError,
+  } = useVideoEditor();
   const [error] = React.useContext(ErrorContext).transcripts;
   const [showImportCard, setShowImportCard] = React.useState(true);
-  const fullTextLanguages = module.hooks.transcriptLanguages(transcripts, intl);
-  const hasTranscripts = module.hooks.hasTranscripts(transcripts);
-  const isLibrary = useSelector(selectors.app.isLibrary);
-  const isCreateWorkflow = useSelector(selectors.app.shouldCreateBlock);
-  const dispatch = useDispatch();
-  if (isLibrary) {
-    dispatch(thunkActions.video.updateTranscriptHandlerUrl());
-  }
+  const fullTextLanguages = hooks.transcriptLanguages(transcripts, intl);
 
   if (isCreateWorkflow) {
     return (
@@ -143,14 +102,14 @@ const TranscriptWidget = ({
         <FormattedMessage {...messages.deleteTranscriptError} />
       </ErrorAlert>
       <Stack gap={3}>
-        {hasTranscripts ?
+        {hooks.hasTranscripts(transcripts) ?
           (
             <Form.Group className="border-primary-100 border-bottom">
               {transcripts.map((language, index) => (
                 <Transcript
                   key={language}
                   language={language}
-                  transcriptUrl={selectedVideoTranscriptUrls[language]}
+                  transcriptUrl={selectedVideoTranscriptUrls?.[language]}
                   index={index}
                 />
               ))}
@@ -202,7 +161,7 @@ const TranscriptWidget = ({
             size="sm"
             iconBefore={Add}
             variant="link"
-            onClick={() => module.hooks.onAddNewTranscript({ transcripts, updateField })}
+            onClick={() => hooks.onAddNewTranscript({ transcripts, updateField })}
           >
             <FormattedMessage {...messages.uploadButtonLabel} />
           </Button>
@@ -212,33 +171,4 @@ const TranscriptWidget = ({
   );
 };
 
-TranscriptWidget.defaultProps = {
-  selectedVideoTranscriptUrls: {},
-};
-TranscriptWidget.propTypes = {
-  // redux
-  transcripts: PropTypes.arrayOf(PropTypes.string).isRequired,
-  selectedVideoTranscriptUrls: PropTypes.shape(),
-  allowTranscriptDownloads: PropTypes.bool.isRequired,
-  showTranscriptByDefault: PropTypes.bool.isRequired,
-  allowTranscriptImport: PropTypes.bool.isRequired,
-  updateField: PropTypes.func.isRequired,
-  isUploadError: PropTypes.bool.isRequired,
-  isDeleteError: PropTypes.bool.isRequired,
-};
-export const mapStateToProps = (state) => ({
-  transcripts: selectors.video.transcripts(state),
-  selectedVideoTranscriptUrls: selectors.video.selectedVideoTranscriptUrls(state),
-  allowTranscriptDownloads: selectors.video.allowTranscriptDownloads(state),
-  showTranscriptByDefault: selectors.video.showTranscriptByDefault(state),
-  allowTranscriptImport: selectors.video.allowTranscriptImport(state),
-  isUploadError: selectors.requests.isFailed(state, { requestKey: RequestKeys.uploadTranscript }),
-  isDeleteError: selectors.requests.isFailed(state, { requestKey: RequestKeys.deleteTranscript }),
-});
-
-export const mapDispatchToProps = (dispatch) => ({
-  updateField: (stateUpdate) => dispatch(actions.video.updateField(stateUpdate)),
-});
-
-export const TranscriptWidgetInternal = TranscriptWidget; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(TranscriptWidget);
+export default TranscriptWidget;

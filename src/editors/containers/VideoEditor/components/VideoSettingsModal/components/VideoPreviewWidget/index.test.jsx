@@ -1,96 +1,64 @@
+import React from 'react';
 import {
   initializeMocks,
-  render,
   screen,
-} from '../../../../../../../testUtils';
+} from '@src/testUtils';
+import * as urls from '@src/editors/data/services/cms/urls';
+import {
+  courseBlockId,
+  libraryId,
+  renderWithVideoEditor,
+  studioEndpointUrl,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 
-import { VideoPreviewWidget } from '.';
+import VideoPreviewWidget from '.';
+
+let axiosMock;
 
 describe('VideoPreviewWidget', () => {
-  const mockIntl = {
-    formatMessage: (message) => message.defaultMessage,
-  };
-
   beforeEach(() => {
-    initializeMocks();
+    ({ axiosMock } = initializeMocks());
   });
 
-  describe('render', () => {
-    test('renders transcripts section in preview for courses', () => {
-      render(
-        <VideoPreviewWidget
-          videoSource="some-source"
-          isLibrary={false}
-          intl={mockIntl}
-          transcripts={[]}
-          blockTitle="some title"
-          thumbnail=""
-        />,
-      );
-      expect(screen.queryByText('No transcripts added')).toBeInTheDocument();
+  test('shows the block title and the thumbnail', async () => {
+    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: courseBlockId }))
+      .reply(200, { display_name: 'some title', data: '', metadata: {} });
+    renderWithVideoEditor(<VideoPreviewWidget />, { videoState: { thumbnail: 'http://thumb.png' } });
+    expect(await screen.findByText('some title')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Image used as thumbnail for video' }))
+      .toHaveAttribute('src', 'http://thumb.png');
+  });
+
+  test('renders transcripts section in preview for courses', () => {
+    renderWithVideoEditor(<VideoPreviewWidget />, { videoState: { videoSource: 'some-source', transcripts: [] } });
+    expect(screen.getByText('No transcripts added')).toBeInTheDocument();
+  });
+
+  test('renders transcripts section in preview for libraries', () => {
+    renderWithVideoEditor(<VideoPreviewWidget />, {
+      learningContextId: libraryId,
+      videoState: { transcripts: ['en'] },
     });
+    expect(screen.getByText('English')).toBeInTheDocument();
+  });
 
-    test('renders transcripts section in preview for libraries', () => {
-      render(
-        <VideoPreviewWidget
-          videoSource="some-source"
-          isLibrary
-          intl={mockIntl}
-          transcripts={[]}
-          blockTitle="some title"
-          thumbnail=""
-        />,
-      );
-      expect(screen.queryByText('No transcripts added')).toBeInTheDocument();
-    });
+  test('renders hyperlink when videoSource is provided', () => {
+    renderWithVideoEditor(<VideoPreviewWidget />, { videoState: { videoSource: 'https://example.com/video.mp4' } });
+    const hyperlink = screen.getByRole('link');
+    expect(hyperlink).toHaveAttribute('href', 'https://example.com/video.mp4');
+    expect(hyperlink).toHaveAttribute('target', '_blank');
+    expect(hyperlink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('Other video')).toBeInTheDocument();
+  });
 
-    test('renders hyperlink when videoSource is provided', () => {
-      render(
-        <VideoPreviewWidget
-          videoSource="https://example.com/video.mp4"
-          intl={mockIntl}
-          transcripts={[]}
-          blockTitle="Test Video"
-          thumbnail=""
-        />,
-      );
+  test('does not render hyperlink when videoSource is empty', () => {
+    renderWithVideoEditor(<VideoPreviewWidget />, { videoState: { videoSource: '' } });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
 
-      const hyperlink = screen.getByRole('link');
-      expect(hyperlink).toBeInTheDocument();
-      expect(hyperlink).toHaveAttribute('href', 'https://example.com/video.mp4');
-      expect(hyperlink).toHaveAttribute('target', '_blank');
-      expect(hyperlink).toHaveAttribute('rel', 'noopener noreferrer');
-    });
-
-    test('does not render hyperlink when videoSource is empty', () => {
-      render(
-        <VideoPreviewWidget
-          videoSource=""
-          intl={mockIntl}
-          transcripts={[]}
-          blockTitle="Test Video"
-          thumbnail=""
-        />,
-      );
-
-      const hyperlink = screen.queryByRole('link');
-      expect(hyperlink).not.toBeInTheDocument();
-    });
-
-    test('renders YouTube video type as hyperlink when videoSource is YouTube URL', () => {
-      render(
-        <VideoPreviewWidget
-          videoSource="https://youtu.be/dQw4w9WgXcQ"
-          intl={mockIntl}
-          transcripts={[]}
-          blockTitle="YouTube Video"
-          thumbnail=""
-        />,
-      );
-
-      const hyperlink = screen.getByRole('link');
-      expect(hyperlink).toBeInTheDocument();
-      expect(hyperlink).toHaveAttribute('href', 'https://youtu.be/dQw4w9WgXcQ');
-    });
+  test('renders YouTube video type as hyperlink when videoSource is YouTube URL', () => {
+    renderWithVideoEditor(<VideoPreviewWidget />, { videoState: { videoSource: 'https://youtu.be/dQw4w9WgXcQ' } });
+    expect(screen.getByRole('link', { name: /YouTube video/ }))
+      .toHaveAttribute('href', 'https://youtu.be/dQw4w9WgXcQ');
   });
 });

@@ -20,16 +20,6 @@ jest.mock('@edx/frontend-platform/i18n', () => ({
   defineMessages: m => m,
 }));
 
-jest.mock('../../../../../data/redux', () => ({
-  actions: {
-    problem: {
-      updateSettings: (args) => ({ updateSettings: args }),
-      updateField: (args) => ({ updateField: args }),
-      updateAnswer: (args) => ({ updateAnswer: args }),
-    },
-  },
-}));
-
 const state = new MockUseState(hooks);
 const moduleKeys = keyStore(editHooks);
 
