@@ -1,14 +1,14 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { useReturnUrl } from '@src/editors/data/apiHooks';
+import * as appHooks from '@src/editors/hooks';
+import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
 // This 'module' self-import hack enables mocking during tests.
 // See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
 // should be re-thought and cleaned up to avoid this pattern.
 // eslint-disable-next-line import/no-self-import
 import * as module from './hooks';
 import messages from './messages';
-import * as appHooks from '../../hooks';
-import { selectors } from '../../data/redux';
-import analyticsEvt from '../../data/constants/analyticsEvt';
 import {
   filterKeys,
   filterMessages,
@@ -107,8 +107,7 @@ export const useVideoListProps = ({
     ...searchSortProps,
     videos,
   });
-  const learningContextId = useSelector(selectors.app.learningContextId);
-  const blockId = useSelector(selectors.app.blockId);
+  const { learningContextId, blockId } = useEditorContext();
   return {
     galleryError: {
       show: showSelectVideoError,
@@ -149,8 +148,7 @@ export const useVideoListProps = ({
 };
 
 export const useVideoUploadHandler = ({ replace, uploadHandler }) => {
-  const learningContextId = useSelector(selectors.app.learningContextId);
-  const blockId = useSelector(selectors.app.blockId);
+  const { learningContextId, blockId } = useEditorContext();
   const path = `/course/${learningContextId}/editor/video_upload/${blockId}`;
   if (uploadHandler) {
     return () => {
@@ -163,13 +161,15 @@ export const useVideoUploadHandler = ({ replace, uploadHandler }) => {
   return () => navigateTo(path);
 };
 
-export const useCancelHandler = () => (
-  navigateCallback({
-    destination: useSelector(selectors.app.returnUrl),
-    analytics: useSelector(selectors.app.analytics),
+export const useCancelHandler = () => {
+  const { blockId, blockType, learningContextId } = useEditorContext();
+  const returnUrl = useReturnUrl();
+  return navigateCallback({
+    destination: returnUrl,
+    analytics: { blockId, blockType, learningContextId },
     analyticsEvent: analyticsEvt.videoGalleryCancelClick,
-  })
-);
+  });
+};
 
 export const buildVideos = ({ rawVideos }) => {
   let videos = [];

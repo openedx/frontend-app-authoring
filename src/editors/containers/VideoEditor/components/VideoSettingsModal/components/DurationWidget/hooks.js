@@ -96,13 +96,13 @@ export const durationStringFromValue = (value) => {
  * Returns a memoized callback based on inputs that updates unsavedDuration value and form value
  * if the new string is valid (duration stores a number, unsavedDuration stores a string).
  * If the duration string is invalid, resets the unsavedDuration value to the latest good value.
- * @param {object} duration - redux-stored durations in milliseconds
+ * @param {object} duration - form-stored durations in milliseconds
  * @param {object} unsavedDuration - hook-stored duration in 'hh:mm:ss' format
  * @param {func} setDuration - set form value
  * @param {func} setUnsavedDuration - set unsavedDuration object
  * @param {string} index - startTime or stopTime
  * @param {string} inputString - string value of user input for either the start or stop time fields
- * @return {func} - callback to update duration unsavedDurationly and in redux
+ * @return {func} - callback to update the unsaved duration and the form value
  *   updateDuration(args)(index, durationString)
  */
 export const updateDuration = ({

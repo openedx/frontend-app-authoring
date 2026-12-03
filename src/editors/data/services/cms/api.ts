@@ -12,7 +12,7 @@ import { durationStringFromValue } from '../../../containers/VideoEditor/compone
 
 const fetchByUnitIdOptions: AxiosRequestConfig = {};
 
-interface Pagination {
+export interface Pagination {
   start: number;
   end: number;
   page: number;
@@ -20,17 +20,17 @@ interface Pagination {
   totalCount: number;
 }
 
-interface AssetResponse {
+export interface AssetResponse {
   assets: Record<string, string>[]; // In the raw response here, these are NOT camel-cased yet.
 }
 
-type FieldsResponse = {
+export type FieldsResponse = {
   display_name: string; // In the raw response here, these are NOT camel-cased yet.
   data: any;
   metadata: Record<string, any>;
 } & Record<string, any>; // In courses (but not in libraries), there are many other fields returned here.
 
-interface AncestorsResponse {
+export interface AncestorsResponse {
   ancestors: {
     id: string;
     display_name: string; // In the raw response here, these are NOT camel-cased yet.
@@ -268,7 +268,7 @@ export const apiMethods = {
     transcript,
     videoId,
     language,
-    newLanguage = null,
+    newLanguage = null as string | null,
   }) => {
     const data = new FormData();
     data.append('file', transcript);
@@ -285,7 +285,7 @@ export const apiMethods = {
     transcript,
     videoId,
     language,
-    newLanguage = null,
+    newLanguage = null as string | null,
   }) => {
     const data = new FormData();
     data.append('file', transcript);
@@ -406,14 +406,6 @@ export const apiMethods = {
     post(
       urls.courseVideos({ studioEndpointUrl, learningContextId }),
       data,
-    ),
-  getHandlerUrl: ({
-    studioEndpointUrl,
-    blockId,
-    handlerName,
-  }) =>
-    get(
-      urls.boundHandlerUrl({ studioEndpointUrl, blockId, handlerName }),
     ),
   validateBlockNumericInput: ({
     studioEndpointUrl,

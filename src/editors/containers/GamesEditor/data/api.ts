@@ -16,7 +16,7 @@ import type {
 /**
  * The Games block's own XBlock handlers.
  *
- * Talks to the block's handlers directly: the shared `saveBlock` thunk only
+ * Talks to the block's handlers directly: the shared `saveBlock` API only
  * knows the payload shapes of `html`, `problem`, `video` and `pdf`, and would
  * drop the `*_image_path` keys this block needs.
  */

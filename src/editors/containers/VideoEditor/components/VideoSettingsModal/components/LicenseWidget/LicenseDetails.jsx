@@ -1,5 +1,4 @@
 import React from 'react';
-import { connect } from 'react-redux';
 import PropTypes from 'prop-types';
 import {
   FormattedMessage,
@@ -18,18 +17,17 @@ import {
   Nc,
 } from '@openedx/paragon/icons';
 
-import { actions } from '../../../../../../data/redux';
-import { LicenseLevel, LicenseTypes } from '../../../../../../data/constants/licenses';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
+import { LicenseLevel, LicenseTypes } from '@src/editors/data/constants/licenses';
 import messages from './messages';
 
 const LicenseDetails = ({
   license,
   details,
   level,
-  // redux
-  updateField,
-}) => (
-  level !== LicenseLevel.course && details && license !== 'select' && (
+}) => {
+  const { updateField } = useVideoEditor();
+  return level !== LicenseLevel.course && details && license !== 'select' && (
     <div className="x-small border-primary-100 border-bottom m-0 pr-1">
       <Form.Group className="pb-2">
         <div className="mb-3">
@@ -143,8 +141,8 @@ const LicenseDetails = ({
           null}
       </Form.Group>
     </div>
-  )
-);
+  );
+};
 
 LicenseDetails.propTypes = {
   license: PropTypes.string.isRequired,
@@ -155,15 +153,6 @@ LicenseDetails.propTypes = {
     shareAlike: PropTypes.bool.isRequired,
   }).isRequired,
   level: PropTypes.string.isRequired,
-  // redux
-  updateField: PropTypes.func.isRequired,
 };
 
-export const mapStateToProps = () => ({});
-
-export const mapDispatchToProps = (dispatch) => ({
-  updateField: (stateUpdate) => dispatch(actions.video.updateField(stateUpdate)),
-});
-
-export const LicenseDetailsInternal = LicenseDetails; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(LicenseDetails);
+export default LicenseDetails;

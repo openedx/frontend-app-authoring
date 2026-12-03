@@ -1,33 +1,19 @@
 import { renderHook, act } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
+import { initializeMocks } from '@src/testUtils';
+import { makeEditorWrapper } from '@src/editors/editorTestRender';
+import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
 import * as hooks from './hooks';
 import * as appHooks from '../../hooks';
 import { filterKeys } from './utils';
 
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  return {
-    ...actual,
-    useSelector: jest.fn((selectorFn) =>
-      selectorFn({
-        app: {
-          learningContextId: 'course-v1:id',
-          blockId: 'block-v1:id',
-        },
-      })
-    ),
-  };
-});
-
 jest.mock('../../hooks', () => ({
   navigateTo: jest.fn(),
+  navigateCallback: jest.fn((args) => args),
 }));
 
-const createStore = (customState = {}) =>
-  configureStore({
-    reducer: () => customState,
-  });
+const learningContextId = 'course-v1:Org+TS100+24';
+const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
+const studioEndpointUrl = 'http://studio.test';
 
 describe('hooks module', () => {
   describe('useSearchAndSortProps', () => {
@@ -110,12 +96,17 @@ describe('hooks module', () => {
 
   describe('useVideoListProps - selectBtnProps', () => {
     const videos = [{ displayName: 'Test Video', status: 'ready' }];
+    let wrapper;
 
     beforeEach(() => {
-      jest.clearAllMocks();
+      initializeMocks();
+      wrapper = makeEditorWrapper({
+        learningContextId,
+        blockId,
+        blockType: 'video',
+        studioEndpointUrl,
+      });
     });
-
-    const wrapper = ({ children }) => <Provider store={createStore()}>{children}</Provider>;
 
     it('navigates to video editor when a video is selected', async () => {
       const { result } = renderHook(
@@ -141,8 +132,27 @@ describe('hooks module', () => {
       });
 
       expect(appHooks.navigateTo).toHaveBeenCalledWith(
-        '/course/course-v1:id/editor/video/block-v1:id?selectedVideoId=video123',
+        `/course/${learningContextId}/editor/video/${blockId}?selectedVideoId=video123`,
       );
+    });
+
+    it('calls returnFunction instead when given', () => {
+      const returned = jest.fn();
+      const returnFunction = jest.fn(() => returned);
+      const { result } = renderHook(
+        () =>
+          hooks.useVideoListProps({
+            searchSortProps: { searchString: '', sortBy: 'dateNewest', filterBy: filterKeys.anyStatus },
+            videos,
+            returnFunction,
+          }),
+        { wrapper },
+      );
+      act(() => {
+        result.current.selectBtnProps.onClick();
+      });
+      expect(returned).toHaveBeenCalled();
+      expect(appHooks.navigateTo).not.toHaveBeenCalled();
     });
 
     it('sets showSelectVideoError to true if no video is selected', () => {
@@ -165,6 +175,43 @@ describe('hooks module', () => {
       });
 
       expect(result.current.galleryError.show).toBe(true);
+    });
+  });
+
+  describe('useVideoUploadHandler and useCancelHandler', () => {
+    let wrapper;
+    beforeEach(() => {
+      initializeMocks();
+      wrapper = makeEditorWrapper({
+        learningContextId,
+        blockId,
+        blockType: 'video',
+        studioEndpointUrl,
+      });
+    });
+
+    it('opens the upload editor of the block', () => {
+      const { result } = renderHook(() => hooks.useVideoUploadHandler({ replace: false }), { wrapper });
+      result.current();
+      expect(appHooks.navigateTo).toHaveBeenCalledWith(`/course/${learningContextId}/editor/video_upload/${blockId}`);
+    });
+
+    it('calls the given upload handler instead', () => {
+      const uploadHandler = jest.fn();
+      const { result } = renderHook(() => hooks.useVideoUploadHandler({ uploadHandler }), { wrapper });
+      result.current();
+      expect(uploadHandler).toHaveBeenCalled();
+      expect(appHooks.navigateTo).not.toHaveBeenCalled();
+    });
+
+    it('returns to the unit with the gallery cancel event', () => {
+      const { result } = renderHook(() => hooks.useCancelHandler(), { wrapper });
+      // The return url is empty until the block's ancestors have loaded
+      expect(result.current).toEqual({
+        destination: '',
+        analytics: { blockId, blockType: 'video', learningContextId },
+        analyticsEvent: analyticsEvt.videoGalleryCancelClick,
+      });
     });
   });
 });

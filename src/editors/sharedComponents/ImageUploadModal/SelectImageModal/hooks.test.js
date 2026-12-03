@@ -1,9 +1,7 @@
 import React from 'react';
-import { dispatch } from 'react-redux';
 
 import { MockUseState } from '../../../testUtils';
 import { keyStore } from '../../../utils';
-import { thunkActions } from '../../../data/redux';
 
 import * as hooks from './hooks';
 import { sortFunctions, sortKeys } from './utils';
@@ -13,23 +11,6 @@ jest.mock('react', () => ({
   useRef: jest.fn(val => ({ current: val })),
   useEffect: jest.fn(),
   useCallback: (cb, prereqs) => ({ cb, prereqs }),
-}));
-
-jest.mock('react-redux', () => {
-  const dispatchFn = jest.fn();
-  return {
-    ...jest.requireActual('react-redux'),
-    dispatch: dispatchFn,
-    useDispatch: jest.fn(() => dispatchFn),
-  };
-});
-
-jest.mock('../../../data/redux', () => ({
-  thunkActions: {
-    app: {
-      uploadAsset: jest.fn(),
-    },
-  },
 }));
 
 const state = new MockUseState(hooks);
@@ -138,6 +119,7 @@ describe('SelectImageModal hooks', () => {
     describe('imgListHooks outputs', () => {
       const props = {
         setSelection: jest.fn(),
+        fetchNextPage: jest.fn(),
         searchSortProps: { searchString: 'Es', sortBy: sortKeys.dateNewest },
         images: [
           {
@@ -188,6 +170,9 @@ describe('SelectImageModal hooks', () => {
             images: props.images,
           }));
         });
+        test('fetchNextPage is the one given', () => {
+          expect(hook.galleryProps.fetchNextPage).toBe(props.fetchNextPage);
+        });
       });
       describe('galleryError', () => {
         test('show is initialized to false and returns properly', () => {
@@ -237,9 +222,15 @@ describe('SelectImageModal hooks', () => {
     const setSelection = jest.fn();
     const clearSelection = jest.fn();
     const imgList = { inputError: { show: true, dismiss: jest.fn(), set: jest.fn() } };
+    const uploadImage = jest.fn();
     const spies = {};
     beforeEach(() => {
-      hook = hooks.fileInputHooks({ setSelection, clearSelection, imgList });
+      hook = hooks.fileInputHooks({
+        setSelection,
+        clearSelection,
+        imgList,
+        uploadImage,
+      });
     });
     it('returns a ref for the file input', () => {
       expect(hook.ref).toEqual({ current: undefined });
@@ -261,18 +252,19 @@ describe('SelectImageModal hooks', () => {
         hook.addFile(eventFailure);
         expect(spies.checkValidFileSize.mock.calls.length).toEqual(1);
         expect(spies.checkValidFileSize).toHaveReturnedWith(false);
+        expect(uploadImage).not.toHaveBeenCalled();
       });
-      it('dispatches uploadAsset thunkAction with the first target file and setSelection', () => {
+      it('uploads the first target file, selecting it once uploaded', () => {
         const checkValidFileSize = true;
         spies.checkValidFileSize = jest.spyOn(hooks, hookKeys.checkValidFileSize)
           .mockReturnValueOnce(checkValidFileSize);
         hook.addFile(eventSuccess);
         expect(spies.checkValidFileSize.mock.calls.length).toEqual(1);
         expect(spies.checkValidFileSize).toHaveReturnedWith(true);
-        expect(dispatch).toHaveBeenCalledWith(thunkActions.app.uploadAsset({
-          file: testValue,
+        expect(uploadImage).toHaveBeenCalledWith({
+          file: eventSuccess.target.files[0],
           setSelection,
-        }));
+        });
       });
     });
   });
@@ -288,6 +280,8 @@ describe('SelectImageModal hooks', () => {
 
     const setSelection = jest.fn();
     const clearSelection = jest.fn();
+    const fetchNextPage = jest.fn();
+    const uploadImage = jest.fn();
     const spies = {};
     beforeEach(() => {
       spies.imgList = jest.spyOn(hooks, hookKeys.imgListHooks)
@@ -301,34 +295,32 @@ describe('SelectImageModal hooks', () => {
         clearSelection,
         images,
         imageCount,
+        fetchNextPage,
+        uploadImage,
       });
     });
-    it('forwards fileInputHooks as fileInput, called with uploadAsset prop', () => {
+    it('forwards fileInputHooks as fileInput, called with uploadImage', () => {
       expect(hook.fileInput).toEqual(fileInputHooks);
       expect(spies.file.mock.calls.length).toEqual(1);
       expect(spies.file).toHaveBeenCalledWith({
         setSelection,
         clearSelection,
         imgList: imgListHooks,
+        uploadImage,
       });
     });
-    it('initializes imgListHooks with setSelection,searchAndSortHooks, and images', () => {
+    it('initializes imgListHooks with setSelection, searchAndSortHooks, images and paging', () => {
       expect(spies.imgList.mock.calls.length).toEqual(1);
       expect(spies.imgList).toHaveBeenCalledWith({
         setSelection,
         searchSortProps: searchAndSortHooks,
         images,
         imageCount,
+        fetchNextPage,
       });
     });
     it('forwards searchAndSortHooks as searchSortProps', () => {
       expect(hook.searchSortProps).toEqual(searchAndSortHooks);
-      expect(spies.file.mock.calls.length).toEqual(1);
-      expect(spies.file).toHaveBeenCalledWith({
-        setSelection,
-        clearSelection,
-        imgList: imgListHooks,
-      });
     });
     it('forwards galleryProps and selectBtnProps from the image list hooks', () => {
       expect(hook.galleryProps).toEqual(imgListHooks.galleryProps);

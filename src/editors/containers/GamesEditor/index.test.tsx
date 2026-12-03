@@ -8,13 +8,13 @@ import {
   fireEvent,
   initializeMocks,
   makeQueryClientWrapper,
+  render,
   screen,
   waitFor,
   within,
 } from '@src/testUtils';
 
-import { editorRender, getEditorStore } from '@src/editors/editorTestRender';
-import { actions as editorActions, type PartialEditorState } from '@src/editors/data/redux';
+import { EditorContextProvider, useEditorContext } from '@src/editors/EditorContext';
 import EditorContainer from '@src/editors/containers/EditorContainer';
 import * as editorHooks from '@src/editors/hooks';
 
@@ -26,53 +26,79 @@ import { verticalSortableListCollisionDetection } from '@src/generic/DraggableLi
 
 const blockId = 'block-v1:org+course+run+type@games+block@abc';
 
-type AppState = NonNullable<PartialEditorState['app']>;
+/**
+ * `initializeMocks()`, plus the block and its unit, which the editor reads for
+ * its title and return URL. On any Studio, since some tests change it.
+ */
+const setUpMocks = () => {
+  const { axiosMock } = initializeMocks();
+  axiosMock.onGet(/\/xblock\/[^/?]+\?fields=ancestorInfo$/).reply(200, {
+    ancestors: [{ id: 'unit-1', display_name: 'Unit', category: 'vertical', has_children: true }],
+  });
+  axiosMock.onGet(/\/xblock\/[^/?]+$/).reply(200, {
+    id: blockId,
+    display_name: 'Games',
+    category: 'games',
+    data: '',
+    metadata: { display_name: 'Games' },
+  });
+  return axiosMock;
+};
 
-/** The editors' store as Editor.tsx leaves it once a block has been fetched. */
-const appState = (overrides: AppState = {}): AppState => ({
+/** What the host page puts in the editor context. Tests override parts of it. */
+interface ContextValues {
+  blockId?: string | null;
+  learningContextId?: string;
+  studioEndpointUrl?: string | null;
+}
+const defaultContext = {
   blockId,
-  blockType: 'games',
   learningContextId: 'course-v1:org+course+run',
   studioEndpointUrl: 'http://studio',
-  lmsEndpointUrl: 'http://lms',
-  blockTitle: 'Games',
-  blockValue: {
-    data: {
-      id: blockId,
-      display_name: 'Games',
-      category: 'games',
-      data: '',
-      metadata: { display_name: 'Games' },
-    },
-  },
-  unitUrl: {
-    data: { ancestors: [{ id: 'unit-1', display_name: 'Unit', category: 'vertical', has_children: true }] },
-  },
-  ...overrides,
-});
+};
 
-/**
- * Renders the editor the way EditorPage does: inside the editors' Redux store
- * and EditorContext. EditorContainer reads from both.
- */
+/** Changes the editor context without remounting, as the page does when it moves to another block. */
+let changeContext: (values: ContextValues) => void;
+/** Sets the edited title, as the title header in EditorContainer does. */
+let setTitle: (title: string) => void;
+
+const TitleControl = () => {
+  setTitle = useEditorContext().setEditedTitle;
+  return null;
+};
+
+const ContextHarness = ({ initial, children }: { initial: ContextValues; children: React.ReactNode; }) => {
+  const [values, setValues] = React.useState({ ...defaultContext, ...initial });
+  changeContext = (changes) => setValues((current) => ({ ...current, ...changes }));
+  return (
+    <EditorContextProvider
+      learningContextId={values.learningContextId}
+      blockId={values.blockId}
+      blockType="games"
+      studioEndpointUrl={values.studioEndpointUrl}
+      lmsEndpointUrl="http://lms"
+    >
+      {children}
+      <TitleControl />
+    </EditorContextProvider>
+  );
+};
+
+/** Renders the editor the way EditorPage does: inside the EditorContext. */
 const renderEditor = (
   props: Partial<React.ComponentProps<typeof GamesEditor>> = {},
-  app: AppState = {},
+  context: ContextValues = {},
 ) =>
-  editorRender(
-    <GamesEditor onClose={() => {}} {...props} />,
-    {
-      initialState: { app: appState(app) },
-      // The editor reads the learning context from EditorContext, as the host
-      // page provides it, so the two are kept in step here.
-      learningContextId: app.learningContextId ?? undefined,
-    },
+  render(
+    <ContextHarness initial={context}>
+      <GamesEditor onClose={() => {}} {...props} />
+    </ContextHarness>,
   );
 
-/** Re-initialises the editors' store, as Editor.tsx does when the page moves to another block. */
-const reinitialize = (overrides: AppState) =>
+/** Moves to another block (or Studio) without remounting the editor. */
+const reinitialize = (changes: ContextValues) =>
   act(() => {
-    getEditorStore().dispatch(editorActions.app.initialize(appState(overrides)));
+    changeContext(changes);
   });
 
 // `useGameState` uses React Query, so rendering it bare needs a client. A new
@@ -85,9 +111,10 @@ const renderGameState = (id: string | null = blockId) =>
     wrapper: makeQueryClientWrapper(new QueryClient({ defaultOptions: { queries: { retry: false } } })),
   });
 
-// Stubbed so the editor body renders: the real EditorContainer gates its
-// children on the editors' block-fetch state, which only Editor.tsx primes.
-// Keeping it a jest.fn also lets us assert the props the editor hands it.
+// Stubbed so the editor body renders at once: the real EditorContainer gates
+// its children on the block having loaded. (GamesEditor.integration.test.tsx
+// uses the real one.) Keeping it a jest.fn also lets us assert the props the
+// editor hands it.
 jest.mock('@src/editors/containers/EditorContainer', () => ({
   __esModule: true,
   default: jest.fn(({ children }) => children),
@@ -118,7 +145,7 @@ const MockedEditorContainer = EditorContainer as unknown as jest.Mock;
 
 describe('GamesEditor', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: {
         game_type: 'flashcards',
@@ -143,7 +170,7 @@ describe('GamesEditor', () => {
 
 describe('saving', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: {
         game_type: 'flashcards',
@@ -162,7 +189,7 @@ describe('saving', () => {
   });
 
   // Regression guard: the editor must save through the block's OWN handler. If it
-  // falls back to the shared saveBlock thunk, that payload builder silently
+  // falls back to the shared built-in save, its payload builder silently
   // drops the *_image_path storage keys, losing the link from card to file.
   // The shared save signals the unit page the same way. Session storage
   // keeps the signal to this tab; local storage would fire it in every other
@@ -187,7 +214,7 @@ describe('saving', () => {
     expect(content.cards[0].card_key).toEqual('saved-key');
   });
 
-  it('passes an onSave to EditorContainer so the shared saveBlock thunk is bypassed', () => {
+  it('passes an onSave to EditorContainer so the shared built-in save is bypassed', () => {
     renderEditor();
     const props = MockedEditorContainer.mock.calls[0][0];
     expect(typeof props.onSave).toBe('function');
@@ -196,9 +223,9 @@ describe('saving', () => {
   // The container's cancel and discard flows call returnFunction
   // when there is no onClose. The editor's save already honours it; cancel
   // must reach it too.
-  // The editors' store says which Studio to talk to, and which learning
+  // The editor context says which Studio to talk to, and which learning
   // context the block is in. Both must reach the API layer.
-  it('passes the store\'s Studio endpoint to the API', async () => {
+  it('passes the context\'s Studio endpoint to the API', async () => {
     renderEditor({}, { studioEndpointUrl: 'http://other-studio' });
     await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalled());
     expect(mockedApi.getSettings).toHaveBeenCalledWith(
@@ -222,20 +249,6 @@ describe('saving', () => {
     renderEditor({}, { learningContextId: 'library-v1:Org+lib1' });
     await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalled());
     expect(mockedApi.getSettings).toHaveBeenCalledWith(expect.objectContaining({ isLibrary: false }));
-  });
-
-  // The learning context comes from EditorContext, which the host page
-  // provides, not from the editors' store.
-  it('takes the learning context from the editor context', async () => {
-    editorRender(
-      <GamesEditor onClose={() => {}} />,
-      {
-        initialState: { app: appState({ learningContextId: 'course-v1:org+course+run' }) },
-        learningContextId: 'lib:Org:lib1',
-      },
-    );
-    await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalled());
-    expect(mockedApi.getSettings).toHaveBeenCalledWith(expect.objectContaining({ isLibrary: true }));
   });
 
   it('passes returnFunction through to EditorContainer', () => {
@@ -269,7 +282,7 @@ describe('saving', () => {
 // in the list. Reordering must move them with the card.
 describe('per-card state after a reorder', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: {
         game_type: 'matching',
@@ -326,7 +339,7 @@ describe('per-card state after a reorder', () => {
 
 describe('accessible names', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'A', definition: 'B' }] },
     });
@@ -348,7 +361,7 @@ describe('accessible names', () => {
 
 describe('card heading controls', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'a', definition: 'b' }] },
     });
@@ -382,7 +395,7 @@ describe('card heading controls', () => {
 
 describe('image settings while a save is in flight', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: {
         game_type: 'flashcards',
@@ -459,7 +472,7 @@ describe('image settings while a save is in flight', () => {
 // the previous server's cards stay loaded and saveable to the new one.
 describe('changing the Studio endpoint for the same block', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
 
@@ -483,7 +496,7 @@ describe('changing the Studio endpoint for the same block', () => {
 
 describe('images without alt text', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: {
         game_type: 'flashcards',
@@ -520,7 +533,7 @@ describe('images without alt text', () => {
 
 describe('settings are always loaded fresh', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
   });
 
   const settings = (term: string) => ({
@@ -578,7 +591,7 @@ describe('while the browser is offline', () => {
   };
 
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({ data: { game_type: 'flashcards', cards: [] } });
   });
 
@@ -640,7 +653,7 @@ describe('while the browser is offline', () => {
 
 describe('loading', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
   });
 
   // The block's default game type is flashcards, as is this hook's initial
@@ -715,7 +728,7 @@ describe('validateCards', () => {
 
   // Deleting the last card, then Save: the block receives an empty list.
   it('lets the author delete the last card and save', async () => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'only', definition: 'card' }] },
     });
@@ -785,7 +798,7 @@ describe('buildSavePayload', () => {
 
 describe('saving before the settings have loaded', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockReturnValue(new Promise(() => {})); // never resolves
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -816,7 +829,7 @@ const pickFile = (inputId: string) => {
 
 describe('image requests after the settings have loaded', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -872,7 +885,7 @@ describe('image requests after the settings have loaded', () => {
 
 describe('unsaved-change detection', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -895,7 +908,7 @@ describe('unsaved-change detection', () => {
 
 describe('settings load failure', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
   });
 
   it('shows the error with a retry that reloads the settings', async () => {
@@ -915,7 +928,7 @@ describe('settings load failure', () => {
 
 describe('saving while an image request is in flight', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -977,7 +990,7 @@ describe('saving while an image request is in flight', () => {
 
 describe('cards added in the editor', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.uploadImage.mockResolvedValue({ data: { success: true, url: '/media/x.png', file_path: 'games/x.png' } });
   });
@@ -1007,7 +1020,7 @@ describe('cards added in the editor', () => {
 
 describe('a save the block rejects', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1029,7 +1042,7 @@ describe('a save the block rejects', () => {
 
 describe('handler failures with no detail message', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1074,7 +1087,7 @@ describe('handler failures with no detail message', () => {
 
 describe('validation after a pending upload', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({ data: { game_type: 'flashcards', cards: [] } });
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1109,7 +1122,7 @@ describe('validation after a pending upload', () => {
 
 describe('validation with text not yet blurred', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'a', definition: '' }] },
     });
@@ -1140,7 +1153,7 @@ describe('validation with text not yet blurred', () => {
 
 describe('unsaved title changes', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1150,7 +1163,7 @@ describe('unsaved title changes', () => {
     expect(latestContainerProps().isDirty()).toBe(false);
 
     act(() => {
-      getEditorStore().dispatch(editorActions.app.setBlockTitle('New title'));
+      setTitle('New title');
     });
     await waitFor(() => expect(latestContainerProps().isDirty()).toBe(true));
   });
@@ -1177,7 +1190,7 @@ describe('removing a saved image', () => {
     });
 
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(withImage);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1222,7 +1235,7 @@ describe('overlapping uploads to the same image', () => {
   const file = new File(['x'], 'x.png', { type: 'image/png' });
 
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1305,7 +1318,7 @@ describe('overlapping uploads to the same image', () => {
 
 describe('text typed while a save waits on an upload', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1341,7 +1354,7 @@ describe('text typed while a save waits on an upload', () => {
 
 describe('saving from the standalone editor route', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1361,8 +1374,8 @@ describe('saving from the standalone editor route', () => {
     navigateTo.mockRestore();
   });
 
-  // The standalone route initialises the store without an endpoint.
-  it('falls back to the configured Studio when the store has no endpoint', async () => {
+  // The standalone route gives no endpoint.
+  it('falls back to the configured Studio when the page gives no endpoint', async () => {
     renderEditor({ onClose: null }, { studioEndpointUrl: null });
     await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalled());
     expect(mockedApi.getSettings).toHaveBeenCalledWith(
@@ -1387,7 +1400,7 @@ describe('saving from the standalone editor route', () => {
 
 describe('a save still waiting when the editor goes away', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1423,7 +1436,7 @@ describe('a save still waiting when the editor goes away', () => {
 
 describe('a save response arriving after the editor has gone away', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1467,7 +1480,7 @@ describe('switching to another block without remounting', () => {
   const otherBlockId = 'block-v1:org+course+run+type@games+block@other';
 
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
 
@@ -1494,7 +1507,7 @@ describe('switching to another block without remounting', () => {
 
 describe('a title changed while a save waits on an upload', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1516,7 +1529,7 @@ describe('a title changed while a save waits on an upload', () => {
 
     const saving = latestContainerProps().onSave();
     act(() => {
-      getEditorStore().dispatch(editorActions.app.setBlockTitle('Typed during the wait'));
+      setTitle('Typed during the wait');
     });
 
     await act(async () => {
@@ -1530,7 +1543,7 @@ describe('a title changed while a save waits on an upload', () => {
 
 describe('while the save request is out', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1584,7 +1597,7 @@ describe('while the save request is out', () => {
 
 describe('an upload still in flight', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });
 
@@ -1612,7 +1625,7 @@ describe('an upload still in flight', () => {
 // that swap, one render behind, was the flicker on tab-out.
 describe('typing into a card', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'Photosynthesis', definition: 'How plants eat' }] },
     });
@@ -1641,7 +1654,7 @@ describe('typing into a card', () => {
 
 describe('settings in the sidebar', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', is_shuffled: false, has_timer: false, cards: [{ term: 'a', definition: 'b' }] },
     });
@@ -1676,7 +1689,7 @@ describe('settings in the sidebar', () => {
 
 describe('card list controls', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'First', definition: '1' }, { term: 'Second', definition: '2' }] },
     });
@@ -1750,7 +1763,7 @@ describe('image controls on a card', () => {
   };
 
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(withImages);
   });
 
@@ -1845,7 +1858,7 @@ describe('image controls on a card', () => {
 
 describe('validation feedback', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue({
       data: { game_type: 'matching', cards: [{ term: 'a', definition: '' }] },
     });
@@ -1872,7 +1885,7 @@ describe('validation feedback', () => {
 
 describe('after a successful save', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
@@ -1890,19 +1903,21 @@ describe('after a successful save', () => {
 
 describe('the title that gets saved', () => {
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
     mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
   });
 
-  // The title header commits to the store right as Save starts (on blur), so
-  // the save must read the store then, not a copy taken at the last render.
-  it('is the one in the store when the save starts, even before a re-render', async () => {
+  // The title header commits right as Save starts (on blur), so the save must
+  // read the title then, not a copy taken by the render that made it.
+  it('is the latest one, even when the save callback came from an earlier render', async () => {
     renderEditor();
     await screen.findByDisplayValue('Photosynthesis');
     const { onSave } = latestContainerProps();
+    act(() => {
+      setTitle('Committed as Save starts');
+    });
     await act(async () => {
-      getEditorStore().dispatch(editorActions.app.setBlockTitle('Committed as Save starts'));
       await onSave();
     });
     expect(mockedApi.saveSettings.mock.calls[0][1].title).toBe('Committed as Save starts');
@@ -1915,7 +1930,7 @@ describe('save analytics', () => {
     jest.mocked(sendTrackEvent).mock.calls.filter(([name]) => name === 'edx.ui.authoring.editor.save');
 
   beforeEach(() => {
-    initializeMocks();
+    setUpMocks();
     jest.mocked(sendTrackEvent).mockClear();
     mockedApi.getSettings.mockResolvedValue(loadedSettings);
   });

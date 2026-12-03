@@ -323,7 +323,7 @@ const GameEditor = ({
       // it itself.
       returnFunction={returnFunction}
       // Saves through the block's own handler. Without this the shared
-      // saveBlock thunk takes over, and its payload builder drops the
+      // built-in save takes over, and its payload builder drops the
       // *_image_path storage keys, losing the link from a card to its file.
       onSave={handleSave}
       isDirty={isDirty}

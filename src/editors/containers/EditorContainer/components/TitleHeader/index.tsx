@@ -1,12 +1,10 @@
 import React from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { Icon, IconButton, Truncate } from '@openedx/paragon';
 import { EditOutline } from '@openedx/paragon/icons';
 import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
 
-import { selectors } from '@src/editors/data/redux';
-import { localTitleHooks } from './hooks';
+import { localTitleHooks, useDisplayTitle } from './hooks';
 import messages from './messages';
 import EditableHeader from './EditableHeader';
 
@@ -16,16 +14,9 @@ interface Props {
   isEditDisabled?: boolean;
 }
 
-const TitleHeader = ({
-  isInitialized,
-  isEditDisabled = false,
-}: Props) => {
+const LoadedTitleHeader = ({ isEditDisabled }: { isEditDisabled: boolean; }) => {
   const intl = useIntl();
-  if (!isInitialized) { return <FormattedMessage {...messages.loading} />; }
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const title = useSelector(selectors.app.displayTitle);
+  const title = useDisplayTitle();
 
   const {
     inputRef,
@@ -36,7 +27,7 @@ const TitleHeader = ({
     startEditing,
     cancelEdit,
     updateTitle,
-  } = localTitleHooks({ dispatch });
+  } = localTitleHooks();
 
   // While editing is locked the plain title is shown even mid-edit, so nothing
   // further can be typed into it.
@@ -70,5 +61,14 @@ const TitleHeader = ({
       />
     </div>
   );
+};
+
+const TitleHeader = ({
+  isInitialized,
+  isEditDisabled = false,
+}: Props) => {
+  if (!isInitialized) { return <FormattedMessage {...messages.loading} />; }
+  // Mounted only once the block has loaded, so the title it starts editing from is the saved one.
+  return <LoadedTitleHeader isEditDisabled={isEditDisabled} />;
 };
 export default TitleHeader;

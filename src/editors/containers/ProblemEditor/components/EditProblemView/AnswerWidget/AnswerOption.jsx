@@ -1,5 +1,4 @@
 import React, { memo } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
 import {
   Collapsible,
@@ -10,8 +9,9 @@ import {
 import { FeedbackOutline, DeleteOutline } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { getConfig } from '@edx/frontend-platform';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { usePickableImages } from '@src/editors/sharedComponents/ImageUploadModal/usePickableImages';
 import messages from './messages';
-import { selectors } from '../../../../../data/redux';
 import { answerOptionProps } from '../../../../../data/services/cms/types';
 import Checker from './components/Checker';
 import { FeedbackBox } from './components/Feedback';
@@ -20,29 +20,33 @@ import { ProblemTypeKeys } from '../../../../../data/constants/problem';
 import ExpandableTextArea from '../../../../../sharedComponents/ExpandableTextArea';
 import { answerRangeFormatRegex } from '../../../data/OLXParser';
 import { useValidateInputBlock } from '../../../data/apiHooks';
+import { useProblemState } from '../../../ProblemStateContext';
 
 const AnswerOption = ({
   answer,
   hasSingleAnswer,
 }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
 
-  const problemType = useSelector(selectors.problem.problemType);
-  const images = useSelector(selectors.app.images);
-  const isLibrary = useSelector(selectors.app.isLibrary);
-  const learningContextId = useSelector(selectors.app.learningContextId);
-  const blockId = useSelector(selectors.app.blockId);
-  const removeAnswer = hooks.removeAnswer({ answer, dispatch });
-  const setAnswer = hooks.setAnswer({ answer, hasSingleAnswer, dispatch });
+  const {
+    state: { problemType },
+    deleteAnswer,
+    updateAnswer,
+    setDirty,
+  } = useProblemState();
+  const images = usePickableImages();
+  const { isLibrary, learningContextId, blockId } = useEditorContext();
+  const removeAnswer = hooks.removeAnswer({ answer, deleteAnswer });
+  const setAnswer = hooks.setAnswer({ answer, hasSingleAnswer, updateAnswer });
   const setAnswerTitle = hooks.setAnswerTitle({
     answer,
     hasSingleAnswer,
-    dispatch,
+    updateAnswer,
+    setDirty,
     problemType,
   });
-  const setSelectedFeedback = hooks.setSelectedFeedback({ answer, hasSingleAnswer, dispatch });
-  const setUnselectedFeedback = hooks.setUnselectedFeedback({ answer, hasSingleAnswer, dispatch });
+  const setSelectedFeedback = hooks.setSelectedFeedback({ answer, hasSingleAnswer, updateAnswer });
+  const setUnselectedFeedback = hooks.setUnselectedFeedback({ answer, hasSingleAnswer, updateAnswer });
   const { isFeedbackVisible, toggleFeedback } = hooks.useFeedback(answer);
   const { data = { isValid: true }, mutate } = useValidateInputBlock();
 

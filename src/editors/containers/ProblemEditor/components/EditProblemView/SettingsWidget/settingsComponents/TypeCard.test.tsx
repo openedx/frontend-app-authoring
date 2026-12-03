@@ -28,6 +28,6 @@ describe('TypeCard', () => {
   test('renders nothing if problemType is advanced', () => {
     const { container } = render(<TypeCard {...props} problemType={ProblemTypeKeys.ADVANCED} />);
     expect(screen.queryByText('Type')).not.toBeInTheDocument();
-    expect(container.firstChild?.textContent).toBe('');
+    expect(container.textContent).toBe('');
   });
 });

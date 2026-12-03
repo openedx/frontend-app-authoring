@@ -1,5 +1,4 @@
 import React from 'react';
-import { connect, useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
 import {
   FormattedMessage,
@@ -13,21 +12,21 @@ import {
 } from '@openedx/paragon';
 import { DeleteOutline } from '@openedx/paragon/icons';
 
-import { actions, selectors } from '../../../../../../data/redux';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
+import { useCourseLicense } from '@src/editors/containers/VideoEditor/data/hooks';
+import { LicenseLevel, LicenseNames, LicenseTypes } from '@src/editors/data/constants/licenses';
 import * as hooks from './hooks';
 import messages from './messages';
-import { LicenseLevel, LicenseNames, LicenseTypes } from '../../../../../../data/constants/licenses';
 
 const LicenseSelector = ({
   license,
   level,
-  // redux
-  courseLicenseType,
-  updateField,
 }) => {
   const intl = useIntl();
+  const { updateField } = useVideoEditor();
+  const { courseLicenseType } = useCourseLicense();
   const { levelDescription } = hooks.determineText({ level });
-  const onLicenseChange = hooks.onSelectLicense({ dispatch: useDispatch() });
+  const onLicenseChange = hooks.onSelectLicense({ updateField });
   const ref = React.useRef();
   return (
     <>
@@ -74,18 +73,6 @@ const LicenseSelector = ({
 LicenseSelector.propTypes = {
   license: PropTypes.string.isRequired,
   level: PropTypes.string.isRequired,
-  // redux
-  courseLicenseType: PropTypes.string.isRequired,
-  updateField: PropTypes.func.isRequired,
 };
 
-export const mapStateToProps = (state) => ({
-  courseLicenseType: selectors.video.courseLicenseType(state),
-});
-
-export const mapDispatchToProps = (dispatch) => ({
-  updateField: (stateUpdate) => dispatch(actions.video.updateField(stateUpdate)),
-});
-
-export const LicenseSelectorInternal = LicenseSelector; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(LicenseSelector);
+export default LicenseSelector;

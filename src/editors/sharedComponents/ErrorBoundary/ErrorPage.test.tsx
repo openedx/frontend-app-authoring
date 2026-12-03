@@ -1,62 +1,52 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
-import { ErrorPageInternal as ErrorPage } from './ErrorPage';
+import { screen, initializeMocks } from '@src/testUtils';
+import { editorRender } from '@src/editors/editorTestRender';
+import ErrorPage from './ErrorPage';
 
-jest.mock('../../data/redux', () => ({
-  selectors: {
-    app: {
-      unitUrl: jest.fn(state => ({ unitUrl: state })),
-    },
-  },
-}));
+const learningContextId = 'course-v1:edX+DemoX+Demo_Course';
+const blockId = 'block-v1:edX+DemoX+Demo_Course+type@html+block@abc';
+const studioEndpointUrl = 'http://fakeurl.com';
+const ancestorsUrl = `${studioEndpointUrl}/xblock/${blockId}?fields=ancestorInfo`;
+
+const renderPage = (props: { message?: string; } = {}) =>
+  editorRender(
+    <ErrorPage learningContextId={learningContextId} studioEndpointUrl={studioEndpointUrl} {...props} />,
+    { learningContextId, blockId, studioEndpointUrl },
+  );
 
 describe('Editor Page', () => {
-  const emptyProps = {
-    learningContextId: 'course-v1:edX+DemoX+Demo_Course',
-    studioEndpointUrl: 'fakeurl.com',
-  };
-  const passedProps = {
-    learningContextId: 'course-v1:edX+DemoX+Demo_Course',
-    studioEndpointUrl: 'fakeurl.com',
-    message: 'cUStomMEssagE',
-  };
-  const unitData = {
-    data: {
-      ancestors: [{ id: 'SomeID' }],
-    },
-  };
+  let axiosMock;
 
   beforeEach(() => {
-    initializeMocks();
+    ({ axiosMock } = initializeMocks());
   });
 
-  describe('rendered with empty props', () => {
-    it('should only have one button (try again)', () => {
-      render(<ErrorPage {...emptyProps} />);
-      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    });
+  it('only has a "Try again" button when there is no learning context', () => {
+    editorRender(
+      <ErrorPage learningContextId="" studioEndpointUrl={studioEndpointUrl} />,
+      { learningContextId, blockId: null, studioEndpointUrl },
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Return to/ })).not.toBeInTheDocument();
   });
 
-  describe('rendered with pass through props defined', () => {
-    describe('shows two buttons', () => {
-      it('the first button should correspond to returning to the course outline', () => {
-        render(<ErrorPage {...passedProps} />);
-        const firstButton = screen.getByRole('button', { name: 'Return to course outline' });
-        const secondButton = screen.getByRole('button', { name: 'Try again' });
-        expect(firstButton).toBeInTheDocument();
-        expect(secondButton).toBeInTheDocument();
-      });
-      it('the first button should correspond to returning to the unit page', () => {
-        render(<ErrorPage {...passedProps} unitData={unitData} />);
-        const firstButton = screen.getByRole('button', { name: 'Return to unit page' });
-        const secondButton = screen.getByRole('button', { name: 'Try again' });
-        expect(firstButton).toBeInTheDocument();
-        expect(secondButton).toBeInTheDocument();
-      });
-    });
-    it('should have custom message', () => {
-      render(<ErrorPage {...passedProps} />);
-      expect(screen.getByText('cUStomMEssagE')).toBeInTheDocument();
-    });
+  it('offers to return to the course outline while the unit is unknown', async () => {
+    axiosMock.onGet(ancestorsUrl).reply(500);
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Return to course outline' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('offers to return to the unit page once the unit is known', async () => {
+    axiosMock.onGet(ancestorsUrl).reply(200, { ancestors: [{ id: 'SomeID' }] });
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Return to unit page' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('shows the custom message', () => {
+    axiosMock.onGet(ancestorsUrl).reply(500);
+    renderPage({ message: 'cUStomMEssagE' });
+    expect(screen.getByText('cUStomMEssagE')).toBeInTheDocument();
   });
 });

@@ -1,14 +1,11 @@
 /* Shared react-query hooks for editors. */
-import { useSelector } from 'react-redux';
-import { EditorState, selectors } from '@src/editors/data/redux';
 import { useEditorContext } from '@src/editors/EditorContext';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { useMutation } from '@tanstack/react-query';
 import * as urls from '@src/editors/data/services/cms/urls';
 
 export const useAssetUpload = ({ blockId, isLibrary }: { blockId: string; isLibrary: boolean; }) => {
-  const studioEndpointUrl = useSelector((state: EditorState) => selectors.app.studioEndpointUrl(state))!;
-  const { learningContextId } = useEditorContext();
+  const { learningContextId, studioEndpointUrl } = useEditorContext();
   const client = getAuthenticatedHttpClient();
   return useMutation({
     mutationFn: async (file: File) => {

@@ -1,14 +1,18 @@
 import React from 'react';
 import {
-  render,
   screen,
   initializeMocks,
   fireEvent,
   userEvent,
+  waitFor,
 } from '@src/testUtils';
-import { useDispatch } from 'react-redux';
+import * as urls from '@src/editors/data/services/cms/urls';
+import {
+  courseBlockId,
+  renderWithVideoEditor,
+  studioEndpointUrl,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import LanguageSelector from './LanguageSelector';
-import { thunkActions, selectors } from '../../../../../../data/redux';
 
 const lang1 = 'kLinGon';
 const lang1Code = 'kl';
@@ -17,15 +21,7 @@ const lang2Code = 'el';
 const lang3 = 'sImLisH';
 const lang3Code = 'sl';
 
-jest.mock('react-redux', () => {
-  const dispatchFn = jest.fn().mockName('mockDispatch');
-  return {
-    ...jest.requireActual('react-redux'),
-    useDispatch: jest.fn(() => dispatchFn),
-  };
-});
-
-jest.mock('../../../../../../data/constants/video', () => ({
+jest.mock('@src/editors/data/constants/video', () => ({
   videoTranscriptLanguages: {
     [lang1Code]: lang1,
     [lang2Code]: lang2,
@@ -33,72 +29,49 @@ jest.mock('../../../../../../data/constants/video', () => ({
   },
 }));
 
-jest.mock('../../../../../../data/redux', () => ({
-  thunkActions: {
-    video: {
-      updateTranscriptLanguage: jest.fn((args) => ({ updateTranscriptLanguage: args })).mockName(
-        'thunkActions.video.updateTranscriptLanguage',
-      ),
-      uploadTranscript: jest.fn().mockName('thunkActions.video.uploadTranscript'),
-    },
-  },
-  selectors: {
-    video: {
-      openLanguages: jest.fn(),
-    },
-  },
-}));
+let axiosMock;
+const transcriptUrl = urls.videoTranscripts({ studioEndpointUrl, blockId: courseBlockId });
+
+const renderSelector = (language, transcripts) => {
+  const stateRef = { current: null };
+  const result = renderWithVideoEditor(<LanguageSelector index={1} language={language} />, {
+    videoState: { videoId: 'vid', transcripts },
+    stateRef,
+  });
+  return { ...result, stateRef };
+};
 
 describe('LanguageSelector', () => {
-  const props = {
-    onSelect: jest.fn().mockName('props.OnSelect'),
-    index: 1,
-    language: lang1Code,
-    openLanguages: [[lang2Code, lang2], [lang3Code, lang3]],
-  };
   beforeEach(() => {
-    initializeMocks();
+    ({ axiosMock } = initializeMocks());
   });
 
   test('renders component with selected language', () => {
-    const { video } = selectors;
-    jest.spyOn(video, 'openLanguages').mockReturnValue(props.openLanguages);
-    const { container } = render(<LanguageSelector {...props} />);
+    const { container } = renderSelector(lang1Code, [lang1Code]);
     expect(screen.getByRole('button', { name: 'Languages' })).toBeInTheDocument();
     expect(screen.getByText(lang1)).toBeInTheDocument();
     expect(container.querySelector('input.upload[type="file"]')).toBeInTheDocument();
   });
 
   test('renders component with no selection', () => {
-    const { video } = selectors;
-    jest.spyOn(video, 'openLanguages').mockReturnValue(props.openLanguages);
-    render(<LanguageSelector {...props} language="" />);
+    renderSelector('', ['']);
     expect(screen.getByText('Select Language')).toBeInTheDocument();
   });
 
-  test('transcripts no Open Languages, all dropdown items should be disabled', () => {
-    const { video } = selectors;
-    jest.spyOn(video, 'openLanguages').mockReturnValue([]);
-    const { container } = render(<LanguageSelector {...props} language="" />);
+  test('languages already used by other transcripts are disabled', () => {
+    const { container } = renderSelector('', [lang1Code, lang2Code, lang3Code, '']);
     fireEvent.click(screen.getByRole('button', { name: 'Languages' }));
-    const disabledItems = container.querySelectorAll('.disabled.dropdown-item');
-    expect(disabledItems.length).toBe(3);
+    expect(container.querySelectorAll('.disabled.dropdown-item').length).toBe(3);
   });
 
-  test('clicking an open language item dispatches updateTranscriptLanguage', () => {
-    const mockDispatch = jest.fn();
-    useDispatch.mockReturnValue(mockDispatch);
-    const { video } = selectors;
-    jest.spyOn(video, 'openLanguages').mockReturnValue([[lang2Code, lang2], [lang3Code, lang3]]);
-    render(<LanguageSelector index={1} language={lang1Code} />);
+  test('picking another language moves the transcript to it', async () => {
+    axiosMock.onGet(`${transcriptUrl}?language_code=${lang1Code}`).reply(200, 'subtitles');
+    axiosMock.onPost(transcriptUrl).reply(200, {});
+    const { stateRef } = renderSelector(lang1Code, [lang1Code]);
     fireEvent.click(screen.getByRole('button', { name: 'Languages' }));
     fireEvent.click(screen.getByText(lang2));
-    expect(mockDispatch).toHaveBeenCalledWith({
-      updateTranscriptLanguage: {
-        newLanguageCode: lang2Code,
-        languageBeforeChange: lang1Code,
-      },
-    });
+    await waitFor(() => expect(stateRef.current.transcripts).toEqual([lang2Code]));
+    expect(axiosMock.history.post[0].data.get('new_language_code')).toEqual(lang2Code);
   });
 
   describe('on an unset transcript', () => {
@@ -109,7 +82,6 @@ describe('LanguageSelector', () => {
 
     let pickerClick;
     beforeEach(() => {
-      jest.spyOn(selectors.video, 'openLanguages').mockReturnValue([[lang2Code, lang2], [lang3Code, lang3]]);
       pickerClick = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     });
     afterEach(() => {
@@ -118,43 +90,34 @@ describe('LanguageSelector', () => {
 
     test('choosing a language opens the file picker without changing the language', async () => {
       const user = userEvent.setup();
-      render(<LanguageSelector index={1} language="" />);
+      const { stateRef } = renderSelector('', ['']);
       await chooseLanguage(user, lang2);
       expect(pickerClick).toHaveBeenCalledTimes(1);
-      expect(thunkActions.video.updateTranscriptLanguage).not.toHaveBeenCalled();
+      expect(stateRef.current.transcripts).toEqual(['']);
+      expect(axiosMock.history.get).toHaveLength(0);
     });
 
     test('choosing the same language after cancelling the file picker opens it again', async () => {
       const user = userEvent.setup();
-      render(<LanguageSelector index={1} language="" />);
+      renderSelector('', ['']);
       await chooseLanguage(user, lang2);
       // The author cancels the file picker: no file is selected, so no change event fires.
       await chooseLanguage(user, lang2);
       expect(pickerClick).toHaveBeenCalledTimes(2);
-    });
-
-    test('choosing the same language after cancelling the file picker does not change the language', async () => {
-      const user = userEvent.setup();
-      render(<LanguageSelector index={1} language="" />);
-      await chooseLanguage(user, lang2);
-      // The author cancels the file picker: no file is selected, so no change event fires.
-      await chooseLanguage(user, lang2);
-      expect(thunkActions.video.updateTranscriptLanguage).not.toHaveBeenCalled();
+      expect(axiosMock.history.get).toHaveLength(0);
     });
 
     test('a file picked after cancelling and choosing another language uploads under that language', async () => {
+      axiosMock.onPost(transcriptUrl).reply(200, { edx_video_id: 'vid' });
       const user = userEvent.setup();
-      const { container } = render(<LanguageSelector index={1} language="" />);
+      const { container, stateRef } = renderSelector('', ['']);
       await chooseLanguage(user, lang2);
       // The author cancels the file picker and chooses a different language.
       await chooseLanguage(user, lang3);
       const file = new File(['1\n00:00:00,000 --> 00:00:01,000\nHi'], 'captions.srt', { type: 'text/plain' });
       await user.upload(container.querySelector('input.upload[type="file"]'), file);
-      expect(thunkActions.video.uploadTranscript).toHaveBeenCalledWith({
-        file,
-        filename: 'captions.srt',
-        language: lang3Code,
-      });
+      await waitFor(() => expect(stateRef.current.transcripts).toEqual([lang3Code]));
+      expect(axiosMock.history.post[0].data.get('language_code')).toEqual(lang3Code);
     });
   });
 });

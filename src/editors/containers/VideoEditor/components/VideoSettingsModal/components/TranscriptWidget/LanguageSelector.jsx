@@ -9,16 +9,16 @@ import {
 } from '@openedx/paragon';
 
 import { Check } from '@openedx/paragon/icons';
-import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { thunkActions, selectors } from '../../../../../../data/redux';
-import { videoTranscriptLanguages } from '../../../../../../data/constants/video';
-import { FileInput, fileInput } from '../../../../../../sharedComponents/FileInput';
+import { videoTranscriptLanguages } from '@src/editors/data/constants/video';
+import { FileInput, fileInput } from '@src/editors/sharedComponents/FileInput';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
+import { openLanguages as getOpenLanguages } from '@src/editors/containers/VideoEditor/data/videoState';
 import messages from './messages';
 
 export const hooks = {
   onSelectLanguage: ({
-    dispatch,
+    updateTranscriptLanguage,
     languageBeforeChange,
     triggerupload,
     setLocalLang,
@@ -31,20 +31,17 @@ export const hooks = {
       return;
     }
     // Else: update language
-    dispatch(
-      thunkActions.video.updateTranscriptLanguage({
-        newLanguageCode: newLang,
-        languageBeforeChange,
-      }),
-    );
+    updateTranscriptLanguage({
+      newLanguageCode: newLang,
+      languageBeforeChange,
+    });
   },
 
-  addFileCallback: ({ dispatch, localLang }) => (file) => {
-    dispatch(thunkActions.video.uploadTranscript({
+  addFileCallback: ({ uploadTranscript, localLang }) => (file) => {
+    uploadTranscript({
       file,
-      filename: file.name,
       language: localLang,
-    }));
+    });
   },
 };
 
@@ -52,13 +49,14 @@ const LanguageSelector = ({
   index, // For a unique id for the form control
   language,
 }) => {
-  const openLanguages = useSelector(selectors.video.openLanguages);
+  const { state: { transcripts }, uploadTranscript, updateTranscriptLanguage } = useVideoEditor();
+  const openLanguages = getOpenLanguages(transcripts);
   const intl = useIntl();
   // Language for the next upload; the saved language is the `language` prop.
   const [localLang, setLocalLang] = React.useState(language);
-  const input = fileInput({ onAddFile: hooks.addFileCallback({ dispatch: useDispatch(), localLang }) });
+  const input = fileInput({ onAddFile: hooks.addFileCallback({ uploadTranscript, localLang }) });
   const onLanguageChange = hooks.onSelectLanguage({
-    dispatch: useDispatch(),
+    updateTranscriptLanguage,
     languageBeforeChange: language,
     setLocalLang,
     triggerupload: input.click,
