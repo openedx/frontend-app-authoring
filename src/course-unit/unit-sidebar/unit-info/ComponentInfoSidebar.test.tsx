@@ -1,6 +1,9 @@
+import { QueryClient } from '@tanstack/react-query';
 import { initializeMocks, render, screen } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
 import { getXBlockApiUrl } from '@src/course-outline/data/api';
+import { CourseUnitProvider } from '@src/course-unit/CourseUnitContext';
+import { courseUnitQueryKeys } from '@src/course-unit/data/apiHooks';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 import { UnitSidebarProvider } from '../UnitSidebarContext';
 import { ComponentInfoSidebar } from './ComponentInfoSidebar';
@@ -38,12 +41,6 @@ const componentData = {
   upstreamInfo: null,
 };
 
-jest.mock('@src/course-unit/data/selectors', () => ({
-  ...jest.requireActual('@src/course-unit/data/selectors'),
-  getCourseUnitData: () => mockUnitData,
-  getMovedXBlockParams: () => ({ isSuccess: false, sourceLocator: null }),
-}));
-
 jest.mock('@src/CourseAuthoringContext', () => ({
   useCourseAuthoringContext: () => ({
     courseId: 'course-v1:UNIX+UX1+2025_T3',
@@ -69,12 +66,6 @@ jest.mock('@src/generic/library-reference-card/LibraryReferenceCard', () => ({
   LibraryReferenceCard: () => null,
 }));
 
-jest.mock('@src/course-unit/data/thunk', () => ({
-  deleteUnitItemQuery: jest.fn(() => ({ type: 'mock' })),
-  duplicateUnitItemQuery: jest.fn(() => ({ type: 'mock' })),
-  fetchCourseVerticalChildrenData: jest.fn(() => ({ type: 'mock' })),
-}));
-
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useNavigate: () => jest.fn(),
@@ -94,18 +85,24 @@ const mockSidebarContext = {
   isVertical: true,
 };
 
-const renderComponent = () =>
-  render(
+let queryClient: QueryClient;
+
+const renderComponent = () => {
+  queryClient.setQueryData(courseUnitQueryKeys.sectionVertical(unitId), { xblockInfo: mockUnitData });
+  return render(
     <IframeProvider>
-      <UnitSidebarProvider readOnly={false}>
-        <ComponentInfoSidebar />
-      </UnitSidebarProvider>
+      <CourseUnitProvider blockId={unitId}>
+        <UnitSidebarProvider readOnly={false}>
+          <ComponentInfoSidebar />
+        </UnitSidebarProvider>
+      </CourseUnitProvider>
     </IframeProvider>,
     {
-      path: '/course/:courseId',
-      params: { courseId: 'course-v1:UNIX+UX1+2025_T3' },
+      path: '/course/:courseId/container/:blockId',
+      params: { courseId: 'course-v1:UNIX+UX1+2025_T3', blockId: unitId },
     },
   );
+};
 
 describe('<ComponentInfoSidebar />', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -114,6 +111,7 @@ describe('<ComponentInfoSidebar />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
+    queryClient = mocks.queryClient;
     mockUnitData = baseUnitData;
     jest
       .spyOn(UnitSidebarContextModule, 'useUnitSidebarContext')

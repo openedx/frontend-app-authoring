@@ -150,11 +150,6 @@ const outlineFixture = buildTestOutline({
 });
 
 let outlineChildren = (outlineFixture.courseStructure as any).childInfo.children;
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: () => outlineChildren,
-}));
-
 jest.mock('@src/studio-home/hooks', () => ({
   useStudioHome: () => ({
     isLoadingPage: false,

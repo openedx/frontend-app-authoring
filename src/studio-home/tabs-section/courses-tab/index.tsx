@@ -1,6 +1,4 @@
-import React from 'react';
-import { useLocation } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useState } from 'react';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import {
   Icon,
@@ -13,26 +11,27 @@ import {
 import { Error } from '@openedx/paragon/icons';
 
 import { COURSE_CREATOR_STATES } from '@src/constants';
-import { getStudioHomeData, getStudioHomeCoursesParams, getLoadingStatuses } from '@src/studio-home/data/selectors';
-import { resetStudioHomeCoursesCustomParams, updateStudioHomeCoursesCustomParams } from '@src/studio-home/data/slice';
-import { fetchStudioHomeData } from '@src/studio-home/data/thunks';
+import { type Course } from '@src/studio-home/data/api';
+import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import { CardItem } from '@src/studio-home/card-item';
 import CollapsibleStateWithAction from '@src/studio-home/collapsible-state-with-action';
 import ProcessingCourses from '@src/studio-home/processing-courses';
 import { LoadingSpinner } from '@src/generic/Loading';
 import AlertMessage from '@src/generic/alert-message';
-import { RequestStatus } from '@src/data/constants';
 import messages from '../messages';
 import CoursesFilters from './courses-filters';
 import ContactAdministrator from './contact-administrator';
 import './index.scss';
 import { useCourseImportFilter } from './courses-filters/courses-imported-filter-modal/context';
+import { useCourseList, useCourseListParams } from './CourseListContext';
 
 export interface MigrationStatusProps {
   courseId: string;
 }
 
 interface CardListProps {
+  courses?: Course[];
+  numPages?: number;
   currentPage: number;
   handlePageSelected: (page: any) => void;
   handleCleanFilters: () => void;
@@ -48,6 +47,8 @@ interface CardListProps {
 }
 
 const CardList = ({
+  courses,
+  numPages = 0,
   currentPage,
   handlePageSelected,
   handleCleanFilters,
@@ -61,15 +62,11 @@ const CardList = ({
   selectedCourseId,
   migrationStatusWidget,
 }: CardListProps) => {
-  const {
-    courses: allCourses,
-    numPages,
-    optimizationEnabled,
-  } = useSelector(getStudioHomeData);
-  const { filteredCourses: courses } = useCourseImportFilter() || { filteredCourses: allCourses };
+  const { data: studioHomeData } = useStudioHomeData();
+  const optimizationEnabled = studioHomeData?.optimizationEnabled;
 
   const isNotFilteringCourses = !isFiltered && !isLoading;
-  const hasCourses = courses?.length > 0;
+  const hasCourses = !!courses && courses.length > 0;
   const MigrationStatusWidget = migrationStatusWidget;
 
   return (
@@ -149,12 +146,16 @@ const CardList = ({
 interface Props {
   showNewCourseContainer?: boolean;
   onClickNewCourse?: () => void;
+  /** Show the reruns in progress (or failed) above the list, if there are any. */
   isShowProcessing?: boolean;
   selectedCourseId?: string;
   handleSelect?: (courseId: string) => void;
   cardMigrationStatusWidget?: React.ComponentType<MigrationStatusProps>;
 }
 
+/**
+ * The paginated, filterable list of courses. Must be inside a `CourseListProvider`.
+ */
 export const CoursesList: React.FC<Props> = ({
   showNewCourseContainer = false,
   onClickNewCourse = () => {},
@@ -163,47 +164,52 @@ export const CoursesList: React.FC<Props> = ({
   handleSelect,
   cardMigrationStatusWidget,
 }) => {
-  const dispatch = useDispatch();
   const intl = useIntl();
-  const location = useLocation();
+  const { data: studioHomeData } = useStudioHomeData();
   const {
-    courses: allCourses,
-    coursesCount,
+    allowCourseReruns,
+    rerunCreatorStatus,
     courseCreatorStatus,
-  } = useSelector(getStudioHomeData);
-  const { filteredCourses: courses } = useCourseImportFilter() || { filteredCourses: allCourses };
+  } = studioHomeData || {};
   const {
-    courseLoadingStatus,
-  } = useSelector(getLoadingStatuses);
-  const studioHomeCoursesParams = useSelector(getStudioHomeCoursesParams);
-  const { currentPage, isFiltered } = studioHomeCoursesParams;
+    data: courseListData,
+    isPending,
+    isFetching,
+    isError,
+  } = useCourseList();
+  const allCourses = courseListData?.results.courses;
+  const inProcessCourseActions = courseListData?.results.inProcessCourseActions || [];
+  const { filteredCourses: courses } = useCourseImportFilter() || { filteredCourses: allCourses };
+  const { params, updateParams, resetParams } = useCourseListParams();
+  const { currentPage, isFiltered } = params;
+  // Counts the times the filters were cleared. The filter controls keep what was typed and picked
+  // in their own state, so clearing creates them anew.
+  const [clearCount, setClearCount] = useState(0);
   const hasAbilityToCreateCourse = courseCreatorStatus === COURSE_CREATOR_STATES.granted;
   const showCollapsible = [
     COURSE_CREATOR_STATES.denied,
     COURSE_CREATOR_STATES.pending,
     COURSE_CREATOR_STATES.unrequested,
   ].includes(courseCreatorStatus as any);
-  const locationValue = location.search ?? '';
+  const showProcessingCourses = isShowProcessing
+    && !isFiltered
+    && !!allowCourseReruns
+    && !!rerunCreatorStatus
+    && inProcessCourseActions.length > 0;
 
-  const isLoading = courseLoadingStatus === RequestStatus.IN_PROGRESS;
-  const isFailed = courseLoadingStatus === RequestStatus.FAILED;
+  const isLoading = isFetching;
   const inSelectMode = handleSelect !== undefined;
 
-  const handlePageSelected = (page) => {
-    dispatch(fetchStudioHomeData(locationValue, false, { ...studioHomeCoursesParams, page }));
-    dispatch(updateStudioHomeCoursesCustomParams({
-      ...studioHomeCoursesParams,
-      currentPage: page,
-      isFiltered: true,
-    }));
+  const handlePageSelected = (page: number) => {
+    updateParams({ currentPage: page, isFiltered: true });
   };
 
   const handleCleanFilters = () => {
-    dispatch(resetStudioHomeCoursesCustomParams());
-    dispatch(fetchStudioHomeData(locationValue, false, { page: 1, order: 'display_name' }));
+    resetParams();
+    setClearCount((count) => count + 1);
   };
 
-  if (isLoading && !isFiltered) {
+  if (isPending && !isFiltered) {
     return (
       <Row className="m-0 mt-4 justify-content-center">
         <LoadingSpinner />
@@ -212,7 +218,7 @@ export const CoursesList: React.FC<Props> = ({
   }
 
   return (
-    isFailed && !isFiltered ?
+    isError && !isFiltered ?
       (
         <AlertMessage
           variant="danger"
@@ -226,13 +232,13 @@ export const CoursesList: React.FC<Props> = ({
       ) :
       (
         <div className="courses-tab-container">
-          {isShowProcessing && <ProcessingCourses />}
+          {showProcessingCourses && <ProcessingCourses courses={inProcessCourseActions} />}
           <div className="d-flex flex-row align-items-center justify-content-between my-4">
-            <CoursesFilters dispatch={dispatch} locationValue={locationValue} isLoading={isLoading} />
+            <CoursesFilters key={clearCount} isLoading={isLoading} />
             <p data-testid="pagination-info" className="my-0">
               {intl.formatMessage(messages.coursesPaginationInfo, {
                 length: courses?.length,
-                total: coursesCount,
+                total: courseListData?.count,
               })}
             </p>
           </div>
@@ -244,6 +250,8 @@ export const CoursesList: React.FC<Props> = ({
                 onChange={(e) => handleSelect(e.target.value)}
               >
                 <CardList
+                  courses={courses}
+                  numPages={courseListData?.numPages}
                   currentPage={currentPage}
                   onClickCard={handleSelect}
                   handlePageSelected={handlePageSelected}
@@ -258,6 +266,8 @@ export const CoursesList: React.FC<Props> = ({
             ) :
             (
               <CardList
+                courses={courses}
+                numPages={courseListData?.numPages}
                 currentPage={currentPage}
                 handlePageSelected={handlePageSelected}
                 handleCleanFilters={handleCleanFilters}

@@ -10,7 +10,6 @@
     "prop-types": "*",
     "yup": "*",
     "react": "*",
-    "react-redux": "*",
     "react-router-dom": "*"
   },
   "peerDependenciesMeta": {

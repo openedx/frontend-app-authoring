@@ -7,6 +7,7 @@ import {
   initializeMocks,
   render,
   screen,
+  waitFor,
 } from '@src/testUtils';
 import PageAlerts from './PageAlerts';
 import messages from './messages';
@@ -76,8 +77,8 @@ describe('<PageAlerts />', () => {
   });
 
   it('renders null when no alerts are present', async () => {
-    renderComponent();
-    expect(await screen.findByTestId('redux-provider')).toBeEmptyDOMElement();
+    const { container } = renderComponent();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it('renders configuration alerts', async () => {

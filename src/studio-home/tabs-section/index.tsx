@@ -13,6 +13,7 @@ import LibrariesV2List from './libraries-v2-tab/index';
 import { CoursesList } from './courses-tab';
 import { WelcomeLibrariesV2Alert } from './libraries-v2-tab/WelcomeLibrariesV2Alert';
 
+/** The Studio Home tabs. Must be inside a `CourseListProvider`, for the courses tab. */
 interface Props {
   showNewCourseContainer: boolean;
   onClickNewCourse: () => void;

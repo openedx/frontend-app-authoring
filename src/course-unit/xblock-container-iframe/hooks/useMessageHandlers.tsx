@@ -6,8 +6,6 @@ import { getBlockType } from '@src/generic/key-utils';
 import { useWaffleFlags } from '@src/data/apiHooks';
 import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
 import { messageTypes } from '@src/course-unit/constants';
-import { handleResponseErrors } from '@src/generic/saving-error-alert';
-import { updateSavingStatus } from '@src/course-unit/data/slice';
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 
 import { MessageHandlersTypes, UseMessageHandlersTypes } from './types';
@@ -20,7 +18,7 @@ import { MessageHandlersTypes, UseMessageHandlersTypes } from './types';
  */
 export const useMessageHandlers = ({
   courseId,
-  dispatch,
+  reportSavingError,
   setIframeOffset,
   handleDeleteXBlock,
   handleDuplicateXBlock,
@@ -66,7 +64,7 @@ export const useMessageHandlers = ({
     },
     [messageTypes.closeXBlockEditorModal]: handleCloseLegacyEditorXBlockModal,
     [messageTypes.saveEditedXBlockData]: handleSaveEditedXBlockData,
-    [messageTypes.studioAjaxError]: ({ error }) => handleResponseErrors(error, dispatch, updateSavingStatus),
+    [messageTypes.studioAjaxError]: ({ error }) => reportSavingError(error),
     [messageTypes.refreshPositions]: handleFinishXBlockDragging,
     [messageTypes.refreshIframe]: handleRefreshIframe,
     [messageTypes.openManageTags]: (payload) => handleOpenManageTagsModal(payload.contentId),
@@ -85,6 +83,7 @@ export const useMessageHandlers = ({
     [messageTypes.xblockSelected]: ({ contentId }) => handleXBlockSelected(contentId),
   }), [
     courseId,
+    reportSavingError,
     handleDeleteXBlock,
     handleUnlinkXBlock,
     handleDuplicateXBlock,

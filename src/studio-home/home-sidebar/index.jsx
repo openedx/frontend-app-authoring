@@ -1,16 +1,16 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
 import { MailtoLink } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { COURSE_CREATOR_STATES } from '../../constants';
 import { useHelpUrls } from '../../help-urls/hooks';
 import { HelpSidebar, HelpSidebarLink } from '../../generic/help-sidebar';
-import { getStudioHomeData } from '../data/selectors';
+import { useStudioHomeData } from '../data/apiHooks';
 import messages from './messages';
 
 const HomeSidebar = () => {
   const intl = useIntl();
+  const { data: studioHomeData } = useStudioHomeData();
   const {
     studioName,
     platformName,
@@ -18,7 +18,7 @@ const HomeSidebar = () => {
     studioRequestEmail,
     techSupportEmail,
     courseCreatorStatus,
-  } = useSelector(getStudioHomeData);
+  } = studioHomeData || {};
   const { home: aboutHomeLink } = useHelpUrls(['home']);
 
   // eslint-disable-next-line max-len

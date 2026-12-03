@@ -1,55 +1,23 @@
-import React from 'react';
-import { useSelector } from 'react-redux';
-import { render } from '@testing-library/react';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-
+import { initializeMocks, render, screen } from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
-import initializeStore from '../../store';
+import { getStudioHomeApiUrl } from '../data/api';
 import messages from './messages';
 import CourseNewCourseForm from '.';
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
-
-let store;
-
 const onClickCancelMock = jest.fn();
 
-const RootWrapper = (props) => (
-  <IntlProvider locale="en">
-    <AppProvider store={store}>
-      <CourseNewCourseForm {...props} />
-    </AppProvider>
-  </IntlProvider>
-);
-
 const props = {
-  onClickCancel: onClickCancelMock,
+  handleOnClickCancel: onClickCancelMock,
 };
 
 describe('<CourseNewCourseForm />', () => {
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-
-    store = initializeStore();
-    useSelector.mockReturnValue(studioHomeMock);
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
   });
 
   it('renders form successfully', () => {
-    const { getByText } = render(
-      <RootWrapper {...props} />,
-    );
-    expect(getByText(messages.createNewCourse.defaultMessage)).toBeInTheDocument();
+    render(<CourseNewCourseForm {...props} />);
+    expect(screen.getByText(messages.createNewCourse.defaultMessage)).toBeInTheDocument();
   });
 });

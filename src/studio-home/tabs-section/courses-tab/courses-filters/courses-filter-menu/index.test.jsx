@@ -1,13 +1,18 @@
-import React from 'react';
-import { useSelector } from 'react-redux';
-import { screen, fireEvent, render } from '@testing-library/react';
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  screen,
+} from '@src/testUtils';
 
+import { CourseListProvider, useCourseListParams } from '../../CourseListContext';
 import CoursesFilterMenu from '.';
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
+/** A button that sets `cleanFilters`, like a "clear filters" action would */
+const CleanFiltersButton = () => {
+  const { updateParams } = useCourseListParams();
+  return <button type="button" onClick={() => updateParams({ cleanFilters: true })}>clean</button>;
+};
 
 describe('CoursesFilterMenu', () => {
   const onCourseTypeSelectedMock = jest.fn();
@@ -32,24 +37,19 @@ describe('CoursesFilterMenu', () => {
 
   const renderComponent = (overrideProps = {}) =>
     render(
-      <CoursesFilterMenu
-        menuItems={menuItemsMock}
-        onItemMenuSelected={onCourseTypeSelectedMock}
-        id="course-filter-menu-toggle"
-        {...overrideProps}
-      />,
+      <CourseListProvider>
+        <CoursesFilterMenu
+          menuItems={menuItemsMock}
+          onItemMenuSelected={onCourseTypeSelectedMock}
+          id="course-filter-menu-toggle"
+          {...overrideProps}
+        />
+        <CleanFiltersButton />
+      </CourseListProvider>,
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    useSelector.mockReturnValue({
-      currentPage: 1,
-      order: 'display_name',
-      search: '',
-      activeOnly: false,
-      archivedOnly: false,
-      cleanFilters: false,
-    });
+    initializeMocks();
   });
 
   it('renders component', () => {
@@ -95,5 +95,16 @@ describe('CoursesFilterMenu', () => {
     const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
     fireEvent.click(activeCoursesMenuItem);
     expect(onCourseTypeSelectedMock).toHaveBeenCalled();
+  });
+
+  it('should go back to the default item when the filters are cleaned', () => {
+    renderComponent({ defaultItemSelectedText: 'Default' });
+    const courseFilterMenuToggle = screen.getByTestId('course-filter-menu-toggle');
+    fireEvent.click(courseFilterMenuToggle);
+    fireEvent.click(screen.getByTestId('item-menu-active-courses'));
+    expect(courseFilterMenuToggle).toHaveTextContent('Active');
+
+    fireEvent.click(screen.getByRole('button', { name: 'clean' }));
+    expect(courseFilterMenuToggle).toHaveTextContent('Default');
   });
 });

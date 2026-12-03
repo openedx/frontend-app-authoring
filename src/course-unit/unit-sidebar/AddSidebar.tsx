@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import {
   Button,
@@ -31,24 +30,22 @@ import { useIframe } from '@src/generic/hooks/context/hooks';
 import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
 import problemMessages from '@src/editors/containers/ProblemEditor/components/SelectTypeModal/content/messages';
 
-import { getCourseSectionVertical, getCourseUnitData } from '../data/selectors';
+import { useCourseSectionVertical, useCourseUnitXBlockInfo, useReloadCourseUnit } from '../data/apiHooks';
 import { useUnitSidebarContext } from './UnitSidebarContext';
 import messages from './messages';
 import { useHandleCreateNewCourseXBlock } from '../hooks';
 import { messageTypes } from '../constants';
-import { fetchCourseSectionVerticalData } from '../data/thunk';
 
 /**
  * Tab of the add sidebar to add new content to the unit
  */
 const AddNewContent = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const { sendMessageToIframe } = useIframe();
   const { blockId } = useParams();
   const { courseId } = useCourseAuthoringContext();
-  const courseUnit = useSelector(getCourseUnitData);
-  const { componentTemplates = {} } = useSelector(getCourseSectionVertical);
+  const { data: sectionVertical } = useCourseSectionVertical(blockId);
+  const componentTemplates = sectionVertical?.componentTemplates ?? [];
   const [blockType, setBlockType] = useState<string | null>(null);
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
   const [editorExtraProps, setEditorExtraProps] = useState<Record<string, any> | null>(null);
@@ -57,9 +54,6 @@ const AddNewContent = () => {
   const [isXBlockEditorModalOpen, showXBlockEditorModal, closeXBlockEditorModal] = useToggle();
   const [isVideoSelectorModalOpen, showVideoSelectorModal, closeVideoSelectorModal] = useToggle();
   const [isAdvancedPageOpen, showAdvancedPage, closeAdvancedPage] = useToggle();
-
-  /** The ID of the subsection (`sequential`) that is the parent of the unit we're adding to */
-  const parentSubsectionId = courseUnit?.ancestorInfo?.ancestors?.[0]?.id;
 
   // Build problem templates
   const problemTemplates: BlockTemplate[] = [];
@@ -105,19 +99,21 @@ const AddNewContent = () => {
   }
 
   const handleCreateXBlock = useHandleCreateNewCourseXBlock({ blockId });
+  // The new block was created before its editor opened: load the page again to show it.
+  const reloadCourseUnit = useReloadCourseUnit(blockId);
 
   const onXBlockSave = useCallback(/* istanbul ignore next */ () => {
     closeXBlockEditorModal();
     closeVideoSelectorModal();
     sendMessageToIframe(messageTypes.refreshXBlock, null);
-    dispatch(fetchCourseSectionVerticalData(blockId, parentSubsectionId));
-  }, [closeXBlockEditorModal, sendMessageToIframe]);
+    void reloadCourseUnit();
+  }, [closeXBlockEditorModal, sendMessageToIframe, reloadCourseUnit]);
 
   const onXBlockCancel = useCallback(/* istanbul ignore next */ () => {
     closeXBlockEditorModal();
     closeVideoSelectorModal();
-    dispatch(fetchCourseSectionVerticalData(blockId, parentSubsectionId));
-  }, [closeXBlockEditorModal, sendMessageToIframe, blockId, parentSubsectionId]);
+    void reloadCourseUnit();
+  }, [closeXBlockEditorModal, reloadCourseUnit]);
 
   /* eslint-disable no-void */
   const handleSelection = useCallback((type: string, moduleName?: string) => {
@@ -340,7 +336,8 @@ const AddLibraryContent = () => {
  */
 export const AddSidebar = () => {
   const intl = useIntl();
-  const unitData = useSelector(getCourseUnitData);
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
 
   const {
     currentTabKey,
@@ -357,7 +354,7 @@ export const AddSidebar = () => {
   return (
     <div>
       <SidebarTitle
-        title={unitData.displayName}
+        title={unitData?.displayName}
         icon={getItemIcon('unit')}
       />
       <SidebarContent>

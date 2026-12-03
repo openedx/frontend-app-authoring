@@ -5,10 +5,8 @@ import {
   screen,
   waitFor,
 } from '@src/testUtils';
-import { initialState } from '@src/studio-home/factories/mockApiResponses';
-import { RequestStatus } from '@src/data/constants';
-import { type DeprecatedReduxState } from '@src/store';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
+import { getStudioHomeApiUrl, getStudioHomeCoursesV2ApiUrl } from '@src/studio-home/data/api';
 import { getCourseDetailsApiUrl } from '@src/course-outline/data/api';
 import { LibraryProvider } from '@src/library-authoring/common/context/LibraryContext';
 import { mockContentLibrary, mockGetMigrationInfo } from '@src/library-authoring/data/api.mocks';
@@ -20,7 +18,6 @@ let axiosMock;
 mockGetMigrationInfo.applyMock();
 mockContentLibrary.applyMock();
 mockGetPreviewModulestoreMigration.applyMock();
-type StudioHomeState = DeprecatedReduxState['studioHome'];
 
 const libraryKey = mockContentLibrary.libraryId;
 const numPages = 1;
@@ -74,45 +71,34 @@ jest.mock('@src/search-manager', () => ({
   useGetContentHits: jest.fn().mockReturnValue({ isPending: true, data: null }),
 }));
 
-const renderComponent = (studioHomeState: Partial<StudioHomeState> = {}) => {
-  // Generate a custom initial state based on studioHomeCoursesRequestParams
-  const customInitialState: Partial<DeprecatedReduxState> = {
-    ...initialState,
-    studioHome: {
-      ...initialState.studioHome,
-      studioHomeData: {
-        courses,
-        numPages,
-        coursesCount,
-      },
-      loadingStatuses: {
-        ...initialState.studioHome.loadingStatuses,
-        courseLoadingStatus: RequestStatus.SUCCESSFUL,
-      },
-      ...studioHomeState,
-    },
-  };
+/** Wait until the course list is loaded and filtered by the migration info */
+const waitForPreviouslyImportedCoursesHidden = async () => {
+  await screen.findByText('Course with a lot of components');
+  await waitFor(() => expect(screen.queryByText(/managing risk in the information age/i)).not.toBeInTheDocument());
+};
 
-  // Initialize the store with the custom initial state
-  const newMocks = initializeMocks({ initialState: customInitialState });
-  const store = newMocks.reduxStore;
+const renderComponent = () => {
+  const newMocks = initializeMocks();
   axiosMock = newMocks.axiosMock;
+  axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
+  axiosMock.onGet(getStudioHomeCoursesV2ApiUrl()).reply(200, {
+    count: coursesCount,
+    numPages,
+    results: { courses, inProcessCourseActions: [] },
+  });
 
-  return {
-    ...render(
-      <ImportStepperPage />,
-      {
-        extraWrapper: ({ children }: { children: React.ReactNode; }) => (
-          <LibraryProvider libraryId={libraryKey}>
-            {children}
-          </LibraryProvider>
-        ),
-        path: '/libraries/:libraryId/import/course',
-        params: { libraryId: libraryKey },
-      },
-    ),
-    store,
-  };
+  return render(
+    <ImportStepperPage />,
+    {
+      extraWrapper: ({ children }: { children: React.ReactNode; }) => (
+        <LibraryProvider libraryId={libraryKey}>
+          {children}
+        </LibraryProvider>
+      ),
+      path: '/libraries/:libraryId/import/course',
+      params: { libraryId: libraryKey },
+    },
+  );
 };
 
 describe('<ImportStepperModal />', () => {
@@ -207,6 +193,7 @@ describe('<ImportStepperModal />', () => {
 
     const nextButton = await screen.findByRole('button', { name: /next step/i });
     expect(nextButton).toBeDisabled();
+    await waitForPreviouslyImportedCoursesHidden();
 
     // Select a course
     const courseCard = screen.getAllByRole('radio')[0];
@@ -233,6 +220,7 @@ describe('<ImportStepperModal />', () => {
 
     const nextButton = await screen.findByRole('button', { name: /next step/i });
     expect(nextButton).toBeDisabled();
+    await waitForPreviouslyImportedCoursesHidden();
 
     // Select a course
     const courseCard = (await screen.findAllByRole('radio'))[0];
@@ -246,7 +234,7 @@ describe('<ImportStepperModal />', () => {
     const backButton = await screen.findByRole('button', { name: /back/i });
     await user.click(backButton);
 
-    expect(courseCard).toBeChecked();
+    expect(await screen.findByRole('radio', { checked: true })).toBeInTheDocument();
     expect(nextButton).toBeEnabled();
   });
 

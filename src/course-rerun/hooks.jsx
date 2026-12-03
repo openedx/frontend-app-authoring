@@ -1,30 +1,23 @@
-import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { RequestStatus } from '../data/constants';
-import { updateSavingStatus } from '../generic/data/slice';
 import {
-  getSavingStatus,
-  getCourseRerunData,
-  getCourseData,
-} from '../generic/data/selectors';
-import { fetchCourseRerunQuery, fetchOrganizationsQuery } from '../generic/data/thunks';
-import { fetchStudioHomeData } from '../studio-home/data/thunks';
+  useCourseRerunData,
+  useCreateOrRerunCourseStatus,
+  useOrganizationListData,
+} from '../generic/data/apiHooks';
 
 const useCourseRerun = (courseId) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const savingStatus = useSelector(getSavingStatus);
-  const courseData = useSelector(getCourseData);
-  const courseRerunData = useSelector(getCourseRerunData);
+  const { data: courseRerunData } = useCourseRerunData(courseId);
+  const { isLoading: isLoadingOrganizations } = useOrganizationListData();
+  const { isPending: isSaving, isError: isSavingFailed } = useCreateOrRerunCourseStatus();
 
   const {
     displayName = '',
     org = '',
     run = '',
     number = '',
-  } = courseRerunData;
+  } = courseRerunData || {};
   const originalCourseData = `${org} ${number} ${run}`;
   const initialFormValues = {
     displayName,
@@ -33,26 +26,14 @@ const useCourseRerun = (courseId) => {
     run: '',
   };
 
-  useEffect(() => {
-    dispatch(fetchStudioHomeData());
-    dispatch(fetchCourseRerunQuery(courseId));
-    dispatch(fetchOrganizationsQuery());
-  }, []);
-
-  useEffect(() => {
-    if (savingStatus === RequestStatus.SUCCESSFUL) {
-      dispatch(updateSavingStatus({ status: '' }));
-    }
-  }, [savingStatus]);
-
   return {
     intl,
-    courseData,
     displayName,
-    savingStatus,
+    isLoadingOrganizations,
+    isSaving,
+    isSavingFailed,
     initialFormValues,
     originalCourseData,
-    dispatch,
   };
 };
 

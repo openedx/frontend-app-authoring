@@ -4,12 +4,9 @@ import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { AppProvider } from '@edx/frontend-platform/react';
 import { initializeMockApp } from '@edx/frontend-platform';
 
-import initializeStore from '@src/store';
 import XBlockStatus from './XBlockStatus';
 import messages from './messages';
 import genericMessages from '@src/generic/configure-modal/messages';
-
-let store;
 
 jest.mock('@edx/frontend-platform/i18n', () => ({
   ...jest.requireActual('@edx/frontend-platform/i18n'),
@@ -48,7 +45,7 @@ const section = {
 
 const renderComponent = (props) =>
   render(
-    <AppProvider store={store}>
+    <AppProvider>
       <IntlProvider locale="en">
         <XBlockStatus
           isSelfPaced={false}
@@ -69,8 +66,6 @@ describe('<XBlockStatus /> for Instructor paced Section', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('render XBlockStatus with explanatoryMessage', () => {
@@ -136,8 +131,6 @@ describe('<XBlockStatus /> for self paced Section', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders XBlockStatus with grading type, due weeks etc.', () => {
@@ -240,8 +233,6 @@ describe('<XBlockStatus /> for Instructor paced Subsection', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders XBlockStatus with release status, grading type, due date etc.', () => {
@@ -376,8 +367,6 @@ describe('<XBlockStatus /> for self paced Subsection', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders XBlockStatus with grading type, due weeks etc.', () => {
@@ -463,8 +452,6 @@ describe('<XBlockStatus /> for unit', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders XBlockStatus with status messages', () => {

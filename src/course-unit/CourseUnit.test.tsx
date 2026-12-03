@@ -45,13 +45,10 @@ import {
   postXBlockBaseApiUrl,
 } from './data/api';
 import {
-  createNewCourseXBlock,
-  deleteUnitItemQuery,
-  fetchCourseSectionVerticalData,
-  fetchCourseVerticalChildrenData,
-  getCourseOutlineInfoQuery,
-  patchUnitItemQuery,
-} from './data/thunk';
+  loadCourseOutlineInfo,
+  loadCourseSectionVertical,
+  loadCourseVerticalChildren,
+} from './data/apiHooks.mock';
 import {
   courseCreateXblockMock,
   courseSectionVerticalMock,
@@ -61,7 +58,6 @@ import {
   courseOutlineInfoMock,
 } from './__mocks__';
 import { clipboardUnit, clipboardXBlock } from '../__mocks__';
-import { executeThunk } from '../utils';
 import pasteNotificationsMessages from './clipboard/paste-notification/messages';
 import headerTitleMessages from './header-title/messages';
 import courseSequenceMessages from './course-sequence/messages';
@@ -84,7 +80,7 @@ import messages from './messages';
 import { getApiWaffleFlagsUrl } from '../data/api';
 
 let axiosMock;
-let store;
+let queryClient;
 let mockShowToast;
 let mockCloseToast;
 let validateUserPermissionsMock;
@@ -156,7 +152,7 @@ describe('<CourseUnit />', () => {
 
     window.scrollTo = jest.fn();
     global.localStorage.clear();
-    store = mocks.reduxStore;
+    queryClient = mocks.queryClient;
     mockShowToast = mocks.mockShowToast;
     mockCloseToast = mocks.mockCloseToast;
     axiosMock = mocks.axiosMock;
@@ -175,11 +171,11 @@ describe('<CourseUnit />', () => {
     axiosMock
       .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, courseSectionVerticalMock);
-    await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     axiosMock
       .onGet(getCourseVerticalChildrenApiUrl(blockId))
       .reply(200, courseVerticalChildrenMock);
-    await executeThunk(fetchCourseVerticalChildrenData(blockId), store.dispatch);
+    await loadCourseVerticalChildren(queryClient, blockId);
     axiosMock
       .onGet(getContentTaxonomyTagsApiUrl(blockId))
       .reply(200, { taxonomies: [] });
@@ -337,6 +333,41 @@ describe('<CourseUnit />', () => {
     ).toBeInTheDocument();
   });
 
+  it('loads a content experiment again after saveEditedXBlockData message', async () => {
+    axiosMock
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .reply(200, {
+        ...courseSectionVerticalMock,
+        xblock_info: { ...courseSectionVerticalMock.xblock_info, category: 'split_test' },
+      });
+    render(<RootWrapper />);
+
+    await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
+    axiosMock.resetHistory();
+    simulatePostMessageEvent(messageTypes.saveEditedXBlockData);
+
+    await waitFor(() => {
+      expect(axiosMock.history.get.map((request) => request.url)).toContain(getCourseSectionVerticalApiUrl(blockId));
+    });
+    expect(await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage))
+      .toBeInTheDocument();
+  });
+
+  it('shows the error alert and keeps the component when deleting it fails', async () => {
+    const user = userEvent.setup();
+    const usageId = courseVerticalChildrenMock.children[0].block_id;
+    axiosMock.onDelete(getXBlockBaseApiUrl(usageId)).reply(500, {});
+    render(<RootWrapper />);
+
+    await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
+    simulatePostMessageEvent(messageTypes.deleteXBlock, { usageId });
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /Delete/i }));
+
+    expect(await screen.findByTestId('saving-error-alert')).toBeInTheDocument();
+    expect(axiosMock.history.delete).toHaveLength(1);
+  });
+
   it('updates course unit sidebar after receiving refreshPositions message', async () => {
     setConfig({
       ...getConfig(),
@@ -409,7 +440,11 @@ describe('<CourseUnit />', () => {
     });
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    axiosMock
+      .onDelete(getXBlockBaseApiUrl(courseVerticalChildrenMock.children[0].block_id))
+      .reply(200, { dummy: 'value' });
     await user.click(deleteButton);
+    await waitFor(() => expect(axiosMock.history.delete.length).toBe(1));
 
     axiosMock
       .onPost(getXBlockBaseApiUrl(blockId), {
@@ -448,21 +483,6 @@ describe('<CourseUnit />', () => {
     })).not.toBeInTheDocument();
     expect(await screen.findByText(unitDisplayName)).toBeInTheDocument();
 
-    axiosMock
-      .onDelete(getXBlockBaseApiUrl(courseVerticalChildrenMock.children[0].block_id))
-      .reply(200, { dummy: 'value' });
-    axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
-      .reply(200, courseSectionVerticalMock);
-    await executeThunk(
-      deleteUnitItemQuery(
-        courseId,
-        courseVerticalChildrenMock.children[0].block_id,
-        simulatePostMessageEvent,
-      ),
-      store.dispatch,
-    );
-
     const updatedCourseVerticalChildren = courseVerticalChildrenMock.children.filter(
       child => child.block_id !== courseVerticalChildrenMock.children[0].block_id,
     );
@@ -474,12 +494,12 @@ describe('<CourseUnit />', () => {
         isPublished: false,
         canPasteComponent: true,
       });
-    await executeThunk(fetchCourseVerticalChildrenData(blockId), store.dispatch);
+    await loadCourseVerticalChildren(queryClient, blockId);
 
     axiosMock
       .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, courseSectionVerticalMock);
-    await user.click(publishBtn);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     expect(
       await screen.findByTitle(
@@ -665,6 +685,43 @@ describe('<CourseUnit />', () => {
     ).toBeInTheDocument();
   });
 
+  it('tells the iframe about every copy as soon as it is made, before the unit is refetched', async () => {
+    render(<RootWrapper />);
+    const iframe = await screen.findByTitle(
+      xblockContainerIframeMessages.xblockIframeTitle.defaultMessage,
+    ) as HTMLIFrameElement;
+    const postMessage = jest.spyOn(iframe.contentWindow!, 'postMessage');
+
+    axiosMock
+      .onPost(postXBlockBaseApiUrl())
+      .replyOnce(200, { courseKey: courseId, locator: 'copy-a' })
+      .onPost(postXBlockBaseApiUrl())
+      .replyOnce(200, { courseKey: courseId, locator: 'copy-b' });
+    // The unit is never refetched
+    axiosMock.onGet(getCourseSectionVerticalApiUrl(blockId)).reply(() => new Promise(() => {}));
+    axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(() => new Promise(() => {}));
+
+    // Duplicate two components, the second before the first is done
+    simulatePostMessageEvent(messageTypes.duplicateXBlock, {
+      usageId: courseVerticalChildrenMock.children[0].block_id,
+    });
+    simulatePostMessageEvent(messageTypes.duplicateXBlock, {
+      usageId: courseVerticalChildrenMock.children[1].block_id,
+    });
+
+    await waitFor(() => {
+      expect(postMessage).toHaveBeenCalledWith({
+        type: messageTypes.completeXBlockDuplicating,
+        payload: { courseKey: courseId, locator: 'copy-a' },
+      }, '*');
+      expect(postMessage).toHaveBeenCalledWith({
+        type: messageTypes.completeXBlockDuplicating,
+        payload: { courseKey: courseId, locator: 'copy-b' },
+      }, '*');
+    });
+    expect(axiosMock.history.post).toHaveLength(2);
+  });
+
   it('handles CourseUnit header action buttons', async () => {
     const user = userEvent.setup();
     const { open } = window;
@@ -730,8 +787,8 @@ describe('<CourseUnit />', () => {
       });
 
     const unitHeaderTitle = await screen.findByTestId('unit-header-title');
-    const editTitleButton = within(unitHeaderTitle)
-      .getByRole('button', { name: headerTitleMessages.altButtonEdit.defaultMessage });
+    const editTitleButton = await within(unitHeaderTitle)
+      .findByRole('button', { name: headerTitleMessages.altButtonEdit.defaultMessage });
     let titleEditField = within(unitHeaderTitle)
       .queryByRole('textbox', { name: headerTitleMessages.ariaLabelButtonEdit.defaultMessage });
     expect(titleEditField).not.toBeInTheDocument();
@@ -885,7 +942,7 @@ describe('<CourseUnit />', () => {
         ...updatedCourseSectionVerticalData,
       });
 
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const addNewUnitBtn = screen.getByRole('button', { name: courseSequenceMessages.newUnitBtnText.defaultMessage });
     units = screen.getAllByTestId('course-unit-btn');
@@ -897,6 +954,26 @@ describe('<CourseUnit />', () => {
     expect(mockedUsedNavigate).toHaveBeenCalled();
     expect(mockedUsedNavigate)
       .toHaveBeenCalledWith(`/course/${courseId}/container/${blockId}/${updatedAncestorsChild.id}`, { replace: true });
+  });
+
+  it('opens the new unit, with its title ready to edit, after adding a unit', async () => {
+    const user = userEvent.setup();
+    axiosMock
+      .onPost(postXBlockBaseApiUrl(), { parent_locator: sequenceId, category: 'vertical', display_name: 'Unit' })
+      .reply(200, courseCreateXblockMock);
+    render(<RootWrapper />);
+
+    await user.click(await screen.findByRole('button', { name: courseSequenceMessages.newUnitBtnText.defaultMessage }));
+
+    await waitFor(() => {
+      expect(mockedUsedNavigate).toHaveBeenCalledWith(
+        `/course/${courseCreateXblockMock.courseKey}/container/${courseCreateXblockMock.locator}/${sequenceId}`,
+        courseId,
+      );
+    });
+    expect(
+      await screen.findByRole('textbox', { name: headerTitleMessages.ariaLabelButtonEdit.defaultMessage }),
+    ).toBeInTheDocument();
   });
 
   it('Show or hide new unit button based on parent sequence childAddable action', async () => {
@@ -917,9 +994,11 @@ describe('<CourseUnit />', () => {
     // to wait for loading
     await screen.findByTestId('unit-header-title');
     // The new unit button should not be visible when childAddable is false
-    expect(
-      screen.queryByRole('button', { name: courseSequenceMessages.newUnitBtnText.defaultMessage }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: courseSequenceMessages.newUnitBtnText.defaultMessage }),
+      ).not.toBeInTheDocument()
+    );
   });
 
   it('the sequence unit is updated after changing the unit header', async () => {
@@ -956,7 +1035,7 @@ describe('<CourseUnit />', () => {
         ...updatedCourseSectionVerticalData,
       });
 
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const unitHeaderTitle = screen.getByTestId('unit-header-title');
 
@@ -1231,7 +1310,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1240,7 +1319,7 @@ describe('<CourseUnit />', () => {
         },
       });
 
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     await waitFor(() => {
       const alert = screen.queryAllByRole('alert').find(
@@ -1607,7 +1686,7 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1637,7 +1716,7 @@ describe('<CourseUnit />', () => {
           ...updatedCourseSectionVerticalData,
         });
 
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
 
       units = screen.getAllByTestId('course-unit-btn');
       const updatedCourseUnits = updatedCourseSectionVerticalData
@@ -1668,7 +1747,7 @@ describe('<CourseUnit />', () => {
             enable_copy_paste_units: true,
           },
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1708,7 +1787,7 @@ describe('<CourseUnit />', () => {
           children: updatedCourseVerticalChildren,
         });
 
-      await executeThunk(fetchCourseVerticalChildrenData(blockId), store.dispatch);
+      await loadCourseVerticalChildren(queryClient, blockId);
 
       await waitFor(() => {
         const iframe = screen.getByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -1734,31 +1813,21 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
       );
+      axiosMock
+        .onPost(postXBlockBaseApiUrl())
+        .reply(200, clipboardMockResponse);
       await user.click(screen.getByRole('button', { name: courseSequenceMessages.pasteAsNewUnitLink.defaultMessage }));
 
-      const updatedCourseSectionVerticalData = cloneDeep(courseSectionVerticalMock);
-      const updatedAncestorsChild = updatedCourseSectionVerticalData.xblock_info.ancestor_info.ancestors[0];
-      set(updatedCourseSectionVerticalData, 'xblock_info.ancestor_info.ancestors[0].child_info.children', [
-        ...updatedAncestorsChild.child_info!.children,
-        courseUnitMock,
-      ]);
-
-      axiosMock
-        .onPost(postXBlockBaseApiUrl(), postXBlockBody)
-        .reply(200, clipboardMockResponse);
-      axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
-        .reply(200, updatedCourseSectionVerticalData);
-
-      global.localStorage.setItem('staticFileNotices', JSON.stringify(clipboardMockResponse.staticFileNotices));
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
-      await executeThunk(createNewCourseXBlock(camelCaseObject(postXBlockBody), null, blockId), store.dispatch);
-      const newFilesAlert = screen.getByTestId('has-new-files-alert');
+      const newFilesAlert = await screen.findByTestId('has-new-files-alert');
+      // The notices are kept for the page of the new unit
+      expect(JSON.parse(global.localStorage.getItem('staticFileNotices')!)).toEqual(
+        clipboardMockResponse.staticFileNotices,
+      );
 
       expect(
         within(newFilesAlert)
@@ -1795,33 +1864,17 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
       );
+      axiosMock
+        .onPost(postXBlockBaseApiUrl())
+        .reply(200, clipboardMockResponse);
       await user.click(screen.getByRole('button', { name: courseSequenceMessages.pasteAsNewUnitLink.defaultMessage }));
 
-      const updatedCourseSectionVerticalData = cloneDeep(courseSectionVerticalMock);
-      const updatedAncestorsChild = updatedCourseSectionVerticalData.xblock_info.ancestor_info.ancestors[0];
-      set(updatedCourseSectionVerticalData, 'xblock_info.ancestor_info.ancestors[0].child_info.children', [
-        ...updatedAncestorsChild.child_info!.children,
-        courseUnitMock,
-      ]);
-
-      axiosMock
-        .onPost(postXBlockBaseApiUrl(), postXBlockBody)
-        .reply(200, clipboardMockResponse);
-      axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
-        .reply(200, {
-          ...updatedCourseSectionVerticalData,
-        });
-
-      global.localStorage.setItem('staticFileNotices', JSON.stringify(clipboardMockResponse.staticFileNotices));
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
-      await executeThunk(createNewCourseXBlock(camelCaseObject(postXBlockBody), null, blockId), store.dispatch);
-      const conflictingErrorsAlert = screen.getByTestId('has-conflicting-errors-alert');
+      const conflictingErrorsAlert = await screen.findByTestId('has-conflicting-errors-alert');
 
       expect(
         within(conflictingErrorsAlert)
@@ -1858,33 +1911,17 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
       );
+      axiosMock
+        .onPost(postXBlockBaseApiUrl())
+        .reply(200, clipboardMockResponse);
       await user.click(screen.getByRole('button', { name: courseSequenceMessages.pasteAsNewUnitLink.defaultMessage }));
 
-      const updatedCourseSectionVerticalData = cloneDeep(courseSectionVerticalMock);
-      const updatedAncestorsChild = updatedCourseSectionVerticalData.xblock_info.ancestor_info.ancestors[0];
-      set(updatedCourseSectionVerticalData, 'xblock_info.ancestor_info.ancestors[0].child_info.children', [
-        ...updatedAncestorsChild.child_info!.children,
-        courseUnitMock,
-      ]);
-
-      axiosMock
-        .onPost(postXBlockBaseApiUrl(), postXBlockBody)
-        .reply(200, clipboardMockResponse);
-      axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
-        .reply(200, {
-          ...updatedCourseSectionVerticalData,
-        });
-
-      global.localStorage.setItem('staticFileNotices', JSON.stringify(clipboardMockResponse.staticFileNotices));
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
-      await executeThunk(createNewCourseXBlock(camelCaseObject(postXBlockBody), null, blockId), store.dispatch);
-      const errorFilesAlert = screen.getByTestId('has-error-files-alert');
+      const errorFilesAlert = await screen.findByTestId('has-error-files-alert');
 
       expect(
         within(errorFilesAlert)
@@ -1910,7 +1947,7 @@ describe('<CourseUnit />', () => {
           canPasteComponent: false,
         });
 
-      await executeThunk(fetchCourseVerticalChildrenData(blockId), store.dispatch);
+      await loadCourseVerticalChildren(queryClient, blockId);
 
       expect(screen.queryByRole('button', {
         name: messages.pasteButtonText.defaultMessage,
@@ -1948,6 +1985,47 @@ describe('<CourseUnit />', () => {
       origin: '*',
     });
 
+    /** Move the first component to another unit, using the "Move" modal. */
+    const moveXBlock = async (user: ReturnType<typeof userEvent.setup>) => {
+      axiosMock
+        .onPatch(postXBlockBaseApiUrl())
+        .reply(200, {});
+      axiosMock
+        .onGet(getCourseOutlineInfoUrl(courseId))
+        .reply(200, courseOutlineInfoMock);
+
+      await screen.findByText(unitDisplayName);
+      window.dispatchEvent(messageEvent);
+      await screen.findByText(
+        moveModalMessages.moveModalTitle.defaultMessage.replace('{displayName}', requestData.title),
+      );
+
+      const currentSection = courseOutlineInfoMock.child_info.children[1];
+      await user.click(
+        await screen.findByRole('button', {
+          name:
+            `${currentSection.display_name} ${moveModalMessages.moveModalOutlineItemCurrentLocationText.defaultMessage} ${moveModalMessages.moveModalOutlineItemViewText.defaultMessage}`,
+        }),
+      );
+      const currentSubsection = currentSection.child_info.children[1];
+      await user.click(
+        await screen.findByRole('button', {
+          name: `${currentSubsection.display_name} ${moveModalMessages.moveModalOutlineItemViewText.defaultMessage}`,
+        }),
+      );
+      const targetUnit = currentSubsection.child_info!.children[0];
+      await user.click(
+        await screen.findByRole('button', {
+          name: `${targetUnit.display_name} ${moveModalMessages.moveModalOutlineItemViewText.defaultMessage}`,
+        }),
+      );
+      await user.click(screen.getByRole('button', {
+        name: moveModalMessages.moveModalSubmitButton.defaultMessage,
+      }));
+      await screen.findByText(messages.alertMoveSuccessTitle.defaultMessage);
+      return targetUnit;
+    };
+
     it('should display "Move Modal" on receive trigger message', async () => {
       render(<RootWrapper />);
 
@@ -1956,7 +2034,7 @@ describe('<CourseUnit />', () => {
       axiosMock
         .onGet(getCourseOutlineInfoUrl(courseId))
         .reply(200, courseOutlineInfoMock);
-      await executeThunk(getCourseOutlineInfoQuery(courseId), store.dispatch);
+      await loadCourseOutlineInfo(queryClient, courseId);
 
       window.dispatchEvent(messageEvent);
 
@@ -1978,7 +2056,7 @@ describe('<CourseUnit />', () => {
       axiosMock
         .onGet(getCourseOutlineInfoUrl(courseId))
         .reply(200, courseOutlineInfoMock);
-      await executeThunk(getCourseOutlineInfoQuery(courseId), store.dispatch);
+      await loadCourseOutlineInfo(queryClient, courseId);
 
       window.dispatchEvent(messageEvent);
 
@@ -2029,7 +2107,7 @@ describe('<CourseUnit />', () => {
       axiosMock
         .onGet(getCourseOutlineInfoUrl(courseId))
         .reply(200, courseOutlineInfoMock);
-      await executeThunk(getCourseOutlineInfoQuery(courseId), store.dispatch);
+      await loadCourseOutlineInfo(queryClient, courseId);
 
       window.dispatchEvent(messageEvent);
 
@@ -2076,25 +2154,42 @@ describe('<CourseUnit />', () => {
       });
     });
 
+    it('closes the modal and tells the iframe as soon as the component is moved', async () => {
+      const user = userEvent.setup();
+      render(<RootWrapper />);
+      const iframe = await screen.findByTitle(
+        xblockContainerIframeMessages.xblockIframeTitle.defaultMessage,
+      ) as HTMLIFrameElement;
+      const postMessage = jest.spyOn(iframe.contentWindow!, 'postMessage');
+      // The unit is never refetched
+      axiosMock.onGet(getCourseSectionVerticalApiUrl(blockId)).reply(() => new Promise(() => {}));
+      axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(() => new Promise(() => {}));
+
+      await moveXBlock(user);
+
+      expect(postMessage).toHaveBeenCalledWith({
+        type: messageTypes.completeXBlockMoving,
+        payload: { locator: requestData.sourceLocator },
+      }, '*');
+      expect(screen.queryByText(
+        moveModalMessages.moveModalTitle.defaultMessage.replace('{displayName}', requestData.title),
+      )).not.toBeInTheDocument();
+      // The outline was loaded once, when the modal was opened, and not again after the move
+      const outlineRequests = () =>
+        axiosMock.history.get.filter((request) => request.url === getCourseOutlineInfoUrl(courseId));
+      expect(outlineRequests()).toHaveLength(1);
+
+      // It's loaded again when the modal is opened again
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+      window.dispatchEvent(messageEvent);
+      await waitFor(() => expect(outlineRequests()).toHaveLength(2));
+    });
+
     it('should display "Move Confirmation" alert after moving and undo operations', async () => {
       const user = userEvent.setup();
       render(<RootWrapper />);
 
-      axiosMock
-        .onPatch(postXBlockBaseApiUrl())
-        .reply(200, {});
-
-      await executeThunk(
-        patchUnitItemQuery({
-          sourceLocator: requestData.sourceLocator,
-          targetParentLocator: requestData.targetParentLocator,
-          title: requestData.title,
-          currentParentLocator: requestData.currentParentLocator,
-          isMoving: requestData.isMoving,
-          callbackFn: requestData.callbackFn,
-        }),
-        store.dispatch,
-      );
+      await moveXBlock(user);
 
       simulatePostMessageEvent(messageTypes.rollbackMovedXBlock, { locator: requestData.sourceLocator });
 
@@ -2122,6 +2217,12 @@ describe('<CourseUnit />', () => {
       await waitFor(() => {
         expect(screen.getByText(messages.alertMoveCancelTitle.defaultMessage)).toBeInTheDocument();
       });
+      // The undo moves the component back to this unit
+      expect(axiosMock.history.patch).toHaveLength(2);
+      expect(JSON.parse(axiosMock.history.patch[1].data)).toEqual({
+        parent_locator: blockId,
+        move_source_locator: requestData.sourceLocator,
+      });
       expect(screen.getByText(
         messages.alertMoveCancelDescription.defaultMessage.replace('{title}', requestData.title),
       )).toBeInTheDocument();
@@ -2134,31 +2235,26 @@ describe('<CourseUnit />', () => {
       const user = userEvent.setup();
       render(<RootWrapper />);
 
-      axiosMock
-        .onPatch(postXBlockBaseApiUrl())
-        .reply(200, {});
-
-      await executeThunk(
-        patchUnitItemQuery({
-          sourceLocator: requestData.sourceLocator,
-          targetParentLocator: requestData.targetParentLocator,
-          title: requestData.title,
-          currentParentLocator: requestData.currentParentLocator,
-          isMoving: requestData.isMoving,
-          callbackFn: requestData.callbackFn,
-        }),
-        store.dispatch,
-      );
+      const targetUnit = await moveXBlock(user);
 
       const newLocationButton = screen.getByRole('button', {
         name: messages.newLocationButton.defaultMessage,
         hidden: true,
       });
       await user.click(newLocationButton);
-      expect(mockedUsedNavigate).toHaveBeenCalledWith(
-        `/course/${courseId}/container/${blockId}/${requestData.currentParentLocator}`,
-        { replace: true },
-      );
+      expect(mockedUsedNavigate).toHaveBeenCalledWith(`/course/${courseId}/container/${targetUnit.id}`);
+    });
+
+    it('should hide the "Move Confirmation" alert when dismissed', async () => {
+      const user = userEvent.setup();
+      render(<RootWrapper />);
+
+      await moveXBlock(user);
+      await user.click(screen.getByRole('button', { name: /dismiss/i, hidden: true }));
+
+      await waitFor(() => {
+        expect(screen.queryByText(messages.alertMoveSuccessTitle.defaultMessage)).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -2344,7 +2440,7 @@ describe('<CourseUnit />', () => {
             category: 'library_content',
           },
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
     });
 
     it('navigates to library content page on receive window event', async () => {
@@ -2427,7 +2523,7 @@ describe('<CourseUnit />', () => {
             category: 'split_test',
           },
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
     });
 
     it('navigates to split test content page on receive window event', async () => {
@@ -2582,7 +2678,7 @@ describe('<CourseUnit />', () => {
             category: 'custom_container',
           },
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
     });
 
     it('renders the add-component strip for a generic container XBlock type', async () => {
@@ -2700,7 +2796,7 @@ describe('<CourseUnit />', () => {
       .reply(200, updatedCourseVerticalChildrenMock);
 
     render(<RootWrapper />);
-    await executeThunk(fetchCourseVerticalChildrenData(blockId), store.dispatch);
+    await loadCourseVerticalChildren(queryClient, blockId);
 
     await waitFor(() => {
       const iframe = screen.getByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -2725,7 +2821,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -2737,7 +2833,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     // The user can view the upstream library, so the alert links to it
     const libraryLink = await screen.findByRole('link', {
@@ -2781,7 +2877,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -2793,7 +2889,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     await waitFor(() => {
       expect(validateUserPermissionsMock).toHaveBeenCalledWith({
@@ -2820,11 +2916,11 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     expect(await screen.findByRole('tab', { name: /details/i })).toBeInTheDocument();
     const settingsTab = screen.getByRole('tab', { name: /settings/i });
@@ -2853,7 +2949,7 @@ describe('<CourseUnit />', () => {
           currently_visible_to_students: true,
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Live')).toBeInTheDocument();
   });
@@ -2867,11 +2963,11 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
@@ -2951,7 +3047,7 @@ describe('<CourseUnit />', () => {
           visibility_state: 'staff_only',
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     // (1) Chip in the header.
     // (2) Status title in the unit sidebar.
@@ -2967,11 +3063,11 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
@@ -3016,7 +3112,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
@@ -3062,8 +3158,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
-    await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
@@ -3095,7 +3190,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
@@ -3136,8 +3231,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
-    await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
     expect(await screen.findByText(/this unit is restricted to group a and staff/i)).toBeInTheDocument();
   });
@@ -3150,7 +3244,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
@@ -3191,8 +3285,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
-    await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
     expect(await screen.findByText(/access restrictions applied/i)).toBeInTheDocument();
     expect(
@@ -3210,7 +3303,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
@@ -3225,8 +3318,7 @@ describe('<CourseUnit />', () => {
           currently_visible_to_students: false,
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
-    await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(never published\)/i })).toBeInTheDocument();
@@ -3247,7 +3339,7 @@ describe('<CourseUnit />', () => {
           published: true,
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Scheduled')).toBeInTheDocument();
   });
@@ -3267,7 +3359,7 @@ describe('<CourseUnit />', () => {
           has_changes: true,
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Unpublished changes')).toBeInTheDocument();
   });
@@ -3286,7 +3378,7 @@ describe('<CourseUnit />', () => {
           discussion_enabled: true,
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Discussions Enabled')).toBeInTheDocument();
   });
@@ -3333,7 +3425,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Access: Visibility group 1')).toBeInTheDocument();
   });
@@ -3380,7 +3472,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Access: 3 Groups')).toBeInTheDocument();
   });
@@ -3454,7 +3546,7 @@ describe('<CourseUnit />', () => {
       const sidebarToggle = await screen.findByTestId('sidebar-toggle');
       // oxlint-disable-next-line jest/no-standalone-expect - expect() does work correctly inside beforeEach()
       expect(sidebarToggle).toBeInTheDocument();
-      const addButton = within(sidebarToggle).getByRole('button', { name: 'Add' });
+      const addButton = await within(sidebarToggle).findByRole('button', { name: 'Add' });
       // oxlint-disable-next-line jest/no-standalone-expect - expect() does work correctly inside beforeEach()
       expect(addButton).toBeInTheDocument();
       await user.click(addButton);
@@ -3705,7 +3797,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3717,7 +3809,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     expect(await screen.findByText(messages.alertLibraryUnitReadOnlyLinkText.defaultMessage)).toBeInTheDocument();
 
@@ -3800,6 +3892,8 @@ describe('<CourseUnit />', () => {
 
     it('opens delete modal and deletes component from sidebar menu', async () => {
       const user = userEvent.setup();
+      // Like the app: components mounted again don't refetch a query loaded less than an hour ago.
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
       await renderComponentSidebar();
 
       const menuToggle = await screen.findByRole('button', { name: 'Item Menu' });
@@ -3818,12 +3912,27 @@ describe('<CourseUnit />', () => {
         .reply(200, courseVerticalChildrenMock);
 
       const confirmBtn = await screen.findByRole('button', { name: /^delete$/i });
+      axiosMock.resetHistory();
       await user.click(confirmBtn);
 
       await waitFor(() => {
         expect(axiosMock.history.delete.length).toBe(1);
       });
       expect(axiosMock.history.delete[0].url).toBe(getXBlockBaseApiUrl(componentId));
+
+      // The unit and its children are loaded again, once each
+      const unitRequests = () =>
+        axiosMock.history.get.map((request) => request.url).filter((url) => (
+          [getCourseSectionVerticalApiUrl(blockId), getCourseVerticalChildrenApiUrl(blockId)].includes(url)
+        ));
+      await waitFor(() =>
+        expect(unitRequests()).toEqual(expect.arrayContaining([
+          getCourseSectionVerticalApiUrl(blockId),
+          getCourseVerticalChildrenApiUrl(blockId),
+        ]))
+      );
+      await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
+      expect(unitRequests()).toHaveLength(2);
     });
 
     it('opens move modal from sidebar menu', async () => {
@@ -3957,7 +4066,7 @@ describe('<CourseUnit />', () => {
             },
           },
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
       await renderUnitInfoSidebar(unitWithUpstream);
 
       axiosMock.onDelete(getDownstreamApiUrl(unitId)).reply(200, {});
@@ -3992,7 +4101,7 @@ describe('<CourseUnit />', () => {
             upstream_info: { upstream_ref: upstreamRef },
           },
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId, courseId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
       await renderUnitInfoSidebar(unitWithUpstream);
 
       const menuToggle = screen.getByRole('button', { name: 'Item Menu' });

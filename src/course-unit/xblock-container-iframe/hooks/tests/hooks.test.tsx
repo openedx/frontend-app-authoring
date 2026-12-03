@@ -4,10 +4,8 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import { initializeMockApp } from '@edx/frontend-platform';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { Provider } from 'react-redux';
 
 import { messageTypes } from '../../../constants';
-import initializeStore from '../../../../store';
 import { useMessageHandlers } from '..';
 
 jest.useFakeTimers();
@@ -19,7 +17,6 @@ jest.mock('@edx/frontend-platform/logging', () => ({
 describe('useMessageHandlers', () => {
   let handlers;
   let result;
-  let store;
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -29,20 +26,18 @@ describe('useMessageHandlers', () => {
   });
 
   const wrapper = ({ children }) => (
-    <Provider store={store}>
-      <IntlProvider locale="en">
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-      </IntlProvider>
-    </Provider>
+    <IntlProvider locale="en">
+      <QueryClientProvider client={queryClient}>
+        {children}
+      </QueryClientProvider>
+    </IntlProvider>
   );
 
   beforeEach(() => {
     handlers = {
       courseId: 'course-v1:Test+101+2025',
       navigate: jest.fn(),
-      dispatch: jest.fn(),
+      reportSavingError: jest.fn(),
       setIframeOffset: jest.fn(),
       handleDeleteXBlock: jest.fn(),
       handleUnlinkXBlock: jest.fn(),
@@ -66,7 +61,6 @@ describe('useMessageHandlers', () => {
     });
 
     mockWaffleFlags();
-    store = initializeStore();
 
     ({ result } = renderHook(() => useMessageHandlers(handlers), { wrapper }));
   });
@@ -83,6 +77,7 @@ describe('useMessageHandlers', () => {
   });
 
   it.each([
+    [messageTypes.studioAjaxError, { error: { message: 'Failed' } }, 'reportSavingError', { message: 'Failed' }],
     [messageTypes.editXBlock, { id: 'test-xblock-id' }, 'handleShowLegacyEditXBlockModal', 'test-xblock-id'],
     [messageTypes.closeXBlockEditorModal, {}, 'handleCloseLegacyEditorXBlockModal', undefined],
     [messageTypes.saveEditedXBlockData, {}, 'handleSaveEditedXBlockData', undefined],

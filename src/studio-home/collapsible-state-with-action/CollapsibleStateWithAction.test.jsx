@@ -1,31 +1,17 @@
-import React from 'react';
-import { useSelector } from 'react-redux';
 import {
-  render,
   fireEvent,
+  initializeMocks,
+  render,
+  screen,
   waitFor,
-} from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
-import MockAdapter from 'axios-mock-adapter';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+} from '@src/testUtils';
 
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import { COURSE_CREATOR_STATES } from '../../constants';
-import initializeStore from '../../store';
-import { executeThunk } from '../../utils';
-import { requestCourseCreatorQuery } from '../data/thunks';
-import { getRequestCourseCreatorUrl } from '../data/api';
+import { getRequestCourseCreatorUrl, getStudioHomeApiUrl } from '../data/api';
 import messages from './messages';
 import CollapsibleStateWithAction from '.';
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
-
-let store;
 let axiosMock;
 
 const {
@@ -33,70 +19,82 @@ const {
   studioShortName,
 } = studioHomeMock;
 
-const RootWrapper = (props) => (
-  <AppProvider store={store}>
-    <IntlProvider locale="en" messages={{}}>
-      <CollapsibleStateWithAction {...props} />
-    </IntlProvider>
-  </AppProvider>
-);
-
 const props = {
   state: COURSE_CREATOR_STATES.unrequested,
 };
 
 describe('<CollapsibleStateWithAction />', () => {
-  beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    axiosMock.onPost(getRequestCourseCreatorUrl()).reply(200, studioHomeMock);
-    await executeThunk(requestCourseCreatorQuery(), store.dispatch);
+  beforeEach(() => {
+    const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
   });
 
-  it('renders collapsible unrequested state successfully closed', () => {
-    useSelector.mockReturnValue(studioHomeMock);
-
-    const { getByText, queryByText } = render(<RootWrapper {...props} />);
-    expect(getByText(`Becoming a course creator in ${studioShortName}`)).toBeInTheDocument();
-    expect(queryByText(`${studioName} is a hosted solution for our xConsortium partners and selected guests.`)).not
-      .toBeInTheDocument();
+  it('renders collapsible unrequested state successfully closed', async () => {
+    render(<CollapsibleStateWithAction {...props} />);
+    expect(await screen.findByText(`Becoming a course creator in ${studioShortName}`)).toBeInTheDocument();
+    expect(screen.queryByText(`${studioName} is a hosted solution for our xConsortium partners and selected guests.`))
+      .not.toBeInTheDocument();
   });
 
   it('renders collapsible pending state successfully closed', () => {
-    useSelector.mockReturnValue(studioHomeMock);
-
-    const initialState = { ...props, state: COURSE_CREATOR_STATES.pending };
-    const { getByText } = render(<RootWrapper {...initialState} />);
-    expect(getByText(messages.pendingCollapsibleTitle.defaultMessage)).toBeInTheDocument();
+    render(<CollapsibleStateWithAction {...props} state={COURSE_CREATOR_STATES.pending} />);
+    expect(screen.getByText(messages.pendingCollapsibleTitle.defaultMessage)).toBeInTheDocument();
   });
 
   it('renders collapsible denied state successfully closed', () => {
-    useSelector.mockReturnValue(studioHomeMock);
-
-    const initialState = { ...props, state: COURSE_CREATOR_STATES.denied };
-    const { getByText } = render(<RootWrapper {...initialState} />);
-    expect(getByText(messages.deniedCollapsibleTitle.defaultMessage)).toBeInTheDocument();
+    render(<CollapsibleStateWithAction {...props} state={COURSE_CREATOR_STATES.denied} />);
+    expect(screen.getByText(messages.deniedCollapsibleTitle.defaultMessage)).toBeInTheDocument();
   });
 
   it('renders collapsible denied state successfully opened', async () => {
-    useSelector.mockReturnValue(studioHomeMock);
-
-    const initialState = { ...props, state: COURSE_CREATOR_STATES.denied };
-    const { getByText } = render(<RootWrapper {...initialState} />);
-    const container = getByText(messages.deniedCollapsibleTitle.defaultMessage);
+    render(<CollapsibleStateWithAction {...props} state={COURSE_CREATOR_STATES.denied} />);
+    const container = screen.getByText(messages.deniedCollapsibleTitle.defaultMessage);
 
     fireEvent.click(container);
     await waitFor(() => {
-      expect(getByText(messages.deniedCollapsibleState.defaultMessage)).toBeInTheDocument();
-      expect(getByText(messages.deniedCollapsibleActionTitle.defaultMessage)).toBeInTheDocument();
+      expect(screen.getByText(messages.deniedCollapsibleState.defaultMessage)).toBeInTheDocument();
+      expect(screen.getByText(messages.deniedCollapsibleActionTitle.defaultMessage)).toBeInTheDocument();
     });
+  });
+
+  it('requests course creator rights, then reloads the Studio Home data', async () => {
+    axiosMock.onPost(getRequestCourseCreatorUrl()).reply(200, {});
+    render(<CollapsibleStateWithAction {...props} />);
+    fireEvent.click(await screen.findByText(`Becoming a course creator in ${studioShortName}`));
+
+    const getCountBefore = () => axiosMock.history.get.filter((req) => req.url === getStudioHomeApiUrl()).length;
+    const homeRequestsBefore = getCountBefore();
+    fireEvent.click(screen.getByRole('button', { name: messages.unrequestedCollapsibleDefaultButton.defaultMessage }));
+
+    await waitFor(() => expect(axiosMock.history.post.length).toEqual(1));
+    await waitFor(() => expect(getCountBefore()).toBeGreaterThan(homeRequestsBefore));
+    expect(
+      await screen.findByRole('button', { name: messages.unrequestedCollapsibleDefaultButton.defaultMessage }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the pending state while requesting course creator rights', async () => {
+    axiosMock.onPost(getRequestCourseCreatorUrl()).reply(() => new Promise(() => {}));
+    render(<CollapsibleStateWithAction {...props} />);
+    fireEvent.click(await screen.findByText(`Becoming a course creator in ${studioShortName}`));
+
+    fireEvent.click(screen.getByRole('button', { name: messages.unrequestedCollapsibleDefaultButton.defaultMessage }));
+
+    expect(
+      await screen.findByRole('button', { name: messages.unrequestedCollapsiblePendingButton.defaultMessage }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('shows the error state when requesting course creator rights fails', async () => {
+    axiosMock.onPost(getRequestCourseCreatorUrl()).reply(500);
+    render(<CollapsibleStateWithAction {...props} />);
+    fireEvent.click(await screen.findByText(`Becoming a course creator in ${studioShortName}`));
+
+    fireEvent.click(screen.getByRole('button', { name: messages.unrequestedCollapsibleDefaultButton.defaultMessage }));
+
+    expect(
+      await screen.findByRole('button', { name: messages.unrequestedCollapsibleFailedButton.defaultMessage }),
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 });

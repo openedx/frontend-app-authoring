@@ -1,8 +1,9 @@
 import { AxiosError } from 'axios';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { NOTIFICATION_MESSAGES } from '../../constants';
-import { closeToastOutsideReact, showToastOutsideReact } from '../../generic/toast-context';
+import { NOTIFICATION_MESSAGES } from '@src/constants';
+import { useSavingMutation } from '@src/generic/data/apiHooks';
+
 import {
   createUpdate,
   deleteUpdate,
@@ -31,18 +32,6 @@ export const useCourseHandoutsQuery = (courseId: string) =>
   useQuery<CourseHandouts, AxiosError>({
     queryKey: courseUpdatesQueryKeys.handouts(courseId),
     queryFn: () => getCourseHandouts(courseId),
-  });
-
-const useSavingMutation = <TData, TVariables>(
-  mutationFn: (variables: TVariables) => Promise<TData>,
-  onSuccess: () => Promise<unknown> | void,
-  notification: string = NOTIFICATION_MESSAGES.saving,
-) =>
-  useMutation({
-    mutationFn,
-    onMutate: () => showToastOutsideReact(notification),
-    onSettled: () => closeToastOutsideReact(),
-    onSuccess,
   });
 
 export const useCreateCourseUpdate = (courseId: string) => {

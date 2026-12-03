@@ -1,28 +1,6 @@
-import { type DeprecatedReduxState } from '@src/store';
-import { RequestStatus } from '@src/data/constants';
-
 export const courseId = 'course';
 
-export const initialState = {
-  studioHome: {
-    loadingStatuses: {
-      studioHomeLoadingStatus: RequestStatus.IN_PROGRESS,
-      courseNotificationLoadingStatus: RequestStatus.IN_PROGRESS,
-      courseLoadingStatus: RequestStatus.IN_PROGRESS,
-      libraryLoadingStatus: RequestStatus.IN_PROGRESS,
-    },
-    savingStatuses: {
-      courseCreatorSavingStatus: '',
-      deleteNotificationSavingStatus: '',
-    },
-    studioHomeData: {},
-    studioHomeCoursesRequestParams: {
-      currentPage: 1,
-    },
-  },
-} satisfies Partial<DeprecatedReduxState>;
-
-export const generateGetStudioHomeDataApiResponse = (): DeprecatedReduxState['studioHome']['studioHomeData'] => ({
+export const generateGetStudioHomeDataApiResponse = () => ({
   allowCourseReruns: true,
   allowedOrganizations: ['edx', 'org'],
   archivedCourses: [],

@@ -6,11 +6,9 @@
     "@edx/frontend-app-authoring": "*",
     "@edx/frontend-platform": "*",
     "@openedx/paragon": "*",
-    "@reduxjs/toolkit": "*",
     "lodash": "*",
     "prop-types": "*",
     "react": "*",
-    "react-redux": "*",
     "react-router-dom": "*",
     "yup": "*"
   },

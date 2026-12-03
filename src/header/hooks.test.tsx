@@ -1,10 +1,12 @@
-import { useSelector } from 'react-redux';
 import { getConfig, setConfig } from '@edx/frontend-platform';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
+import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
+import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
+import { initializeMocks } from '@src/testUtils';
 import messages from './messages';
 import {
   useContentMenuItems,
@@ -24,10 +26,15 @@ jest.mock('@edx/frontend-platform/i18n', () => ({
 // Bypass React Query for waffle flags, and just return the default values.
 mockWaffleFlags({});
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
+jest.mock('@src/studio-home/data/apiHooks', () => ({
+  ...jest.requireActual('@src/studio-home/data/apiHooks'),
+  useStudioHomeData: jest.fn(),
 }));
+
+/** Set the Studio Home data that the header hooks read */
+const mockStudioHomeData = (data: Record<string, unknown>) => {
+  jest.mocked(useStudioHomeData).mockReturnValue({ data } as unknown as ReturnType<typeof useStudioHomeData>);
+};
 
 jest.mock('@src/authz/hooks', () => ({
   ...jest.requireActual('@src/authz/hooks'),
@@ -74,7 +81,7 @@ describe('header utils', () => {
         canViewPagesAndResources: true,
         canViewFiles: true,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       setConfig({
@@ -97,7 +104,7 @@ describe('header utils', () => {
         canViewPagesAndResources: true,
         canViewFiles: true,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       setConfig({
@@ -114,7 +121,7 @@ describe('header utils', () => {
         isLoading: false,
         canViewFiles: false,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       const actualItems =
@@ -128,7 +135,7 @@ describe('header utils', () => {
         isLoading: false,
         canViewFiles: true,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       const actualItems =
@@ -142,7 +149,7 @@ describe('header utils', () => {
         isLoading: false,
         canViewFiles: true,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       const actualItems =
@@ -158,7 +165,7 @@ describe('header utils', () => {
         canManageLibraryUpdates: true,
         canViewCourseUpdates: false,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: true,
       });
       const actualItems =
@@ -171,7 +178,7 @@ describe('header utils', () => {
         isLoading: false,
         canViewCourseUpdates: false,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       const actualItems =
@@ -186,7 +193,7 @@ describe('header utils', () => {
         isAuthzEnabled: true,
         canViewCourseUpdates: true,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       const actualItems =
@@ -201,7 +208,7 @@ describe('header utils', () => {
         isAuthzEnabled: false,
         canViewCourseUpdates: true,
       } as any);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: false,
       });
       const actualItems =
@@ -211,7 +218,7 @@ describe('header utils', () => {
     });
     it('when authz enabled and user has canViewPagesAndResources should include pages and resources option', async () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      jest.mocked(useSelector).mockReturnValue({ librariesV2Enabled: false });
+      mockStudioHomeData({ librariesV2Enabled: false });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
         isLoading: false,
         isAuthzEnabled: true,
@@ -225,7 +232,7 @@ describe('header utils', () => {
     });
     it('when authz enabled and user lacks canViewPagesAndResources should not include pages and resources option', async () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      jest.mocked(useSelector).mockReturnValue({ librariesV2Enabled: false });
+      mockStudioHomeData({ librariesV2Enabled: false });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
         isLoading: false,
         isAuthzEnabled: true,
@@ -272,7 +279,7 @@ describe('header utils', () => {
         canViewPagesAndResources: false,
         canViewFiles: false,
       } as ReturnType<typeof useCourseUserPermissions>);
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         librariesV2Enabled: true,
       });
       const actualItems =
@@ -290,7 +297,7 @@ describe('header utils', () => {
     });
     beforeEach(() => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: false });
-      jest.mocked(useSelector).mockReturnValue({
+      mockStudioHomeData({
         canAccessAdvancedSettings: true,
       });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
@@ -320,7 +327,7 @@ describe('header utils', () => {
       expect(actualItemsTitle).toContain('Advanced Settings');
     });
     it('when user has no access to advanced settings should not include advanced settings option', () => {
-      jest.mocked(useSelector).mockReturnValue({ canAccessAdvancedSettings: false });
+      mockStudioHomeData({ canAccessAdvancedSettings: false });
       const actualItemsTitle = renderHook(() => useSettingMenuItems('course-123'), { wrapper: createWrapper() }).result
         .current.map((item) => item.title);
       expect(actualItemsTitle).not.toContain('Advanced Settings');
@@ -657,6 +664,53 @@ describe('header utils', () => {
         title: 'Library Team',
         href: 'http://admin-console.com/authz?scope=library-123',
       });
+    });
+  });
+
+  describe('with the Studio Home data loaded from the server', () => {
+    beforeEach(() => {
+      // Use the real query, not the mock
+      jest.mocked(useStudioHomeData).mockImplementation(
+        jest.requireActual('@src/studio-home/data/apiHooks').useStudioHomeData,
+      );
+      mockWaffleFlags({ enableAuthzCourseAuthoring: false });
+      jest.mocked(useCourseUserPermissions).mockReturnValue({
+        isLoading: false,
+        isAuthzEnabled: false,
+        canViewCourse: true,
+        canManageLibraryUpdates: true,
+        canViewAdvancedSettings: true,
+      } as ReturnType<typeof useCourseUserPermissions>);
+    });
+
+    it('adds the course libraries and advanced settings links once the data is loaded', async () => {
+      const { axiosMock } = initializeMocks();
+      axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
+        libraries_v2_enabled: true,
+        can_access_advanced_settings: true,
+      });
+      const wrapper = createWrapper();
+      const content = renderHook(() => useContentMenuItems('course-123'), { wrapper });
+      const settings = renderHook(() => useSettingMenuItems('course-123'), { wrapper });
+
+      await waitFor(() => {
+        expect(content.result.current.map((item) => item.title)).toContain('Library Updates');
+      });
+      await waitFor(() => {
+        expect(settings.result.current.map((item) => item.title)).toContain('Advanced Settings');
+      });
+    });
+
+    it('leaves them out while the data cannot be loaded', async () => {
+      const { axiosMock } = initializeMocks();
+      axiosMock.onGet(getStudioHomeApiUrl()).reply(500);
+      const wrapper = createWrapper();
+      const content = renderHook(() => useContentMenuItems('course-123'), { wrapper });
+      const settings = renderHook(() => useSettingMenuItems('course-123'), { wrapper });
+
+      await waitFor(() => expect(axiosMock.history.get.length).toBeGreaterThan(0));
+      expect(content.result.current.map((item) => item.title)).not.toContain('Library Updates');
+      expect(settings.result.current.map((item) => item.title)).not.toContain('Advanced Settings');
     });
   });
 

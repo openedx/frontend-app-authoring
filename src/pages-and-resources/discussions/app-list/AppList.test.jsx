@@ -3,20 +3,17 @@ import {
   render,
   screen,
   within,
-  queryAllByRole,
   waitFor,
-  fireEvent,
   initializeMocks,
+  userEvent,
 } from '@src/testUtils';
-import { act } from 'react-dom/test-utils';
 import { breakpoints } from '@openedx/paragon';
-import userEvent from '@testing-library/user-event';
 import { Context as ResponsiveContext } from 'react-responsive';
 
-import { executeThunk } from '@src/utils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from '../data/api';
-import { fetchDiscussionSettings, fetchProviders } from '../data/thunks';
+import DiscussionsProvider from '../DiscussionsProvider';
 import {
   generateProvidersApiResponse,
   piazzaApiResponse,
@@ -26,85 +23,84 @@ import AppList from './AppList';
 import messages from './messages';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
+// The providers in generateProvidersApiResponse(): legacy, openedx, piazza and discourse.
+const appCount = 4;
 let axiosMock;
-let store;
-let container;
 
-const mockStore = async (mockResponse, provider) => {
+const mockApi = (mockResponse, provider) => {
   axiosMock.onGet(getDiscussionsProvidersUrl(courseId))
     .reply(200, generateProvidersApiResponse(false, provider));
   axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(200, mockResponse);
-  await executeThunk(fetchProviders(courseId), store.dispatch);
-  await executeThunk(fetchDiscussionSettings(courseId), store.dispatch);
 };
 
 function renderComponent(screenWidth = breakpoints.extraLarge.minWidth) {
-  const wrapper = render(
+  return render(
     <CourseAuthoringProvider courseId={courseId}>
-      <ResponsiveContext.Provider value={{ width: screenWidth }}>
-        <AppList />
-      </ResponsiveContext.Provider>
+      <PagesAndResourcesProvider courseId={courseId}>
+        <DiscussionsProvider courseId={courseId} path={`/course/${courseId}/pages-and-resources/discussion`}>
+          <ResponsiveContext.Provider value={{ width: screenWidth }}>
+            <AppList />
+          </ResponsiveContext.Provider>
+        </DiscussionsProvider>
+      </PagesAndResourcesProvider>
     </CourseAuthoringProvider>,
   );
-  container = wrapper.container;
 }
 
 describe('AppList', () => {
   describe('AppList for Admin role', () => {
-    beforeEach(async () => {
-      const mocks = initializeMocks();
-
-      store = mocks.reduxStore;
-      axiosMock = mocks.axiosMock;
-      await mockStore(piazzaApiResponse);
+    beforeEach(() => {
+      ({ axiosMock } = initializeMocks());
+      mockApi(piazzaApiResponse);
     });
 
     test('Successfully shows the disable toggle state of the hide discussion tab by default.', async () => {
       renderComponent();
 
-      await waitFor(async () => {
-        const hideDiscussionTab = screen.getByTestId('hide-discussion');
-
-        expect(hideDiscussionTab).not.toBeChecked();
-      });
+      expect(await screen.findByTestId('hide-discussion')).not.toBeChecked();
     });
 
-    test.each([
-      { title: 'Ok', description: 'Enable the toggle state by clicking on OK button' },
-      { title: 'Cancel', description: 'Disable the toggle state by clicking on Cancel button' },
-    ])('%s of the hide discussion tab', async ({ title }) => {
+    test('hides the discussion tab once the user confirms', async () => {
+      const user = userEvent.setup();
+      axiosMock.onPost(getDiscussionsSettingsUrl(courseId)).reply(200, { ...piazzaApiResponse, enabled: false });
       renderComponent();
 
-      await waitFor(async () => {
-        let hideDiscussionTab = screen.getByTestId('hide-discussion');
+      await user.click(await screen.findByTestId('hide-discussion'));
+      const dialog = await screen.findByRole('dialog', { name: messages.hideDiscussionTabTitle.defaultMessage });
 
-        await act(async () => {
-          fireEvent.click(hideDiscussionTab);
-        });
+      // Once saved, the settings are loaded again and show the tab as hidden.
+      axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(200, { ...piazzaApiResponse, enabled: false });
+      await user.click(within(dialog).getByRole('button', { name: messages.hideDiscussionOkButton.defaultMessage }));
 
-        const actionButton = screen.queryByText(title);
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expect.objectContaining({
+        enabled: false,
+        posting_restrictions: 'enabled',
+        provider_type: 'piazza',
+      }));
+      await waitFor(() => expect(screen.getByTestId('hide-discussion')).toBeChecked());
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 
-        await act(async () => {
-          fireEvent.click(actionButton);
-        });
+    test('keeps the discussion tab shown if the user cancels', async () => {
+      const user = userEvent.setup();
+      renderComponent();
 
-        hideDiscussionTab = screen.getByTestId('hide-discussion');
+      await user.click(await screen.findByTestId('hide-discussion'));
+      const dialog = await screen.findByRole('dialog', { name: messages.hideDiscussionTabTitle.defaultMessage });
+      await user.click(
+        within(dialog).getByRole('button', { name: messages.hideDiscussionCancelButton.defaultMessage }),
+      );
 
-        if (title === 'OK') {
-          expect(hideDiscussionTab).toBeChecked();
-        } else {
-          expect(hideDiscussionTab).not.toBeChecked();
-        }
-      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getByTestId('hide-discussion')).not.toBeChecked();
+      expect(axiosMock.history.post.length).toBe(0);
     });
 
     test('display a card for each available app', async () => {
       renderComponent();
 
-      await waitFor(async () => {
-        const appCount = await store.getState().discussions.appIds.length;
-        expect(screen.queryAllByRole('radio')).toHaveLength(appCount);
-      });
+      await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(appCount));
     });
 
     test('displays the FeaturesTable at desktop sizes', async () => {
@@ -114,57 +110,69 @@ describe('AppList', () => {
 
     test('hides the FeaturesTable at mobile sizes', async () => {
       renderComponent(breakpoints.extraSmall.maxWidth);
-      await waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument());
+      await screen.findAllByRole('radio');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });
 
     test('hides the FeaturesList at desktop sizes', async () => {
       renderComponent();
-      await waitFor(() =>
-        expect(screen.queryByText(messages['supportedFeatureList-mobile-show'].defaultMessage))
-          .not.toBeInTheDocument()
-      );
+      await screen.findAllByRole('radio');
+      expect(screen.queryByText(messages['supportedFeatureList-mobile-show'].defaultMessage)).not.toBeInTheDocument();
     });
 
     test('displays the FeaturesList at mobile sizes', async () => {
       renderComponent(breakpoints.extraSmall.maxWidth);
 
-      await waitFor(async () => {
-        const appCount = await store.getState().discussions.appIds.length;
+      await waitFor(() =>
         expect(screen.queryAllByText(messages['supportedFeatureList-mobile-show'].defaultMessage))
-          .toHaveLength(appCount);
-      });
+          .toHaveLength(appCount)
+      );
     });
 
-    test('selectApp is called when an app is clicked', async () => {
+    test('selects the provider in use by default', async () => {
+      renderComponent();
+
+      const selectedCard = await screen.findByRole('radio', { checked: true });
+      expect(within(selectedCard).getByLabelText('Select Piazza')).toBeInTheDocument();
+    });
+
+    test('selects an app when it is clicked', async () => {
       const user = userEvent.setup();
       renderComponent();
 
-      await user.click(await screen.findByLabelText('Select Piazza'));
+      await user.click(await screen.findByLabelText('Select Discourse'));
       const clickedCard = screen.getByRole('radio', { checked: true });
-      expect(within(clickedCard).queryByLabelText('Select Piazza')).toBeInTheDocument();
+      expect(within(clickedCard).queryByLabelText('Select Discourse')).toBeInTheDocument();
+    });
+
+    test('shows a message when there are no apps', async () => {
+      axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, {
+        active: 'legacy',
+        features: [],
+        available: {},
+      });
+      renderComponent();
+
+      expect(await screen.findByText(messages.noApps.defaultMessage)).toBeInTheDocument();
     });
   });
 
   describe('AppList for Non Admin role', () => {
-    beforeEach(async () => {
-      const mocks = initializeMocks({
+    beforeEach(() => {
+      ({ axiosMock } = initializeMocks({
         user: {
           userId: 3,
           username: 'abc123',
           administrator: false,
           roles: [],
         },
-      });
-
-      store = mocks.reduxStore;
-      axiosMock = mocks.axiosMock;
-      await mockStore(legacyApiResponse, 'legacy');
+      }));
+      mockApi(legacyApiResponse, 'legacy');
     });
 
     test('does not display two edx providers card for non admin role', async () => {
       renderComponent();
-      const appCount = store.getState().discussions.appIds.length;
-      await waitFor(() => expect(queryAllByRole(container, 'radio')).toHaveLength(appCount - 1));
+      await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(appCount - 1));
     });
   });
 });
