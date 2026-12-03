@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { getConfig } from '@edx/frontend-platform';
 import {
   Button,
   Container,
@@ -17,14 +18,14 @@ import { useBlockAncestors } from '../../data/apiHooks';
  */
 const ErrorPage = ({
   message,
-  studioEndpointUrl,
   learningContextId,
 }) => {
   const intl = useIntl();
   const { data: ancestors } = useBlockAncestors();
+  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
   const outlineType = isLibraryV1Key(learningContextId) ? 'library' : 'course';
-  const outlineUrl = `${studioEndpointUrl}/${outlineType}/${learningContextId}`;
-  const unitUrl = ancestors ? `${studioEndpointUrl}/container/${ancestors.ancestors[0].id}` : null;
+  const outlineUrl = `${studioBaseUrl}/${outlineType}/${learningContextId}`;
+  const unitUrl = ancestors ? `${studioBaseUrl}/container/${ancestors.ancestors[0].id}` : null;
 
   return (
     <Container fluid className="py-5 justify-content-center align-items-start text-center">
@@ -63,7 +64,6 @@ const ErrorPage = ({
 ErrorPage.propTypes = {
   message: PropTypes.string,
   learningContextId: PropTypes.string.isRequired,
-  studioEndpointUrl: PropTypes.string.isRequired,
 };
 
 ErrorPage.defaultProps = {

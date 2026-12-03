@@ -26,8 +26,6 @@ const defaultPropsHtml = {
   blockId: 'block-v1:Org+TS100+24+type@html+block@123456html',
   blockType: 'html',
   courseId: 'course-v1:Org+TS100+24',
-  lmsEndpointUrl: 'http://lms.test.none/',
-  studioEndpointUrl: 'http://cms.test.none/',
   onClose: jest.fn(),
 };
 const fieldsHtml = {

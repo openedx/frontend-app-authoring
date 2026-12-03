@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { getConfig } from '@edx/frontend-platform';
 import {
   FC,
   useEffect,
@@ -312,8 +311,6 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
           <VideoSelectorPage
             blockId={newBlockId}
             courseId={courseId}
-            studioEndpointUrl={getConfig().STUDIO_BASE_URL}
-            lmsEndpointUrl={getConfig().LMS_BASE_URL}
             onCancel={closeVideoSelectorModal}
             returnFunction={/* istanbul ignore next */ () => onXBlockSave}
           />
@@ -325,8 +322,6 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
             courseId={courseId}
             blockType={blockType}
             blockId={newBlockId}
-            studioEndpointUrl={getConfig().STUDIO_BASE_URL}
-            lmsEndpointUrl={getConfig().LMS_BASE_URL}
             onClose={closeXBlockEditorModal}
             returnFunction={/* istanbul ignore next */ () => onXBlockSave}
           />

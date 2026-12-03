@@ -27,7 +27,7 @@ import * as hooks from './hooks';
  */
 const HandoutWidget = () => {
   const intl = useIntl();
-  const { isLibrary, studioEndpointUrl } = useEditorContext();
+  const { isLibrary } = useEditorContext();
   const {
     state: { handout },
     updateField,
@@ -38,7 +38,7 @@ const HandoutWidget = () => {
   const { fileSizeError } = hooks.fileSizeError();
   const fileInput = hooks.fileInput({ fileSizeError, uploadHandout });
   const handoutName = hooks.parseHandoutName({ handout });
-  const downloadLink = getHandoutDownloadUrl({ studioEndpointUrl, handout });
+  const downloadLink = getHandoutDownloadUrl({ handout });
 
   return (!isLibrary ?
     (

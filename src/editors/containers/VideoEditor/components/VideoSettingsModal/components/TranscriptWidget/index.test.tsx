@@ -13,12 +13,11 @@ import {
   courseBlockId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import TranscriptWidget, { hooks } from './index';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-const transcriptUrl = urls.videoTranscripts({ studioEndpointUrl, blockId: courseBlockId });
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
 const intl = createIntl({ locale: 'en', messages: {} });
 
 const renderWidget = (videoState: Partial<VideoState> = {}, options: Record<string, any> = {}) => {

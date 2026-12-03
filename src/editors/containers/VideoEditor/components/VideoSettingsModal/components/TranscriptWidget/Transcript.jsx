@@ -15,27 +15,7 @@ import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorC
 
 import TranscriptActionMenu from './TranscriptActionMenu';
 import LanguageSelector from './LanguageSelector';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './Transcript';
 import messages from './messages';
-
-export const hooks = {
-  state: {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    inDeleteConfirmation: (args) => React.useState(args),
-  },
-  setUpDeleteConfirmation: () => {
-    const [inDeleteConfirmation, setInDeleteConfirmation] = module.hooks.state.inDeleteConfirmation(false);
-    return {
-      inDeleteConfirmation,
-      launchDeleteConfirmation: () => setInDeleteConfirmation(true),
-      cancelDelete: () => setInDeleteConfirmation(false),
-    };
-  },
-};
 
 const Transcript = ({
   index,
@@ -43,7 +23,9 @@ const Transcript = ({
   transcriptUrl,
 }) => {
   const { deleteTranscript } = useVideoEditor();
-  const { inDeleteConfirmation, launchDeleteConfirmation, cancelDelete } = module.hooks.setUpDeleteConfirmation();
+  const [inDeleteConfirmation, setInDeleteConfirmation] = React.useState(false);
+  const launchDeleteConfirmation = () => setInDeleteConfirmation(true);
+  const cancelDelete = () => setInDeleteConfirmation(false);
   return (
     // eslint-disable-next-line react/jsx-no-useless-fragment
     <>

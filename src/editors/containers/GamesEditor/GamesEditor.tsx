@@ -33,7 +33,6 @@ const triggerCourseRefresh = () => {
 
 export const GamesEditorForBlock = ({
   blockId,
-  studioEndpointUrl,
   onClose,
   returnFunction = null,
 }: BlockEditorProps) => {
@@ -44,8 +43,8 @@ export const GamesEditorForBlock = ({
   // libraries are deliberately not included: their blocks have legacy usage
   // keys, which the v2 resolver rejects, and they use the fixed route.
   const block = React.useMemo(() => (blockId
-    ? { blockId, studioEndpointUrl, isLibrary: isLibraryKey(learningContextId) }
-    : null), [blockId, studioEndpointUrl, learningContextId]);
+    ? { blockId, isLibrary: isLibraryKey(learningContextId) }
+    : null), [blockId, learningContextId]);
   const { state, actions } = useGameState(block);
   // False once this editor has gone away (Cancel -> Discard changes, or the
   // host moving to another block). A save can still be waiting on an upload at
@@ -150,7 +149,6 @@ export const GamesEditorForBlock = ({
       // The load is owned by useGameState, so the editor is "finished" as soon
       // as that first fetch resolves.
       blockFinished={state.isLoaded}
-      studioEndpointUrl={studioEndpointUrl}
       settings={state.settings}
       type={state.type}
       list={state.list}

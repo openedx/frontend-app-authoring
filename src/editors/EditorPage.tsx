@@ -6,11 +6,10 @@ import { EditorComponent } from './EditorComponent';
 import { EditorContextProvider } from './EditorContext';
 
 interface Props extends EditorComponent {
-  blockId?: string;
+  /** A usage key, or an empty string to create a new block of `blockType`. */
+  blockId: string;
   blockType: string;
   courseId: string;
-  lmsEndpointUrl?: string;
-  studioEndpointUrl?: string;
   children?: never;
 }
 
@@ -20,9 +19,7 @@ interface Props extends EditorComponent {
 const EditorPage: React.FC<Props> = ({
   courseId,
   blockType,
-  blockId = null,
-  lmsEndpointUrl = null,
-  studioEndpointUrl = null,
+  blockId,
   onClose = null,
   returnFunction = null,
   extraProps = null,
@@ -31,23 +28,13 @@ const EditorPage: React.FC<Props> = ({
     learningContextId={courseId}
     blockId={blockId}
     blockType={blockType}
-    studioEndpointUrl={studioEndpointUrl}
-    lmsEndpointUrl={lmsEndpointUrl}
   >
-    <ErrorBoundary
-      {...{
-        learningContextId: courseId,
-        studioEndpointUrl,
-      }}
-    >
+    <ErrorBoundary learningContextId={courseId}>
       <Editor
         {...{
           onClose,
-          learningContextId: courseId,
           blockType,
           blockId,
-          lmsEndpointUrl,
-          studioEndpointUrl,
           returnFunction,
           extraProps,
         }}

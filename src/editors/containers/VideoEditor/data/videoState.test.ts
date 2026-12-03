@@ -1,3 +1,4 @@
+import { getConfig } from '@edx/frontend-platform';
 import { videoTranscriptLanguages } from '@src/editors/data/constants/video';
 import {
   buildTranscriptUrl,
@@ -9,7 +10,7 @@ import {
   videoSettings,
 } from './videoState';
 
-const studioEndpointUrl = 'http://studio.test';
+const studioBaseUrl = () => getConfig().STUDIO_BASE_URL;
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
 
 describe('videoReducer', () => {
@@ -70,16 +71,14 @@ describe('download urls', () => {
   it('builds the transcript download url of a course block', () => {
     expect(getTranscriptDownloadUrl({
       isLibrary: false,
-      studioEndpointUrl,
       blockId,
       language: 'en',
-    })).toEqual(`${studioEndpointUrl}/xblock/${blockId}/handler/studio_transcript/translation?language_code=en`);
+    })).toEqual(`${studioBaseUrl()}/xblock/${blockId}/handler/studio_transcript/translation?language_code=en`);
   });
 
   it('builds the transcript download url of a library block from its handler url', () => {
     expect(getTranscriptDownloadUrl({
       isLibrary: true,
-      studioEndpointUrl,
       blockId: 'lb:Org:lib1:video:123',
       transcriptHandlerUrl: 'http://handler/',
       language: 'fr',
@@ -87,12 +86,12 @@ describe('download urls', () => {
   });
 
   it('builds the url of a transcript of a picked video', () => {
-    expect(buildTranscriptUrl({ studioEndpointUrl, transcriptUrl: '/media/en.srt' }))
-      .toEqual(`${studioEndpointUrl}/media/en.srt`);
+    expect(buildTranscriptUrl({ transcriptUrl: '/media/en.srt' }))
+      .toEqual(`${studioBaseUrl()}/media/en.srt`);
   });
 
   it('builds the handout download url', () => {
-    expect(getHandoutDownloadUrl({ studioEndpointUrl, handout: '/asset-v1:x+type@asset+block@h.pdf' }))
-      .toEqual(`${studioEndpointUrl}/asset-v1:x+type@asset+block@h.pdf`);
+    expect(getHandoutDownloadUrl({ handout: '/asset-v1:x+type@asset+block@h.pdf' }))
+      .toEqual(`${studioBaseUrl()}/asset-v1:x+type@asset+block@h.pdf`);
   });
 });

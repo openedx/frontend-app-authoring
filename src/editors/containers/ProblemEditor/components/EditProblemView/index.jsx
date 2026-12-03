@@ -44,7 +44,6 @@ const EditProblemView = ({ returnFunction }) => {
     blockId,
     blockType,
     learningContextId,
-    lmsEndpointUrl,
   } = useEditorContext();
   const returnUrl = useReturnUrl();
   const title = useBlockTitle();
@@ -73,7 +72,6 @@ const EditProblemView = ({ returnFunction }) => {
       isAdvancedProblemType: latestIsAdvanced,
       isMarkdownEditorEnabled: latest.isMarkdownEditorEnabled,
       editorRef,
-      lmsEndpointUrl,
     });
   };
 
@@ -86,7 +84,6 @@ const EditProblemView = ({ returnFunction }) => {
       problem: getState(),
       isAdvanced: isAdvancedProblemType,
       ref: editorRef,
-      lmsEndpointUrl,
     })();
     saveBlock.mutate({ content, title }, {
       onSuccess: navigateCallback({

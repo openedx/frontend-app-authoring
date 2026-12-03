@@ -12,8 +12,7 @@ import { VideoUploader } from './VideoUploader';
 
 const learningContextId = 'course-v1:Org+TS100+24';
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
-const studioEndpointUrl = 'http://studio.test';
-const videosUrl = urls.courseVideos({ studioEndpointUrl, learningContextId });
+const videosUrl = urls.courseVideos({ learningContextId });
 
 let axiosMock;
 
@@ -22,7 +21,6 @@ const renderComponent = (props = {}) =>
     learningContextId,
     blockId,
     blockType: 'video_upload',
-    studioEndpointUrl,
   });
 
 const dropFile = async () => {

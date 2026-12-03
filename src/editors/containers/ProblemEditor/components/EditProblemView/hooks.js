@@ -61,7 +61,6 @@ export const parseState = ({
   isAdvanced,
   isMarkdownEditorEnabled,
   ref,
-  lmsEndpointUrl,
 }) =>
 () => {
   // Constructs the save payload by parsing the current state of the problem editor.
@@ -75,7 +74,7 @@ export const parseState = ({
   if (!isMarkdownEditorEnabled) {
     const editorObject = fetchEditorContent({ format: '' });
     const reactOLXParser = new ReactStateOLXParser({ problem, editorObject });
-    reactBuiltOlx = setAssetToStaticUrl({ editorValue: reactOLXParser.buildOLX(), lmsEndpointUrl });
+    reactBuiltOlx = setAssetToStaticUrl({ editorValue: reactOLXParser.buildOLX(), removeLmsBaseUrl: true });
   }
   const reactSettingsParser = new ReactStateSettingsParser({ problem, rawOLX });
   const settings = isAdvanced ? reactSettingsParser.parseRawOlxSettings() : reactSettingsParser.getSettings();
@@ -172,7 +171,6 @@ export const getContent = ({
   isAdvancedProblemType,
   isMarkdownEditorEnabled,
   editorRef,
-  lmsEndpointUrl,
 }) => {
   const problem = problemState;
   const hasNoAnswers = isAdvancedProblemType || isMarkdownEditorEnabled ? false : checkForNoAnswers({
@@ -193,7 +191,6 @@ export const getContent = ({
       ref: editorRef,
       isMarkdownEditorEnabled,
       problem,
-      lmsEndpointUrl,
     })();
     return data;
   }

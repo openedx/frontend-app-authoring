@@ -28,15 +28,14 @@ const TranscriptActionMenu = ({
   transcriptUrl,
   launchDeleteConfirmation,
 }) => {
-  const { isLibrary, studioEndpointUrl, blockId } = useEditorContext();
+  const { isLibrary, blockId } = useEditorContext();
   const { replaceTranscript } = useVideoEditor();
   const { data: transcriptHandlerUrl } = useHandlerUrl('studio_transcript');
   const input = fileInput({ onAddFile: hooks.replaceFileCallback({ language, replaceTranscript }) });
   const downloadLink = transcriptUrl
-    ? buildTranscriptUrl({ studioEndpointUrl, transcriptUrl })
+    ? buildTranscriptUrl({ transcriptUrl })
     : getTranscriptDownloadUrl({
       isLibrary,
-      studioEndpointUrl,
       blockId,
       transcriptHandlerUrl,
       language,

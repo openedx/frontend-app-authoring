@@ -15,7 +15,6 @@ import {
   libraryBlockId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import { analyticsEvents } from './constants';
 import SocialShareWidget from '.';
@@ -31,7 +30,7 @@ const checkboxName = 'This video is shareable to social media';
 const settingLocationMessage = 'Change this setting on the course outline page.';
 
 const mockBlock = (blockId: string, fields: Record<string, any>) => {
-  axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, {
+  axiosMock.onGet(urls.block({ blockId })).reply(200, {
     display_name: 'Video',
     data: '',
     metadata: {},
@@ -40,7 +39,7 @@ const mockBlock = (blockId: string, fields: Record<string, any>) => {
 };
 
 const mockVideoFeatures = (videoSharingEnabled: boolean) => {
-  axiosMock.onGet(urls.videoFeatures({ studioEndpointUrl })).reply(200, {
+  axiosMock.onGet(urls.videoFeatures()).reply(200, {
     allowThumbnailUpload: false,
     videoSharingEnabled,
   });

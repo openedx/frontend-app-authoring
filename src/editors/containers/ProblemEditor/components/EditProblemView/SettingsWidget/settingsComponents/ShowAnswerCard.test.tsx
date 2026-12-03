@@ -1,4 +1,5 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import {
   screen,
   initializeMocks,
@@ -23,7 +24,6 @@ describe('ShowAnswerCard', () => {
     learningContextId: 'sOMEcouRseId',
     blockId: 'block-v1:Org+COURSE+RUN+type@problem+block@test-block',
     blockType: 'problem',
-    studioEndpointUrl: 'http://studio.test',
   };
 
   beforeEach(() => {
@@ -46,7 +46,7 @@ describe('ShowAnswerCard', () => {
     editorRender(<ShowAnswerCard {...props} />, courseOptions);
     fireEvent.click(screen.getByText('Show answer'));
     expect(screen.getByRole('link', { name: /Set a default value in advanced settings/ }))
-      .toHaveAttribute('href', 'http://studio.test/settings/advanced/sOMEcouRseId#showanswer');
+      .toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}/settings/advanced/sOMEcouRseId#showanswer`);
   });
 
   test('has no advanced settings link in a library', () => {

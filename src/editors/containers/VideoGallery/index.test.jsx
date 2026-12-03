@@ -12,12 +12,11 @@ import * as urls from '@src/editors/data/services/cms/urls';
 
 import VideoGallery from './index';
 
-const studioEndpointUrl = 'http://studio.test';
 const courseId = 'course-v1:test+test+test';
 const blockId = 'block-v1:test+test+test+type@video+block@some-block-id';
 
 let axiosMock;
-const videosUrl = urls.courseVideos({ studioEndpointUrl, learningContextId: courseId });
+const videosUrl = urls.courseVideos({ learningContextId: courseId });
 
 const initialVideos = [
   {
@@ -67,7 +66,6 @@ const renderComponent = () =>
     learningContextId: courseId,
     blockId,
     blockType: 'video',
-    studioEndpointUrl,
   });
 
 describe('VideoGallery', () => {

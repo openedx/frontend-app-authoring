@@ -9,19 +9,15 @@ const renderContext = (init: EditorContextInit) =>
   }).result.current;
 
 describe('EditorContext', () => {
-  it('holds the identity and configuration of a course block', () => {
+  it('holds the identity of a course block', () => {
     expect(renderContext({
       learningContextId: 'course-v1:Org+TS100+24',
       blockId: 'block-v1:Org+TS100+24+type@html+block@1',
       blockType: 'html',
-      studioEndpointUrl: 'http://studio.test',
-      lmsEndpointUrl: 'http://lms.test',
     })).toEqual({
       learningContextId: 'course-v1:Org+TS100+24',
       blockId: 'block-v1:Org+TS100+24+type@html+block@1',
       blockType: 'html',
-      studioEndpointUrl: 'http://studio.test',
-      lmsEndpointUrl: 'http://lms.test',
       isLibrary: false,
       shouldCreateBlock: false,
       editedTitle: null,
@@ -29,11 +25,9 @@ describe('EditorContext', () => {
     });
   });
 
-  it('falls back to the configured endpoints', () => {
-    const ctx = renderContext({ learningContextId: 'course-v1:Org+TS100+24' });
-    expect(ctx.studioEndpointUrl).toEqual('http://localhost:18010');
-    expect(ctx.lmsEndpointUrl).toEqual('http://localhost:18000');
-    expect(ctx.blockId).toBeNull();
+  it('has no block type unless given one', () => {
+    const ctx = renderContext({ learningContextId: 'course-v1:Org+TS100+24', blockId: '' });
+    expect(ctx.blockId).toEqual('');
     expect(ctx.blockType).toEqual('');
   });
 
@@ -50,6 +44,10 @@ describe('EditorContext', () => {
     expect(renderContext({ learningContextId: 'lib:Org:lib1', blockId: '', blockType: 'html' }).shouldCreateBlock)
       .toBe(true);
     expect(renderContext({ learningContextId: 'lib:Org:lib1', blockId: '' }).shouldCreateBlock).toBe(false);
+    expect(
+      renderContext({ learningContextId: 'lib:Org:lib1', blockId: 'lb:Org:lib1:html:1', blockType: 'html' })
+        .shouldCreateBlock,
+    ).toBe(false);
   });
 });
 
@@ -59,8 +57,6 @@ describe('getEditorContextInit (editor test helper)', () => {
       learningContextId: 'course-v1:Org+COURSE+RUN',
       blockId: 'block-v1:Org+COURSE+RUN+type@html+block@test-block',
       blockType: 'html',
-      studioEndpointUrl: undefined,
-      lmsEndpointUrl: undefined,
     });
   });
 
@@ -74,8 +70,6 @@ describe('getEditorContextInit (editor test helper)', () => {
       learningContextId: 'course-v1:Org+TS100+24',
       blockId: 'block-v1:Org+TS100+24+type@video+block@1',
       blockType: 'video',
-      studioEndpointUrl: 'http://studio.explicit',
-      lmsEndpointUrl: 'http://lms.explicit',
     };
     expect(getEditorContextInit(init)).toEqual(init);
     expect(getEditorContextInit({ blockId: '' })).toEqual(expect.objectContaining({ blockId: '' }));

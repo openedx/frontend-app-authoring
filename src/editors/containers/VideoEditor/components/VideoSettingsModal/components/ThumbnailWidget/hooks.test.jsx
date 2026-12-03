@@ -1,8 +1,6 @@
 import 'jest-canvas-mock';
-import { keyStore } from '@src/editors/utils';
 import * as hooks from './hooks';
 
-const hookKeys = keyStore(hooks);
 const testValue = 'testVALUEVALIDIMAGE';
 const selectedFileSuccess = { name: testValue, size: 20000 };
 const maxFileFail = { name: testValue, size: 20000000 };
@@ -20,18 +18,15 @@ describe('createResampledFile', () => {
 });
 
 describe('resampleImage', () => {
-  it('should return the resampled url and file', () => {
-    const spy = jest.spyOn(hooks, hookKeys.createResampledFile).mockReturnValueOnce(resampledFile);
+  it('should return the resampled url and a png file named after the original', () => {
     const image = document.createElement('img');
     image.height = '800';
     image.width = '800';
-    const result = hooks.resampleImage({ image, filename: testValue });
-    expect(spy).toHaveBeenCalledWith({
-      canvasUrl: 'data:image/png;base64,00',
-      filename: testValue,
-      mimeType: 'image/png',
-    });
-    expect(result).toEqual(['data:image/png;base64,00', resampledFile]);
+    const [url, file] = hooks.resampleImage({ image, filename: testValue });
+    expect(url).toEqual('data:image/png;base64,00');
+    expect(file).toEqual(hooks.createResampledFile({ canvasUrl: url, filename: testValue, mimeType: 'image/png' }));
+    expect(file.name).toEqual(testValue);
+    expect(file.type).toEqual('image/png');
   });
 });
 

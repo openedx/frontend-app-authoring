@@ -1,14 +1,14 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
 import { isLibraryKey, isLibraryV1Key } from '@src/generic/key-utils';
 
 /**
  * Shared context that's used by all our editors.
  *
- * It holds the identity of the block being edited and the configuration the
- * editor was opened with. It never holds server data: that lives in the React
- * Query hooks in `src/editors/data/apiHooks.ts`, which read their ids and
- * endpoints from here.
+ * It holds the identity of the block being edited and the state the editor
+ * session shares. It never holds server data: that lives in the React Query
+ * hooks in `src/editors/data/apiHooks.ts`, which read their ids from here.
+ * Studio and LMS URLs are not here either: whatever builds a URL reads the
+ * `STUDIO_BASE_URL` or `LMS_BASE_URL` setting itself.
  */
 export interface EditorContext {
   /**
@@ -18,16 +18,11 @@ export interface EditorContext {
   learningContextId: string;
   /**
    * The usage key of the block being edited, e.g. "block-v1:Org+TS100+24+type@html+block@12345" or
-   * "lb:Org:lib:html:12345". It is an empty string when a new block is being created (see `shouldCreateBlock`),
-   * and null if the editor was opened without one.
+   * "lb:Org:lib:html:12345". It is an empty string when a new block is being created (see `shouldCreateBlock`).
    */
-  blockId: string | null;
+  blockId: string;
   /** The block type, e.g. "html", "problem", "video". */
   blockType: string;
-  /** e.g. "http://studio.local.openedx.io:8001" */
-  studioEndpointUrl: string;
-  /** e.g. "http://local.openedx.io:8000" */
-  lmsEndpointUrl: string;
   /** True for v1 and v2 library blocks. See `computeIsLibrary()`. */
   isLibrary: boolean;
   /**
@@ -47,18 +42,15 @@ export interface EditorContext {
 
 export type EditorContextInit = {
   learningContextId: string;
-  blockId?: string | null;
+  /** A usage key, or an empty string to create a new block of `blockType`. */
+  blockId: string;
   blockType?: string;
-  /** Defaults to the `STUDIO_BASE_URL` setting. */
-  studioEndpointUrl?: string | null;
-  /** Defaults to the `LMS_BASE_URL` setting. */
-  lmsEndpointUrl?: string | null;
 };
 
 /** True if the learning context is a v1 or v2 library, or the block is a v2 library block (`lb:`). */
-export const computeIsLibrary = (learningContextId: string | null, blockId: string | null): boolean => (
+export const computeIsLibrary = (learningContextId: string | null, blockId: string): boolean => (
   isLibraryV1Key(learningContextId)
-  || !!blockId?.startsWith('lb:')
+  || blockId.startsWith('lb:')
   || isLibraryKey(learningContextId)
 );
 
@@ -77,18 +69,14 @@ export function useEditorContext() {
 export const EditorContextProvider: React.FC<{ children: React.ReactNode; } & EditorContextInit> = ({
   children,
   learningContextId,
-  blockId = null,
+  blockId,
   blockType = '',
-  studioEndpointUrl = null,
-  lmsEndpointUrl = null,
 }) => {
   const [editedTitle, setEditedTitle] = React.useState<string | null>(null);
   const ctx: EditorContext = React.useMemo(() => ({
     learningContextId,
     blockId,
     blockType,
-    studioEndpointUrl: studioEndpointUrl ?? getConfig().STUDIO_BASE_URL,
-    lmsEndpointUrl: lmsEndpointUrl ?? getConfig().LMS_BASE_URL,
     isLibrary: computeIsLibrary(learningContextId, blockId),
     shouldCreateBlock: blockId === '' && !!blockType,
     editedTitle,
@@ -99,8 +87,6 @@ export const EditorContextProvider: React.FC<{ children: React.ReactNode; } & Ed
     learningContextId,
     blockId,
     blockType,
-    studioEndpointUrl,
-    lmsEndpointUrl,
   ]);
   return <context.Provider value={ctx}>{children}</context.Provider>;
 };

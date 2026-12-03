@@ -1,5 +1,6 @@
 import React from 'react';
 import userEvent from '@testing-library/user-event';
+import { getConfig } from '@edx/frontend-platform';
 import {
   screen,
   initializeMocks,
@@ -10,9 +11,9 @@ import { useBlockTitle, useEditorBlock } from '@src/editors/data/apiHooks';
 
 import TitleHeader from '.';
 
-const studioEndpointUrl = 'http://studio.test';
+const studioBaseUrl = () => getConfig().STUDIO_BASE_URL;
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@test-block';
-const blockUrl = `${studioEndpointUrl}/xblock/${blockId}`;
+const blockUrl = `${studioBaseUrl()}/xblock/${blockId}`;
 
 type HeaderProps = Partial<React.ComponentProps<typeof TitleHeader>>;
 
@@ -31,7 +32,7 @@ const Harness = (props: HeaderProps) => {
 };
 
 const renderHeader = (props: HeaderProps = {}, options: Parameters<typeof editorRender>[1] = {}) =>
-  editorRender(<Harness {...props} />, { blockId, blockType: 'html', studioEndpointUrl, ...options });
+  editorRender(<Harness {...props} />, { blockId, blockType: 'html', ...options });
 
 describe('TitleHeader', () => {
   let axiosMock;

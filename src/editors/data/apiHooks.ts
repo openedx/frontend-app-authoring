@@ -2,9 +2,9 @@
  * React Query data layer for the block editors: every query and mutation for server data the editors read or
  * change. The plain API calls live in `services/cms/api.ts`.
  *
- * Every hook reads the block id, block type, learning context and endpoints from `EditorContext`, so it has to be
- * used under `<EditorContextProvider>`. Request status comes from each hook's own result (`isLoading`, `isError`,
- * `error`, a mutation's `isPending` and `reset()`).
+ * Every hook reads the block id, block type and learning context from `EditorContext`, so it has to be used under
+ * `<EditorContextProvider>`. Request URLs are built from the `STUDIO_BASE_URL` setting. Request status comes from
+ * each hook's own result (`isLoading`, `isError`, `error`, a mutation's `isPending` and `reset()`).
  *
  * Caching
  * =======
@@ -29,6 +29,7 @@
  */
 import type { AxiosError } from 'axios';
 import { v4 as uuid4 } from 'uuid';
+import { getConfig } from '@edx/frontend-platform';
 import {
   useInfiniteQuery,
   useMutation,
@@ -145,25 +146,25 @@ export const editorQueryKeys = {
   all: ['editors'] as const,
   learningContext: (learningContextId: string) => [...editorQueryKeys.all, learningContextId] as const,
   /** Everything that depends on one block. Invalidate this after saving the block. */
-  block: (learningContextId: string, blockId: string | null) => (
-    [...editorQueryKeys.learningContext(learningContextId), 'block', blockId ?? ''] as const
+  block: (learningContextId: string, blockId: string) => (
+    [...editorQueryKeys.learningContext(learningContextId), 'block', blockId] as const
   ),
-  blockFields: (learningContextId: string, blockId: string | null) => (
+  blockFields: (learningContextId: string, blockId: string) => (
     [...editorQueryKeys.block(learningContextId, blockId), 'fields'] as const
   ),
-  ancestors: (learningContextId: string, blockId: string | null) => (
+  ancestors: (learningContextId: string, blockId: string) => (
     [...editorQueryKeys.block(learningContextId, blockId), 'ancestors'] as const
   ),
-  studioView: (learningContextId: string, blockId: string | null) => (
+  studioView: (learningContextId: string, blockId: string) => (
     [...editorQueryKeys.block(learningContextId, blockId), 'studioView'] as const
   ),
-  images: (learningContextId: string, blockId: string | null) => (
+  images: (learningContextId: string, blockId: string) => (
     [...editorQueryKeys.block(learningContextId, blockId), 'images'] as const
   ),
-  handlerUrl: (learningContextId: string, blockId: string | null, handlerName: string) => (
+  handlerUrl: (learningContextId: string, blockId: string, handlerName: string) => (
     [...editorQueryKeys.block(learningContextId, blockId), 'handlerUrl', handlerName] as const
   ),
-  transcriptImportCheck: (learningContextId: string, blockId: string | null, videoId: string, youTubeId: string) => (
+  transcriptImportCheck: (learningContextId: string, blockId: string, videoId: string, youTubeId: string) => (
     [...editorQueryKeys.block(learningContextId, blockId), 'transcriptImportCheck', videoId, youTubeId] as const
   ),
   courseDetails: (learningContextId: string) => (
@@ -206,10 +207,10 @@ const loadOnceQueryOptions = {
 
 /** The block being edited (`fetchBlock`). Disabled when creating a new block. */
 export const useEditorBlock = () => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   return useQuery<EditorBlock, AxiosError>({
     queryKey: editorQueryKeys.blockFields(learningContextId, blockId),
-    queryFn: async () => (await api.fetchBlockById({ blockId, studioEndpointUrl })).data,
+    queryFn: async () => (await api.fetchBlockById({ blockId })).data,
     enabled: !!blockId,
     ...loadOnceQueryOptions,
   });
@@ -217,21 +218,21 @@ export const useEditorBlock = () => {
 
 /** The ancestors of a course block (`fetchUnit`). Disabled for library blocks, which have none. */
 export const useBlockAncestors = () => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   return useQuery<BlockAncestors, AxiosError>({
     queryKey: editorQueryKeys.ancestors(learningContextId, blockId),
-    queryFn: async () => (await api.fetchByUnitId({ blockId, studioEndpointUrl })).data,
-    enabled: !!blockId?.startsWith('block-v1:'),
+    queryFn: async () => (await api.fetchByUnitId({ blockId })).data,
+    enabled: blockId.startsWith('block-v1:'),
     ...loadOnceQueryOptions,
   });
 };
 
 /** The block's studio view (`fetchStudioView`), which the video editor parses for its license and transcripts. */
 export const useStudioView = () => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   return useQuery<StudioView, AxiosError>({
     queryKey: editorQueryKeys.studioView(learningContextId, blockId),
-    queryFn: async () => (await api.fetchStudioView({ blockId, studioEndpointUrl })).data,
+    queryFn: async () => (await api.fetchStudioView({ blockId })).data,
     enabled: !!blockId,
     ...loadOnceQueryOptions,
   });
@@ -259,10 +260,9 @@ export const useIsEditorInitialized = (): boolean => {
 
 /** Where to go when the editor closes, if there is no `returnFunction`. */
 export const useReturnUrl = (): string => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   const { data } = useBlockAncestors();
   return urls.returnUrl({
-    studioEndpointUrl,
     learningContextId,
     blockId,
     unitUrl: data ? { data } : null,
@@ -288,15 +288,13 @@ export const useHandlerUrl = (handlerName: string) => {
   const {
     learningContextId,
     blockId,
-    studioEndpointUrl,
     isLibrary,
   } = useEditorContext();
   return useQuery<string, AxiosError>({
     queryKey: editorQueryKeys.handlerUrl(learningContextId, blockId, handlerName),
     queryFn: () =>
       resolveHandlerUrl({
-        studioEndpointUrl,
-        blockId: blockId!,
+        blockId,
         handlerName,
         isLibrary,
       }),
@@ -311,14 +309,14 @@ export const useHandlerUrl = (handlerName: string) => {
 
 /** The course's settings details (`fetchCourseDetails`). An empty object for libraries. */
 export const useCourseDetails = () => {
-  const { learningContextId, studioEndpointUrl, isLibrary } = useEditorContext();
+  const { learningContextId, isLibrary } = useEditorContext();
   return useQuery<CourseDetails, AxiosError>({
     queryKey: editorQueryKeys.courseDetails(learningContextId),
     queryFn: async () => {
       if (isLibrary) {
         return {};
       }
-      return (await api.fetchCourseDetails({ studioEndpointUrl, learningContextId })).data;
+      return (await api.fetchCourseDetails({ learningContextId })).data;
     },
     ...loadOnceQueryOptions,
   });
@@ -326,14 +324,14 @@ export const useCourseDetails = () => {
 
 /** The course's video uploads (`fetchVideos`). An empty list for libraries. */
 export const useVideos = () => {
-  const { learningContextId, studioEndpointUrl, isLibrary } = useEditorContext();
+  const { learningContextId, isLibrary } = useEditorContext();
   return useQuery<CourseVideo[], AxiosError>({
     queryKey: editorQueryKeys.videos(learningContextId),
     queryFn: async () => {
       if (isLibrary) {
         return [];
       }
-      return (await api.fetchVideos({ studioEndpointUrl, learningContextId })).data.videos;
+      return (await api.fetchVideos({ learningContextId })).data.videos;
     },
     ...editorQueryOptions,
   });
@@ -341,14 +339,14 @@ export const useVideos = () => {
 
 /** The course's advanced settings (`fetchAdvancedSettings`). An empty object for libraries. */
 export const useAdvancedSettings = <T = AdvancedSettings>(select?: (data: AdvancedSettings) => T) => {
-  const { learningContextId, studioEndpointUrl, isLibrary } = useEditorContext();
+  const { learningContextId, isLibrary } = useEditorContext();
   return useQuery<AdvancedSettings, AxiosError, T>({
     queryKey: editorQueryKeys.advancedSettings(learningContextId),
     queryFn: async () => {
       if (isLibrary) {
         return {};
       }
-      return (await api.fetchAdvancedSettings({ studioEndpointUrl, learningContextId })).data;
+      return (await api.fetchAdvancedSettings({ learningContextId })).data;
     },
     select,
     ...loadOnceQueryOptions,
@@ -373,14 +371,13 @@ export const selectProblemDefaultSettings = (settings: AdvancedSettings): Record
 export const useProblemDefaultSettings = () => useAdvancedSettings(selectProblemDefaultSettings);
 
 /** Instance-wide video features (`fetchVideoFeatures`). */
-export const useVideoFeatures = () => {
-  const { studioEndpointUrl } = useEditorContext();
-  return useQuery<VideoFeatures, AxiosError>({
+export const useVideoFeatures = () => (
+  useQuery<VideoFeatures, AxiosError>({
     queryKey: editorQueryKeys.videoFeatures(),
-    queryFn: async () => (await api.fetchVideoFeatures({ studioEndpointUrl })).data,
+    queryFn: async () => (await api.fetchVideoFeatures()).data,
     ...editorQueryOptions,
-  });
-};
+  })
+);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Images
@@ -390,12 +387,10 @@ const fetchImagesPage = async ({
   pageNumber,
   blockId,
   learningContextId,
-  studioEndpointUrl,
 }: {
   pageNumber: number;
-  blockId: string | null;
+  blockId: string;
   learningContextId: string;
-  studioEndpointUrl: string;
 }): Promise<EditorImages> => {
   if (isLibraryKey(learningContextId)) {
     const { data } = await api.fetchLibraryImages({ blockId });
@@ -404,7 +399,6 @@ const fetchImagesPage = async ({
   }
   const { data } = await api.fetchCourseImages({
     pageNumber,
-    studioEndpointUrl,
     learningContextId,
   });
   return { images: loadImages(data.assets), imageCount: data.totalCount };
@@ -423,7 +417,7 @@ const selectEditorImages = (data: InfiniteData<EditorImages, number>): EditorIma
  * Images the user picked while creating a new block (not yet uploaded) are editor state, not part of this query.
  */
 export const useEditorImages = () => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   return useInfiniteQuery<EditorImages, AxiosError, EditorImages, ReturnType<typeof editorQueryKeys.images>, number>({
     queryKey: editorQueryKeys.images(learningContextId, blockId),
     queryFn: ({ pageParam }) =>
@@ -431,7 +425,6 @@ export const useEditorImages = () => {
         pageNumber: pageParam,
         blockId,
         learningContextId,
-        studioEndpointUrl,
       }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages, lastPageParam) => {
@@ -489,17 +482,15 @@ export const useSaveBlock = () => {
     learningContextId,
     blockId: contextBlockId,
     blockType,
-    studioEndpointUrl,
   } = useEditorContext();
   const queryClient = useQueryClient();
   return useMutation<any, AxiosError, SaveBlockVariables>({
-    mutationFn: async ({ content, title, blockId = contextBlockId ?? '' }) => {
+    mutationFn: async ({ content, title, blockId = contextBlockId }) => {
       const response = await api.saveBlock({
         blockId,
         blockType,
         content,
         learningContextId,
-        studioEndpointUrl,
         title,
       });
       notifyCourseOfSave(response.config?.data);
@@ -509,7 +500,7 @@ export const useSaveBlock = () => {
     // editor; it is refetched the next time the block is opened.
     onSuccess: (_data, { blockId = contextBlockId }) =>
       queryClient.invalidateQueries({
-        queryKey: editorQueryKeys.block(learningContextId, blockId ?? null),
+        queryKey: editorQueryKeys.block(learningContextId, blockId),
         refetchType: 'none',
       }),
   });
@@ -553,17 +544,14 @@ const uploadAssetRequest = async ({
   file,
   blockId,
   learningContextId,
-  studioEndpointUrl,
 }: {
   file: File;
-  blockId: string | null;
+  blockId: string;
   learningContextId: string;
-  studioEndpointUrl: string;
 }): Promise<UploadedAsset> => {
   const response = await api.uploadAsset({
     learningContextId,
     asset: file,
-    studioEndpointUrl,
     blockId,
   });
   const asset = isLibraryKey(learningContextId) ? parseLibraryImageData(response.data) : response.data.asset;
@@ -578,7 +566,7 @@ const uploadAssetRequest = async ({
  * `useBatchUploadAssets()` once the block exists.
  */
 export const useUploadAsset = () => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   const queryClient = useQueryClient();
   return useMutation<UploadedAsset, AxiosError, File>({
     mutationFn: (file) =>
@@ -586,7 +574,6 @@ export const useUploadAsset = () => {
         file,
         blockId,
         learningContextId,
-        studioEndpointUrl,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: editorQueryKeys.images(learningContextId, blockId) }),
   });
@@ -615,7 +602,7 @@ const replaceTemporaryImageLink = (asset: UploadedAsset, file: File, content: an
  * content with each temporary image link replaced by its uploaded path (`batchUploadAssets`).
  */
 export const useBatchUploadAssets = () => {
-  const { learningContextId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId } = useEditorContext();
   return useMutation<any, AxiosError, { blockId: string; files: File[]; content: any; }>({
     mutationFn: async ({ blockId, files, content }) => {
       let parsedContent = content;
@@ -625,7 +612,6 @@ export const useBatchUploadAssets = () => {
           file,
           blockId,
           learningContextId,
-          studioEndpointUrl,
         });
         // eslint-disable-next-line no-await-in-loop
         parsedContent = await replaceTemporaryImageLink(asset, file, parsedContent);
@@ -641,25 +627,23 @@ export const useBatchUploadAssets = () => {
 
 /** Uploads a video thumbnail (`uploadThumbnail`). Resolves to the thumbnail's absolute URL. */
 export const useUploadThumbnail = () => {
-  const { learningContextId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId } = useEditorContext();
   return useMutation<string, AxiosError, { thumbnail: File; videoId: string; }>({
     mutationFn: async ({ thumbnail, videoId }) => {
       const { data } = await api.uploadThumbnail({
-        studioEndpointUrl,
         learningContextId,
         thumbnail,
         videoId,
       });
       // In local environments image_url is a relative path; in stage and production it is absolute.
-      return data.image_url.startsWith('/') ? studioEndpointUrl + data.image_url : data.image_url;
+      return data.image_url.startsWith('/') ? getConfig().STUDIO_BASE_URL + data.image_url : data.image_url;
     },
   });
 };
 
 /** Library blocks send transcript requests to a handler URL the server issues; resolve a fresh one each time. */
-const libraryTranscriptHandlerUrl = (studioEndpointUrl: string, blockId: string) =>
+const libraryTranscriptHandlerUrl = (blockId: string) =>
   resolveHandlerUrl({
-    studioEndpointUrl,
     blockId,
     handlerName: 'studio_transcript',
     isLibrary: true,
@@ -670,11 +654,11 @@ const libraryTranscriptHandlerUrl = (studioEndpointUrl: string, blockId: string)
  * `edx_video_id` the video editor adopts if it had no video id yet.
  */
 export const useUploadTranscript = () => {
-  const { blockId, studioEndpointUrl, isLibrary } = useEditorContext();
+  const { blockId, isLibrary } = useEditorContext();
   return useMutation<any, AxiosError, { transcript: File; videoId: string; language: string; }>({
     mutationFn: async ({ transcript, videoId, language }) => {
       if (isLibrary) {
-        const handlerUrl = await libraryTranscriptHandlerUrl(studioEndpointUrl, blockId!);
+        const handlerUrl = await libraryTranscriptHandlerUrl(blockId);
         return (await api.uploadTranscriptV2({
           handlerUrl,
           transcript,
@@ -687,7 +671,6 @@ export const useUploadTranscript = () => {
         transcript,
         videoId,
         language,
-        studioEndpointUrl,
       })).data;
     },
   });
@@ -695,18 +678,17 @@ export const useUploadTranscript = () => {
 
 /** Deletes the transcript for one language (`deleteTranscript`). */
 export const useDeleteTranscript = () => {
-  const { blockId, studioEndpointUrl, isLibrary } = useEditorContext();
+  const { blockId, isLibrary } = useEditorContext();
   return useMutation<unknown, AxiosError, { videoId: string; language: string; }>({
     mutationFn: async ({ videoId, language }) => {
       if (isLibrary) {
-        const handlerUrl = await libraryTranscriptHandlerUrl(studioEndpointUrl, blockId!);
+        const handlerUrl = await libraryTranscriptHandlerUrl(blockId);
         return (await api.deleteTranscriptV2({ handlerUrl, videoId, language })).data;
       }
       return (await api.deleteTranscript({
         blockId,
         videoId,
         language,
-        studioEndpointUrl,
       })).data;
     },
   });
@@ -717,14 +699,13 @@ export const useDeleteTranscript = () => {
  * file and uploads it again under the new language code.
  */
 export const useUpdateTranscriptLanguage = () => {
-  const { blockId, studioEndpointUrl, isLibrary } = useEditorContext();
+  const { blockId, isLibrary } = useEditorContext();
   return useMutation<unknown, AxiosError, { videoId: string; languageBeforeChange: string; newLanguageCode: string; }>({
     mutationFn: async ({ videoId, languageBeforeChange, newLanguageCode }) => {
-      const handlerUrl = isLibrary ? await libraryTranscriptHandlerUrl(studioEndpointUrl, blockId!) : '';
+      const handlerUrl = isLibrary ? await libraryTranscriptHandlerUrl(blockId) : '';
       const { data: transcriptText } = isLibrary
         ? await api.getTranscriptV2({ handlerUrl, videoId, language: languageBeforeChange })
         : await api.getTranscript({
-          studioEndpointUrl,
           blockId,
           videoId,
           language: languageBeforeChange,
@@ -749,7 +730,6 @@ export const useUpdateTranscriptLanguage = () => {
         videoId,
         language: languageBeforeChange,
         newLanguage: newLanguageCode,
-        studioEndpointUrl,
       })).data;
     },
   });
@@ -760,7 +740,7 @@ export const useUpdateTranscriptLanguage = () => {
  * Disabled until there is a YouTube id.
  */
 export const useTranscriptImportCheck = (videoId: string, youTubeId: string | null | undefined) => {
-  const { learningContextId, blockId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId, blockId } = useEditorContext();
   return useQuery<TranscriptImportCheck, AxiosError>({
     queryKey: editorQueryKeys.transcriptImportCheck(learningContextId, blockId, videoId, youTubeId ?? ''),
     queryFn: async () =>
@@ -768,7 +748,6 @@ export const useTranscriptImportCheck = (videoId: string, youTubeId: string | nu
         blockId,
         videoId,
         youTubeId,
-        studioEndpointUrl,
       })).data,
     enabled: !!youTubeId && !!blockId,
     ...editorQueryOptions,
@@ -780,11 +759,11 @@ export const useTranscriptImportCheck = (videoId: string, youTubeId: string | nu
  * `edx_video_id` the video editor adopts if it had no video id yet.
  */
 export const useImportTranscript = () => {
-  const { blockId, studioEndpointUrl } = useEditorContext();
+  const { blockId } = useEditorContext();
   // This does not invalidate `useTranscriptImportCheck()`: the video editor seeds `allowTranscriptImport` from that
   // query once, and leaves it as it is after an import.
   return useMutation<any, AxiosError, { youTubeId: string; }>({
-    mutationFn: async ({ youTubeId }) => (await api.importTranscript({ blockId, studioEndpointUrl, youTubeId })).data,
+    mutationFn: async ({ youTubeId }) => (await api.importTranscript({ blockId, youTubeId })).data,
   });
 };
 
@@ -793,10 +772,10 @@ export const useImportTranscript = () => {
  * `upload_url` the caller then PUTs the file to. That upload, its progress and cancelling stay with the caller.
  */
 export const useUploadVideo = () => {
-  const { learningContextId, studioEndpointUrl } = useEditorContext();
+  const { learningContextId } = useEditorContext();
   const queryClient = useQueryClient();
   return useMutation<VideoUploadResponse, AxiosError, VideoUploadRequest>({
-    mutationFn: async (data) => (await api.uploadVideo({ data, studioEndpointUrl, learningContextId })).data,
+    mutationFn: async (data) => (await api.uploadVideo({ data, learningContextId })).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: editorQueryKeys.videos(learningContextId) }),
   });
 };
