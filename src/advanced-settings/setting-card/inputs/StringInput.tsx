@@ -1,6 +1,6 @@
 import { Form } from '@openedx/paragon';
 
-interface StringInputProps {
+export interface StringInputProps {
   value?: string;
   name: string;
   displayName: string;

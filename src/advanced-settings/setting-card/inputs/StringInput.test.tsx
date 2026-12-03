@@ -1,12 +1,10 @@
 import userEvent from '@testing-library/user-event';
-import { render, fireEvent, initializeMocks } from '@src/testUtils';
-import StringInput from './StringInput';
+import { render, initializeMocks } from '@src/testUtils';
+import StringInput, { type StringInputProps } from './StringInput';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const renderInput = (props: Record<string, any> = {}) =>
+const renderInput = (props: Partial<StringInputProps> = {}) =>
   render(
-    // eslint-disable-next-line react/jsx-props-no-spreading
-    <StringInput name="displayName" displayName="Display Name" onBlur={jest.fn()} {...(props as any)} />,
+    <StringInput name="displayName" displayName="Display Name" onChange={jest.fn()} onBlur={jest.fn()} {...props} />,
   );
 
 describe('<StringInput />', () => {
@@ -27,18 +25,18 @@ describe('<StringInput />', () => {
     expect(getByRole('textbox')).toHaveValue('');
   });
 
-  it('calls onChange with the new value when text is entered', () => {
+  it('calls onChange with the new value when text is entered', async () => {
     const onChange = jest.fn();
     const { getByRole } = renderInput({ value: '', onChange });
-    fireEvent.change(getByRole('textbox'), { target: { value: 'New Course Name' } });
+    await user.click(getByRole('textbox'));
+    await user.paste('New Course Name');
     expect(onChange).toHaveBeenCalledWith('New Course Name');
   });
 
-  it('calls onChange on every keystroke', () => {
+  it('calls onChange on every keystroke', async () => {
     const onChange = jest.fn();
     const { getByRole } = renderInput({ value: 'My', onChange });
-    fireEvent.change(getByRole('textbox'), { target: { value: 'My ' } });
-    fireEvent.change(getByRole('textbox'), { target: { value: 'My C' } });
+    await user.type(getByRole('textbox'), ' C');
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
@@ -50,10 +48,10 @@ describe('<StringInput />', () => {
     expect(onBlur).toHaveBeenCalled();
   });
 
-  it('does not call onBlur when the field is changed (only on focus loss)', () => {
+  it('does not call onBlur when the field is changed (only on focus loss)', async () => {
     const onBlur = jest.fn();
     const { getByRole } = renderInput({ value: '', onChange: jest.fn(), onBlur });
-    fireEvent.change(getByRole('textbox'), { target: { value: 'typing...' } });
+    await user.type(getByRole('textbox'), 'typing...');
     expect(onBlur).not.toHaveBeenCalled();
   });
 

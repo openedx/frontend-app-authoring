@@ -35,11 +35,6 @@
   }
 }
 
-
-.settings-section-icon {
-  color: var(--pgn-color-gray-500);
-}
-
 .alert-toast {
   position: fixed;
   bottom: 0;
@@ -52,15 +47,7 @@
   list-style: none;
 }
 
-.setting-items-list {
-  list-style: none;
-}
-
 .subcategory-header {
-  .subcategory-header-title {
-    color: var(--pgn-color-headings-base);
-  }
-
   .subcategory-header-divider {
     border-color: var(--pgn-color-gray-200);
   }
@@ -68,10 +55,6 @@
 
 .display-overrides-nested-fields {
   border-left: 3px solid var(--pgn-color-primary-300);
-}
-
-.display-overrides-blocked-message {
-  color: var(--pgn-color-danger-500);
 }
 
 

@@ -101,7 +101,7 @@ const CourseDisplayOverrides = ({
           </div>
         </div>
         {showBlockedMessage && (
-          <p className="display-overrides-blocked-message px-4 pb-3 my-0">
+          <p className="text-danger px-4 pb-3 my-0">
             {intl.formatMessage(messages.courseDisplayOverridesBlockedMessage)}
           </p>
         )}
@@ -109,7 +109,7 @@ const CourseDisplayOverrides = ({
 
       {isEnabled && (
         <li className="display-overrides-nested-fields ml-4 mr-3 mb-2">
-          <ul className="setting-items-list m-0 p-0">
+          <ul className="list-unstyled m-0">
             {displaySettingsEntries.map(([settingName, settingData]) => (
               <SettingCard
                 key={settingName}

@@ -143,7 +143,7 @@ const SettingsSection = ({
         ([subcat, items]) => (
           <Fragment key={subcat}>
             <li className="subcategory-header px-4 pt-4 pb-0">
-              <p className="subcategory-header-title font-weight-bold mb-2">
+              <p className="font-weight-bold mb-2">
                 {SUBCATEGORY_MESSAGE_MAP[subcat]
                   ? intl.formatMessage(SUBCATEGORY_MESSAGE_MAP[subcat])
                   : subcat}
@@ -191,11 +191,11 @@ const SettingsSection = ({
                 ? intl.formatMessage(CATEGORY_MESSAGE_MAP[category])
                 : category}
             </h3>
-            <Icon src={isOpen ? ExpandLess : ExpandMore} className="settings-section-icon" />
+            <Icon src={isOpen ? ExpandLess : ExpandMore} className="text-gray-500" />
           </div>
         </Collapsible.Trigger>
         <Collapsible.Body>
-          <ul className="setting-items-list m-0 p-0">
+          <ul className="list-unstyled m-0">
             {renderSettingsList()}
           </ul>
         </Collapsible.Body>

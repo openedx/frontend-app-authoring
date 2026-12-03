@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { render, fireEvent, initializeMocks } from '@src/testUtils';
+import { render, initializeMocks } from '@src/testUtils';
 import SettingsFilters from './SettingsFilters';
 import messages from './messages';
 
@@ -29,10 +29,12 @@ describe('<SettingsFilters />', () => {
     expect(getByRole('searchbox')).toBeInTheDocument();
   });
 
-  it('calls onFilterChange when the search value changes', () => {
+  it('calls onFilterChange when the search value changes', async () => {
+    const user = userEvent.setup();
     const onFilterChange = jest.fn();
     const { getByRole } = renderFilters({ onFilterChange });
-    fireEvent.change(getByRole('searchbox'), { target: { value: 'proctoring' } });
+    await user.click(getByRole('searchbox'));
+    await user.paste('proctoring');
     expect(onFilterChange).toHaveBeenCalledWith('proctoring');
   });
 
@@ -84,13 +86,11 @@ describe('<SettingsFilters />', () => {
     expect(onDeprecatedChange).toHaveBeenCalledWith(false);
   });
 
-  it('calls onFilterChange with empty string when the search is cleared', () => {
+  it('calls onFilterChange with empty string when the search is cleared', async () => {
+    const user = userEvent.setup();
     const onFilterChange = jest.fn();
-    // Trigger the form reset event — this is what Paragon's SearchField fires
-    // when the clear (type="reset") button is clicked.
-    const { container } = renderFilters({ onFilterChange });
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    fireEvent.reset(container.querySelector('form')!);
+    const { getByRole } = renderFilters({ onFilterChange, filterText: 'proctoring' });
+    await user.click(getByRole('button', { name: messages.searchClearButton.defaultMessage }));
     expect(onFilterChange).toHaveBeenCalledWith('');
   });
 });

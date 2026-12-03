@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { render, fireEvent, initializeMocks } from '@src/testUtils';
+import { render, initializeMocks } from '@src/testUtils';
 import NumberInput, { NumberInputProps } from './NumberInput';
 
 const renderInput = ({
@@ -41,33 +41,33 @@ describe('<NumberInput />', () => {
     expect(getByRole('textbox')).toHaveValue('');
   });
 
-  it('calls onChange with the new numeric string when a number is typed', () => {
+  it('calls onChange with the new numeric string when a number is typed', async () => {
     const onChange = jest.fn();
     const { getByRole } = renderInput({ value: 3, onChange });
-    fireEvent.change(getByRole('textbox'), { target: { value: '35' } });
+    await user.type(getByRole('textbox'), '5');
     expect(onChange).toHaveBeenCalledWith('35');
   });
 
-  it('does not call onChange when a non-numeric character is typed', () => {
+  it('does not call onChange when a non-numeric character is typed', async () => {
     // Regression test: typing a letter was triggering the save prompt
     // even though the field value was unchanged (the letter was filtered out).
     const onChange = jest.fn();
     const { getByRole } = renderInput({ value: 3, onChange });
-    fireEvent.change(getByRole('textbox'), { target: { value: '3a' } });
+    await user.type(getByRole('textbox'), 'a');
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('does not call onChange when a letter is typed into an empty field', () => {
+  it('does not call onChange when a letter is typed into an empty field', async () => {
     const onChange = jest.fn();
     const { getByRole } = renderInput({ value: null, onChange });
-    fireEvent.change(getByRole('textbox'), { target: { value: 'abc' } });
+    await user.type(getByRole('textbox'), 'abc');
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('calls onChange when the field is cleared', () => {
+  it('calls onChange when the field is cleared', async () => {
     const onChange = jest.fn();
     const { getByRole } = renderInput({ value: 3, onChange });
-    fireEvent.change(getByRole('textbox'), { target: { value: '' } });
+    await user.clear(getByRole('textbox'));
     expect(onChange).toHaveBeenCalledWith('');
   });
 

@@ -115,20 +115,22 @@ describe('<SettingCard />', () => {
 
   // --- handleImmediateChange: boolean and enum commit on change, not blur ---
 
-  it('calls setEdited immediately when a boolean setting is toggled', () => {
+  it('calls setEdited immediately when a boolean setting is toggled', async () => {
+    const user = userEvent.setup();
     renderComponent({
       name: 'selfPaced',
       settingData: { deprecated: false, help: 'help', displayName: 'Self Paced', value: false },
       isEditableState: false,
     });
-    fireEvent.click(screen.getByRole('switch'));
+    await user.click(screen.getByRole('switch'));
     expect(setEdited).toHaveBeenCalled();
     expect(handleBlur).toHaveBeenCalled();
   });
 
-  it('calls setEdited immediately when an enum setting is changed', () => {
+  it('calls setEdited immediately when an enum setting is changed', async () => {
+    const user = userEvent.setup();
     renderComponent({ name: 'showanswer', settingData: enumSettingData, isEditableState: false });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'never' } });
+    await user.selectOptions(screen.getByRole('combobox'), 'never');
     expect(setEdited).toHaveBeenCalled();
     expect(handleBlur).toHaveBeenCalled();
   });

@@ -37,6 +37,7 @@ const SettingsFilters = ({
         screenReaderText={{
           label: intl.formatMessage(messages.searchLabel),
           submitButton: intl.formatMessage(messages.searchSubmitButton),
+          clearButton: intl.formatMessage(messages.searchClearButton),
         }}
         size="sm"
       />

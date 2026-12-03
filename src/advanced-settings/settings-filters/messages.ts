@@ -16,6 +16,11 @@ const messages = defineMessages({
     defaultMessage: 'Search',
     description: 'Screen-reader label for the search submit button on the Advanced Settings filter bar',
   },
+  searchClearButton: {
+    id: 'course-authoring.advanced-settings.settings-filters.search.clear',
+    defaultMessage: 'Clear search',
+    description: 'Screen-reader label for the button that clears the search input on the Advanced Settings filter bar',
+  },
   collapseAll: {
     id: 'course-authoring.advanced-settings.settings-filters.collapse-all',
     defaultMessage: 'Collapse all',
