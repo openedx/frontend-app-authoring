@@ -1,45 +1,29 @@
-import React from 'react';
-import { useSelector } from 'react-redux';
-import { screen, fireEvent, render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  screen,
+} from '@src/testUtils';
 
+import { CourseListProvider } from '../../CourseListContext';
 import CoursesOrderFilterMenu from '.';
 import message from './messages';
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 describe('CoursesTypesFilterMenu', () => {
-  // eslint-disable-next-line react/prop-types
-  const IntlProviderWrapper = ({ children }) => (
-    <IntlProvider locale="en" messages={{}}>
-      {children}
-    </IntlProvider>
-  );
-
   const onItemMenuSelectedMock = jest.fn();
 
   const renderComponent = (overrideProps = {}) =>
     render(
-      <IntlProviderWrapper>
+      <CourseListProvider>
         <CoursesOrderFilterMenu
           onItemMenuSelected={onItemMenuSelectedMock}
           {...overrideProps}
         />
-      </IntlProviderWrapper>,
+      </CourseListProvider>,
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    useSelector.mockReturnValue({
-      currentPage: 1,
-      order: 'display_name',
-      search: '',
-      activeOnly: false,
-      archivedOnly: false,
-      cleanFilters: false,
-    });
+    initializeMocks();
   });
 
   it('renders component', () => {

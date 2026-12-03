@@ -4,11 +4,7 @@ import { initializeMockApp } from '@edx/frontend-platform';
 import { AppProvider } from '@edx/frontend-platform/react';
 import { render } from '@testing-library/react';
 
-import initializeStore from '../../store';
-
 import TaxonomyDetailSideCard from './TaxonomyDetailSideCard';
-
-let store;
 
 const data = {
   id: 1,
@@ -17,7 +13,7 @@ const data = {
 };
 
 const TaxonomyCardComponent = ({ taxonomy }) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <TaxonomyDetailSideCard taxonomy={taxonomy} />
     </IntlProvider>
@@ -36,7 +32,6 @@ describe('<TaxonomyDetailSideCard/>', () => {
         roles: [],
       },
     });
-    store = initializeStore();
   });
 
   it('should render title and description of the card', () => {

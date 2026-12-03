@@ -12,8 +12,7 @@ import {
   within,
   initializeMocks,
 } from '../../testUtils';
-import { executeThunk } from '../../utils';
-import { fetchCourseSectionVerticalData, fetchCourseVerticalChildrenData } from '../data/thunk';
+import { loadCourseSectionVertical, loadCourseVerticalChildren } from '../data/apiHooks.mock';
 import { getCourseSectionVerticalApiUrl, getCourseVerticalChildrenApiUrl } from '../data/api';
 import { courseSectionVerticalMock } from '../__mocks__';
 import { COMPONENT_TYPES } from '../../generic/block-type-utils/constants';
@@ -23,7 +22,7 @@ import messages from './messages';
 import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
 import { messageTypes } from '../constants';
 
-let store;
+let queryClient;
 let axiosMock;
 const blockId = '123';
 const handleCreateNewCourseXBlockMock = jest.fn();
@@ -76,11 +75,11 @@ describe('<AddComponent />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
-    store = mocks.reduxStore;
+    queryClient = mocks.queryClient;
     axiosMock
       .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, courseSectionVerticalMock);
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
   });
 
   it('render AddComponent component correctly', () => {
@@ -111,7 +110,7 @@ describe('<AddComponent />', () => {
         ...courseSectionVerticalMock,
         component_templates: [],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const { queryByRole } = renderComponent();
 
@@ -137,7 +136,7 @@ describe('<AddComponent />', () => {
           }),
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const { queryByRole, getByRole } = renderComponent();
 
@@ -173,7 +172,7 @@ describe('<AddComponent />', () => {
           },
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
     const user = userEvent.setup();
     const { getByRole } = renderComponent();
 
@@ -605,8 +604,8 @@ describe('<AddComponent />', () => {
         is_published: false,
         can_paste_component: false,
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
-    await executeThunk(fetchCourseVerticalChildrenData(blockId, false), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseVerticalChildren(queryClient, blockId);
 
     const user = userEvent.setup();
     const { getByRole } = renderComponent();
@@ -634,7 +633,7 @@ describe('<AddComponent />', () => {
           },
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const { getByRole } = renderComponent();
 
@@ -658,7 +657,7 @@ describe('<AddComponent />', () => {
           },
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const user = userEvent.setup();
     const { getByRole } = renderComponent();
@@ -694,7 +693,7 @@ describe('<AddComponent />', () => {
           },
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const { getByRole } = renderComponent();
 
@@ -756,7 +755,7 @@ describe('<AddComponent />', () => {
           },
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+    await loadCourseSectionVertical(queryClient, blockId);
 
     const user = userEvent.setup();
     renderComponent();
@@ -799,7 +798,7 @@ describe('<AddComponent />', () => {
             }),
           ],
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
       const user = userEvent.setup();
       const { getByRole } = renderComponent();
       const advancedButton = getByRole('button', {
@@ -842,7 +841,7 @@ describe('<AddComponent />', () => {
             }),
           ],
         });
-      await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
+      await loadCourseSectionVertical(queryClient, blockId);
       const user = userEvent.setup();
       const { getByRole, getByText } = renderComponent();
       const advancedButton = getByRole('button', {

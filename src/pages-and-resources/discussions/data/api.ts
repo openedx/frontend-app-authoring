@@ -1,7 +1,7 @@
 import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { v4 as uuid } from 'uuid';
-import { DivisionSchemes } from '../../../data/constants';
+import { DivisionSchemes } from '@src/data/constants';
 
 import {
   checkStatus,
@@ -19,6 +19,112 @@ ensureConfig([
   'STUDIO_BASE_URL',
 ], 'Course Apps API service');
 
+export interface DiscussionsFeature {
+  id: string;
+  featureSupportType: string;
+}
+
+export interface DiscussionsApp {
+  id: string;
+  messages: unknown[];
+  featureIds: string[];
+  externalLinks: {
+    learnMore: string;
+    configuration: string;
+    general: string;
+    accessibility: string;
+    contactEmail: string;
+  };
+  hasFullSupport: boolean;
+  adminOnlyConfig: boolean;
+}
+
+/** The discussion providers available to a course, and which one is in use. */
+export interface DiscussionsProviders {
+  features: DiscussionsFeature[];
+  /** The provider currently configured for the course, according to the server. */
+  activeAppId: string;
+  apps: DiscussionsApp[];
+}
+
+export interface DiscussionTopic {
+  name: string;
+  id: string;
+}
+
+export interface RestrictedDate {
+  id: string;
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+  status: string;
+}
+
+export interface DiscussionsAppConfig {
+  id: string;
+  // Open edX provider fields
+  allowAnonymousPosts?: boolean;
+  allowAnonymousPostsPeers?: boolean;
+  reportedContentEmailNotifications?: boolean;
+  divisionScheme?: string;
+  alwaysDivideInlineDiscussions?: boolean;
+  restrictedDates?: RestrictedDate[];
+  allowDivisionByUnit?: boolean;
+  divideByCohorts?: boolean;
+  divideCourseTopicsByCohorts?: boolean;
+  cohortsEnabled?: boolean;
+  groupAtSubsection?: boolean;
+  // LTI provider fields
+  consumerKey?: string;
+  consumerSecret?: string;
+  launchUrl?: string;
+}
+
+export interface PiiConfig {
+  piiSharing?: boolean;
+  piiShareUsername?: boolean;
+  piiShareEmail?: boolean;
+}
+
+/** The discussion settings of a course, for one provider. */
+export interface DiscussionsSettings {
+  enabled: boolean;
+  enableInContext: boolean;
+  enableGradedUnits: boolean;
+  unitLevelVisibility: boolean;
+  postingRestrictions: string | null;
+  appConfig: DiscussionsAppConfig;
+  piiConfig: PiiConfig;
+  discussionTopicIds: string[];
+  discussionTopics: DiscussionTopic[];
+  divideDiscussionIds: string[];
+}
+
+/** The form values that `postDiscussionsSettings` knows how to send. All are optional. */
+export interface DiscussionsSettingsInput {
+  enabled?: boolean;
+  enableInContext?: boolean;
+  enableGradedUnits?: boolean;
+  unitLevelVisibility?: boolean;
+  postingRestrictions?: string | null;
+  allowAnonymousPosts?: boolean;
+  allowAnonymousPostsPeers?: boolean;
+  reportedContentEmailNotifications?: boolean;
+  divideByCohorts?: boolean;
+  groupAtSubsection?: boolean;
+  restrictedDates?: Omit<RestrictedDate, 'id' | 'status'>[];
+  discussionTopics?: DiscussionTopic[];
+  divideCourseTopicsByCohorts?: boolean;
+  divideDiscussionIds?: string[];
+  consumerKey?: string;
+  consumerSecret?: string;
+  launchUrl?: string;
+  piiShareUsername?: boolean;
+  piiShareEmail?: boolean;
+  [key: string]: unknown;
+}
+
 function normalizeLtiConfig(data) {
   if (!data || Object.keys(data).length < 1) {
     return {};
@@ -31,7 +137,7 @@ function normalizeLtiConfig(data) {
   };
 }
 
-export function normalizeRestrictedDates(data) {
+export function normalizeRestrictedDates(data): RestrictedDate[] {
   if (!data || Object.keys(data).length < 1) {
     return [];
   }
@@ -74,7 +180,7 @@ function normalizePluginConfig(data) {
   };
 }
 
-function normalizePiiSharing(data) {
+function normalizePiiSharing(data): PiiConfig {
   return {
     piiSharing: data.pii_sharing_allowed,
     piiShareUsername: data.pii_sharing_allowed,
@@ -82,7 +188,7 @@ function normalizePiiSharing(data) {
   };
 }
 
-function normalizeAppConfig(data) {
+function normalizeAppConfig(data): DiscussionsAppConfig {
   return {
     id: data.provider_type,
     ...normalizePluginConfig(data.plugin_configuration),
@@ -90,21 +196,18 @@ function normalizeAppConfig(data) {
   };
 }
 
-function normalizeDiscussionTopic(data) {
-  return Object.entries(data).map(([key, value]) => ({
+function normalizeDiscussionTopic(data): DiscussionTopic[] {
+  return Object.entries(data).map(([key, value]: [string, any]) => ({
     name: key,
     id: value.id,
   }));
 }
 
-function extractDiscussionTopicIds(data) {
-  return Object.entries(
-    data,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  ).map(([key, value]) => value.id);
+function extractDiscussionTopicIds(data): string[] {
+  return Object.values(data).map((value: any) => value.id);
 }
 
-function normalizeFeatures(data, apps) {
+function normalizeFeatures(data, apps: DiscussionsApp[]): DiscussionsFeature[] {
   if (!data || data.length < 1) {
     return [];
   }
@@ -114,8 +217,8 @@ function normalizeFeatures(data, apps) {
   );
 }
 
-function normalizeProviders(data) {
-  const apps = Object.entries(data.available).map(([key, app]) => ({
+function normalizeProviders(data): DiscussionsProviders {
+  const apps: DiscussionsApp[] = Object.entries(data.available).map(([key, app]: [string, any]) => ({
     id: key,
     messages: app.messages,
     featureIds: app.features,
@@ -136,7 +239,7 @@ function normalizeProviders(data) {
   };
 }
 
-function normalizeSettings(data) {
+function normalizeSettings(data): DiscussionsSettings {
   return {
     enabled: data.enabled,
     enableInContext: data.enable_in_context,
@@ -155,7 +258,7 @@ function normalizeSettings(data) {
   };
 }
 
-export function denormalizeRestrictedDate(restrictedPeriod) {
+export function denormalizeRestrictedDate(restrictedPeriod: Omit<RestrictedDate, 'id' | 'status'>): string[] {
   return [
     mergeDateTime(
       normalizeDate(restrictedPeriod.startDate),
@@ -168,8 +271,8 @@ export function denormalizeRestrictedDate(restrictedPeriod) {
   ];
 }
 
-function denormalizeData(courseId, appId, data) {
-  const pluginConfiguration = {};
+function denormalizeData(courseId: string, appId: string, data: DiscussionsSettingsInput) {
+  const pluginConfiguration: Record<string, unknown> = {};
 
   if ('allowAnonymousPosts' in data) {
     pluginConfiguration.allow_anonymous = data.allowAnonymousPosts;
@@ -207,7 +310,7 @@ function denormalizeData(courseId, appId, data) {
       [];
   }
 
-  const ltiConfiguration = {};
+  const ltiConfiguration: Record<string, unknown> = {};
 
   if (data.consumerKey) {
     ltiConfiguration.lti_1p1_client_key = data.consumerKey;
@@ -231,7 +334,7 @@ function denormalizeData(courseId, appId, data) {
     ltiConfiguration.version = 'lti_1p1';
   }
 
-  const apiData = {
+  const apiData: Record<string, unknown> = {
     context_key: courseId,
     enabled: data.enabled,
     lti_configuration: ltiConfiguration,
@@ -253,33 +356,40 @@ function denormalizeData(courseId, appId, data) {
   return apiData;
 }
 
-export function getDiscussionsProvidersUrl(courseId) {
+export function getDiscussionsProvidersUrl(courseId: string): string {
   return `${getConfig().STUDIO_BASE_URL}/api/discussions/v0/course/${courseId}/providers`;
 }
 
-export function getDiscussionsSettingsUrl(courseId) {
+export function getDiscussionsSettingsUrl(courseId: string): string {
   return `${getConfig().STUDIO_BASE_URL}/api/discussions/v0/course/${courseId}/settings`;
 }
 
-export async function getDiscussionsProviders(courseId) {
+export async function getDiscussionsProviders(courseId: string): Promise<DiscussionsProviders> {
   const { data } = await getAuthenticatedHttpClient()
     .get(getDiscussionsProvidersUrl(courseId));
 
   return normalizeProviders(data);
 }
 
-export async function getDiscussionsSettings(courseId, providerId = null) {
-  const params = {};
-  if (providerId) {
-    params.params = { provider_id: providerId };
-  }
-  const url = getDiscussionsSettingsUrl(courseId);
+/**
+ * Get the discussion settings of a course. Without a `providerId`, the server
+ * returns the settings of the provider currently in use.
+ */
+export async function getDiscussionsSettings(
+  courseId: string,
+  providerId?: string | null,
+): Promise<DiscussionsSettings> {
+  const params = providerId ? { params: { provider_id: providerId } } : {};
   const { data } = await getAuthenticatedHttpClient()
-    .get(url, params);
+    .get(getDiscussionsSettingsUrl(courseId), params);
   return normalizeSettings(data);
 }
 
-export async function postDiscussionsSettings(courseId, appId, values) {
+export async function postDiscussionsSettings(
+  courseId: string,
+  appId: string,
+  values: DiscussionsSettingsInput,
+): Promise<DiscussionsSettings> {
   const { data } = await getAuthenticatedHttpClient().post(
     getDiscussionsSettingsUrl(courseId),
     denormalizeData(courseId, appId, values),

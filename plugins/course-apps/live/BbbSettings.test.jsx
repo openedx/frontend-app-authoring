@@ -10,7 +10,6 @@ import {
 import ReactDOM from 'react-dom';
 
 import userEvent from '@testing-library/user-event';
-import { executeThunk } from 'CourseAuthoring/utils';
 import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
 
 import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
@@ -21,13 +20,11 @@ import {
   courseId,
   configurationProviders,
 } from './factories/mockApiResponses';
-import { fetchLiveConfiguration, fetchLiveProviders } from './data/thunks';
-import { providerConfigurationApiUrl, providersApiUrl } from './data/api';
+import { getLiveConfigurationUrl, getLiveProvidersUrl } from './data/api';
 import messages from './messages';
 
 let axiosMock;
 let container;
-let store;
 const liveSettingsUrl = `/course/${courseId}/pages-and-resources/live/settings`;
 
 // Modal creates a portal. Overriding ReactDOM.createPortal allows portals to be tested in jest.
@@ -53,33 +50,26 @@ const renderComponent = () => {
   container = wrapper.container;
 };
 
-const mockStore = async ({
+const mockLiveApi = ({
   usernameSharing = false,
   emailSharing = false,
   enabled = true,
   piiSharingAllowed = true,
   isFreeTier = false,
 }) => {
-  const fetchProviderConfigUrl = `${providersApiUrl}/${courseId}/`;
-  const fetchLiveConfigUrl = `${providerConfigurationApiUrl}/${courseId}/`;
-
-  axiosMock.onGet(fetchProviderConfigUrl).reply(
+  axiosMock.onGet(getLiveProvidersUrl(courseId)).reply(
     200,
     configurationProviders(emailSharing, usernameSharing, 'big_blue_button', isFreeTier),
   );
-  axiosMock.onGet(fetchLiveConfigUrl).reply(
+  axiosMock.onGet(getLiveConfigurationUrl(courseId)).reply(
     200,
     generateLiveConfigurationApiResponse(enabled, piiSharingAllowed, 'bigBlueButton', isFreeTier),
   );
-
-  await executeThunk(fetchLiveProviders(courseId), store.dispatch);
-  await executeThunk(fetchLiveConfiguration(courseId), store.dispatch);
 };
 
 describe('BBB Settings', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
-    store = mocks.reduxStore;
     axiosMock = mocks.axiosMock;
 
     axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, {
@@ -103,7 +93,7 @@ describe('BBB Settings', () => {
   });
 
   test('Plan dropdown to be visible and enabled in UI', async () => {
-    await mockStore({ emailSharing: true });
+    mockLiveApi({ emailSharing: true });
     renderComponent();
 
     const spinner = getByRole(container, 'status');
@@ -116,7 +106,7 @@ describe('BBB Settings', () => {
   test.each([[true, 3], [false, 2]])(
     'Plan dropdown should display correct number of options',
     async (isFreeTier, noOfOptions) => {
-      await mockStore({ emailSharing: true, isFreeTier });
+      mockLiveApi({ emailSharing: true, isFreeTier });
       renderComponent();
       const spinner = getByRole(container, 'status');
       await waitForElementToBeRemoved(spinner);
@@ -128,7 +118,7 @@ describe('BBB Settings', () => {
   test(
     'Connect to support and PII sharing message is visible and plans selection is disabled, When pii sharing is disabled',
     async () => {
-      await mockStore({ piiSharingAllowed: false });
+      mockLiveApi({ piiSharingAllowed: false });
       renderComponent();
       const spinner = getByRole(container, 'status');
       await waitForElementToBeRemoved(spinner);
@@ -144,7 +134,7 @@ describe('BBB Settings', () => {
 
   test('free plans message is visible when free plan is selected', async () => {
     const user = userEvent.setup();
-    await mockStore({ emailSharing: true, isFreeTier: true });
+    mockLiveApi({ emailSharing: true, isFreeTier: true });
     renderComponent();
     const spinner = getByRole(container, 'status');
     await waitForElementToBeRemoved(spinner);
@@ -155,5 +145,21 @@ describe('BBB Settings', () => {
     );
     expect(queryByTestId(container, 'free-plan-message')).toBeInTheDocument();
     expect(queryByTestId(container, 'free-plan-message')).toHaveTextContent(messages.freePlanMessage.defaultMessage);
+  });
+
+  test.each([
+    [true, 'Free'],
+    [false, 'Commercial/self-hosted'],
+  ])('shows the saved plan (free tier: %s)', async (freeTier, plan) => {
+    mockLiveApi({ emailSharing: true, isFreeTier: true });
+    axiosMock.onGet(getLiveConfigurationUrl(courseId)).reply(200, {
+      ...generateLiveConfigurationApiResponse(true, true),
+      provider_type: 'big_blue_button',
+      free_tier: freeTier,
+    });
+    renderComponent();
+    const spinner = getByRole(container, 'status');
+    await waitForElementToBeRemoved(spinner);
+    expect(container.querySelector('select[name="tierType"]')).toHaveValue(plan);
   });
 });

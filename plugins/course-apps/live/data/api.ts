@@ -1,18 +1,62 @@
-import { ensureConfig, getConfig } from '@edx/frontend-platform';
+import { getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { bbbPlanTypes } from '../constants';
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
+export const getLiveProvidersUrl = (courseId: string) =>
+  `${getConfig().STUDIO_BASE_URL}/api/course_live/providers/${courseId}/`;
 
-const apiBaseUrl = getConfig().STUDIO_BASE_URL;
+export const getLiveConfigurationUrl = (courseId: string) =>
+  `${getConfig().STUDIO_BASE_URL}/api/course_live/course/${courseId}/`;
 
-export const providersApiUrl = `${apiBaseUrl}/api/course_live/providers`;
-export const providerConfigurationApiUrl = `${apiBaseUrl}/api/course_live/course`;
+export interface LiveProvider {
+  id: string;
+  featureIds: string[];
+  name: string;
+  piiSharing?: {
+    email?: boolean;
+    username?: boolean;
+  };
+  hasFreeTier?: boolean;
+}
 
-function normalizeProviders(data) {
-  const apps = Object.entries(data.providers.available).map(([key, app]) => ({
+export interface LiveProviders {
+  /** The ID of the provider that is configured for the course. */
+  activeAppId: string;
+  apps: LiveProvider[];
+}
+
+export interface LiveAppConfig {
+  /** The provider this configuration is for. */
+  id: string;
+  consumerKey?: string;
+  consumerSecret?: string;
+  launchUrl?: string;
+  launchEmail?: string;
+  tierType?: string;
+}
+
+export interface LiveSettings {
+  enabled: boolean;
+  piiSharingAllowed: boolean;
+  appConfig: LiveAppConfig;
+}
+
+/** The values of the live settings form. */
+export interface LiveConfigurationFormValues {
+  enabled?: boolean;
+  consumerKey?: string;
+  consumerSecret?: string;
+  launchUrl?: string;
+  launchEmail?: string;
+  provider?: string;
+  piiSharingEnable?: boolean;
+  piiSharingUsername?: boolean;
+  piiSharingEmail?: boolean;
+  tierType?: string;
+}
+
+function normalizeProviders(data: any): LiveProviders {
+  const apps = Object.entries<any>(data.providers.available).map(([key, app]) => ({
     id: key,
     featureIds: app.features,
     name: app.name,
@@ -22,12 +66,11 @@ function normalizeProviders(data) {
 
   return {
     activeAppId: data.providers.active,
-    selectedAppId: data.providers.active,
     apps,
   };
 }
 
-function normalizeLtiConfig(data) {
+function normalizeLtiConfig(data: Record<string, any>) {
   if (!data || Object.keys(data).length < 1) {
     return {};
   }
@@ -41,8 +84,8 @@ function normalizeLtiConfig(data) {
   };
 }
 
-export function normalizeSettings(data) {
-  let tier;
+export function normalizeSettings(data: any): LiveSettings {
+  let tier: string | undefined;
   if (data.provider_type === 'big_blue_button') {
     tier = data.free_tier === true ? bbbPlanTypes.free : bbbPlanTypes.commercial;
   }
@@ -56,8 +99,8 @@ export function normalizeSettings(data) {
   };
 }
 
-export function deNormalizeSettings(data) {
-  const ltiConfiguration = {};
+export function deNormalizeSettings(data: LiveConfigurationFormValues) {
+  const ltiConfiguration: Record<string, any> = {};
   if (data.consumerKey) {
     ltiConfiguration.lti_1p1_client_key = data.consumerKey;
   }
@@ -92,31 +135,33 @@ export function deNormalizeSettings(data) {
 }
 
 /**
- * Fetches providers for provided course
- * @param {string} courseId
- * @returns {Promise<[{}]>}
+ * Fetches the live providers available to the course, and which one is active.
  */
-export async function getLiveProviders(courseId) {
+export async function getLiveProviders(courseId: string): Promise<LiveProviders> {
   const { data } = await getAuthenticatedHttpClient()
-    .get(`${providersApiUrl}/${courseId}/`);
+    .get(getLiveProvidersUrl(courseId));
 
   return normalizeProviders(data);
 }
 
 /**
- * Fetches provider settings for provided course
- * @param {string} courseId
- * @returns {Promise<[{}]>}
+ * Fetches the live provider settings for the course.
  */
-export async function getLiveConfiguration(courseId) {
+export async function getLiveConfiguration(courseId: string): Promise<LiveSettings> {
   const { data } = await getAuthenticatedHttpClient()
-    .get(`${providerConfigurationApiUrl}/${courseId}/`);
+    .get(getLiveConfigurationUrl(courseId));
   return normalizeSettings(data);
 }
 
-export async function postLiveConfiguration(courseId, config) {
+/**
+ * Saves the live provider settings for the course.
+ */
+export async function postLiveConfiguration(
+  courseId: string,
+  config: LiveConfigurationFormValues,
+): Promise<LiveSettings> {
   const { data } = await getAuthenticatedHttpClient().post(
-    `${providerConfigurationApiUrl}/${courseId}/`,
+    getLiveConfigurationUrl(courseId),
     deNormalizeSettings(config),
   );
   return normalizeSettings(data);

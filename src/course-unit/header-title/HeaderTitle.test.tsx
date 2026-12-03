@@ -1,5 +1,3 @@
-import MockAdapter from 'axios-mock-adapter';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { getConfig, setConfig } from '@edx/frontend-platform';
 import {
   initializeMocks,
@@ -8,11 +6,9 @@ import {
   waitFor,
 } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
-import { executeThunk } from '@src/utils';
 
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 import { getCourseSectionVerticalApiUrl } from '../data/api';
-import { fetchCourseSectionVerticalData } from '../data/thunk';
 import { courseSectionVerticalMock } from '../__mocks__';
 import HeaderTitle from './HeaderTitle';
 import messages from './messages';
@@ -25,7 +21,6 @@ const isTitleEditFormOpen = false;
 const handleTitleEdit = jest.fn();
 const handleTitleEditSubmit = jest.fn();
 const handleConfigureSubmit = jest.fn();
-let store;
 let axiosMock;
 
 const renderComponent = (props?: any) => {
@@ -46,6 +41,8 @@ const renderComponent = (props?: any) => {
     </IframeProvider>,
     {
       extraWrapper: WrapperProvider,
+      path: '/course/:courseId/container/:blockId',
+      params: { courseId: 'courseId', blockId },
     },
   );
 };
@@ -58,12 +55,10 @@ describe('<HeaderTitle />', () => {
     validateUserPermissionsMock.mockResolvedValue({
       canEditCourseContent: true,
     });
-    store = mocks.reduxStore;
     axiosMock = mocks.axiosMock;
     axiosMock
       .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, courseSectionVerticalMock);
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
   });
 
   it('render HeaderTitle component correctly', async () => {
@@ -99,7 +94,6 @@ describe('<HeaderTitle />', () => {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     // Override mock unit with one sourced from an upstream library
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     axiosMock
       .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
@@ -112,7 +106,6 @@ describe('<HeaderTitle />', () => {
           },
         },
       });
-    await executeThunk(fetchCourseSectionVerticalData(blockId), store.dispatch);
 
     renderComponent();
 

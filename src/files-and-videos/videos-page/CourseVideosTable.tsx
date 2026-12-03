@@ -16,17 +16,15 @@ import {
 } from '@src/files-and-videos/generic';
 import FILES_AND_UPLOAD_TYPE_FILTERS from '@src/files-and-videos/generic/constants';
 import {
-  addVideoFile,
-  addVideoThumbnail,
-  cancelAllUploads,
-  deleteVideoFile,
-  fetchVideoDownload,
-  getUsagePaths,
-  markVideoUploadsInProgressAsFailed,
-  newUploadData,
-  resetErrors,
-  updateVideoOrder,
-} from '@src/files-and-videos/videos-page/data/thunks';
+  getVideosPageLoadStatus,
+  useCourseVideos,
+  useRefreshVideoUsage,
+  useVideosPageSettings,
+  useVideosUsage,
+  useVideoUsage,
+  type Video,
+  type VideoUsage,
+} from '@src/files-and-videos/videos-page/data/apiHooks';
 import { getFormattedDuration, resampleFile } from '@src/files-and-videos/videos-page/data/utils';
 import VideoInfoModalSidebar from '@src/files-and-videos/videos-page/info-sidebar';
 import InfoTab from '@src/files-and-videos/videos-page/info-sidebar/InfoTab';
@@ -34,17 +32,52 @@ import messages from '@src/files-and-videos/videos-page/messages';
 import TranscriptSettings from '@src/files-and-videos/videos-page/transcript-settings';
 import UploadModal from '@src/files-and-videos/videos-page/upload-modal';
 import VideoThumbnail from '@src/files-and-videos/videos-page/VideoThumbnail';
+import { useVideosPageContext } from '@src/files-and-videos/videos-page/VideosPageContext';
+import { useVideoUploadContext } from '@src/files-and-videos/videos-page/VideoUploadContext';
 import { GatedComponentWrapper } from '@src/generic/agreement-gated-feature';
-import { useModels } from '@src/generic/model-store';
-import { DeprecatedReduxState } from '@src/store';
-import React, { useEffect, useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+
+const noVideos: Video[] = [];
+
+/** Put the videos in the order the user sorted them by. Videos added since then come first. */
+const sortVideos = (videos: Video[], order: string[] | null) => {
+  if (!order) {
+    return videos;
+  }
+  const videosById = new Map(videos.map(video => [video.id, video]));
+  const sorted = order.map(id => videosById.get(id)).filter((video): video is Video => !!video);
+  const sortedIds = new Set(order);
+  return [...videos.filter(video => !sortedIds.has(video.id)), ...sorted];
+};
+
+const withUsage = (video: Video, usage?: VideoUsage): Video => {
+  if (!usage) {
+    return video;
+  }
+  return {
+    ...video,
+    usageLocations: usage.usageLocations,
+    activeStatus: usage.usageLocations?.length > 0 ? 'active' : 'inactive',
+  };
+};
 
 export const CourseVideosTable = () => {
   const intl = useIntl();
-  const { courseId } = useParams() as { courseId: string; };
-  const dispatch = useDispatch();
+  const {
+    courseId,
+    deleteVideo,
+    addThumbnail,
+    downloadVideos,
+    resetErrors,
+  } = useVideosPageContext();
+  const {
+    uploadData,
+    uploadCount,
+    addStatus: addVideoStatus,
+    uploadVideos,
+    cancelUploads,
+    markUploadsFailed,
+  } = useVideoUploadContext();
   const [
     isTranscriptSettingsOpen,
     openTranscriptSettings,
@@ -56,21 +89,47 @@ export const CourseVideosTable = () => {
     closeUploadTracker,
   ] = useToggle(false);
 
-  const {
-    videoIds,
-    loadingStatus,
-    transcriptStatus,
-    addingStatus: addVideoStatus,
-    usageStatus: usagePathStatus,
-    errors: errorMessages,
-    pageSettings,
-  } = useSelector((state: DeprecatedReduxState) => state.videos);
+  const videosQuery = useCourseVideos(courseId);
+  const videos = videosQuery.data ?? noVideos;
+  const { data: pageSettings = {} } = useVideosPageSettings(courseId);
+  const videoIds = useMemo(() => videos.map(video => video.id), [videos]);
+  const { usageById, isPending: isUsagePending } = useVideosUsage(courseId, videoIds);
 
-  const uploadingIdsRef = useRef({ uploadData: {}, uploadCount: 0 });
+  // While the usage of the videos loads, the list is only partially loaded.
+  let loadingStatus: string = getVideosPageLoadStatus(videosQuery);
+  if (loadingStatus === RequestStatus.SUCCESSFUL && isUsagePending) {
+    loadingStatus = RequestStatus.PARTIAL;
+  }
+
+  const [videoOrder, setVideoOrder] = useState<string[] | null>(null);
+  const files = useMemo(
+    () => sortVideos(videos, videoOrder).map(video => withUsage(video, usageById[video.id])),
+    [videos, videoOrder, usageById],
+  );
+
+  // The video whose details are open, for the usage shown in the info modal.
+  const [usageVideo, setUsageVideo] = useState<{ id: string; displayName: string; } | null>(null);
+  const usageQuery = useVideoUsage(courseId, usageVideo?.id);
+  const refreshVideoUsage = useRefreshVideoUsage(courseId);
+  let usagePathStatus = '';
+  if (usageVideo) {
+    if (usageQuery.isFetching) {
+      usagePathStatus = RequestStatus.IN_PROGRESS;
+    } else if (usageQuery.isError) {
+      usagePathStatus = RequestStatus.FAILED;
+    } else if (usageQuery.isSuccess) {
+      usagePathStatus = RequestStatus.SUCCESSFUL;
+    } else {
+      usagePathStatus = RequestStatus.IN_PROGRESS;
+    }
+  }
+  const usageErrorMessages = usageVideo && usageQuery.isError
+    ? [`Failed to get usage metrics for ${usageVideo.displayName}.`]
+    : [];
 
   useEffect(() => {
     window.onbeforeunload = () => {
-      dispatch(markVideoUploadsInProgressAsFailed({ uploadingIdsRef, courseId }));
+      markUploadsFailed();
       if (addVideoStatus === RequestStatus.IN_PROGRESS) {
         return '';
       }
@@ -103,54 +162,33 @@ export const CourseVideosTable = () => {
   const supportedFileFormats = {
     'video/*': videoSupportedFileFormats || FILES_AND_UPLOAD_TYPE_FILTERS.video,
   };
-  const handleUploadCancel = () => dispatch(cancelAllUploads(courseId, uploadingIdsRef.current.uploadData));
-  const handleErrorReset = (error) => dispatch(resetErrors(error));
-  const handleAddFile = (files) => {
-    handleErrorReset({ errorType: 'add' });
-    uploadingIdsRef.current.uploadCount = files.length;
-
-    files.forEach((file, idx) => {
-      const name = file?.name || `Video ${idx + 1}`;
-      const progress = 0;
-
-      newUploadData({
-        status: RequestStatus.PENDING,
-        currentData: uploadingIdsRef.current.uploadData,
-        originalValue: { name, progress },
-        key: `video_${idx}`,
-        edxVideoId: undefined,
-      });
-    });
-    dispatch(addVideoFile(courseId, files, videoIds, uploadingIdsRef));
+  const handleUploadCancel = () => cancelUploads();
+  const handleErrorReset = (error: { errorType: string; }) => resetErrors(error);
+  const handleAddFile = (newFiles: File[]) => uploadVideos(newFiles);
+  const handleDeleteFile = (id: string) => deleteVideo(id);
+  const handleDownloadFile = (selectedRows) => downloadVideos(selectedRows);
+  const handleUsagePaths = (video: Video) => {
+    setUsageVideo({ id: video.id, displayName: video.displayName });
+    // eslint-disable-next-line @typescript-eslint/no-floating-promises
+    refreshVideoUsage(video.id);
   };
-  const handleDeleteFile = (id) => dispatch(deleteVideoFile(courseId, id));
-  const handleDownloadFile = (selectedRows) =>
-    dispatch(fetchVideoDownload({
-      selectedRows,
-      courseId,
-    }));
-  const handleUsagePaths = (video) => dispatch(getUsagePaths({ video, courseId }));
-  const handleFileOrder = ({ newFileIdOrder }) => {
-    dispatch(updateVideoOrder(courseId, newFileIdOrder));
+  const handleFileOrder = ({ newFileIdOrder }: { newFileIdOrder: string[]; }) => {
+    setVideoOrder(newFileIdOrder);
   };
-  const handleAddThumbnail = (file, videoId) =>
+  const handleAddThumbnail = (file: File, videoId: string) =>
     resampleFile({
       file,
-      dispatch,
-      courseId,
       videoId,
-      addVideoThumbnail,
+      addVideoThumbnail: ({ file: thumbnailFile, videoId: id }) => addThumbnail(thumbnailFile, id),
     });
-
-  const videos = useModels('videos', videoIds);
 
   const data = {
     supportedFileFormats,
     encodingsDownloadUrl,
-    fileIds: videoIds,
+    fileIds: files.map(video => video.id),
     loadingStatus,
     usagePathStatus,
-    usageErrorMessages: errorMessages.usageMetrics,
+    usageErrorMessages,
     fileType: 'video',
   };
   const thumbnailPreview = (props) =>
@@ -162,7 +200,7 @@ export const CourseVideosTable = () => {
     });
   const infoModalSidebar = (video) => <VideoInfoModalSidebar video={video} />;
   const infoModalContentUnderPreview = (video) => <InfoTab video={video} />;
-  const maxFileSize = videoUploadMaxFileSize * 1073741824;
+  const maxFileSize = Number(videoUploadMaxFileSize) * 1073741824;
   const transcriptColumn = {
     id: 'transcriptStatus',
     Header: 'Transcript',
@@ -241,10 +279,7 @@ export const CourseVideosTable = () => {
               <Button
                 variant="link"
                 size="sm"
-                onClick={() => {
-                  openTranscriptSettings();
-                  handleErrorReset({ errorType: 'transcript' });
-                }}
+                onClick={openTranscriptSettings}
               >
                 {intl.formatMessage(messages.transcriptSettingsButtonLabel)}
               </Button>
@@ -258,9 +293,6 @@ export const CourseVideosTable = () => {
                 {...{
                   isTranscriptSettingsOpen,
                   closeTranscriptSettings,
-                  handleErrorReset,
-                  errorMessages,
-                  transcriptStatus,
                   courseId,
                 }}
               />
@@ -280,7 +312,7 @@ export const CourseVideosTable = () => {
                 thumbnailPreview,
                 infoModalSidebar,
                 infoModalContentUnderPreview,
-                files: videos,
+                files,
               }}
             />
           </>
@@ -288,7 +320,7 @@ export const CourseVideosTable = () => {
         <UploadModal
           {...{
             isUploadTrackerOpen,
-            currentUploadingIdsRef: uploadingIdsRef.current,
+            currentUploadingIdsRef: { uploadData, uploadCount },
             handleUploadCancel,
             addVideoStatus,
           }}

@@ -6,19 +6,16 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useMigrationInfo } from '@src/library-authoring/data/apiHooks';
-import { getLoadingStatuses, getStudioHomeCoursesParams, getStudioHomeData } from '@src/studio-home/data/selectors';
 import { useLibraryContext } from '@src/library-authoring/common/context/LibraryContext';
-import { fetchStudioHomeData } from '@src/studio-home/data/thunks';
-import { updateStudioHomeCoursesCustomParams } from '@src/studio-home/data/slice';
-import { RequestStatus } from '@src/data/constants';
+import { type Course } from '@src/studio-home/data/api';
+import { CourseListProvider, useCourseList, useCourseListParams } from '../../CourseListContext';
 
 export interface CourseImportFilterContextType {
   processedMigrationInfo: Record<string, string[]>;
   hidePreviouslyImportedCourses: boolean;
   setHidePreviouslyImportedCourses: React.Dispatch<React.SetStateAction<boolean>>;
-  filteredCourses: object[];
+  filteredCourses: Course[];
 }
 
 export const CourseImportFilterContext = createContext<CourseImportFilterContextType | undefined>(undefined);
@@ -31,15 +28,13 @@ interface Props {
 
 const PAGE_SIZE = 500;
 
-export const CourseImportFilterProvider = ({ handleSelect, selectedCourseId, children }: Props) => {
+const CourseImportFilterContextProvider = ({ handleSelect, selectedCourseId, children }: Props) => {
   const { libraryId } = useLibraryContext();
-  const dispatch = useDispatch();
   const [hidePreviouslyImportedCourses, setHidePreviouslyImportedCourses] = useState(true);
-  const { courses, numPages } = useSelector(getStudioHomeData);
-  const studioHomeCoursesParams = useSelector(getStudioHomeCoursesParams);
-  const { currentPage } = studioHomeCoursesParams;
-  const { courseLoadingStatus } = useSelector(getLoadingStatuses);
-  const isCourseListLoading = courseLoadingStatus === RequestStatus.IN_PROGRESS;
+  const { data: courseListData, isFetching: isCourseListLoading } = useCourseList();
+  const courses = courseListData?.results.courses;
+  const numPages = courseListData?.numPages ?? 0;
+  const { params: { currentPage }, updateParams } = useCourseListParams();
   const allVisibleCourseIds = courses?.map(item => item.courseKey) || [];
   const {
     data: migrationInfoData,
@@ -60,9 +55,10 @@ export const CourseImportFilterProvider = ({ handleSelect, selectedCourseId, chi
     return result;
   }, [migrationInfoData]);
 
-  const filteredCourses: any[] = useMemo(() => (hidePreviouslyImportedCourses && libraryId
-    ? courses?.filter(course => !processedMigrationInfo[course.courseKey]?.includes(libraryId))
-    : courses), [hidePreviouslyImportedCourses, libraryId, processedMigrationInfo, courses]);
+  const filteredCourses: Course[] = useMemo(() =>
+    (hidePreviouslyImportedCourses && libraryId
+      ? courses?.filter(course => !processedMigrationInfo[course.courseKey]?.includes(libraryId))
+      : courses) || [], [hidePreviouslyImportedCourses, libraryId, processedMigrationInfo, courses]);
 
   useEffect(() => {
     // Filter the courses based on selected course id and handle the selection change
@@ -72,14 +68,7 @@ export const CourseImportFilterProvider = ({ handleSelect, selectedCourseId, chi
     ) {
       handleSelect?.('');
     }
-  }, [filteredCourses, selectedCourseId, handleSelect]);
-
-  useEffect(() => {
-    // Fetch all studio home data for initial load to avoid pagingation
-    // This is required to avoid cases where we have very less number of non-imported courses per page
-    dispatch(updateStudioHomeCoursesCustomParams({ ...studioHomeCoursesParams, pageSize: PAGE_SIZE }));
-    dispatch(fetchStudioHomeData(undefined, false, { ...studioHomeCoursesParams, page: 1, pageSize: PAGE_SIZE }));
-  }, []);
+  }, [filteredCourses, selectedCourseId, handleSelect, isCourseListLoading, isPending]);
 
   // istanbul ignore next
   useEffect(() => {
@@ -87,16 +76,14 @@ export const CourseImportFilterProvider = ({ handleSelect, selectedCourseId, chi
     // the next page of courses.
     // FIXME: This workaround causes page flicker when the next page has also has no courses that were not imported.
     if ((numPages > currentPage) && filteredCourses.length === 0 && !isCourseListLoading) {
-      dispatch(fetchStudioHomeData(undefined, false, { ...studioHomeCoursesParams, page: currentPage + 1 }));
-      dispatch(updateStudioHomeCoursesCustomParams({ ...studioHomeCoursesParams, currentPage: currentPage + 1 }));
+      updateParams({ currentPage: currentPage + 1 });
     }
   }, [
     numPages,
+    currentPage,
     filteredCourses,
-    courses,
-    dispatch,
-    courseLoadingStatus,
-    studioHomeCoursesParams,
+    isCourseListLoading,
+    updateParams,
   ]);
 
   const value = useMemo(() => ({
@@ -104,7 +91,7 @@ export const CourseImportFilterProvider = ({ handleSelect, selectedCourseId, chi
     hidePreviouslyImportedCourses,
     setHidePreviouslyImportedCourses,
     filteredCourses,
-  }), [processedMigrationInfo, hidePreviouslyImportedCourses, setHidePreviouslyImportedCourses]);
+  }), [processedMigrationInfo, hidePreviouslyImportedCourses, setHidePreviouslyImportedCourses, filteredCourses]);
 
   return (
     <CourseImportFilterContext.Provider value={value}>
@@ -112,5 +99,16 @@ export const CourseImportFilterProvider = ({ handleSelect, selectedCourseId, chi
     </CourseImportFilterContext.Provider>
   );
 };
+
+/**
+ * Filters the course list below it (a `CoursesList`) to hide the courses
+ * already imported into the current library. It loads courses in big pages
+ * (to avoid pages where every course was already imported).
+ */
+export const CourseImportFilterProvider = (props: Props) => (
+  <CourseListProvider initialParams={{ pageSize: PAGE_SIZE }}>
+    <CourseImportFilterContextProvider {...props} />
+  </CourseListProvider>
+);
 
 export const useCourseImportFilter = () => useContext(CourseImportFilterContext);

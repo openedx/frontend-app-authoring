@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { useToggle, Sheet, StandardModal } from '@openedx/paragon';
-import { useDispatch } from 'react-redux';
 
 import { useToastContext } from '@src/generic/toast-context';
 import DeleteModal from '@src/generic/delete-modal/DeleteModal';
@@ -29,13 +28,14 @@ import EditorPage from '@src/editors/EditorPage';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { ConfigureUnitData } from '@src/course-outline/data/types';
 import { AccessManagedXBlockDataTypes } from '@src/data/types';
-import { useConfigureUnitWithPageUpdates } from '@src/course-unit/data/apiHooks';
-import { messageTypes, PUBLISH_TYPES } from '../constants';
 import {
-  fetchCourseSectionVerticalData,
-  fetchCourseVerticalChildrenData,
-  updateCourseUnitSidebar,
-} from '../data/thunk';
+  useConfigureUnitWithPageUpdates,
+  useInvalidateCourseUnit,
+  useRefreshCourseUnit,
+  useReloadCourseUnit,
+} from '@src/course-unit/data/apiHooks';
+import { useSavingErrorHandlers } from '@src/course-unit/CourseUnitContext';
+import { messageTypes, PUBLISH_TYPES } from '../constants';
 import {
   useMessageHandlers,
 } from './hooks';
@@ -59,7 +59,10 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
 }) => {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const dispatch = useDispatch();
+  const refreshCourseUnit = useRefreshCourseUnit(blockId);
+  const reloadCourseUnit = useReloadCourseUnit(blockId);
+  const invalidateCourseUnit = useInvalidateCourseUnit(blockId);
+  const { reportSavingError } = useSavingErrorHandlers();
   const {
     setCurrentPageKey,
     setSelectedComponentId,
@@ -131,7 +134,7 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
 
   const handleDuplicateXBlock = useCallback(
     (usageId: string) => {
-      unitXBlockActions.handleDuplicate(usageId);
+      void unitXBlockActions.handleDuplicate(usageId);
     },
     [unitXBlockActions, courseId],
   );
@@ -205,17 +208,21 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
 
   const handleSaveEditedXBlockData = () => {
     sendMessageToIframe(messageTypes.completeXBlockEditing, { locator: configureXBlockId });
-    dispatch(updateCourseUnitSidebar(blockId));
     if (configureXBlockId) {
       refreshComponent(configureXBlockId);
     }
-    if (!isUnitVerticalType) {
-      dispatch(fetchCourseSectionVerticalData(blockId));
+    if (isUnitVerticalType) {
+      void refreshCourseUnit();
+    } else {
+      // Other containers (such as content experiments) load the unit's own data again from
+      // scratch. The page shows its spinner meanwhile, so the XBlock iframe is mounted again
+      // and shows the edited component. Their children are not loaded again.
+      void reloadCourseUnit();
     }
   };
 
   const handleFinishXBlockDragging = () => {
-    dispatch(updateCourseUnitSidebar(blockId));
+    void refreshCourseUnit();
   };
 
   const handleOpenManageTagsModal = (id: string) => {
@@ -236,7 +243,7 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
   };
 
   const handleHideProcessingNotification = () => {
-    dispatch(fetchCourseVerticalChildrenData(blockId, true, true));
+    void invalidateCourseUnit();
     closeToast();
   };
 
@@ -253,7 +260,7 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
 
   const messageHandlers = useMessageHandlers({
     courseId,
-    dispatch,
+    reportSavingError,
     setIframeOffset,
     handleDeleteXBlock,
     handleUnlinkXBlock,

@@ -3,8 +3,6 @@ import ReactDOM from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { saveAs } from 'file-saver';
 
-import { camelCaseObject } from '@edx/frontend-platform';
-
 import {
   render,
   fireEvent,
@@ -15,7 +13,6 @@ import {
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
-import { executeThunk } from '@src/utils';
 import { RequestStatus } from '@src/data/constants';
 import FilesPage from './FilesPage';
 import {
@@ -24,25 +21,14 @@ import {
   generateNewAssetApiResponse,
   getStatusValue,
   courseId,
-  initialState,
   generateNextPageResponse,
 } from './factories/mockApiResponses';
 
-import {
-  fetchAssets,
-  addAssetFile,
-  deleteAssetFile,
-  updateAssetLock,
-  getUsagePaths,
-  validateAssetFiles,
-} from './data/thunks';
 import { getAssetsUrl } from './data/api';
 import messages from '../generic/messages';
 import filesPageMessages from './messages';
-import { updateFileValues } from './data/utils';
 
 let axiosMock;
-let store;
 let file;
 ReactDOM.createPortal = jest.fn(node => node);
 jest.mock('file-saver');
@@ -57,7 +43,10 @@ jest.mock('@src/authz/hooks', () => ({
   }),
 }));
 
-const renderComponent = () => {
+const firstPageUrl = () => `${getAssetsUrl(courseId)}?page=0`;
+const nextPageUrl = () => `${getAssetsUrl(courseId)}?page=1`;
+
+const renderComponent = () =>
   render(
     <CourseAuthoringProvider courseId={courseId}>
       <FilesPage />,
@@ -70,55 +59,63 @@ const renderComponent = () => {
       params: { courseId },
     },
   );
-};
 
-const mockStore = async (
-  status,
-  skipNextPageFetch,
-) => {
-  const fetchAssetsUrl = `${getAssetsUrl(courseId)}?page=0`;
-  axiosMock.onGet(fetchAssetsUrl).reply(getStatusValue(status), generateFetchAssetApiResponse());
+/** Renders the page with the default list of files, and waits for it to load. */
+const renderWithAssets = async (status, skipNextPageFetch) => {
+  axiosMock.onGet(firstPageUrl()).reply(getStatusValue(status), generateFetchAssetApiResponse());
   if (!skipNextPageFetch) {
-    const nextPageUrl = `${getAssetsUrl(courseId)}?page=1`;
-    axiosMock.onGet(nextPageUrl).reply(getStatusValue(status), generateNextPageResponse());
+    axiosMock.onGet(nextPageUrl()).reply(getStatusValue(status), generateNextPageResponse());
   }
   renderComponent();
-  await executeThunk(fetchAssets(courseId), store.dispatch);
+  if (status === RequestStatus.DENIED) {
+    await screen.findByTestId('under-construction-placeholder');
+  } else if (status === RequestStatus.FAILED) {
+    await screen.findByText('Failed to load all files.');
+  } else if (skipNextPageFetch) {
+    await screen.findByText('Failed to load remaining files.');
+  } else {
+    // The second page is in once its file shows up.
+    await screen.findAllByTestId('grid-card-mOckID6-3');
+  }
 };
 
-const emptyMockStore = async (status) => {
-  const fetchAssetsUrl = `${getAssetsUrl(courseId)}?page=0`;
-  axiosMock.onGet(fetchAssetsUrl).reply(getStatusValue(status), generateEmptyApiResponse());
+const renderWithNoAssets = async () => {
+  axiosMock.onGet(firstPageUrl()).reply(200, generateEmptyApiResponse());
   renderComponent();
-  await executeThunk(fetchAssets(courseId), store.dispatch);
+  await screen.findByText('Files');
+  await waitFor(() => {
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+};
+
+const openFileMenu = (id) => {
+  const [assetMenuButton] = screen.getAllByTestId(`file-menu-dropdown-${id}`);
+  fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+};
+
+const uploadFile = async (fileToUpload) => {
+  const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
+  // Not `user.upload()`: the file input reads its files with `Object.values()`, which does not give
+  // just the files for the `FileList` that user-event builds.
+  fireEvent.change(addFilesButton, { target: { files: [fileToUpload] } });
 };
 
 describe('FilesAndUploads', () => {
   describe('empty state', () => {
     beforeEach(() => {
-      const mocks = initializeMocks({
-        initialState: {
-          ...initialState,
-          assets: {
-            ...initialState.assets,
-            assetIds: [],
-          },
-          models: {},
-        },
-      });
-      store = mocks.reduxStore;
+      const mocks = initializeMocks();
       axiosMock = mocks.axiosMock;
       file = new File(['(⌐□_□)'], 'download.png', { type: 'image/png' });
     });
 
     it('should return placeholder component', async () => {
-      await mockStore(RequestStatus.DENIED);
+      await renderWithAssets(RequestStatus.DENIED);
 
       expect(screen.getByTestId('under-construction-placeholder')).toBeVisible();
     });
 
     it('sets the page title through Helmet', async () => {
-      await emptyMockStore(RequestStatus.SUCCESSFUL);
+      await renderWithNoAssets();
 
       await waitFor(() => {
         expect(Helmet.peek().title).toContain(`${filesPageMessages.heading.defaultMessage} | `);
@@ -126,13 +123,13 @@ describe('FilesAndUploads', () => {
     });
 
     it('should have Files title', async () => {
-      await emptyMockStore(RequestStatus.SUCCESSFUL);
+      await renderWithNoAssets();
 
       expect(screen.getByText('Files')).toBeVisible();
     });
 
     it('should render dropzone', async () => {
-      await emptyMockStore(RequestStatus.SUCCESSFUL);
+      await renderWithNoAssets();
 
       expect(screen.getByTestId('files-dropzone')).toBeVisible();
 
@@ -140,64 +137,57 @@ describe('FilesAndUploads', () => {
     });
 
     it('should upload a single file', async () => {
-      await emptyMockStore(RequestStatus.SUCCESSFUL);
-      const dropzone = screen.getByTestId('files-dropzone');
+      await renderWithNoAssets();
       axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
       axiosMock.onPost(getAssetsUrl(courseId)).reply(204, generateNewAssetApiResponse());
-      Object.defineProperty(dropzone, 'files', {
-        value: [file],
-      });
-      fireEvent.drop(dropzone);
-      await executeThunk(validateAssetFiles(courseId, [file]), store.dispatch);
-      const addStatus = store.getState().assets.addingStatus;
-      expect(addStatus).toEqual(RequestStatus.SUCCESSFUL);
 
+      await uploadFile(file);
+
+      expect(await screen.findByTestId('files-data-table')).toBeVisible();
       expect(screen.queryByTestId('files-dropzone')).toBeNull();
-
-      expect(screen.getByTestId('files-data-table')).toBeVisible();
     });
   });
 
   describe('valid assets', () => {
     beforeEach(() => {
-      const mocks = initializeMocks({
-        initialState: {
-          ...initialState,
-          assets: {
-            ...initialState.assets,
-            assetIds: [],
-          },
-          models: {},
-        },
-      });
-      store = mocks.reduxStore;
+      const mocks = initializeMocks();
       axiosMock = mocks.axiosMock;
       file = new File(['(⌐□_□)'], 'download.png', { type: 'image/png' });
       global.localStorage.clear();
+      global.localStorage.setItem('filesCurrentView', 'card');
     });
 
     afterEach(() => {
       saveAs.mockClear();
     });
 
+    it('fetches the files again every time the page is opened', async () => {
+      axiosMock.onGet(firstPageUrl()).reply(200, generateFetchAssetApiResponse());
+      axiosMock.onGet(nextPageUrl()).reply(200, generateNextPageResponse());
+      const { unmount } = renderComponent();
+      await screen.findAllByTestId('grid-card-mOckID6-3');
+      unmount();
+
+      renderComponent();
+      await waitFor(() => {
+        expect(axiosMock.history.get.filter(({ url }) => url === firstPageUrl())).toHaveLength(2);
+      });
+    });
+
     describe('table view', () => {
       it('should render table with gallery card', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         expect(screen.getByTestId('files-data-table')).toBeVisible();
 
-        await waitFor(() => {
-          expect(screen.getAllByTestId('grid-card-mOckID1')[0]).toBeVisible();
-        });
+        expect(screen.getAllByTestId('grid-card-mOckID1')[0]).toBeVisible();
       });
 
       it('should switch table to list view', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         expect(screen.getByTestId('files-data-table')).toBeVisible();
 
-        await waitFor(() => {
-          expect(screen.getAllByTestId('grid-card-mOckID1')[0]).toBeVisible();
-        });
+        expect(screen.getAllByTestId('grid-card-mOckID1')[0]).toBeVisible();
 
         expect(screen.queryByRole('table')).toBeNull();
 
@@ -212,93 +202,83 @@ describe('FilesAndUploads', () => {
     describe('table actions', () => {
       describe('upload a single file', () => {
         it('should upload without duplication modal', async () => {
-          const user = userEvent.setup();
-          await mockStore(RequestStatus.SUCCESSFUL);
+          await renderWithAssets(RequestStatus.SUCCESSFUL);
           axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
           axiosMock.onPost(getAssetsUrl(courseId)).reply(200, generateNewAssetApiResponse());
-          const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-          await user.upload(addFilesButton, file);
-          await executeThunk(validateAssetFiles(courseId, [file]), store.dispatch);
+
+          await uploadFile(file);
+
+          // The new file goes at the top of the list.
           await waitFor(() => {
-            const addStatus = store.getState().assets.addingStatus;
-            expect(addStatus).toEqual(RequestStatus.SUCCESSFUL);
+            expect(screen.getAllByTestId(/^grid-card-/)[0]).toHaveAttribute('data-testid', 'grid-card-mOckID2');
           });
+          expect(screen.queryByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeNull();
         });
 
         it('should show duplicate file modal', async () => {
-          const user = userEvent.setup();
           file = new File(['(⌐□_□)'], 'mOckID6', { type: 'image/png' });
 
-          await mockStore(RequestStatus.SUCCESSFUL);
+          await renderWithAssets(RequestStatus.SUCCESSFUL);
           axiosMock.onGet(
             `${getAssetsUrl(courseId)}?display_name=mOckID6&page_size=1`,
           ).reply(200, { assets: [{ display_name: 'mOckID6' }] });
-          const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-          await user.upload(addFilesButton, file);
-          await executeThunk(validateAssetFiles(courseId, [file]), store.dispatch);
-          expect(screen.getByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeVisible();
+
+          await uploadFile(file);
+
+          expect(await screen.findByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeVisible();
+          expect(axiosMock.history.post).toHaveLength(0);
         });
 
         it('should overwrite duplicate file', async () => {
-          const user = userEvent.setup();
           file = new File(['(⌐□_□)'], 'mOckID6', { type: 'image/png' });
 
-          await mockStore(RequestStatus.SUCCESSFUL);
+          await renderWithAssets(RequestStatus.SUCCESSFUL);
           axiosMock.onGet(
             `${getAssetsUrl(courseId)}?display_name=mOckID6&page_size=1`,
           ).reply(200, { assets: [{ display_name: 'mOckID6' }] });
           const { asset: newDefaultAssetResponse } = generateNewAssetApiResponse();
-          const responseData = {
+          axiosMock.onPost(getAssetsUrl(courseId)).reply(200, {
             asset: {
               ...newDefaultAssetResponse,
               id: 'mOckID6',
             },
-          };
+          });
+          const cardCount = screen.getAllByTestId(/^grid-card-/).length;
 
-          axiosMock.onPost(getAssetsUrl(courseId)).reply(200, responseData);
-          const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-          await user.upload(addFilesButton, file);
-          await executeThunk(validateAssetFiles(courseId, [file]), store.dispatch);
+          await uploadFile(file);
 
-          const overwriteButton = screen.getByText(filesPageMessages.confirmOverwriteButtonLabel.defaultMessage);
+          const overwriteButton = await screen.findByText(filesPageMessages.confirmOverwriteButtonLabel.defaultMessage);
           fireEvent.click(overwriteButton);
 
           expect(screen.queryByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeNull();
+          // The new version takes the place of the old one.
           await waitFor(() => {
-            const assetData = store.getState().models.assets.mOckID6;
-            const { asset: responseAssetData } = responseData;
-            const [defaultData] = updateFileValues([camelCaseObject(responseAssetData)]);
-
-            expect(assetData).toEqual(defaultData);
+            expect(within(screen.getByTestId('grid-card-mOckID6')).getByText('download.png')).toBeInTheDocument();
           });
+          expect(screen.getAllByTestId(/^grid-card-/)).toHaveLength(cardCount);
         });
 
         it('should keep original file', async () => {
-          const user = userEvent.setup();
           file = new File(['(⌐□_□)'], 'mOckID6', { type: 'image/png' });
 
-          await mockStore(RequestStatus.SUCCESSFUL);
+          await renderWithAssets(RequestStatus.SUCCESSFUL);
           axiosMock.onGet(
             `${getAssetsUrl(courseId)}?display_name=mOckID6&page_size=1`,
           ).reply(200, { assets: [{ display_name: 'mOckID6' }] });
-          const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-          await user.upload(addFilesButton, file);
-          await executeThunk(validateAssetFiles(courseId, [file]), store.dispatch);
 
-          const cancelButton = screen.getByText(filesPageMessages.cancelOverwriteButtonLabel.defaultMessage);
+          await uploadFile(file);
+
+          const cancelButton = await screen.findByText(filesPageMessages.cancelOverwriteButtonLabel.defaultMessage);
           fireEvent.click(cancelButton);
 
-          const assetData = store.getState().models.assets.mOckID6;
-          const defaultAssets = generateFetchAssetApiResponse().assets;
-          const [defaultData] = updateFileValues([defaultAssets[4]]);
-
           expect(screen.queryByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeNull();
-          expect(assetData).toEqual(defaultData);
+          expect(axiosMock.history.post).toHaveLength(0);
+          expect(within(screen.getByTestId('grid-card-mOckID6')).getByText('mOckID6')).toBeInTheDocument();
         });
       });
 
       it('should have disabled action buttons', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         const actionsButton = screen.getByText(messages.actionsButtonLabel.defaultMessage);
         fireEvent.click(actionsButton);
@@ -308,7 +288,7 @@ describe('FilesAndUploads', () => {
       });
 
       it('delete button should be enabled and delete selected file', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         const [selectCardButton] = await screen.findAllByTestId('datatable-select-column-checkbox-cell');
         fireEvent.click(selectCardButton);
@@ -334,16 +314,14 @@ describe('FilesAndUploads', () => {
 
         expect(screen.queryByText('Delete mOckID1')).toBeNull();
 
-        // Check if the asset is deleted in the store and UI
         await waitFor(() => {
-          const deleteStatus = store.getState().assets.deletingStatus;
-          expect(deleteStatus).toEqual(RequestStatus.SUCCESSFUL);
+          expect(screen.queryByTestId('grid-card-mOckID1')).toBeNull();
         });
-        expect(screen.queryByTestId('grid-card-mOckID1')).toBeNull();
+        expect(axiosMock.history.delete).toHaveLength(1);
       });
 
       it('download button should be enabled and download single selected file', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         const selectCardButton = screen.getAllByTestId('datatable-select-column-checkbox-cell')[0];
         fireEvent.click(selectCardButton);
         const actionsButton = screen.getByText(messages.actionsButtonLabel.defaultMessage);
@@ -354,11 +332,13 @@ describe('FilesAndUploads', () => {
         expect(downloadButton).not.toHaveClass('disabled');
 
         fireEvent.click(downloadButton);
-        expect(saveAs).toHaveBeenCalled();
+        await waitFor(() => {
+          expect(saveAs).toHaveBeenCalled();
+        });
       });
 
       it('download button should be enabled and download multiple selected files', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         const selectCardButtons = screen.getAllByTestId('datatable-select-column-checkbox-cell');
         fireEvent.click(selectCardButtons[0]);
         fireEvent.click(selectCardButtons[1]);
@@ -379,7 +359,7 @@ describe('FilesAndUploads', () => {
       });
 
       it('sort button should be enabled and sort files by name', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         const sortsButton = screen.getByText(messages.sortButtonLabel.defaultMessage);
         expect(sortsButton).toBeVisible();
 
@@ -395,10 +375,11 @@ describe('FilesAndUploads', () => {
         await waitFor(() => {
           expect(screen.queryByText(messages.sortModalTitleLabel.defaultMessage)).toBeNull();
         });
+        expect(screen.getAllByTestId(/^grid-card-/)[0]).toHaveAttribute('data-testid', 'grid-card-mOckID1');
       });
 
       it('sort button should be enabled and sort files by file size', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         const sortsButton = screen.getByText(messages.sortButtonLabel.defaultMessage);
         expect(sortsButton).toBeVisible();
 
@@ -415,13 +396,53 @@ describe('FilesAndUploads', () => {
           expect(screen.queryByText(messages.sortModalTitleLabel.defaultMessage)).toBeNull();
         });
       });
+
+      it('keeps a file uploaded after sorting at the top', async () => {
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
+        fireEvent.click(screen.getByText(messages.sortButtonLabel.defaultMessage));
+        fireEvent.click(await screen.findByText(messages.sortByNameDescending.defaultMessage));
+        fireEvent.click(screen.getByText(messages.applySortButton.defaultMessage));
+        await waitFor(() => {
+          expect(screen.getAllByTestId(/^grid-card-/)[0]).toHaveAttribute('data-testid', 'grid-card-mOckID6-3');
+        });
+
+        axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
+        axiosMock.onPost(getAssetsUrl(courseId)).reply(200, generateNewAssetApiResponse());
+        await uploadFile(file);
+
+        await waitFor(() => {
+          expect(screen.getAllByTestId(/^grid-card-/)[0]).toHaveAttribute('data-testid', 'grid-card-mOckID2');
+        });
+        expect(screen.getAllByTestId(/^grid-card-/)[1]).toHaveAttribute('data-testid', 'grid-card-mOckID6-3');
+      });
+
+      it('puts the files of a page still loading when sorting after the sorted ones', async () => {
+        let releaseNextPage;
+        const nextPage = new Promise(resolve => {
+          releaseNextPage = resolve;
+        });
+        axiosMock.onGet(firstPageUrl()).reply(200, generateFetchAssetApiResponse());
+        axiosMock.onGet(nextPageUrl()).reply(() => nextPage);
+        renderComponent();
+        await screen.findAllByTestId('grid-card-mOckID1');
+
+        fireEvent.click(screen.getByText(messages.sortButtonLabel.defaultMessage));
+        fireEvent.click(await screen.findByText(messages.sortByNameDescending.defaultMessage));
+        fireEvent.click(screen.getByText(messages.applySortButton.defaultMessage));
+        await waitFor(() => {
+          expect(screen.queryByText(messages.sortModalTitleLabel.defaultMessage)).toBeNull();
+        });
+
+        releaseNextPage([200, generateNextPageResponse()]);
+        await screen.findAllByTestId('grid-card-mOckID6-3');
+        const cards = screen.getAllByTestId(/^grid-card-/);
+        expect(cards[cards.length - 1]).toHaveAttribute('data-testid', 'grid-card-mOckID6-3');
+      });
     });
 
     describe('card menu actions', () => {
       it('should open asset info', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const [assetMenuButton] = screen.getAllByTestId('file-menu-dropdown-mOckID1');
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onGet(`${getAssetsUrl(courseId)}mOckID1/usage`)
           .reply(201, {
@@ -432,122 +453,127 @@ describe('FilesAndUploads', () => {
               }],
             },
           });
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID1');
         fireEvent.click(screen.getByText('Info'));
 
-        await executeThunk(
-          getUsagePaths({
-            courseId,
-            asset: { id: 'mOckID1', displayName: 'mOckID1' },
-            setSelectedRows: jest.fn(),
-          }),
-          store.dispatch,
-        );
         await waitFor(() => {
           expect(screen.getAllByLabelText('mOckID1')[0]).toBeVisible();
         });
 
-        const { usageStatus } = store.getState().assets;
-        expect(usageStatus).toEqual(RequestStatus.SUCCESSFUL);
-        expect(screen.getByText('subsection - unit / block')).toBeVisible();
+        expect(await screen.findByText('subsection - unit / block')).toBeVisible();
+      });
+
+      it('asks for the usage paths again every time the asset info is opened', async () => {
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
+        const usageUrl = `${getAssetsUrl(courseId)}mOckID1/usage`;
+        axiosMock.onGet(usageUrl).reply(200, { usage_locations: { mOckID1: [] } });
+
+        openFileMenu('mOckID1');
+        fireEvent.click(screen.getByText('Info'));
+        expect(await screen.findByText(messages.usageNotInUseMessage.defaultMessage)).toBeVisible();
+        fireEvent.click(screen.getByLabelText('Close'));
+
+        openFileMenu('mOckID1');
+        fireEvent.click(screen.getByText('Info'));
+        await waitFor(() => {
+          expect(axiosMock.history.get.filter(({ url }) => url === usageUrl)).toHaveLength(2);
+        });
+      });
+
+      it('keeps the usage of a file after the info of another file is opened', async () => {
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
+        // The list response has no usage, so every file starts out inactive.
+        axiosMock.onGet(`${getAssetsUrl(courseId)}mOckID1/usage`).reply(200, {
+          usage_locations: {
+            mOckID1: [{ display_location: 'subsection - unit / block', url: 'base/unit_id#block_id' }],
+          },
+        });
+        axiosMock.onGet(`${getAssetsUrl(courseId)}mOckID3/usage`).reply(200, { usage_locations: { mOckID3: [] } });
+
+        openFileMenu('mOckID1');
+        fireEvent.click(screen.getByText('Info'));
+        expect(await screen.findByText('subsection - unit / block')).toBeVisible();
+        fireEvent.click(screen.getByLabelText('Close'));
+
+        openFileMenu('mOckID3');
+        fireEvent.click(screen.getByText('Info'));
+        expect(await screen.findByText(messages.usageNotInUseMessage.defaultMessage)).toBeVisible();
+        fireEvent.click(screen.getByLabelText('Close'));
+
+        fireEvent.click(screen.getByText(messages.sortButtonLabel.defaultMessage));
+        const sortAndFilterModal = await screen.findByRole('dialog', { name: 'Sort and Filter' });
+        fireEvent.click(within(sortAndFilterModal).getByText(filesPageMessages.activeCheckboxLabel.defaultMessage));
+        fireEvent.click(screen.getByText(messages.applySortButton.defaultMessage));
+
+        await waitFor(() => {
+          expect(screen.getAllByTestId(/^grid-card-/).map(card => card.getAttribute('data-testid')))
+            .toEqual(['grid-card-mOckID1']);
+        });
       });
 
       it('should open asset info and handle lock checkbox', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID1')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onPut(`${getAssetsUrl(courseId)}mOckID1`).reply(201, { locked: false });
         axiosMock.onGet(`${getAssetsUrl(courseId)}mOckID1/usage`).reply(201, { usage_locations: { mOckID1: [] } });
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID1');
         fireEvent.click(screen.getByText('Info'));
-        await executeThunk(
-          getUsagePaths({
-            courseId,
-            asset: { id: 'mOckID1', displayName: 'mOckID1' },
-            setSelectedRows: jest.fn(),
-          }),
-          store.dispatch,
-        );
         await waitFor(() => {
           expect(screen.getAllByLabelText('mOckID1')[0]).toBeVisible();
         });
+        expect(await screen.findByText(messages.usageNotInUseMessage.defaultMessage)).toBeVisible();
 
         fireEvent.click(screen.getByLabelText('Checkbox'));
-        await executeThunk(
-          updateAssetLock({
-            courseId,
-            assetId: 'mOckID1',
-            locked: false,
-          }),
-          store.dispatch,
-        );
-        expect(screen.getByText(messages.usageNotInUseMessage.defaultMessage)).toBeVisible();
-
-        const updateStatus = store.getState().assets.updatingStatus;
-        expect(updateStatus).toEqual(RequestStatus.SUCCESSFUL);
+        await waitFor(() => {
+          expect(axiosMock.history.put).toHaveLength(1);
+        });
+        expect(JSON.parse(axiosMock.history.put[0].data)).toEqual({ locked: false });
+        expect(screen.queryByText('Error')).toBeNull();
       });
 
       it('should unlock asset', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID1')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onPut(`${getAssetsUrl(courseId)}mOckID1`).reply(201, { locked: false });
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID1');
         fireEvent.click(screen.getByText('Unlock'));
-        await executeThunk(
-          updateAssetLock({
-            courseId,
-            assetId: 'mOckID1',
-            locked: false,
-          }),
-          store.dispatch,
-        );
+
         await waitFor(() => {
-          const updateStatus = store.getState().assets.updatingStatus;
-          expect(updateStatus).toEqual(RequestStatus.SUCCESSFUL);
+          expect(axiosMock.history.put).toHaveLength(1);
         });
+        openFileMenu('mOckID1');
+        expect(await screen.findByText('Lock')).toBeInTheDocument();
       });
 
       it('should lock asset', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID3')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onPut(`${getAssetsUrl(courseId)}mOckID3`).reply(201, { locked: true });
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID3');
         fireEvent.click(screen.getByText('Lock'));
-        await executeThunk(
-          updateAssetLock({
-            courseId,
-            assetId: 'mOckID3',
-            locked: true,
-          }),
-          store.dispatch,
-        );
+
         await waitFor(() => {
-          const updateStatus = store.getState().assets.updatingStatus;
-          expect(updateStatus).toEqual(RequestStatus.SUCCESSFUL);
+          expect(axiosMock.history.put).toHaveLength(1);
         });
+        openFileMenu('mOckID3');
+        expect(await screen.findByText('Unlock')).toBeInTheDocument();
       });
 
       it('download button should download file', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID1')[0];
-
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID1');
         fireEvent.click(screen.getByText('Download'));
-        expect(saveAs).toHaveBeenCalled();
+        await waitFor(() => {
+          expect(saveAs).toHaveBeenCalled();
+        });
       });
 
       it('delete button should delete file', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID1')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onDelete(`${getAssetsUrl(courseId)}mOckID1`).reply(204);
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID1');
         const confirmDelete = screen.getByTestId('open-delete-confirmation-button');
         fireEvent.click(confirmDelete);
         await waitFor(() => {
@@ -558,83 +584,70 @@ describe('FilesAndUploads', () => {
         await waitFor(() => {
           expect(screen.queryByText('Delete mOckID1')).toBeNull();
         });
-        await executeThunk(deleteAssetFile(courseId, 'mOckID1', 5), store.dispatch);
-        const deleteStatus = store.getState().assets.deletingStatus;
-        expect(deleteStatus).toEqual(RequestStatus.SUCCESSFUL);
 
-        expect(screen.queryByTestId('grid-card-mOckID1')).toBeNull();
+        await waitFor(() => {
+          expect(screen.queryByTestId('grid-card-mOckID1')).toBeNull();
+        });
       });
     });
 
     describe('api errors', () => {
       it('404 intitial fetch should show error', async () => {
-        await mockStore(RequestStatus.FAILED);
-        const { loadingStatus } = store.getState().assets;
-        expect(screen.getByText('Error')).toBeVisible();
+        await renderWithAssets(RequestStatus.FAILED);
 
-        expect(loadingStatus).toEqual(RequestStatus.FAILED);
+        expect(screen.getByText('Error')).toBeVisible();
         expect(screen.getByText('Failed to load all files.')).toBeVisible();
+        expect(screen.queryByTestId('files-data-table')).toBeNull();
       });
 
-      it('404 intitial fetch should show error', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL, true);
-        const { loadingStatus } = store.getState().assets;
-        expect(screen.getByText('Error')).toBeVisible();
+      it('404 next page fetch should show error', async () => {
+        await renderWithAssets(RequestStatus.SUCCESSFUL, true);
 
-        expect(loadingStatus).toEqual(RequestStatus.PARTIAL_FAILURE);
+        expect(screen.getByText('Error')).toBeVisible();
         expect(screen.getByText('Failed to load remaining files.')).toBeVisible();
+        // The files of the first page are still there.
+        expect(screen.getAllByTestId('grid-card-mOckID1')[0]).toBeVisible();
       });
 
       it('invalid file size should show error', async () => {
-        const user = userEvent.setup();
         const errorMessage = 'File download.png exceeds maximum size of 20 MB.';
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
         axiosMock.onPost(getAssetsUrl(courseId)).reply(413, { error: errorMessage });
-        const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-        await user.upload(addFilesButton, file);
-        await waitFor(() => {
-          const addStatus = store.getState().assets.addingStatus;
-          expect(addStatus).toEqual(RequestStatus.FAILED);
-        });
 
-        expect(screen.getByText('Upload error')).toBeVisible();
+        await uploadFile(file);
+
+        expect(await screen.findByText('Upload error')).toBeVisible();
+        expect(screen.getByText(errorMessage, { exact: false })).toBeVisible();
       });
 
       it('404 validation should show error', async () => {
-        const user = userEvent.setup();
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(404);
-        const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-        await user.upload(addFilesButton, file);
-        await executeThunk(addAssetFile(courseId, file, 1), store.dispatch);
-        const addStatus = store.getState().assets.addingStatus;
-        expect(addStatus).toEqual(RequestStatus.FAILED);
 
-        expect(screen.getByText('Upload error')).toBeVisible();
+        await uploadFile(file);
+
+        expect(await screen.findByText('Upload error')).toBeVisible();
+        expect(screen.getByText('Failed to validate download.png.', { exact: false })).toBeVisible();
+        expect(axiosMock.history.post).toHaveLength(0);
       });
 
       it('404 upload should show error', async () => {
-        const user = userEvent.setup();
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
         axiosMock.onPost(getAssetsUrl(courseId)).reply(404);
-        const addFilesButton = screen.getByLabelText(messages.fileInputAriaLabel.defaultMessage);
-        await user.upload(addFilesButton, file);
-        await executeThunk(addAssetFile(courseId, file, 1), store.dispatch);
-        const addStatus = store.getState().assets.addingStatus;
-        expect(addStatus).toEqual(RequestStatus.FAILED);
 
-        expect(screen.getByText('Upload error')).toBeVisible();
+        await uploadFile(file);
+
+        expect(await screen.findByText('Upload error')).toBeVisible();
+        expect(screen.getByText('Failed to add download.png.', { exact: false })).toBeVisible();
       });
 
       it('404 delete should show error', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID3')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onDelete(`${getAssetsUrl(courseId)}mOckID3`).reply(404);
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID3');
         const confirmDelete = screen.getByTestId('open-delete-confirmation-button');
         fireEvent.click(confirmDelete);
         await waitFor(() => {
@@ -645,62 +658,40 @@ describe('FilesAndUploads', () => {
         await waitFor(() => {
           expect(screen.queryByText('Delete mOckID3')).toBeNull();
         });
-        await executeThunk(deleteAssetFile(courseId, 'mOckID3', 5), store.dispatch);
-        const deleteStatus = store.getState().assets.deletingStatus;
-        expect(deleteStatus).toEqual(RequestStatus.FAILED);
 
+        expect(await screen.findByText('Failed to delete file id mOckID3.', { exact: false })).toBeVisible();
+        expect(screen.getByText('Error')).toBeVisible();
         expect(screen.getAllByTestId('grid-card-mOckID3')[0]).toBeVisible();
 
-        expect(screen.getByText('Error')).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+        await waitFor(() => {
+          expect(screen.queryByText('Failed to delete file id mOckID3.', { exact: false })).toBeNull();
+        });
       });
 
       it('404 usage path fetch should show error', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID3')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onGet(`${getAssetsUrl(courseId)}mOckID3/usage`).reply(404);
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID3');
         fireEvent.click(screen.getByText('Info'));
-        await executeThunk(
-          getUsagePaths({
-            courseId,
-            asset: { id: 'mOckID3', displayName: 'mOckID3' },
-            setSelectedRows: jest.fn(),
-          }),
-          store.dispatch,
-        );
-        await waitFor(() => {
-          const { usageStatus } = store.getState().assets;
-          expect(usageStatus).toEqual(RequestStatus.FAILED);
-        });
+
+        expect(await screen.findByText('Failed to get usage metrics for mOckID3.', { exact: false })).toBeVisible();
       });
 
       it('404 lock update should show error', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
-
-        const assetMenuButton = screen.getAllByTestId('file-menu-dropdown-mOckID3')[0];
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
 
         axiosMock.onPut(`${getAssetsUrl(courseId)}mOckID3`).reply(404);
-        fireEvent.click(within(assetMenuButton).getByLabelText('file-menu-toggle'));
+        openFileMenu('mOckID3');
         fireEvent.click(screen.getByText('Lock'));
-        await executeThunk(
-          updateAssetLock({
-            courseId,
-            assetId: 'mOckID3',
-            locked: true,
-          }),
-          store.dispatch,
-        );
-        await waitFor(() => {
-          const updateStatus = store.getState().assets.updatingStatus;
-          expect(updateStatus).toEqual(RequestStatus.FAILED);
-        });
+
+        expect(await screen.findByText('Failed to lock file id mOckID3.', { exact: false })).toBeVisible();
         expect(screen.getByText('Error')).toBeVisible();
       });
 
       it('multiple asset file fetch failure should show error', async () => {
-        await mockStore(RequestStatus.SUCCESSFUL);
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
         const selectCardButtons = screen.getAllByTestId('datatable-select-column-checkbox-cell');
         fireEvent.click(selectCardButtons[0]);
         fireEvent.click(selectCardButtons[1]);
@@ -719,9 +710,31 @@ describe('FilesAndUploads', () => {
           expect(fetch).toHaveBeenCalledTimes(2);
         });
 
-        const updateStatus = store.getState().assets.updatingStatus;
-        expect(updateStatus).toEqual(RequestStatus.FAILED);
+        expect(await screen.findByText('Error')).toBeVisible();
+        expect(screen.getAllByText(/Failed to download/)).toHaveLength(2);
+      });
 
+      it('brings a dismissed lock error back when a download fails', async () => {
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
+        axiosMock.onPut(`${getAssetsUrl(courseId)}mOckID3`).reply(404);
+        openFileMenu('mOckID3');
+        fireEvent.click(screen.getByText('Lock'));
+        expect(await screen.findByText('Failed to lock file id mOckID3.', { exact: false })).toBeVisible();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+        await waitFor(() => {
+          expect(screen.queryByText('Failed to lock file id mOckID3.', { exact: false })).toBeNull();
+        });
+
+        // Lock and download errors share one alert: a failed download has to show it again.
+        const selectCardButtons = screen.getAllByTestId('datatable-select-column-checkbox-cell');
+        fireEvent.click(selectCardButtons[0]);
+        fireEvent.click(selectCardButtons[1]);
+        fireEvent.click(screen.getByText(messages.actionsButtonLabel.defaultMessage));
+        global.fetch = jest.fn().mockImplementation(() => Promise.resolve({ ok: false }));
+        fireEvent.click(screen.getByText(messages.downloadTitle.defaultMessage).closest('a'));
+
+        expect(await screen.findAllByText(/Failed to download/)).toHaveLength(2);
         expect(screen.getByText('Error')).toBeVisible();
       });
     });
@@ -729,20 +742,11 @@ describe('FilesAndUploads', () => {
 
   describe('permissions', () => {
     beforeEach(() => {
-      const mocks = initializeMocks({
-        initialState: {
-          ...initialState,
-          assets: {
-            ...initialState.assets,
-            assetIds: [],
-          },
-          models: {},
-        },
-      });
-      store = mocks.reduxStore;
+      const mocks = initializeMocks();
       axiosMock = mocks.axiosMock;
       file = new File(['(⌐□_□)'], 'download.png', { type: 'image/png' });
       global.localStorage.clear();
+      global.localStorage.setItem('filesCurrentView', 'card');
     });
     it('should render loading spinner when permissions are loading', async () => {
       useCourseUserPermissions.mockReturnValue({
@@ -765,7 +769,8 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: true,
         canCreateFiles: true,
       });
-      await mockStore(RequestStatus.SUCCESSFUL);
+      axiosMock.onGet(firstPageUrl()).reply(200, generateFetchAssetApiResponse());
+      renderComponent();
       expect(await screen.findByText(/You are not authorized to view this page/)).toBeInTheDocument();
     });
 
@@ -777,7 +782,7 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: true,
         canCreateFiles: false,
       });
-      await emptyMockStore(RequestStatus.SUCCESSFUL);
+      await renderWithNoAssets();
 
       expect(screen.queryByTestId('files-dropzone')).toBeNull();
     });
@@ -790,9 +795,9 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: true,
         canCreateFiles: true,
       });
-      await emptyMockStore(RequestStatus.SUCCESSFUL);
+      await renderWithNoAssets();
 
-      expect(screen.queryByTestId('files-dropzone')).toBeInTheDocument();
+      expect(await screen.findByTestId('files-dropzone')).toBeInTheDocument();
     });
 
     it('should not render delete item when is not authorized to delete files', async () => {
@@ -804,7 +809,7 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: false,
         canCreateFiles: true,
       });
-      await mockStore(RequestStatus.SUCCESSFUL);
+      await renderWithAssets(RequestStatus.SUCCESSFUL);
 
       const actionsButton = screen.getByText(messages.actionsButtonLabel.defaultMessage);
       await user.click(actionsButton);
@@ -821,7 +826,7 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: true,
         canCreateFiles: true,
       });
-      await mockStore(RequestStatus.SUCCESSFUL);
+      await renderWithAssets(RequestStatus.SUCCESSFUL);
 
       const actionsButton = screen.getByText(messages.actionsButtonLabel.defaultMessage);
       await user.click(actionsButton);
@@ -837,7 +842,7 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: false,
         canCreateFiles: false,
       });
-      await mockStore(RequestStatus.SUCCESSFUL);
+      await renderWithAssets(RequestStatus.SUCCESSFUL);
 
       expect(screen.queryByText(messages.actionsButtonLabel.defaultMessage)).toBeNull();
       expect(screen.queryAllByTestId('datatable-select-column-checkbox-cell')).toHaveLength(0);
@@ -851,7 +856,7 @@ describe('FilesAndUploads', () => {
         canDeleteFiles: true,
         canCreateFiles: false,
       });
-      await mockStore(RequestStatus.SUCCESSFUL);
+      await renderWithAssets(RequestStatus.SUCCESSFUL);
 
       expect(screen.getByText(messages.actionsButtonLabel.defaultMessage)).toBeInTheDocument();
       expect(screen.getAllByTestId('datatable-select-column-checkbox-cell').length).toBeGreaterThan(0);

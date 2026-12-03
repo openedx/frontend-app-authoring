@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import {
   ActionRow,
@@ -10,6 +9,7 @@ import {
 } from '@openedx/paragon';
 import { isEmpty } from 'lodash';
 
+import { useFilesPageContext } from './FilesPageContext';
 import messages from './messages';
 
 const FileValidationModal = ({
@@ -18,7 +18,7 @@ const FileValidationModal = ({
   const intl = useIntl();
   const [isOpen, open, close] = useToggle();
 
-  const { duplicateFiles } = useSelector(state => state.assets);
+  const { duplicateFiles } = useFilesPageContext();
 
   useEffect(() => {
     if (!isEmpty(duplicateFiles)) {

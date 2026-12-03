@@ -1,6 +1,7 @@
 export type UseMessageHandlersTypes = {
   courseId: string;
-  dispatch: (action: any) => void;
+  /** Shows a failed request of the iframe in the unit page's error alert. */
+  reportSavingError: (error: unknown) => void;
   setIframeOffset: (height: number) => void;
   handleDeleteXBlock: (usageId: string) => void;
   handleUnlinkXBlock: (usageId: string) => void;

@@ -16,44 +16,39 @@ import {
   Button,
   StatefulButton,
 } from '@openedx/paragon';
-import { useDispatch, useSelector } from 'react-redux';
 import Responsive from 'react-responsive';
 import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
-import { useModels } from '../../../generic/model-store';
-import {
-  selectApp,
-  LOADED,
-  LOADING,
-  SAVING,
-  updateValidationStatus,
-} from '../data/slice';
+import Loading from '@src/generic/Loading';
 import AppCard from './AppCard';
 import messages from './messages';
 import FeaturesTable from './FeaturesTable';
 import AppListNextButton from './AppListNextButton';
-import Loading from '../../../generic/Loading';
 import useIsOnSmallScreen from '../data/hook';
-import { saveProviderConfig, fetchDiscussionSettings } from '../data/thunks';
-import { PagesAndResourcesContext } from '../../PagesAndResourcesProvider';
+import { useDiscussionsProviders, useDiscussionsSettings } from '../data/apiHooks';
+import { useDiscussionsContext } from '../DiscussionsProvider';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 import { discussionRestriction } from '../data/constants';
 
 const AppList = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
-  const { courseId, isEditable } = useContext(PagesAndResourcesContext);
+  const { isEditable } = useContext(PagesAndResourcesContext);
   const {
-    appIds,
-    featureIds,
-    status,
-    saveStatus,
-    activeAppId,
+    courseId,
     selectedAppId,
-    enabled,
-    postingRestrictions,
-  } = useSelector(state => state.discussions);
-  const [discussionTabToggle, setDiscussionTabToggle] = useState(enabled);
-  const apps = useModels('apps', appIds);
-  const features = useModels('features', featureIds);
+    selectApp,
+    setHasValidationError,
+    saveSettings,
+  } = useDiscussionsContext();
+  const { data: providers, isPending: isPendingProviders } = useDiscussionsProviders(courseId);
+  // The settings of the provider in use, which hold whether the discussion tab is shown.
+  const { data: settings, isPending: isPendingSettings } = useDiscussionsSettings(courseId);
+  const apps = providers?.apps ?? [];
+  const features = providers?.features ?? [];
+  const activeAppId = providers?.activeAppId;
+  const enabled = settings?.enabled;
+  const postingRestrictions = settings?.postingRestrictions;
+  // Starts out true while the settings load, so the "hide discussion tab" dialog doesn't flash open.
+  const [discussionTabToggle, setDiscussionTabToggle] = useState(enabled ?? true);
   const isGlobalStaff = getAuthenticatedUser().administrator;
   const ltiProvider = !['openedx', 'legacy'].includes(activeAppId);
   const isOnSmallScreen = useIsOnSmallScreen();
@@ -61,45 +56,30 @@ const AppList = () => {
   const showOneEdxProvider = useMemo(() =>
     apps.filter(app => (
       activeAppId === 'openedx' ? app.id !== 'legacy' : app.id !== 'openedx'
-    )), [activeAppId]);
+    )), [apps, activeAppId]);
 
-  // This could be a bit confusing.  activeAppId is the ID of the app that is currently configured
-  // according to the server.  selectedAppId is the ID of the app that we _want_ to configure here
-  // in the UI.  The two don't always agree, and a selectedAppId may not yet be set when the app is
-  // loaded.  This effect is responsible for setting a selected app based on the active app -
-  // effectively defaulting to it - if a selected app hasn't been set yet.
+  // Coming back to the list clears the "Incomplete" mark of the settings step.
   useEffect(() => {
-    // If selectedAppId is not set, use activeAppId
-    if (!selectedAppId) {
-      dispatch(selectApp({ appId: activeAppId }));
-    }
-    dispatch(updateValidationStatus({ hasError: false }));
+    setHasValidationError(false);
   }, [selectedAppId, activeAppId]);
 
   useEffect(() => {
     setDiscussionTabToggle(enabled);
   }, [enabled]);
 
-  useEffect(() => {
-    if (!postingRestrictions) {
-      dispatch(fetchDiscussionSettings(courseId, selectedAppId));
-    }
-  }, [courseId]);
-
   const handleSelectApp = useCallback((appId) => {
-    dispatch(selectApp({ appId }));
-  }, []);
+    selectApp(appId);
+  }, [selectApp]);
 
   const updateSettings = useCallback((enabledDiscussion) => {
-    dispatch(saveProviderConfig(
-      courseId,
-      selectedAppId,
-      {
+    saveSettings.mutate({
+      appId: selectedAppId,
+      values: {
         enabled: enabledDiscussion,
         postingRestrictions: enabledDiscussion ? postingRestrictions : discussionRestriction.ENABLED,
       },
-    ));
-  }, [courseId, selectedAppId, postingRestrictions]);
+    });
+  }, [saveSettings.mutate, selectedAppId, postingRestrictions]);
 
   const handleClose = useCallback(() => {
     setDiscussionTabToggle(enabled);
@@ -119,11 +99,11 @@ const AppList = () => {
     }
   }, [updateSettings]);
 
-  if (!selectedAppId || status === LOADING) {
+  if (!selectedAppId || isPendingProviders || isPendingSettings) {
     return <Loading />;
   }
 
-  if (status === LOADED && apps.length === 0) {
+  if (apps.length === 0) {
     return (
       <Container className="mt-5">
         <p>{intl.formatMessage(messages.noApps)}</p>
@@ -197,7 +177,7 @@ const AppList = () => {
               labels={{
                 default: intl.formatMessage(messages.hideDiscussionOkButton),
               }}
-              state={saveStatus === SAVING ? 'pending' : 'default'}
+              state={saveSettings.isPending ? 'pending' : 'default'}
               className="ml-2"
               variant="primary"
               onClick={handleOk}

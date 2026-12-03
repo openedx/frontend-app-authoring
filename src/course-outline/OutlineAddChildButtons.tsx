@@ -2,8 +2,7 @@ import { Button, Col, IconButton, Row, Stack } from '@openedx/paragon';
 import { Add as IconAdd, Close, Newsstand } from '@openedx/paragon/icons';
 import { useIsMutating } from '@tanstack/react-query';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { useSelector } from 'react-redux';
-import { getStudioHomeData } from '@src/studio-home/data/selectors';
+import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import { ContainerType } from '@src/generic/key-utils';
 import { useOutlineSidebarContext } from '@src/course-outline/outline-sidebar/OutlineSidebarContext';
 import { useCourseOutlineContext } from '@src/course-outline/CourseOutlineContext';
@@ -86,12 +85,10 @@ const OutlineAddChildButtons = ({
   parentLocator,
   grandParentLocator,
 }: ChildButtonsProps) => {
-  // WARNING: Do not use "useStudioHome" to get "librariesV2Enabled" flag below,
-  // as it has a useEffect that fetches course waffle flags whenever
-  // location.search is updated. Course search updates location.search when
-  // user types, which will then trigger the useEffect and reload the page.
-  // See https://github.com/openedx/frontend-app-authoring/pull/1938.
-  const { librariesV2Enabled } = useSelector(getStudioHomeData);
+  // Use the shared, cached query rather than "useStudioHome", which reloads the
+  // data on every mount. See https://github.com/openedx/frontend-app-authoring/pull/1938.
+  const { data: studioHomeData } = useStudioHomeData();
+  const librariesV2Enabled = studioHomeData?.librariesV2Enabled;
   const intl = useIntl();
   const { courseId, openUnitPage } = useCourseAuthoringContext();
   const handleAddAndOpenUnit = useCreateCourseBlock(courseId, openUnitPage);

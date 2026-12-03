@@ -2,7 +2,6 @@ import React, { useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { useParams } from 'react-router-dom';
 import classNames from 'classnames';
-import { useSelector } from 'react-redux';
 import {
   Form,
   Button,
@@ -16,11 +15,7 @@ import TypeaheadDropdown from '../../editors/sharedComponents/TypeaheadDropdown'
 
 import AlertMessage from '../alert-message';
 import { STATEFUL_BUTTON_STATES } from '../../constants';
-import { RequestStatus, TOTAL_LENGTH_KEY } from '../../data/constants';
-import { getSavingStatus } from '../data/selectors';
-import { getStudioHomeData } from '../../studio-home/data/selectors';
-import { updatePostErrors } from '../data/slice';
-import { updateCreateOrRerunCourseQuery } from '../data/thunks';
+import { TOTAL_LENGTH_KEY } from '../../data/constants';
 import { useCreateOrRerunCourse } from './hooks';
 import messages from './messages';
 
@@ -31,8 +26,6 @@ const CreateOrRerunCourseForm = ({
   onClickCancel,
 }) => {
   const { courseId } = useParams();
-  const savingStatus = useSelector(getSavingStatus);
-  const { allowToCreateNewOrg } = useSelector(getStudioHomeData);
   const runFieldReference = useRef(null);
   const displayNameFieldReference = useRef(null);
 
@@ -43,9 +36,12 @@ const CreateOrRerunCourseForm = ({
     postErrors,
     isFormFilled,
     isFormInvalid,
+    isSaving,
     organizations,
+    allowToCreateNewOrg,
     showErrorBanner,
-    dispatch,
+    submitCourse,
+    clearPostErrors,
     handleBlur,
     handleChange,
     hasErrorField,
@@ -146,11 +142,11 @@ const CreateOrRerunCourseForm = ({
     const courseData = isCreateNewCourse
       ? values
       : { ...values, sourceCourseKey: courseId };
-    dispatch(updateCreateOrRerunCourseQuery(courseData, !isCreateNewCourse));
+    submitCourse(courseData, !isCreateNewCourse);
   };
 
   const handleOnClickCancel = () => {
-    dispatch(updatePostErrors({}));
+    clearPostErrors();
     onClickCancel();
   };
 
@@ -274,7 +270,7 @@ const CreateOrRerunCourseForm = ({
             className="ml-3"
             onClick={handleOnClickCreate}
             disabled={!isFormFilled || isFormInvalid}
-            state={savingStatus === RequestStatus.PENDING
+            state={isSaving
               ? STATEFUL_BUTTON_STATES.pending
               : STATEFUL_BUTTON_STATES.default}
             {...createButtonState}

@@ -1,47 +1,32 @@
-import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import {
   initializeMocks,
   render,
   screen,
 } from '@src/testUtils';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { initializeMockApp } from '@edx/frontend-platform';
-import MockAdapter from 'axios-mock-adapter';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import userEvent from '@testing-library/user-event';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 
-import initializeStore from '../../../../store';
-import { executeThunk } from '../../../../utils';
 import { clipboardUnit } from '../../../../__mocks__';
 import { getCourseSectionVerticalApiUrl } from '../../../data/api';
 import { getClipboardUrl } from '../../../../generic/data/api';
-import { fetchCourseSectionVerticalData } from '../../../data/thunk';
 import { courseSectionVerticalMock } from '../../../__mocks__';
 import messages from '../../messages';
 import ActionButtons from './ActionButtons';
 
-let store;
 let axiosMock;
-let queryClient;
-const courseId = '123';
+const blockId = '123';
 
 const renderComponent = (props = {}) => {
   const WrapperProvider = ({ children }) => (
     <CourseAuthoringProvider courseId={'courseId'}>{children}</CourseAuthoringProvider>
   );
   return render(
-    <AppProvider store={store} wrapWithRouter={false}>
-      <IntlProvider locale="en">
-        <QueryClientProvider client={queryClient}>
-          <ActionButtons {...props} />
-        </QueryClientProvider>
-      </IntlProvider>
-    </AppProvider>,
+    <ActionButtons {...props} />,
     {
       extraWrapper: WrapperProvider,
+      path: '/course/:courseId/container/:blockId',
+      params: { courseId: 'courseId', blockId },
     },
   );
 };
@@ -50,14 +35,6 @@ describe('<ActionButtons />', () => {
   let validateUserPermissionsMock;
   beforeEach(async () => {
     const mocks = initializeMocks();
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
 
     mockWaffleFlags({ enableAuthzCourseAuthoring: true });
     validateUserPermissionsMock = mocks.validateUserPermissionsMock;
@@ -66,10 +43,9 @@ describe('<ActionButtons />', () => {
       canPublishCourseContent: true,
     });
 
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    axiosMock = mocks.axiosMock;
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(blockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -83,10 +59,6 @@ describe('<ActionButtons />', () => {
     axiosMock
       .onGet(getClipboardUrl())
       .reply(200, clipboardUnit);
-
-    queryClient = new QueryClient();
-
-    await executeThunk(fetchCourseSectionVerticalData(courseId), store.dispatch);
   });
 
   it('render ActionButtons component with Copy to clipboard', async () => {
@@ -102,7 +74,9 @@ describe('<ActionButtons />', () => {
     const user = userEvent.setup();
     renderComponent();
 
-    const copyXBlockBtn = await screen.findByRole('button', {
+    // The Publish button shows once the unit has loaded.
+    await screen.findByRole('button', { name: messages.actionButtonPublishTitle.defaultMessage });
+    const copyXBlockBtn = screen.getByRole('button', {
       name: messages.actionButtonCopyUnitTitle.defaultMessage,
     });
 

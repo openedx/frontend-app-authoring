@@ -5,19 +5,11 @@ import { initializeMockApp } from '@edx/frontend-platform';
 import { AppProvider } from '@edx/frontend-platform/react';
 import userEvent from '@testing-library/user-event';
 
-import initializeStore from '../../store';
 import DeleteModal from './DeleteModal';
 import messages from './messages';
 
-let store;
-
 const onDeleteSubmitMock = jest.fn();
 const closeMock = jest.fn();
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 jest.mock('@edx/frontend-platform/i18n', () => ({
   ...jest.requireActual('@edx/frontend-platform/i18n'),
@@ -28,7 +20,7 @@ jest.mock('@edx/frontend-platform/i18n', () => ({
 
 const renderComponent = (props) =>
   render(
-    <AppProvider store={store}>
+    <AppProvider>
       <IntlProvider locale="en">
         <DeleteModal
           isOpen
@@ -51,8 +43,6 @@ describe('<DeleteModal />', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('render DeleteModal component correctly', () => {

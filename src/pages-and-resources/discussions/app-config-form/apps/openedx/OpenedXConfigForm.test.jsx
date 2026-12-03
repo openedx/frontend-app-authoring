@@ -3,6 +3,7 @@ import React, { createRef } from 'react';
 import {
   act,
   fireEvent,
+  initializeMocks,
   queryAllByText,
   findByLabelText,
   queryByLabelText,
@@ -10,27 +11,37 @@ import {
   queryByTestId,
   queryByText,
   render,
+  screen,
+  userEvent,
   waitForElementToBeRemoved,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import MockAdapter from 'axios-mock-adapter';
+} from '@src/testUtils';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-
-import initializeStore from '../../../../../store';
-import { executeThunk } from '../../../../../utils';
-import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from '../../../data/api';
-import { fetchDiscussionSettings, fetchProviders } from '../../../data/thunks';
-import { generateProvidersApiResponse, legacyApiResponse } from '../../../factories/mockApiResponses';
+import { DivisionSchemes } from '@src/data/constants';
+import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from '@src/pages-and-resources/discussions/data/api';
+import { useDiscussionsSettings } from '@src/pages-and-resources/discussions/data/apiHooks';
+import DiscussionsProvider, { useDiscussionsContext } from '@src/pages-and-resources/discussions/DiscussionsProvider';
+import {
+  generateProvidersApiResponse,
+  legacyApiResponse,
+} from '@src/pages-and-resources/discussions/factories/mockApiResponses';
 import messages from '../../messages';
 import OpenedXConfigForm from './OpenedXConfigForm';
-import { selectApp } from '../../../data/slice';
-import { DivisionSchemes } from '../../../../../data/constants';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
+
+/** Renders its children once the settings are loaded, like AppConfigForm does. */
+// eslint-disable-next-line react/prop-types
+const WhenSettingsLoaded = ({ children }) => {
+  const { courseId: contextCourseId, selectedAppId } = useDiscussionsContext();
+  const { isSuccess } = useDiscussionsSettings(contextCourseId, selectedAppId);
+  return isSuccess ? children : null;
+};
+
+/** Shows the validation status that the settings step of the modal uses to mark itself incomplete. */
+const ValidationStatus = () => {
+  const { hasValidationError } = useDiscussionsContext();
+  return <p>{hasValidationError ? 'Form has errors' : 'Form is valid'}</p>;
+};
 const defaultAppConfig = (divideDiscussionIds = []) => ({
   id: 'legacy',
   divideByCohorts: false,
@@ -55,61 +66,48 @@ const defaultAppConfig = (divideDiscussionIds = []) => ({
 });
 describe('OpenedXConfigForm', () => {
   let axiosMock;
-  let store;
   let container;
   let user;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     user = userEvent.setup();
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
+    ({ axiosMock } = initializeMocks());
   });
 
-  afterEach(() => {
-    axiosMock.reset();
-  });
-
-  const createComponent = (onSubmit = jest.fn(), formRef = createRef(), legacy = true) => {
+  const createComponent = async (onSubmit = jest.fn(), formRef = createRef(), legacy = true) => {
     const wrapper = render(
-      <AppProvider store={store}>
-        <IntlProvider locale="en">
+      <DiscussionsProvider courseId={courseId} path="/discussion">
+        <WhenSettingsLoaded>
           <OpenedXConfigForm
             onSubmit={onSubmit}
             formRef={formRef}
             legacy={legacy}
           />
-        </IntlProvider>
-      </AppProvider>,
+        </WhenSettingsLoaded>
+        <ValidationStatus />
+      </DiscussionsProvider>,
+      // The provider being configured comes from the URL.
+      { path: '/discussion/configure/:appId', params: { appId: 'legacy' } },
     );
     container = wrapper.container;
+    await screen.findByTestId('legacyConfigForm');
     return container;
   };
 
-  const mockStore = async (mockResponse) => {
+  const mockApi = (mockResponse) => {
     axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, generateProvidersApiResponse());
     axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(200, mockResponse);
-    await executeThunk(fetchProviders(courseId), store.dispatch);
-    await executeThunk(fetchDiscussionSettings(courseId), store.dispatch);
-    store.dispatch(selectApp({ appId: 'legacy' }));
   };
 
   test('title rendering', async () => {
-    await mockStore(legacyApiResponse);
-    createComponent();
+    mockApi(legacyApiResponse);
+    await createComponent();
     expect(container.querySelector('h3')).toHaveTextContent('edX');
   });
 
   test('new Open edX provider config', async () => {
-    await mockStore({ ...legacyApiResponse, enable_in_context: true });
-    createComponent(jest.fn(), createRef(), false);
+    mockApi({ ...legacyApiResponse, enable_in_context: true });
+    await createComponent(jest.fn(), createRef(), false);
     expect(queryByText(container, messages.visibilityInContext.defaultMessage)).toBeInTheDocument();
     expect(queryByText(container, messages.gradedUnitPagesLabel.defaultMessage)).toBeInTheDocument();
     expect(queryByText(container, messages.groupInContextSubsectionLabel.defaultMessage)).toBeInTheDocument();
@@ -119,8 +117,8 @@ describe('OpenedXConfigForm', () => {
     const formRef = createRef();
     const handleSubmit = jest.fn();
 
-    await mockStore(legacyApiResponse);
-    createComponent(handleSubmit, formRef);
+    mockApi(legacyApiResponse);
+    await createComponent(handleSubmit, formRef);
 
     await act(async () => {
       formRef.current.submit();
@@ -139,7 +137,7 @@ describe('OpenedXConfigForm', () => {
   });
 
   test('default field states are correct, including removal of folded sub-fields', async () => {
-    await mockStore({
+    mockApi({
       ...legacyApiResponse,
       plugin_configuration: {
         ...legacyApiResponse.plugin_configuration,
@@ -147,7 +145,7 @@ describe('OpenedXConfigForm', () => {
         available_division_schemes: [],
       },
     });
-    createComponent();
+    await createComponent();
     const { divideDiscussionIds } = defaultAppConfig(['13f106c6-6735-4e84-b097-0456cff55960', 'course']);
 
     // DivisionByGroupFields
@@ -178,7 +176,7 @@ describe('OpenedXConfigForm', () => {
   });
 
   test('folded sub-fields are in the DOM when parents are enabled', async () => {
-    await mockStore({
+    mockApi({
       ...legacyApiResponse,
       plugin_configuration: {
         ...legacyApiResponse.plugin_configuration,
@@ -189,7 +187,7 @@ describe('OpenedXConfigForm', () => {
         available_division_schemes: ['cohorts'],
       },
     });
-    createComponent();
+    await createComponent();
     const { divideDiscussionIds } = defaultAppConfig(['13f106c6-6735-4e84-b097-0456cff55960', 'course']);
 
     // DivisionByGroupFields
@@ -220,7 +218,7 @@ describe('OpenedXConfigForm', () => {
   test(
     'folded discussion topics are in the DOM when divideByCohorts and divideCourseWideTopics are enabled',
     async () => {
-      await mockStore({
+      mockApi({
         ...legacyApiResponse,
         plugin_configuration: {
           ...legacyApiResponse.plugin_configuration,
@@ -230,7 +228,7 @@ describe('OpenedXConfigForm', () => {
           divided_course_wide_discussions: ['13f106c6-6735-4e84-b097-0456cff55960', 'course'],
         },
       });
-      createComponent();
+      await createComponent();
       const { divideDiscussionIds } = defaultAppConfig(['13f106c6-6735-4e84-b097-0456cff55960', 'course']);
 
       // DivisionByGroupFields
@@ -272,14 +270,14 @@ describe('OpenedXConfigForm', () => {
   };
 
   const assertHasErrorValidation = (expectExists = true) => {
-    expect(store.getState().discussions.hasValidationError).toBe(expectExists);
+    expect(screen.getByText(expectExists ? 'Form has errors' : 'Form is valid')).toBeInTheDocument();
   };
 
   test(
     'show required error on field when leaving empty topic name',
     async () => {
-      await mockStore(legacyApiResponse);
-      createComponent();
+      mockApi(legacyApiResponse);
+      await createComponent();
 
       const topicCard = await updateTopicName('13f106c6-6735-4e84-b097-0456cff55960', '');
       await waitForElementToBeRemoved(queryByText(topicCard, messages.addTopicHelpText.defaultMessage));
@@ -289,8 +287,8 @@ describe('OpenedXConfigForm', () => {
   );
 
   test('check field is not collapsible in case of error', async () => {
-    await mockStore(legacyApiResponse);
-    createComponent();
+    mockApi(legacyApiResponse);
+    await createComponent();
 
     const topicCard = await updateTopicName('13f106c6-6735-4e84-b097-0456cff55960', '');
     const collapseButton = queryByLabelText(topicCard, 'Collapse');
@@ -304,8 +302,8 @@ describe('OpenedXConfigForm', () => {
     let duplicateTopicCard;
 
     beforeEach(async () => {
-      await mockStore(legacyApiResponse);
-      createComponent();
+      mockApi(legacyApiResponse);
+      await createComponent();
 
       topicCard = await updateTopicName('course', 'edx');
       duplicateTopicCard = await updateTopicName('13f106c6-6735-4e84-b097-0456cff55960', 'EDX');

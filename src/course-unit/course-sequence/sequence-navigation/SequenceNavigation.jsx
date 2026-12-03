@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import {
@@ -13,9 +12,7 @@ import {
   ChevronRight as ChevronRightIcon,
 } from '@openedx/paragon/icons';
 
-import { useModel } from '../../../generic/model-store';
-import { RequestStatus } from '../../../data/constants';
-import { getSequenceStatus } from '../../data/selectors';
+import { useCourseSectionVertical } from '../../data/apiHooks';
 import { useSequenceNavigationMetadata } from '../hooks';
 import messages from '../messages';
 import SequenceNavigationTabs from './SequenceNavigationTabs';
@@ -29,24 +26,24 @@ const SequenceNavigation = ({
   showPasteUnit,
 }) => {
   const intl = useIntl();
-  const sequenceStatus = useSelector(getSequenceStatus);
+  const { data } = useCourseSectionVertical(unitId ?? undefined);
   const {
     isFirstUnit,
     isLastUnit,
     nextLink,
     previousLink,
   } = useSequenceNavigationMetadata(courseId, sequenceId, unitId);
-  const sequence = useModel('sequences', sequenceId);
+  const unitIds = data?.sequence?.unitIds ?? [];
 
   const shouldDisplayNotificationTriggerInSequence = useWindowSize().width < breakpoints.small.minWidth;
   const renderUnitButtons = () => {
-    if (sequence.unitIds.length === 0 || unitId === null) {
+    if (unitIds.length === 0 || unitId === null) {
       return <div style={{ flexBasis: '100%', minWidth: 0, borderBottom: 'solid 1px #EAEAEA' }} />;
     }
 
     return (
       <SequenceNavigationTabs
-        unitIds={sequence.unitIds || []}
+        unitIds={unitIds}
         unitId={unitId}
         handleCreateNewCourseXBlock={handleCreateNewCourseXBlock}
         showPasteUnit={showPasteUnit}
@@ -96,7 +93,7 @@ const SequenceNavigation = ({
     return null;
   };
 
-  return sequenceStatus === RequestStatus.SUCCESSFUL && (
+  return !!data && (
     <nav
       className={classNames('sequence-navigation d-flex', className)}
       style={{ width: shouldDisplayNotificationTriggerInSequence ? '90%' : null }}
