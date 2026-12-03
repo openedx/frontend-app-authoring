@@ -10,6 +10,10 @@ import {
 import SettingCard, { type SettingCardProps } from './SettingCard';
 import messages from './messages';
 
+// Avoid pulling in CodeMirror for JSON-type cards; SettingCard behaviour is
+// what we're testing here, not JsonInput internals.
+jest.mock('./inputs/JsonInput', () => jest.fn(() => <div data-testid="json-input" />));
+
 const setEdited = jest.fn();
 const showSaveSettingsPrompt = jest.fn();
 const setIsEditableState = jest.fn();
@@ -22,13 +26,18 @@ const settingData = {
   value: 'Setting Value',
 };
 
-jest.mock('react-textarea-autosize', () =>
-  jest.fn((props) => (
-    <textarea
-      {...props}
-      onFocus={() => {}}
-    />
-  )));
+const enumSettingData = {
+  deprecated: false,
+  help: 'help',
+  displayName: 'Show Answer',
+  value: 'always',
+  type: 'String',
+  options: [
+    { value: 'always', displayName: 'Always' },
+    { value: 'never', displayName: 'Never' },
+    { value: 'past_due', displayName: 'Past Due' },
+  ],
+};
 
 const renderComponent = (props: Partial<SettingCardProps> = {}) =>
   render(
@@ -52,11 +61,8 @@ describe('<SettingCard />', () => {
 
   it('renders the setting card with the provided data', () => {
     renderComponent();
-    const cardTitle = screen.getByText(/Setting Name/i);
-    const input = screen.getByLabelText(/Setting Name/i);
-    expect(cardTitle).toBeInTheDocument();
-    expect(input).toBeInTheDocument();
-    expect(input).toHaveValue(JSON.stringify(settingData.value, null, 4));
+    expect(screen.getByText(/Setting Name/i)).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue(settingData.value);
   });
 
   it('displays the deprecated status when the setting is deprecated', () => {
@@ -73,10 +79,77 @@ describe('<SettingCard />', () => {
     expect(screen.queryByText(messages.deprecated.defaultMessage)).toBeNull();
   });
 
+  // --- Input type rendering ---
+
+  it('renders a toggle switch for boolean settings', () => {
+    renderComponent({
+      name: 'selfPaced',
+      settingData: { deprecated: false, help: 'help', displayName: 'Self Paced', value: true },
+      isEditableState: false,
+    });
+    expect(screen.getByRole('switch')).toBeChecked();
+  });
+
+  it('renders a number input for numeric settings', () => {
+    renderComponent({
+      name: 'maxAttempts',
+      settingData: { deprecated: false, help: 'help', displayName: 'Max Attempts', value: 5 },
+      isEditableState: false,
+    });
+    expect(screen.getByRole('textbox')).toHaveValue('5');
+  });
+
+  it('renders a select for enum settings', () => {
+    renderComponent({ name: 'showanswer', settingData: enumSettingData, isEditableState: false });
+    expect(screen.getByRole('combobox')).toHaveValue('always');
+  });
+
+  it('renders a JSON editor for array/object settings', () => {
+    renderComponent({
+      name: 'allowedExtensions',
+      settingData: { deprecated: false, help: 'help', displayName: 'Allowed Extensions', value: ['pdf'] },
+      isEditableState: false,
+    });
+    expect(screen.getByTestId('json-input')).toBeInTheDocument();
+  });
+
+  // --- handleImmediateChange: boolean and enum commit on change, not blur ---
+
+  it('calls setEdited immediately when a boolean setting is toggled', () => {
+    renderComponent({
+      name: 'selfPaced',
+      settingData: { deprecated: false, help: 'help', displayName: 'Self Paced', value: false },
+      isEditableState: false,
+    });
+    fireEvent.click(screen.getByRole('switch'));
+    expect(setEdited).toHaveBeenCalled();
+    expect(handleBlur).toHaveBeenCalled();
+  });
+
+  it('calls setEdited immediately when an enum setting is changed', () => {
+    renderComponent({ name: 'showanswer', settingData: enumSettingData, isEditableState: false });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'never' } });
+    expect(setEdited).toHaveBeenCalled();
+    expect(handleBlur).toHaveBeenCalled();
+  });
+
+  // --- getDisplayValue catch branch ---
+
+  it('falls back to raw value when JSON.parse throws in getDisplayValue', () => {
+    // value: undefined → initialValue = JSON.stringify(undefined) = undefined
+    // JSON.parse(undefined) throws → catch returns raw
+    renderComponent({
+      settingData: { deprecated: false, help: 'help', displayName: 'Setting Name', value: undefined },
+      isEditableState: false,
+    });
+    // StringInput renders with '' as fallback (undefined → default prop value)
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
   it('calls setEdited on blur', async () => {
     const user = userEvent.setup();
     renderComponent();
-    const inputBox = screen.getByLabelText(/Setting Name/i);
+    const inputBox = screen.getByRole('textbox');
     fireEvent.focus(inputBox);
     await user.clear(inputBox);
     await user.type(inputBox, '3, 2, 1');
@@ -90,8 +163,33 @@ describe('<SettingCard />', () => {
     });
   });
 
+  // --- disabled (user without permission to manage advanced settings) ---
+
   it('disables the setting input when `disabled` is true', () => {
     renderComponent({ disabled: true });
     expect(screen.getByLabelText(/Setting Name/i)).toBeDisabled();
+  });
+
+  it('disables the boolean switch when `disabled` is true', () => {
+    renderComponent({
+      name: 'selfPaced',
+      settingData: { deprecated: false, help: 'help', displayName: 'Self Paced', value: true },
+      disabled: true,
+    });
+    expect(screen.getByRole('switch')).toBeDisabled();
+  });
+
+  it('disables the number input when `disabled` is true', () => {
+    renderComponent({
+      name: 'maxAttempts',
+      settingData: { deprecated: false, help: 'help', displayName: 'Max Attempts', value: 5 },
+      disabled: true,
+    });
+    expect(screen.getByRole('textbox')).toBeDisabled();
+  });
+
+  it('disables the enum select when `disabled` is true', () => {
+    renderComponent({ name: 'showanswer', settingData: enumSettingData, disabled: true });
+    expect(screen.getByRole('combobox')).toBeDisabled();
   });
 });
