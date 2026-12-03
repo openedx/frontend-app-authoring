@@ -1,85 +1,63 @@
-import React from 'react';
-import { useSelector } from 'react-redux';
-import { act, fireEvent, render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { initializeMockApp } from '@edx/frontend-platform';
-import MockAdapter from 'axios-mock-adapter';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { useLocation } from 'react-router-dom';
 
-import { fetchOrganizationsQuery } from '../../generic/data/thunks';
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  screen,
+  waitFor,
+} from '@src/testUtils';
 import { getOrganizationsUrl } from '../../generic/data/api';
-import initializeStore from '../../store';
-import { executeThunk } from '../../utils';
 import messages from '../messages';
 import OrganizationSection from '.';
 
-let store;
+const LocationDisplay = () => {
+  const location = useLocation();
+  return <div data-testid="location-display">{`${location.pathname}${location.search}`}</div>;
+};
+
+const renderComponent = () =>
+  render(
+    <>
+      <OrganizationSection />
+      <LocationDisplay />
+    </>,
+  );
+
 let axiosMock;
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
-
-const RootWrapper = () => (
-  <AppProvider store={store}>
-    <IntlProvider locale="en" messages={{}}>
-      <OrganizationSection intl={{ formatMessage: jest.fn() }} />
-    </IntlProvider>
-  </AppProvider>
-);
-
 describe('<OrganizationSection />', () => {
-  beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    axiosMock.onDelete(getOrganizationsUrl()).reply(200);
-    await executeThunk(fetchOrganizationsQuery(), store.dispatch);
-    useSelector.mockReturnValue(['edX', 'org']);
+  beforeEach(() => {
+    const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
+    axiosMock.onGet(getOrganizationsUrl()).reply(200, ['edX', 'org']);
   });
 
   it('renders text content correctly', () => {
-    const { getByText } = render(<RootWrapper />);
-    expect(getByText(messages.organizationTitle.defaultMessage)).toBeInTheDocument();
-    expect(getByText(messages.organizationLabel.defaultMessage)).toBeInTheDocument();
-    expect(getByText(messages.organizationSubmitBtnText.defaultMessage)).toBeInTheDocument();
+    renderComponent();
+    expect(screen.getByText(messages.organizationTitle.defaultMessage)).toBeInTheDocument();
+    expect(screen.getByText(messages.organizationLabel.defaultMessage)).toBeInTheDocument();
+    expect(screen.getByText(messages.organizationSubmitBtnText.defaultMessage)).toBeInTheDocument();
   });
 
-  it('should change path after selecting org', () => {
+  it('should change path after selecting org', async () => {
     const selectedOrgStr = 'edX';
-    const {
-      getByPlaceholderText,
-      getByRole,
-      getByText,
-      getByDisplayValue,
-    } = render(<RootWrapper />);
+    renderComponent();
 
-    const orgInput = getByPlaceholderText(messages.organizationInputPlaceholder.defaultMessage);
-    act(() => {
+    const orgInput = screen.getByPlaceholderText(messages.organizationInputPlaceholder.defaultMessage);
+    // The options show up once the organizations are loaded
+    await waitFor(() => {
       fireEvent.click(orgInput);
+      expect(screen.getByText(selectedOrgStr)).toBeInTheDocument();
     });
+    expect(axiosMock.history.get[0].url).toEqual(getOrganizationsUrl());
 
-    const selectedOrg = getByText(selectedOrgStr);
-    act(() => {
-      fireEvent.click(selectedOrg);
-    });
+    fireEvent.click(screen.getByText(selectedOrgStr));
 
-    const submitButton = getByRole('button', { name: messages.organizationSubmitBtnText.defaultMessage });
-    act(() => {
-      fireEvent.click(submitButton);
-    });
+    const submitButton = screen.getByRole('button', { name: messages.organizationSubmitBtnText.defaultMessage });
+    fireEvent.click(submitButton);
 
-    expect(window.location.pathname).toBe('/home');
-    expect(window.location.search).toBe(`?org=${selectedOrgStr}`);
-    expect(getByDisplayValue(selectedOrgStr)).toBeInTheDocument();
+    expect(screen.getByTestId('location-display')).toHaveTextContent(`/home?org=${selectedOrgStr}`);
+    expect(screen.getByDisplayValue(selectedOrgStr)).toBeInTheDocument();
   });
 });

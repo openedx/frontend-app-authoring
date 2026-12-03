@@ -1,76 +1,70 @@
-import { useSelector } from 'react-redux';
-
-import { initializeMocks, render } from '@src/testUtils';
+import { initializeMocks, render, screen } from '@src/testUtils';
 import { COURSE_CREATOR_STATES } from '@src/constants';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
+import { getStudioHomeApiUrl } from '../data/api';
 import HomeSidebar from '.';
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 const {
   studioName,
   studioShortName,
 } = studioHomeMock;
 
+let axiosMock;
+
 describe('<HomeSidebar />', () => {
   beforeEach(() => {
-    initializeMocks();
+    const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
   });
 
-  it('renders about and other sidebar titles correctly', () => {
-    useSelector.mockReturnValue(studioHomeMock);
+  it('renders about and other sidebar titles correctly', async () => {
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
 
-    const { getByText } = render(<HomeSidebar />);
-    expect(getByText(`New to ${studioName}?`)).toBeInTheDocument();
+    render(<HomeSidebar />);
+    expect(await screen.findByText(`New to ${studioName}?`)).toBeInTheDocument();
     expect(
-      getByText(
+      screen.getByText(
         `Click "Looking for help with Studio" at the bottom of the page to access our continually updated documentation and other ${studioShortName} resources.`,
       ),
     ).toBeInTheDocument();
   });
 
-  it('shows mail to get instruction', () => {
-    const studioHomeInitial = {
+  it('shows mail to get instruction', async () => {
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
       ...studioHomeMock,
       courseCreatorStatus: COURSE_CREATOR_STATES.disallowedForThisSite,
       studioRequestEmail: 'mock@example.com',
-    };
-    useSelector.mockReturnValue(studioHomeInitial);
+    });
 
-    const { getByText } = render(<HomeSidebar />);
-    expect(getByText(`Can I create courses in ${studioName}?`)).toBeInTheDocument();
-    expect(getByText(`In order to create courses in ${studioName}, you must`)).toBeInTheDocument();
+    render(<HomeSidebar />);
+    expect(await screen.findByText(`Can I create courses in ${studioName}?`)).toBeInTheDocument();
+    expect(screen.getByText(`In order to create courses in ${studioName}, you must`)).toBeInTheDocument();
   });
 
-  it('shows unrequested instructions', () => {
-    const studioHomeInitial = {
+  it('shows unrequested instructions', async () => {
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
       ...studioHomeMock,
       courseCreatorStatus: COURSE_CREATOR_STATES.unrequested,
-    };
-    useSelector.mockReturnValue(studioHomeInitial);
+    });
 
-    const { getByText } = render(<HomeSidebar />);
-    expect(getByText(`Can I create courses in ${studioName}?`)).toBeInTheDocument();
+    render(<HomeSidebar />);
+    expect(await screen.findByText(`Can I create courses in ${studioName}?`)).toBeInTheDocument();
     expect(
-      getByText(
+      screen.getByText(
         `In order to create courses in ${studioName}, you must have course creator privileges to create your own course.`,
       ),
     ).toBeInTheDocument();
   });
 
-  it('shows denied instructions', () => {
-    const studioHomeInitial = {
+  it('shows denied instructions', async () => {
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
       ...studioHomeMock,
       courseCreatorStatus: COURSE_CREATOR_STATES.denied,
-    };
-    useSelector.mockReturnValue(studioHomeInitial);
+    });
 
-    const { getByText } = render(<HomeSidebar />);
-    expect(getByText(`Can I create courses in ${studioName}?`)).toBeInTheDocument();
-    expect(getByText(`Your request to author courses in ${studioName} has been denied.`, { exact: false }))
+    render(<HomeSidebar />);
+    expect(await screen.findByText(`Can I create courses in ${studioName}?`)).toBeInTheDocument();
+    expect(screen.getByText(`Your request to author courses in ${studioName} has been denied.`, { exact: false }))
       .toBeInTheDocument();
   });
 });

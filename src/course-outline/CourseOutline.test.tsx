@@ -202,10 +202,10 @@ jest.mock('@dnd-kit/core', () => ({
   closestCorners: jest.fn(),
 }));
 
-jest.mock('@src/studio-home/data/selectors', () => ({
-  ...jest.requireActual('@src/studio-home/data/selectors'),
-  getStudioHomeData: jest.fn().mockReturnValue({
-    librariesV2Enabled: true,
+jest.mock('@src/studio-home/data/apiHooks', () => ({
+  ...jest.requireActual('@src/studio-home/data/apiHooks'),
+  useStudioHomeData: jest.fn().mockReturnValue({
+    data: { librariesV2Enabled: true },
   }),
 }));
 
@@ -3267,13 +3267,13 @@ describe('<CourseOutline />', () => {
       }))
       .reply(200, courseLaunchMock);
 
-    const { getByTestId } = renderComponent();
+    renderComponent();
 
-    await waitFor(() => {
-      expect(getByTestId('redux-provider')).toBeInTheDocument();
-      // Section cards should not render when access is denied
-      expect(screen.queryByTestId('section-card')).not.toBeInTheDocument();
-    });
+    // Wait for the outline request to fail: the spinner shows until it does
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    // Section cards should not render when access is denied
+    expect(screen.queryByTestId('section-card')).not.toBeInTheDocument();
   });
 
   it('can unlink library block', async () => {

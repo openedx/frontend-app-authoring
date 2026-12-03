@@ -1,38 +1,32 @@
 import { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useNavigate } from 'react-router-dom';
 
 import { REGEX_RULES } from '../../constants';
-import { RequestStatus, MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '../../data/constants';
-import { getStudioHomeData } from '../../studio-home/data/selectors';
-import {
-  getRedirectUrlObj,
-  getOrganizations,
-  getPostErrors,
-  getSavingStatus,
-} from '../data/selectors';
-import { updateSavingStatus, updatePostErrors } from '../data/slice';
-import { fetchOrganizationsQuery } from '../data/thunks';
+import { MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '../../data/constants';
+import { useStudioHomeData } from '../../studio-home/data/apiHooks';
+import { useCreateOrRerunCourse as useCreateOrRerunCourseMutation, useOrganizationListData } from '../data/apiHooks';
 import messages from './messages';
 
 const useCreateOrRerunCourse = (initialValues) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const redirectUrlObj = useSelector(getRedirectUrlObj);
-  const createOrRerunCourseSavingStatus = useSelector(getSavingStatus);
-  const allOrganizations = useSelector(getOrganizations);
-  const postErrors = useSelector(getPostErrors);
+  const createOrRerunCourse = useCreateOrRerunCourseMutation();
+  // Errors the server reports in a successful response, such as "this course already exists".
+  const [postErrors, setPostErrors] = useState({});
+  const { data: studioHomeData } = useStudioHomeData();
   const {
     canCreateOrganizations,
     allowedOrganizations,
-  } = useSelector(getStudioHomeData);
+    allowToCreateNewOrg,
+  } = studioHomeData || {};
+  const { data: allOrganizations } = useOrganizationListData(!!canCreateOrganizations);
   const [isFormFilled, setFormFilled] = useState(false);
   const [showErrorBanner, setShowErrorBanner] = useState(false);
-  const organizations = canCreateOrganizations ? allOrganizations : allowedOrganizations;
+  // Empty until loaded: the organization field can be typed in before then.
+  const organizations = (canCreateOrganizations ? allOrganizations : allowedOrganizations) ?? [];
 
   const { specialCharsRule, noSpaceRule } = REGEX_RULES;
   const validationSchema = Yup.object().shape({
@@ -83,42 +77,48 @@ const useCreateOrRerunCourse = (initialValues) => {
   });
 
   useEffect(() => {
-    if (canCreateOrganizations) {
-      dispatch(fetchOrganizationsQuery());
-    }
-  }, []);
-
-  useEffect(() => {
     setFormFilled(
       Object.entries(values)
         ?.filter(([key]) => key !== 'undefined')
         .every(([, value]) => value),
     );
-    dispatch(updatePostErrors({}));
+    setPostErrors({});
   }, [values]);
 
   useEffect(() => {
     setShowErrorBanner(!!postErrors.errMsg);
   }, [postErrors]);
 
-  useEffect(() => {
-    if (createOrRerunCourseSavingStatus === RequestStatus.SUCCESSFUL) {
-      dispatch(updateSavingStatus({ status: '' }));
-      const { url, destinationCourseKey } = redirectUrlObj;
-      // New courses' url to the outline page is provided in the url. However, for course
-      // re-runs the url is /course/. The actual destination for the rer-run's  outline
-      // is in the destionationCourseKey attribute from the api.
-      if (url) {
-        if (destinationCourseKey) {
-          navigate(`${url}${destinationCourseKey}`);
-        } else {
-          navigate(url);
+  /**
+   * Send the form. A rerun (`isRerun`) always goes back to Studio Home, where
+   * the rerun shows as in progress. A new course opens its outline.
+   */
+  const submitCourse = (courseData, isRerun) => {
+    createOrRerunCourse.mutate(courseData, {
+      onSuccess: (response) => {
+        setPostErrors('errMsg' in response ? response : {});
+        let redirectUrlObj = {};
+        if (isRerun) {
+          redirectUrlObj = { url: '/home' };
+        } else if ('url' in response) {
+          redirectUrlObj = response;
         }
-      }
-    } else if (createOrRerunCourseSavingStatus === RequestStatus.FAILED) {
-      dispatch(updateSavingStatus({ status: '' }));
-    }
-  }, [createOrRerunCourseSavingStatus]);
+        const { url, destinationCourseKey } = redirectUrlObj;
+        // New courses' url to the outline page is provided in the url. However, for course
+        // re-runs the url is /course/. The actual destination for the rer-run's  outline
+        // is in the destionationCourseKey attribute from the api.
+        if (url) {
+          if (destinationCourseKey) {
+            navigate(`${url}${destinationCourseKey}`);
+          } else {
+            navigate(url);
+          }
+        }
+      },
+    });
+  };
+
+  const clearPostErrors = () => setPostErrors({});
 
   const hasErrorField = (fieldName) => !!errors[fieldName] && !!touched[fieldName];
   const isFormInvalid = Object.keys(errors).length;
@@ -130,9 +130,12 @@ const useCreateOrRerunCourse = (initialValues) => {
     postErrors,
     isFormFilled,
     isFormInvalid,
+    isSaving: createOrRerunCourse.isPending,
     organizations,
+    allowToCreateNewOrg,
     showErrorBanner,
-    dispatch,
+    submitCourse,
+    clearPostErrors,
     handleBlur,
     handleChange,
     hasErrorField,

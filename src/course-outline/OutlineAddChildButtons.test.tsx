@@ -7,10 +7,10 @@ import {
 } from '@src/course-outline/outline-sidebar/OutlineSidebarContext';
 import OutlineAddChildButtons from './OutlineAddChildButtons';
 
-jest.mock('@src/studio-home/data/selectors', () => ({
-  ...jest.requireActual('@src/studio-home/data/selectors'),
-  getStudioHomeData: () => ({
-    librariesV2Enabled: true,
+jest.mock('@src/studio-home/data/apiHooks', () => ({
+  ...jest.requireActual('@src/studio-home/data/apiHooks'),
+  useStudioHomeData: () => ({
+    data: { librariesV2Enabled: true },
   }),
 }));
 

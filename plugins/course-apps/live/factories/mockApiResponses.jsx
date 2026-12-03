@@ -1,38 +1,5 @@
 export const courseId = 'course-v1:edX+DemoX+Demo_Course';
 
-export const initialState = {
-  courseDetail: {
-    courseId,
-    status: 'LOADED',
-  },
-  pagesAndResources: {
-    courseAppIds: [
-      'live',
-    ],
-    loadingStatus: 'successful',
-    savingStatus: '',
-    courseAppsApiStatus: {},
-    courseAppSettings: {},
-  },
-  models: {
-    courseApps: {
-      live: {
-        id: 'live',
-        enabled: true,
-        name: 'Live',
-        description: 'Enable in-platform video conferencing by configuring live',
-        allowedOperations: {
-          enable: true,
-          configure: true,
-        },
-        documentationLinks: {
-          learnMoreConfiguration: '',
-        },
-      },
-    },
-  },
-};
-
 export const configurationProviders = (
   emailSharing,
   usernameSharing,

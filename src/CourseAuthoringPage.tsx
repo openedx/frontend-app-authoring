@@ -1,5 +1,4 @@
-import React, { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import React from 'react';
 
 import {
   useLocation,
@@ -7,7 +6,7 @@ import {
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import Header from './header';
 import NotFoundAlert from './generic/NotFoundAlert';
-import { fetchOnlyStudioHomeData } from './studio-home/data/thunks';
+import { useStudioHomeData } from './studio-home/data/apiHooks';
 import { RequestStatus } from './data/constants';
 import Loading from './generic/Loading';
 import { useCourseAuthoringContext } from './CourseAuthoringContext';
@@ -17,11 +16,11 @@ interface Props {
 }
 
 const CourseAuthoringPage = ({ children }: Props) => {
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    dispatch(fetchOnlyStudioHomeData());
-  }, []);
+  // Load the Studio Home data (the header menus and the outline read some of its
+  // flags) while the course details load. It is loaded again every time a course
+  // is opened, so that those flags are current, and a failed load is tried again.
+  // The other readers share this query, so they don't cause more requests.
+  useStudioHomeData({ reloadOnMount: true });
 
   const { courseId, courseDetails, courseDetailStatus } = useCourseAuthoringContext();
   const courseNumber = courseDetails?.number;

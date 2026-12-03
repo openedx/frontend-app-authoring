@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { isEmpty } from 'lodash';
-import { useDispatch, useSelector } from 'react-redux';
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
 import {
   ActionRow,
@@ -16,38 +15,60 @@ import { AdditionalTranslationsComponentSlot } from '../../../plugin-slots/Addit
 import OrderTranscriptForm from './OrderTranscriptForm';
 import messages from './messages';
 import {
-  clearAutomatedTranscript,
-  resetErrors,
-  updateTranscriptCredentials,
-  updateTranscriptPreference,
-} from '../data/thunks';
+  useClearTranscriptPreferences,
+  useUpdateTranscriptCredentials,
+  useUpdateTranscriptPreferences,
+  useVideosPageSettings,
+} from '../data/apiHooks';
 
 const TranscriptSettings = ({
   isTranscriptSettingsOpen,
   closeTranscriptSettings,
   courseId,
 }) => {
-  const dispatch = useDispatch();
-  const { errors: errorMessages, pageSettings, transcriptStatus } = useSelector(state => state.videos);
+  const { data: pageSettings } = useVideosPageSettings(courseId);
+  const clearPreferencesMutation = useClearTranscriptPreferences(courseId);
+  const updateCredentialsMutation = useUpdateTranscriptCredentials(courseId);
+  const updatePreferencesMutation = useUpdateTranscriptPreferences(courseId);
   const {
     activeTranscriptPreferences,
     transcriptCredentials,
     videoTranscriptSettings,
     isAiTranslationsEnabled,
-  } = pageSettings;
+  } = pageSettings || {};
   const { transcriptionPlans } = videoTranscriptSettings || {};
   const [transcriptType, setTranscriptType] = useState(null);
   const [isAiTranslations, setIsAiTranslations] = useState(false);
+  // Errors of the last attempt to save the transcript settings.
+  const [errorMessages, setErrorMessages] = useState([]);
 
-  const handleOrderTranscripts = (data, provider) => {
+  useEffect(() => {
+    if (isTranscriptSettingsOpen) {
+      setErrorMessages([]);
+    }
+  }, [isTranscriptSettingsOpen]);
+
+  const handleOrderTranscripts = async (data, provider) => {
     const noCredentials = isEmpty(transcriptCredentials) || data.apiKey;
-    dispatch(resetErrors({ errorType: 'transcript' }));
+    setErrorMessages([]);
     if (provider === 'order') {
-      dispatch(clearAutomatedTranscript({ courseId }));
+      try {
+        await clearPreferencesMutation.mutateAsync();
+      } catch {
+        setErrorMessages(['Failed to update order transcripts settings.']);
+      }
     } else if (noCredentials) {
-      dispatch(updateTranscriptCredentials({ courseId, data: { ...data, provider, global: false } }));
+      try {
+        await updateCredentialsMutation.mutateAsync({ ...data, provider, global: false });
+      } catch {
+        setErrorMessages([`Failed to update ${provider} credentials.`]);
+      }
     } else {
-      dispatch(updateTranscriptPreference({ courseId, data: { ...data, provider, global: false } }));
+      try {
+        await updatePreferencesMutation.mutateAsync({ ...data, provider, global: false });
+      } catch (error) {
+        setErrorMessages([error.response?.data?.error || `Failed to update ${provider} transcripts settings.`]);
+      }
     }
   };
 
@@ -97,7 +118,6 @@ const TranscriptSettings = ({
                         handleOrderTranscripts,
                         transcriptionPlans,
                         errorMessages,
-                        transcriptStatus,
                       }}
                     />
                   </div>

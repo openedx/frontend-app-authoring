@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { getConfig } from '@edx/frontend-platform';
 import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
 import {
@@ -20,12 +19,11 @@ import VideoSelectorPage from '@src/editors/VideoSelectorPage';
 import EditorPage from '@src/editors/EditorPage';
 import { SelectedComponent } from '@src/library-authoring';
 import { type CreateCourseXBlockParams } from '@src/course-unit/hooks';
-import { fetchCourseSectionVerticalData } from '../data/thunk';
+import { useCourseSectionVertical, useCourseVerticalChildren, useReloadCourseUnit } from '../data/apiHooks';
 import { messageTypes } from '../constants';
 import messages from './messages';
 import AddComponentButton from './add-component-btn';
 import ComponentModalView from './add-component-modals/ComponentModalView';
-import { getCourseSectionVertical, getCourseUnitData, getCourseVerticalChildren } from '../data/selectors';
 
 type ComponentTemplateData = {
   displayName: string;
@@ -80,13 +78,16 @@ const AddComponent = ({
   handleCreateNewCourseXBlock,
 }: AddComponentProps) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
 
   const [isOpenAdvanced, openAdvanced, closeAdvanced] = useToggle(false);
   const [isOpenHtml, openHtml, closeHtml] = useToggle(false);
   const [isOpenOpenAssessment, openOpenAssessment, closeOpenAssessment] = useToggle(false);
-  const { componentTemplates = {} } = useSelector(getCourseSectionVertical);
-  const courseVerticalChildren = useSelector(getCourseVerticalChildren);
+  // `parentLocator` is the container of the page.
+  const { data: sectionVertical } = useCourseSectionVertical(parentLocator);
+  const componentTemplates = sectionVertical?.componentTemplates ?? [];
+  const { data: courseVerticalChildren } = useCourseVerticalChildren(parentLocator);
+  // The new block was created before its editor opened: load the page again to show it.
+  const reloadCourseUnit = useReloadCourseUnit(parentLocator);
   const existingBlockTypes = new Set(
     (courseVerticalChildren?.children ?? []).map((child: { blockType?: string; category?: string; }) =>
       child.blockType ?? child.category
@@ -106,9 +107,6 @@ const AddComponent = ({
   const { sendMessageToIframe } = useIframe();
   const waffleFlags = useWaffleFlags(courseId ?? undefined);
   const { useVideoGalleryFlow } = waffleFlags;
-
-  const courseUnit = useSelector(getCourseUnitData);
-  const sequenceId = courseUnit?.ancestorInfo?.ancestors?.[0]?.id;
 
   const receiveMessage = useCallback(({ data: { type, payload } }) => {
     if (type === messageTypes.showMultipleComponentPicker) {
@@ -131,15 +129,15 @@ const AddComponent = ({
     closeXBlockEditorModal();
     closeVideoSelectorModal();
     sendMessageToIframe(messageTypes.refreshXBlock, null);
-    dispatch(fetchCourseSectionVerticalData(blockId, sequenceId));
-  }, [closeXBlockEditorModal, closeVideoSelectorModal, sendMessageToIframe]);
+    void reloadCourseUnit();
+  }, [closeXBlockEditorModal, closeVideoSelectorModal, sendMessageToIframe, reloadCourseUnit]);
 
   const onXBlockCancel = useCallback(/* istanbul ignore next */ () => {
     // ignoring tests because it triggers when someone closes the editor which has a separate store
     closeXBlockEditorModal();
     closeVideoSelectorModal();
-    dispatch(fetchCourseSectionVerticalData(blockId, sequenceId));
-  }, [closeXBlockEditorModal, closeVideoSelectorModal, sendMessageToIframe, blockId, sequenceId]);
+    void reloadCourseUnit();
+  }, [closeXBlockEditorModal, closeVideoSelectorModal, reloadCourseUnit]);
 
   const handleLibraryV2Selection = useCallback((selection: SelectedComponent) => {
     handleCreateNewCourseXBlock({

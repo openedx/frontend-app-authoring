@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { useDispatch } from 'react-redux';
 import { Form, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { updateQueryPendingStatus } from '../../data/slice';
 import { getXBlockSupportMessages } from '../../constants';
 import AddComponentButton from '../add-component-btn';
 import messages from '../messages';
@@ -48,7 +46,6 @@ const ComponentModalView = ({
   disabledReason = null,
 }: ComponentModalViewProps) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const [moduleTitle, setModuleTitle] = useState('');
   const { open, close, isOpen } = modalParams;
   const {
@@ -61,7 +58,6 @@ const ComponentModalView = ({
 
   const handleSubmit = () => {
     handleCreateNewXBlock(type, moduleTitle);
-    dispatch(updateQueryPendingStatus(true));
     setModuleTitle('');
   };
 

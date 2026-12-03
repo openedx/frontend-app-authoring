@@ -1,9 +1,9 @@
-import { useSelector } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import { Button } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { Divider } from '@src/generic/divider';
-import { getCanEdit, getCourseUnitData } from '@src/course-unit/data/selectors';
+import { useCourseUnitXBlockInfo } from '@src/course-unit/data/apiHooks';
 import { useClipboard } from '@src/generic/clipboard';
 import messages from '../../messages';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -20,12 +20,9 @@ const ActionButtons = ({
   hideCopyButton = false,
 }: ActionButtonsProps) => {
   const intl = useIntl();
-  const {
-    id,
-    published,
-    hasChanges,
-  } = useSelector(getCourseUnitData);
-  const canEdit = useSelector(getCanEdit);
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
+  const { id, published, hasChanges } = unitData ?? {};
   const { copyToClipboard } = useClipboard();
   const { canPublishCourseContent, canEditCourseContent } = useCourseAuthoringContext();
 
@@ -51,7 +48,7 @@ const ActionButtons = ({
           {intl.formatMessage(messages.actionButtonDiscardChangesTitle)}
         </Button>
       )}
-      {canEdit && !hideCopyButton && canEditCourseContent && (
+      {!hideCopyButton && canEditCourseContent && (
         <>
           <Divider className="course-unit-sidebar-footer__divider" />
           <Button

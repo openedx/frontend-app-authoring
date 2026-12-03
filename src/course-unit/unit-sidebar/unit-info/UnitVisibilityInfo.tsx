@@ -1,4 +1,3 @@
-import { useSelector } from 'react-redux';
 import {
   Form,
   Icon,
@@ -8,11 +7,10 @@ import {
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { useParams } from 'react-router-dom';
 
-import { getCourseUnitData } from '@src/course-unit/data/selectors';
 import { PUBLISH_TYPES } from '@src/course-unit/constants';
 import { isUnitPageNewDesignEnabled } from '@src/course-unit/utils';
 import { Edit, Groups, Lock } from '@openedx/paragon/icons';
-import { useConfigureUnitWithPageUpdates } from '@src/course-unit/data/apiHooks';
+import { useConfigureUnitWithPageUpdates, useCourseUnitXBlockInfo } from '@src/course-unit/data/apiHooks';
 import messages from './messages';
 import { useUnitSidebarContext } from '../UnitSidebarContext';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -40,12 +38,13 @@ const LegacyVisibilityInfo = ({
   visibleToStaffOnly,
   openVisibleModal,
 }: UnitVisibilityInfoProps) => {
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
   const {
     staffLockFrom,
     hasExplicitStaffLock,
-  } = useSelector(getCourseUnitData);
+  } = unitData ?? {};
 
-  const { blockId } = useParams();
   const publishMutation = useConfigureUnitWithPageUpdates();
   const { canEditCourseContent } = useCourseAuthoringContext();
 

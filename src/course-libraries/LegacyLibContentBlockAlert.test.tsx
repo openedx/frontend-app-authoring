@@ -4,11 +4,10 @@ import { waitFor } from '@testing-library/react';
 import LegacyLibContentBlockAlert from './LegacyLibContentBlockAlert';
 import * as apiMocks from './data/api.mocks';
 
-const renderComponent = (courseId: string) => {
+const renderComponent = (courseId: string) =>
   render(
     <LegacyLibContentBlockAlert courseId={courseId} />,
   );
-};
 
 apiMocks.mockGetReadyToUpdateReferences.applyMock();
 apiMocks.mockMigrateCourseReadyToMigrateLegacyLibContentBlocks.applyMock();
@@ -22,13 +21,13 @@ describe('LegacyLibContentBlockAlert', () => {
   });
 
   test('alert is not rendered when data is loading', async () => {
-    renderComponent(apiMocks.mockGetReadyToUpdateReferences.courseKeyLoading);
-    expect(await screen.findByTestId('redux-provider')).toBeEmptyDOMElement();
+    const { container } = renderComponent(apiMocks.mockGetReadyToUpdateReferences.courseKeyLoading);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   test('alert is not rendered when data is empty', async () => {
-    renderComponent(apiMocks.mockGetReadyToUpdateReferences.courseKeyEmpty);
-    expect(await screen.findByTestId('redux-provider')).toBeEmptyDOMElement();
+    const { container } = renderComponent(apiMocks.mockGetReadyToUpdateReferences.courseKeyEmpty);
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   test('alert is rendered when 1 block is present', async () => {

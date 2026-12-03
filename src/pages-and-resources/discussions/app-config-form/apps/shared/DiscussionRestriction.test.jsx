@@ -3,72 +3,62 @@ import React, { createRef } from 'react';
 import {
   act,
   fireEvent,
+  initializeMocks,
   render,
   screen,
   waitFor,
   within,
-} from '@testing-library/react';
-import MockAdapter from 'axios-mock-adapter';
-import { AppProvider } from '@edx/frontend-platform/react';
+} from '@src/testUtils';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-
-import initializeStore from '../../../../../store';
-import { executeThunk } from '../../../../../utils';
-import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from '../../../data/api';
-import { fetchDiscussionSettings, fetchProviders } from '../../../data/thunks';
-import { generateProvidersApiResponse, legacyApiResponse } from '../../../factories/mockApiResponses';
+import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from '@src/pages-and-resources/discussions/data/api';
+import { useDiscussionsSettings } from '@src/pages-and-resources/discussions/data/apiHooks';
+import DiscussionsProvider, { useDiscussionsContext } from '@src/pages-and-resources/discussions/DiscussionsProvider';
+import {
+  generateProvidersApiResponse,
+  legacyApiResponse,
+} from '@src/pages-and-resources/discussions/factories/mockApiResponses';
 import OpenedXConfigForm from '../openedx/OpenedXConfigForm';
-import { selectApp } from '../../../data/slice';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 
+/** Renders its children once the settings are loaded, like AppConfigForm does. */
+// eslint-disable-next-line react/prop-types
+const WhenSettingsLoaded = ({ children }) => {
+  const { courseId: contextCourseId, selectedAppId } = useDiscussionsContext();
+  const { isSuccess } = useDiscussionsSettings(contextCourseId, selectedAppId);
+  return isSuccess ? children : null;
+};
+
 describe('Discussion Restriction', () => {
   let axiosMock;
-  let store;
   let container;
 
-  beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
   });
 
-  afterEach(() => {
-    axiosMock.reset();
-  });
-
-  const renderComponent = (onSubmit = jest.fn(), formRef = createRef(), legacy = true) => {
+  const renderComponent = async (onSubmit = jest.fn(), formRef = createRef(), legacy = true) => {
     const wrapper = render(
-      <AppProvider store={store}>
-        <IntlProvider locale="en">
+      <DiscussionsProvider courseId={courseId} path="/discussion">
+        <WhenSettingsLoaded>
           <OpenedXConfigForm
             onSubmit={onSubmit}
             formRef={formRef}
             legacy={legacy}
           />
-        </IntlProvider>
-      </AppProvider>,
+        </WhenSettingsLoaded>
+      </DiscussionsProvider>,
+      // The provider being configured comes from the URL.
+      { path: '/discussion/configure/:appId', params: { appId: 'legacy' } },
     );
     container = wrapper.container;
+    await screen.findByTestId('legacyConfigForm');
     return container;
   };
 
-  const mockStore = async (mockResponse) => {
+  const mockApi = (mockResponse) => {
     axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, generateProvidersApiResponse());
     axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(200, mockResponse);
-    await executeThunk(fetchProviders(courseId), store.dispatch);
-    await executeThunk(fetchDiscussionSettings(courseId), store.dispatch);
-    store.dispatch(selectApp({ appId: 'legacy' }));
   };
 
   it(
@@ -77,8 +67,8 @@ describe('Discussion Restriction', () => {
       const mockData = legacyApiResponse;
       mockData.posting_restrictions = 'disabled';
 
-      await mockStore(mockData);
-      renderComponent();
+      mockApi(mockData);
+      await renderComponent();
 
       expect(screen.queryByTestId('disabled')).toBeInTheDocument();
       expect(screen.queryByTestId('enabled')).toBeInTheDocument();
@@ -91,8 +81,8 @@ describe('Discussion Restriction', () => {
     { eventType: 'OK', description: 'ON option, when user clicks on ok button', selectedOption: 'enabled' },
     { eventType: 'Cancel', description: 'OFF option, when user clicks on cancel button', selectedOption: 'disabled' },
   ])('Successfully selected %s of the popup displays under ON option.', async ({ eventType, selectedOption }) => {
-    await mockStore(legacyApiResponse);
-    renderComponent();
+    mockApi(legacyApiResponse);
+    await renderComponent();
 
     const onButton = screen.queryByTestId('enabled');
 
@@ -115,8 +105,8 @@ describe('Discussion Restriction', () => {
     { eventType: 'Cancel', description: 'retained the added restricted dates by clicking on cancel button' },
     { eventType: 'Delete', description: 'removed the added restricted dates by clicking on confirm button' },
   ])('Successfully added new restricted dates and %s', async ({ eventType }) => {
-    await mockStore(legacyApiResponse);
-    renderComponent();
+    mockApi(legacyApiResponse);
+    await renderComponent();
 
     const scheduledButton = screen.queryByTestId('scheduled');
 
@@ -175,8 +165,8 @@ describe('Discussion Restriction', () => {
     mockData.plugin_configuration.discussion_blackouts = ['2023-08-09T18:03'];
     mockData.posting_restrictions = 'scheduled';
 
-    await mockStore(mockData);
-    renderComponent();
+    mockApi(mockData);
+    await renderComponent();
 
     const restrictionSchedules = screen.queryByTestId('restriction-schedules');
     const scheduledBadge = restrictionSchedules.querySelector('.badge');
@@ -189,8 +179,8 @@ describe('Discussion Restriction', () => {
     mockData.plugin_configuration.discussion_blackouts = ['2023-08-09T18:03'];
     mockData.posting_restrictions = 'scheduled';
 
-    await mockStore(mockData);
-    renderComponent();
+    mockApi(mockData);
+    await renderComponent();
 
     const restrictionSchedules = screen.queryByTestId('restriction-schedules');
     const expandBtn = within(restrictionSchedules).getByRole('button', { name: 'Expand' });

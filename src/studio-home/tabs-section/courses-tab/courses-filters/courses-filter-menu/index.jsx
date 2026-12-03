@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
 import { Icon, Dropdown } from '@openedx/paragon';
 import { Check } from '@openedx/paragon/icons';
-import { getStudioHomeCoursesParams } from '../../../../data/selectors';
+import { useCourseListParams } from '../../CourseListContext';
 
 const CoursesFilterMenu = ({
   id: idProp,
@@ -12,7 +11,7 @@ const CoursesFilterMenu = ({
   defaultItemSelectedText,
 }) => {
   const [itemMenuSelected, setItemMenuSelected] = useState(defaultItemSelectedText);
-  const { cleanFilters } = useSelector(getStudioHomeCoursesParams);
+  const { params: { cleanFilters } } = useCourseListParams();
   const handleCourseTypeSelected = (name, value) => {
     setItemMenuSelected(name);
     onItemMenuSelected(value);

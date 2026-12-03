@@ -1,15 +1,17 @@
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import { Icon, Stack } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { getCourseUnitData } from '../../data/selectors';
+import { useCourseUnitXBlockInfo } from '../../data/apiHooks';
 import { getIconVariant } from '../utils';
 import messages from '../messages';
 
 const SidebarHeader = ({ title, visibilityState, displayUnitLocation }) => {
   const intl = useIntl();
-  const { hasChanges, published } = useSelector(getCourseUnitData);
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
+  const { hasChanges, published } = unitData ?? {};
   const { iconSrc, colorVariant } = getIconVariant(visibilityState, published, hasChanges);
 
   return (

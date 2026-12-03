@@ -9,7 +9,6 @@ import { AccessManagedXBlockDataTypes } from '@src/data/types';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import * as authzApi from '@src/authz/data/api';
-import initializeStore from '../../store';
 import ConfigureModal from './ConfigureModal';
 import {
   currentSectionMock,
@@ -19,14 +18,8 @@ import {
 } from './__mocks__';
 import messages from './messages';
 
-let store;
 let queryClient;
 const mockPathname = '/foo-bar';
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
@@ -53,7 +46,6 @@ const setupMocks = () => {
       roles: [],
     },
   });
-  store = initializeStore();
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   mockWaffleFlags();
 };
@@ -61,7 +53,7 @@ const setupMocks = () => {
 // AppProvider supplies the Router that CourseAuthoringProvider (useNavigate) needs; the
 // QueryClientProvider is required for the course-details/permissions queries it runs.
 const withProviders = (ui: React.ReactNode) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en">
       <QueryClientProvider client={queryClient}>
         <CourseAuthoringProvider courseId={'courseId'}>

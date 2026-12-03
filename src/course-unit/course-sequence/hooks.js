@@ -1,18 +1,17 @@
-import { useSelector } from 'react-redux';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useWindowSize } from '@openedx/paragon';
 
-import { useModel } from '../../generic/model-store';
-import { getCourseSectionVertical, getSequenceIds } from '../data/selectors';
+import { useCourseSectionVertical } from '../data/apiHooks';
 
 export function useSequenceNavigationMetadata(courseId, currentSequenceId, currentUnitId) {
-  const { nextUrl, prevUrl } = useSelector(getCourseSectionVertical);
-  const sequence = useModel('sequences', currentSequenceId);
+  const { data } = useCourseSectionVertical(currentUnitId ?? undefined);
+  const { nextUrl, prevUrl } = data ?? {};
+  const unitIds = data?.sequence?.unitIds ?? [];
   const isFirstUnit = !prevUrl;
   const isLastUnit = !nextUrl;
-  const sequenceIds = useSelector(getSequenceIds);
+  const sequenceIds = data?.courseSequenceIds ?? [];
   const sequenceIndex = sequenceIds.indexOf(currentSequenceId);
-  const unitIndex = sequence.unitIds.indexOf(currentUnitId);
+  const unitIndex = unitIds.indexOf(currentUnitId);
 
   const nextSequenceId = sequenceIndex < sequenceIds.length - 1 ? sequenceIds[sequenceIndex + 1] : null;
   const previousSequenceId = sequenceIndex > 0 ? sequenceIds[sequenceIndex - 1] : null;
@@ -20,8 +19,8 @@ export function useSequenceNavigationMetadata(courseId, currentSequenceId, curre
   let nextLink;
   const nextIndex = unitIndex + 1;
 
-  if (nextIndex < sequence.unitIds.length) {
-    const nextUnitId = sequence.unitIds[nextIndex];
+  if (nextIndex < unitIds.length) {
+    const nextUnitId = unitIds[nextIndex];
     nextLink = `/course/${courseId}/container/${nextUnitId}/${currentSequenceId}`;
   } else if (nextSequenceId) {
     const pathToNextUnit = decodeURIComponent(nextUrl);
@@ -32,7 +31,7 @@ export function useSequenceNavigationMetadata(courseId, currentSequenceId, curre
   const previousIndex = unitIndex - 1;
 
   if (previousIndex >= 0) {
-    const previousUnitId = sequence.unitIds[previousIndex];
+    const previousUnitId = unitIds[previousIndex];
     previousLink = `/course/${courseId}/container/${previousUnitId}/${currentSequenceId}`;
   } else if (previousSequenceId) {
     const pathToPreviousUnit = decodeURIComponent(prevUrl);

@@ -1,11 +1,10 @@
 import { getConfig } from '@edx/frontend-platform';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { useSelector } from 'react-redux';
 import { Badge } from '@openedx/paragon';
 
 import { getPagePath } from '@src/utils';
 import { useWaffleFlags } from '@src/data/apiHooks';
-import { getStudioHomeData } from '@src/studio-home/data/selectors';
+import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import courseOptimizerMessages from '@src/optimizer-page/messages';
 import { SidebarActions } from '@src/library-authoring/common/context/SidebarContext';
 import { LibQueryParamKeys } from '@src/library-authoring/routes';
@@ -18,7 +17,8 @@ import messages from './messages';
 export const useContentMenuItems = (courseId: string) => {
   const intl = useIntl();
   const waffleFlags = useWaffleFlags(courseId);
-  const { librariesV2Enabled } = useSelector(getStudioHomeData);
+  const { data: studioHomeData } = useStudioHomeData();
+  const librariesV2Enabled = studioHomeData?.librariesV2Enabled;
 
   const perms = useCourseUserPermissions(
     courseId,
@@ -76,7 +76,8 @@ export const useContentMenuItems = (courseId: string) => {
 
 export const useSettingMenuItems = (courseId: string) => {
   const intl = useIntl();
-  const { canAccessAdvancedSettings: legacyCanAccessAdvancedSettings } = useSelector(getStudioHomeData);
+  const { data: studioHomeData } = useStudioHomeData();
+  const legacyCanAccessAdvancedSettings = studioHomeData?.canAccessAdvancedSettings;
 
   /*
     AuthZ for Course Authoring

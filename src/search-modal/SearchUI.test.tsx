@@ -13,9 +13,7 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import fetchMock from 'fetch-mock-jest';
-import type { Store } from 'redux';
 
-import initializeStore from '../store';
 import mockResult from './__mocks__/search-result.json';
 import mockEmptyResult from './__mocks__/empty-search-result.json';
 import mockTagsFacetResult from './__mocks__/facet-search.json';
@@ -27,7 +25,6 @@ import { getContentSearchConfigUrl } from '../search-manager/data/api';
 
 // mockResult contains only a single result - this one:
 const mockResultDisplayName = 'Test HTML Block';
-let store: Store;
 
 const queryClient = new QueryClient();
 
@@ -47,7 +44,7 @@ jest.mock('react-router-dom', () => ({
 }));
 
 const Wrap: React.FC<{ children: React.ReactNode; }> = ({ children }) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         {children}
@@ -81,7 +78,6 @@ describe('<SearchUI />', () => {
         roles: [],
       },
     });
-    store = initializeStore();
     // The API method to get the Meilisearch connection details uses Axios:
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     axiosMock.onGet(getContentSearchConfigUrl()).reply(200, {

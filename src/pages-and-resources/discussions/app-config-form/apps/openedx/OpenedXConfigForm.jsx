@@ -4,10 +4,10 @@ import { Formik } from 'formik';
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 
-import { useSelector } from 'react-redux';
 import * as Yup from 'yup';
-import { useModel, useModels } from 'CourseAuthoring/generic/model-store';
-import { setupYupExtensions } from 'CourseAuthoring/utils';
+import { setupYupExtensions } from '@src/utils';
+import { useDiscussionsContext } from '@src/pages-and-resources/discussions/DiscussionsProvider';
+import { useDiscussionsSettings } from '@src/pages-and-resources/discussions/data/apiHooks';
 import messages from '../../messages';
 import { checkFieldErrors } from '../../utils';
 import AnonymousPostingFields from '../shared/AnonymousPostingFields';
@@ -27,15 +27,15 @@ const OpenedXConfigForm = ({
   legacy,
 }) => {
   const intl = useIntl();
+  const { courseId, selectedAppId } = useDiscussionsContext();
+  const { data: settings } = useDiscussionsSettings(courseId, selectedAppId);
   const {
-    selectedAppId,
     enableGradedUnits,
-    discussionTopicIds,
     divideDiscussionIds,
     postingRestrictions,
-  } = useSelector(state => state.discussions);
-  const appConfigObj = useModel('appConfigs', selectedAppId);
-  const discussionTopicsModel = useModels('discussionTopics', discussionTopicIds);
+    appConfig: appConfigObj,
+    discussionTopics: discussionTopicsModel,
+  } = settings ?? {};
   const legacyAppConfig = {
     ...appConfigObj,
     divideDiscussionIds,

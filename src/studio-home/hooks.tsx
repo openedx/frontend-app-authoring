@@ -1,89 +1,57 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import { useIsMutating, useMutationState } from '@tanstack/react-query';
 
-import { RequestStatus } from '../data/constants';
-import { COURSE_CREATOR_STATES } from '../constants';
-import { getCourseData, getSavingStatus } from '../generic/data/selectors';
-import { fetchStudioHomeData } from './data/thunks';
-import {
-  getLoadingStatuses,
-  getSavingStatuses,
-  getStudioHomeData,
-  getStudioHomeCoursesParams,
-} from './data/selectors';
-import { updateSavingStatuses } from './data/slice';
+import { COURSE_CREATOR_STATES } from '@src/constants';
+import { useCreateOrRerunCourseStatus } from '@src/generic/data/apiHooks';
+import { studioHomeQueryKeys, useStudioHomeData } from './data/apiHooks';
+import { useCourseListUrlQuery } from './tabs-section/courses-tab/CourseListContext';
 
+/** The status of the latest mutation with this key. */
+const useLatestMutationStatus = (mutationKey: string[]) => {
+  const statuses = useMutationState({ filters: { mutationKey }, select: (mutation) => mutation.state.status });
+  return statuses[statuses.length - 1] ?? 'idle';
+};
+
+/**
+ * Whether any Studio Home mutation (request course creator rights, dismiss a
+ * rerun notification) is running, or the latest one of a kind failed.
+ */
+const useStudioHomeMutationsStatus = () => {
+  const isPending = useIsMutating({ mutationKey: studioHomeQueryKeys.all }) > 0;
+  const courseCreatorStatus = useLatestMutationStatus(studioHomeQueryKeys.requestCourseCreator());
+  const deleteNotificationStatus = useLatestMutationStatus(studioHomeQueryKeys.deleteCourseNotification());
+  return {
+    isPending,
+    isError: courseCreatorStatus === 'error' || deleteNotificationStatus === 'error',
+  };
+};
+
+/**
+ * The Studio Home data, plus what Studio Home derives from it.
+ *
+ * Library pages use it too, for `librariesV2Enabled` and the organizations a
+ * library can be created in. It reloads the data each time a page using it is
+ * shown, like the Redux code it replaces.
+ */
 const useStudioHome = () => {
-  const dispatch = useDispatch();
-  const [searchParams] = useSearchParams(); // The query string (location.search)
-  const studioHomeData = useSelector(getStudioHomeData);
-  const studioHomeCoursesParams = useSelector(getStudioHomeCoursesParams);
-  const { isFiltered } = studioHomeCoursesParams;
-  const newCourseData = useSelector(getCourseData);
-  const { studioHomeLoadingStatus } = useSelector(getLoadingStatuses);
-  const savingCreateRerunStatus = useSelector(getSavingStatus);
   const {
-    courseCreatorSavingStatus,
-    deleteNotificationSavingStatus,
-  } = useSelector(getSavingStatuses);
+    data: studioHomeData = {},
+    isLoading: isLoadingPage,
+    isError: isFailedLoadingPage,
+  } = useStudioHomeData({ reloadOnMount: true });
+  const createOrRerunStatus = useCreateOrRerunCourseStatus();
+  const mutationsStatus = useStudioHomeMutationsStatus();
   const [showNewCourseContainer, setShowNewCourseContainer] = useState(false);
-  const isLoadingPage = studioHomeLoadingStatus === RequestStatus.IN_PROGRESS;
-  const isFailedLoadingPage = studioHomeLoadingStatus === RequestStatus.FAILED;
 
-  // FIXME: data should be loaded with React Query, not useEffect().
-  // To avoid a bug where changes in the "search all courses" query would trigger a reload,
-  // we need to remove the search 'q' from 'searchParams' and just limit this to the search
-  // parameters like 'active_only' that affect the course list. But really we need to replace
-  // fetchStudioHomeData() with separate React Query hooks - see docstring on that method.
-  // TODO: this whole thing is a bit weird; we sort of read the params from the search query,
-  // so if you enter the URL /home?archived_only=true it only shows archived courses, but the
-  // UI filters won't match it, and when you change the filters it doesn't update the search query.
-  // We should either use the search query as the only state / source of truth or ignore it entirely.
-  const courseListQuery = new URLSearchParams();
-  for (const key of ['org', 'search', 'order', 'active_only', 'archived_only', 'page']) {
-    // istanbul ignore if: this functionality is only partially implemented - see above
-    if (searchParams.has(key)) {
-      courseListQuery.set(key, searchParams.get(key)!);
-    }
-  }
-  const courseListQueryString = courseListQuery.size ? `?${courseListQuery.toString()}` : '';
+  // Close the "new course" form when the URL filters (such as `?org=`) change.
+  const courseListUrlQuery = useCourseListUrlQuery();
   useEffect(() => {
-    dispatch(fetchStudioHomeData(courseListQueryString, false, studioHomeCoursesParams));
     setShowNewCourseContainer(false);
-  }, [courseListQueryString]);
-
-  useEffect(() => {
-    const firstPage = 1;
-    dispatch(fetchStudioHomeData(courseListQueryString, false, {
-      ...studioHomeCoursesParams,
-      page: firstPage,
-      order: 'display_name',
-    }));
-  }, []);
-
-  useEffect(() => {
-    if (courseCreatorSavingStatus === RequestStatus.SUCCESSFUL) {
-      dispatch(updateSavingStatuses({ courseCreatorSavingStatus: '' }));
-      dispatch(fetchStudioHomeData(undefined, false, studioHomeCoursesParams));
-    }
-  }, [courseCreatorSavingStatus]);
-
-  useEffect(() => {
-    if (deleteNotificationSavingStatus === RequestStatus.SUCCESSFUL) {
-      dispatch(updateSavingStatuses({ courseCreatorSavingStatus: '' }));
-      dispatch(fetchStudioHomeData(undefined, false, studioHomeCoursesParams));
-    } else if (deleteNotificationSavingStatus === RequestStatus.FAILED) {
-      dispatch(updateSavingStatuses({ deleteNotificationSavingStatus: '' }));
-    }
-  }, [deleteNotificationSavingStatus]);
+  }, [courseListUrlQuery]);
 
   const {
-    allowCourseReruns,
-    rerunCreatorStatus,
     optimizationEnabled,
     studioRequestEmail,
-    inProcessCourseActions,
     courseCreatorStatus,
     librariesV2Enabled,
     showNewLibraryV2Button,
@@ -91,29 +59,22 @@ const useStudioHome = () => {
 
   const isShowOrganizationDropdown = optimizationEnabled && courseCreatorStatus === COURSE_CREATOR_STATES.granted;
   const isShowEmailStaff = courseCreatorStatus === COURSE_CREATOR_STATES.disallowedForThisSite && !!studioRequestEmail;
-  const isShowProcessing = allowCourseReruns && rerunCreatorStatus && inProcessCourseActions?.length > 0;
   const hasAbilityToCreateNewCourse = courseCreatorStatus === COURSE_CREATOR_STATES.granted;
   const canCreateNewLibrary = !!librariesV2Enabled && !!showNewLibraryV2Button;
-  const anyQueryIsPending = [deleteNotificationSavingStatus, courseCreatorSavingStatus, savingCreateRerunStatus]
-    .includes(RequestStatus.PENDING);
-  const anyQueryIsFailed = [deleteNotificationSavingStatus, courseCreatorSavingStatus, savingCreateRerunStatus]
-    .includes(RequestStatus.FAILED);
+  const anyQueryIsPending = mutationsStatus.isPending || createOrRerunStatus.isPending;
+  const anyQueryIsFailed = mutationsStatus.isError || createOrRerunStatus.isError;
 
   return {
     isLoadingPage,
     isFailedLoadingPage,
-    newCourseData,
     studioHomeData,
-    isShowProcessing,
     anyQueryIsFailed,
     isShowEmailStaff,
     anyQueryIsPending,
     showNewCourseContainer,
-    courseCreatorSavingStatus,
     isShowOrganizationDropdown,
     hasAbilityToCreateNewCourse,
     canCreateNewLibrary,
-    isFiltered,
     setShowNewCourseContainer,
     librariesV2Enabled,
   };

@@ -2,62 +2,48 @@ import { RequestStatus } from '../../../data/constants';
 
 export const courseId = 'course';
 
-export const initialState = {
-  courseDetail: {
-    courseId,
-    status: 'sucessful',
+/**
+ * A response of the videos endpoint with a single video and three transcript
+ * languages (Arabic, English, French), for the transcript tab and settings tests.
+ * `overrides` replace top-level fields of the response.
+ */
+export const generateTranscriptsApiResponse = ({ transcripts = [], ...overrides } = {}) => ({
+  previous_uploads: [
+    {
+      edx_video_id: 'mOckID0',
+      clientVideoId: 'mOckID0.mp4',
+      created: '',
+      courseVideoImageUrl: '/video',
+      transcripts,
+      status: 'Imported',
+      downloadLink: 'http://mOckID0.mp4',
+    },
+  ],
+  transcript_available_languages: [
+    { language_code: 'ar', language_text: 'Arabic' },
+    { language_code: 'en', language_text: 'English' },
+    { language_code: 'fr', language_text: 'French' },
+  ],
+  video_image_settings: {
+    video_image_upload_enabled: false,
+    supported_file_formats: {
+      '.jpg': 'image/jpeg',
+      '.png': 'image/png',
+    },
   },
-  videos: {
-    videoIds: ['mOckID0'],
-    pageSettings: {
-      transcriptAvailableLanguages: [
-        { languageCode: 'ar', languageText: 'Arabic' },
-        { languageCode: 'en', languageText: 'English' },
-        { languageCode: 'fr', languageText: 'French' },
-      ],
-      videoImageSettings: {
-        videoImageUploadEnabled: false,
-        maxSize: 2097152,
-        minSize: 2048,
-        maxWidth: 1280,
-        maxHeight: 720,
-        supportedFileFormats: {
-          '.bmp': 'image/bmp',
-          '.bmp2': 'image/x-ms-bmp',
-          '.gif': 'image/gif',
-          '.jpg': 'image/jpeg',
-          '.jpeg': 'image/jpeg',
-          '.png': 'image/png',
-        },
-      },
-      isVideoTranscriptEnabled: false,
-      activeTranscriptPreferences: null,
-      videoTranscriptSettings: {
-        transcriptDownloadHandlerUrl: '/transcript_download/',
-        transcriptUploadHandlerUrl: '/transcript_upload/',
-        transcriptDeleteHandlerUrl: `/transcript_delete/${courseId}`,
-        transcriptionPlans: {
-          Cielo24: {
-            turnaround: { PRIORITY: 'Priority (24 hours)' },
-            fidelity: {
-              PREMIUM: { display_name: 'Premium (95% accuracy)', languages: { en: 'English' } },
-              PROFESSIONAL: {
-                display_name: 'Professional (99% accuracy)',
-                languages: {
-                  ar: 'Arabic',
-                  en: 'English',
-                  fr: 'French',
-                  es: 'Spanish',
-                },
-              },
-            },
-          },
-          '3PlayMedia': {
-            turnaround: { two_hour: '2 hours' },
-            translations: {
-              es: ['en'],
-              en: ['ar', 'en', 'es', 'fr'],
-            },
+  is_video_transcript_enabled: true,
+  active_transcript_preferences: null,
+  video_transcript_settings: {
+    transcript_download_handler_url: '/transcript_download/',
+    transcript_upload_handler_url: '/transcript_upload/',
+    transcript_delete_handler_url: `/transcript_delete/${courseId}`,
+    transcription_plans: {
+      Cielo24: {
+        turnaround: { PRIORITY: 'Priority (24 hours)' },
+        fidelity: {
+          PREMIUM: { display_name: 'Premium (95% accuracy)', languages: { en: 'English' } },
+          PROFESSIONAL: {
+            display_name: 'Professional (99% accuracy)',
             languages: {
               ar: 'Arabic',
               en: 'English',
@@ -67,45 +53,24 @@ export const initialState = {
           },
         },
       },
-      transcriptCredentials: { cielo24: false, '3PlayMedia': false },
-    },
-    loadingStatus: RequestStatus.IN_PROGRESS,
-    updatingStatus: '',
-    addingStatus: '',
-    deletingStatus: '',
-    usageStatus: '',
-    transcriptStatus: '',
-    errors: {
-      add: [],
-      delete: [],
-      thumbnail: [],
-      download: [],
-      usageMetrics: [],
-      transcript: [],
-      loading: '',
-    },
-    defaultView: 'card',
-  },
-  models: {
-    videos: {
-      mOckID0: {
-        id: 'mOckID0',
-        displayName: 'mOckID0.mp4',
-        wrapperType: 'video',
-        dateAdded: '',
-        thumbnail: '/video',
-        fileSize: null,
-        edx_video_id: 'mOckID0',
-        clientVideoId: 'mOckID0.mp4',
-        created: '',
-        courseVideoImageUrl: '/video',
-        transcripts: [],
-        status: 'In Progress',
-        downloadLink: 'http://mOckID0.mp4',
+      '3PlayMedia': {
+        turnaround: { two_hour: '2 hours' },
+        translations: {
+          es: ['en'],
+          en: ['ar', 'en', 'es', 'fr'],
+        },
+        languages: {
+          ar: 'Arabic',
+          en: 'English',
+          fr: 'French',
+          es: 'Spanish',
+        },
       },
     },
   },
-};
+  transcript_credentials: { cielo24: false, '3PlayMedia': false },
+  ...overrides,
+});
 
 export const generateFetchVideosApiResponse = () => ({
   image_upload_url: '/video_images/course',

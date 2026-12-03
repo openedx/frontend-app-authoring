@@ -1,10 +1,8 @@
 import { type FC } from 'react';
-import { useSelector } from 'react-redux';
 import { Button } from '@openedx/paragon';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 
-import { DeprecatedReduxState } from '@src/store';
-import { getSequenceId } from '@src/course-unit/data/selectors';
+import { useCourseSectionVertical } from '@src/course-unit/data/apiHooks';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 import UnitIcon from './UnitIcon';
@@ -23,10 +21,14 @@ const UnitButton: FC<Props> = ({
   showTitle = false,
 }) => {
   const { courseId } = useCourseAuthoringContext();
-  const sequenceId = useSelector(getSequenceId);
+  // The units of the subsection come with the data of the unit that's open.
+  const { blockId } = useParams();
+  const { data } = useCourseSectionVertical(blockId);
+  const sequenceId = data?.sequence?.id;
 
-  const unit = useSelector((state: DeprecatedReduxState) => state.models.units[unitId]);
-  const { title, contentType } = unit || {};
+  const unit = data?.units?.find((item) => item.id === unitId);
+  // Not typed: `contentType` may be any block type, and UnitIcon falls back to a default icon.
+  const { title, contentType }: Record<string, any> = unit || {};
 
   return (
     <Button

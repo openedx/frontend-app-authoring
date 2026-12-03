@@ -6,8 +6,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
@@ -16,18 +15,11 @@ import {
   ModalDialog,
 } from '@openedx/paragon';
 
-import Loading from '../../../generic/Loading';
-import PermissionDeniedAlert from '../../../generic/PermissionDeniedAlert';
-import SaveFormConnectionErrorAlert from '../../../generic/SaveFormConnectionErrorAlert';
-import { PagesAndResourcesContext } from '../../PagesAndResourcesProvider';
-import {
-  DENIED,
-  FAILED,
-  LOADED,
-  LOADING,
-  selectApp,
-} from '../data/slice';
-import { fetchDiscussionSettings, saveProviderConfig } from '../data/thunks';
+import Loading from '@src/generic/Loading';
+import SaveFormConnectionErrorAlert from '@src/generic/SaveFormConnectionErrorAlert';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { useDiscussionsContext } from '../DiscussionsProvider';
+import { useDiscussionsProviders, useDiscussionsSettings } from '../data/apiHooks';
 import OpenedXConfigForm from './apps/openedx';
 import LtiConfigForm from './apps/lti';
 import AppConfigFormProvider, { AppConfigFormContext } from './AppConfigFormProvider';
@@ -38,38 +30,22 @@ const AppConfigForm = ({
   courseId,
 }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const { formRef } = useContext(AppConfigFormContext);
   const { path: pagesAndResourcesPath } = useContext(PagesAndResourcesContext);
-  const { appId: routeAppId } = useParams();
-  const [isLoading, setLoading] = useState(true);
-  const {
-    activeAppId,
-    selectedAppId,
-    status,
-    saveStatus,
-  } = useSelector(state => state.discussions);
+  const { selectedAppId, saveSettings } = useDiscussionsContext();
+  const { data: providers, isPending: isPendingProviders } = useDiscussionsProviders(courseId);
+  const { isPending: isPendingSettings } = useDiscussionsSettings(courseId, selectedAppId);
+  const activeAppId = providers?.activeAppId;
 
   const [confirmationDialogVisible, setConfirmationDialogVisible] = useState(false);
 
+  // Don't show the error of a save that was made before this form was opened.
+  const { reset: resetSave } = saveSettings;
   useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-floating-promises
-    (async () => {
-      // oxlint-disable-next-line @typescript-eslint/await-thenable - this dispatch() IS returning a promise.
-      await dispatch(fetchDiscussionSettings(courseId, selectedAppId));
-      setLoading(false);
-    })();
-  }, [courseId, selectedAppId]);
-
-  useEffect(() => {
-    if (status === LOADED) {
-      if (routeAppId !== selectedAppId) {
-        dispatch(selectApp({ appId: routeAppId }));
-      }
-    }
-  }, [selectedAppId, routeAppId, status]);
+    resetSave();
+  }, [resetSave]);
 
   // This is a callback that gets called after the form has been submitted successfully.
   const handleSubmit = useCallback((values) => {
@@ -78,22 +54,19 @@ const AppConfigForm = ({
       setConfirmationDialogVisible(true);
     } else {
       setConfirmationDialogVisible(false);
-      // Note that when this action succeeds, we redirect to pagesAndResourcesPath in the thunk.
-      dispatch(saveProviderConfig(courseId, selectedAppId, values, pagesAndResourcesPath, navigate));
+      saveSettings.mutate(
+        { appId: selectedAppId, values },
+        { onSuccess: () => navigate(pagesAndResourcesPath) },
+      );
     }
-  }, [activeAppId, confirmationDialogVisible, courseId, selectedAppId]);
+  }, [activeAppId, confirmationDialogVisible, selectedAppId, saveSettings.mutate, pagesAndResourcesPath]);
 
-  if (!selectedAppId || status === LOADING || isLoading) {
+  if (!selectedAppId || isPendingProviders || isPendingSettings) {
     return <Loading />;
   }
 
-  let alert = null;
-  if (saveStatus === FAILED) {
-    alert = <SaveFormConnectionErrorAlert />;
-  }
-  if (saveStatus === DENIED) {
-    alert = <PermissionDeniedAlert />;
-  }
+  // A permission error is handled by DiscussionsSettings, which hides the whole form.
+  const alert = saveSettings.isError ? <SaveFormConnectionErrorAlert /> : null;
 
   let form;
   if (selectedAppId === 'legacy') {

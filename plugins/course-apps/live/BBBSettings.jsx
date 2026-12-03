@@ -4,8 +4,9 @@ import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Form, Hyperlink } from '@openedx/paragon';
 import PropTypes from 'prop-types';
 import AppConfigFormDivider from 'CourseAuthoring/pages-and-resources/discussions/app-config-form/apps/shared/AppConfigFormDivider';
-import { useModel } from 'CourseAuthoring/generic/model-store';
+import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
 
+import { useLiveProviders } from './data/apiHooks';
 import { providerNames, bbbPlanTypes } from './constants';
 import LiveCommonFields from './LiveCommonFields';
 import messages from './messages';
@@ -21,11 +22,13 @@ const BbbSettings = ({
     setBbbPlan(values.tierType);
   }, [values.tierType]);
 
-  const app = useModel('liveApps', 'big_blue_button');
+  const { courseId } = useCourseAuthoringContext();
+  const { data: providers } = useLiveProviders(courseId);
+  const app = providers?.apps.find((provider) => provider.id === 'big_blue_button');
   const isPiiDisabled = !values.piiSharingEnable;
   function getBbbPlanOptions() {
     const options = ['Select', bbbPlanTypes.commercial];
-    if (app.hasFreeTier) { options.push(bbbPlanTypes.free); }
+    if (app?.hasFreeTier) { options.push(bbbPlanTypes.free); }
     return options.map(option => (
       <option
         key={option}
