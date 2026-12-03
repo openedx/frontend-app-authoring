@@ -13,7 +13,7 @@ import {
   courseId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
+  studioBaseUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import ThumbnailWidget from '.';
 
@@ -22,13 +22,12 @@ let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
 const edxVideoId = '11111111-2222-3333-4444-555555555555';
 const thumbnailAlt = 'Image used as thumbnail for video';
 const thumbnailUploadUrl = urls.thumbnailUpload({
-  studioEndpointUrl,
   learningContextId: courseId,
   videoId: edxVideoId,
 });
 
 const mockVideoFeatures = (allowThumbnailUpload: boolean) => {
-  axiosMock.onGet(urls.videoFeatures({ studioEndpointUrl })).reply(200, {
+  axiosMock.onGet(urls.videoFeatures()).reply(200, {
     allowThumbnailUpload,
     videoSharingEnabled: false,
   });
@@ -90,7 +89,7 @@ describe('ThumbnailWidget', () => {
     const image = await screen.findByRole('img', { name: thumbnailAlt });
     await waitFor(() => expect(image.getAttribute('src')).toMatch(/^data:/));
     fireEvent.load(image);
-    await waitFor(() => expect(stateRef.current?.thumbnail).toEqual(`${studioEndpointUrl}/uploaded.png`));
+    await waitFor(() => expect(stateRef.current?.thumbnail).toEqual(`${studioBaseUrl()}/uploaded.png`));
   });
 
   it('refuses images that are too small', async () => {

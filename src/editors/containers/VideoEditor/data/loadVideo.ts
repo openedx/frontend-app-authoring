@@ -158,7 +158,7 @@ export interface BuildInitialVideoStateArgs {
   studioView?: StudioView;
   /** The course's videos (`useVideos().data`). */
   videos?: CourseVideo[];
-  blockId: string | null;
+  blockId: string;
   /** A video picked in the video gallery (`?selectedVideoId=`): its data replaces the block's. */
   selectedVideoId?: string | null;
   /** A video URL uploaded or pasted in the video gallery (`?selectedVideoUrl=`): replaces the block's URL. */
@@ -188,7 +188,7 @@ export const buildInitialVideoState = ({
     }
   }
 
-  const studioViewHtml = blockId?.startsWith('lb:') ? studioView?.content : studioView?.html;
+  const studioViewHtml = blockId.startsWith('lb:') ? studioView?.content : studioView?.html;
 
   const { videoId, videoUrl, fallbackVideos } = determineVideoSources({
     edxVideoId: rawVideoData.edx_video_id,

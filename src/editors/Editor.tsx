@@ -9,10 +9,7 @@ import { PendingImagesProvider } from './sharedComponents/ImageUploadModal/Pendi
 
 export interface Props extends EditorComponent {
   blockType: string;
-  blockId: string | null;
-  learningContextId: string | null;
-  lmsEndpointUrl: string | null;
-  studioEndpointUrl: string | null;
+  blockId: string;
 }
 
 const Editor: React.FC<Props> = ({

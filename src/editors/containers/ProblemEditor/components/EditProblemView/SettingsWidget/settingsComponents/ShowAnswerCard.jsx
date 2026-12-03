@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { getConfig } from '@edx/frontend-platform';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Form, Hyperlink } from '@openedx/paragon';
 import { useEditorContext } from '@src/editors/EditorContext';
@@ -14,7 +15,7 @@ const ShowAnswerCard = ({
   defaultValue,
 }) => {
   const intl = useIntl();
-  const { studioEndpointUrl, learningContextId, isLibrary } = useEditorContext();
+  const { learningContextId, isLibrary } = useEditorContext();
   const {
     handleShowAnswerChange,
     handleAttemptsChange,
@@ -33,7 +34,7 @@ const ShowAnswerCard = ({
       {!isLibrary && (
         <div className="pb-4">
           <Hyperlink
-            destination={`${studioEndpointUrl}/settings/advanced/${learningContextId}#showanswer`}
+            destination={`${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#showanswer`}
             target="_blank"
           >
             <FormattedMessage {...messages.advancedSettingsLinkText} />

@@ -1,3 +1,4 @@
+import { getConfig } from '@edx/frontend-platform';
 import { focusManager, type QueryClient } from '@tanstack/react-query';
 import type MockAdapter from 'axios-mock-adapter';
 import { act, initializeMocks, renderHook, waitFor } from '@src/testUtils';
@@ -35,7 +36,7 @@ import {
   useVideos,
 } from './apiHooks';
 
-const studioEndpointUrl = 'http://studio.test';
+const studioBaseUrl = () => getConfig().STUDIO_BASE_URL;
 const courseId = 'course-v1:Org+TS100+24';
 const courseBlockId = 'block-v1:Org+TS100+24+type@html+block@123';
 const libraryId = 'lib:Org:lib1';
@@ -46,13 +47,11 @@ const course: EditorTestOptions = {
   learningContextId: courseId,
   blockId: courseBlockId,
   blockType: 'html',
-  studioEndpointUrl,
 };
 const library: EditorTestOptions = {
   learningContextId: libraryId,
   blockId: libraryBlockId,
   blockType: 'html',
-  studioEndpointUrl,
 };
 
 let axiosMock: MockAdapter;
@@ -79,8 +78,8 @@ describe('editor apiHooks', () => {
 
   describe('block queries', () => {
     it('loads a course block and its ancestors', async () => {
-      axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: courseBlockId })).reply(200, blockFields);
-      axiosMock.onGet(urls.blockAncestor({ studioEndpointUrl, blockId: courseBlockId })).reply(200, ancestors);
+      axiosMock.onGet(urls.block({ blockId: courseBlockId })).reply(200, blockFields);
+      axiosMock.onGet(urls.blockAncestor({ blockId: courseBlockId })).reply(200, ancestors);
       const { result } = renderEditorHook(() => ({
         block: useEditorBlock(),
         ancestors: useBlockAncestors(),
@@ -91,11 +90,11 @@ describe('editor apiHooks', () => {
       await waitFor(() => expect(result.current.initialized).toBe(true));
       expect(result.current.block.data).toEqual(blockFields);
       expect(result.current.ancestors.data).toEqual(ancestors);
-      expect(result.current.returnUrl).toEqual(`${studioEndpointUrl}/container/${unitId}#${courseBlockId}`);
+      expect(result.current.returnUrl).toEqual(`${studioBaseUrl()}/container/${unitId}#${courseBlockId}`);
     });
 
     it('loads a library block, without ancestors', async () => {
-      axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: libraryBlockId })).reply(200, blockFields);
+      axiosMock.onGet(urls.block({ blockId: libraryBlockId })).reply(200, blockFields);
       const { result } = renderEditorHook(() => ({
         block: useEditorBlock(),
         ancestors: useBlockAncestors(),
@@ -124,7 +123,7 @@ describe('editor apiHooks', () => {
     });
 
     it('gives the saved title until the user changes it', async () => {
-      axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: courseBlockId })).reply(200, blockFields);
+      axiosMock.onGet(urls.block({ blockId: courseBlockId })).reply(200, blockFields);
       const { result } = renderEditorHook(() => ({
         title: useBlockTitle(),
         setEditedTitle: useEditorContext().setEditedTitle,
@@ -136,7 +135,7 @@ describe('editor apiHooks', () => {
     });
 
     it('reports a failed block request', async () => {
-      axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: courseBlockId })).reply(404);
+      axiosMock.onGet(urls.block({ blockId: courseBlockId })).reply(404);
       const { result } = renderEditorHook(() => useEditorBlock());
       await waitFor(() => expect(result.current.isError).toBe(true));
       expect(result.current.error?.response?.status).toEqual(404);
@@ -144,7 +143,7 @@ describe('editor apiHooks', () => {
 
     it('does not try a failed block request again, even when the app retries queries', async () => {
       queryClient.setDefaultOptions({ queries: { retry: 3, retryDelay: 0 } });
-      const blockUrl = urls.block({ studioEndpointUrl, blockId: courseBlockId });
+      const blockUrl = urls.block({ blockId: courseBlockId });
       axiosMock.onGet(blockUrl).replyOnce(500);
       axiosMock.onGet(blockUrl).reply(200, blockFields);
       const { result } = renderEditorHook(() => useEditorBlock());
@@ -153,7 +152,7 @@ describe('editor apiHooks', () => {
     });
 
     it('loads the block once: not again on window focus, nor when another component starts using it', async () => {
-      const blockUrl = urls.block({ studioEndpointUrl, blockId: courseBlockId });
+      const blockUrl = urls.block({ blockId: courseBlockId });
       axiosMock.onGet(blockUrl).replyOnce(500);
       axiosMock.onGet(blockUrl).reply(200, blockFields);
       const first = renderEditorHook(() => useEditorBlock());
@@ -174,10 +173,10 @@ describe('editor apiHooks', () => {
     });
 
     it('stays initialized if the block is fetched again and that fails', async () => {
-      const blockUrl = urls.block({ studioEndpointUrl, blockId: courseBlockId });
+      const blockUrl = urls.block({ blockId: courseBlockId });
       axiosMock.onGet(blockUrl).replyOnce(200, blockFields);
       axiosMock.onGet(blockUrl).reply(500);
-      axiosMock.onGet(urls.blockAncestor({ studioEndpointUrl, blockId: courseBlockId })).reply(200, ancestors);
+      axiosMock.onGet(urls.blockAncestor({ blockId: courseBlockId })).reply(200, ancestors);
       const { result } = renderEditorHook(() => ({
         block: useEditorBlock(),
         initialized: useIsEditorInitialized(),
@@ -193,7 +192,7 @@ describe('editor apiHooks', () => {
     });
 
     it('loads the studio view', async () => {
-      axiosMock.onGet(urls.blockStudioView({ studioEndpointUrl, blockId: courseBlockId })).reply(200, { html: 'x' });
+      axiosMock.onGet(urls.blockStudioView({ blockId: courseBlockId })).reply(200, { html: 'x' });
       const { result } = renderEditorHook(() => useStudioView());
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual({ html: 'x' });
@@ -201,8 +200,8 @@ describe('editor apiHooks', () => {
 
     it('keys queries by block, and drops them when the editor closes', async () => {
       const otherBlockId = 'block-v1:Org+TS100+24+type@html+block@456';
-      axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: courseBlockId })).reply(200, blockFields);
-      axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: otherBlockId })).reply(200, {
+      axiosMock.onGet(urls.block({ blockId: courseBlockId })).reply(200, blockFields);
+      axiosMock.onGet(urls.block({ blockId: otherBlockId })).reply(200, {
         ...blockFields,
         display_name: 'Other',
       });
@@ -223,11 +222,11 @@ describe('editor apiHooks', () => {
       const course1 = renderEditorHook(() => useHandlerUrl('studio_transcript'));
       await waitFor(() => expect(course1.result.current.isSuccess).toBe(true));
       expect(course1.result.current.data).toEqual(
-        urls.handlerUrl({ studioEndpointUrl, blockId: courseBlockId, handlerName: 'studio_transcript' }),
+        urls.handlerUrl({ blockId: courseBlockId, handlerName: 'studio_transcript' }),
       );
 
       axiosMock.onGet(
-        urls.boundHandlerUrl({ studioEndpointUrl, blockId: libraryBlockId, handlerName: 'studio_transcript' }),
+        urls.boundHandlerUrl({ blockId: libraryBlockId, handlerName: 'studio_transcript' }),
       )
         .reply(200, { handler_url: 'http://handler/' });
       const library1 = renderEditorHook(() => useHandlerUrl('studio_transcript'), library);
@@ -237,7 +236,7 @@ describe('editor apiHooks', () => {
 
   describe('learning context queries', () => {
     it('loads course details', async () => {
-      axiosMock.onGet(urls.courseDetailsUrl({ studioEndpointUrl, learningContextId: courseId }))
+      axiosMock.onGet(urls.courseDetailsUrl({ learningContextId: courseId }))
         .reply(200, { license: 'all-rights-reserved' });
       const { result } = renderEditorHook(() => useCourseDetails());
       await waitFor(() => expect(result.current.data).toEqual({ license: 'all-rights-reserved' }));
@@ -245,7 +244,7 @@ describe('editor apiHooks', () => {
 
     it('loads the course videos as a list', async () => {
       const videos = [{ edx_video_id: 'v1', client_video_id: 'video.mp4' }];
-      axiosMock.onGet(urls.courseVideos({ studioEndpointUrl, learningContextId: courseId })).reply(200, { videos });
+      axiosMock.onGet(urls.courseVideos({ learningContextId: courseId })).reply(200, { videos });
       const { result } = renderEditorHook(() => useVideos());
       await waitFor(() => expect(result.current.data).toEqual(videos));
     });
@@ -258,7 +257,7 @@ describe('editor apiHooks', () => {
         rerandomize: { value: 'never' },
         other_setting: { value: 'ignored' },
       };
-      axiosMock.onGet(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId: courseId }))
+      axiosMock.onGet(urls.courseAdvanceSettings({ learningContextId: courseId }))
         .reply(200, settings);
       const { result } = renderEditorHook(() => ({
         all: useAdvancedSettings(),
@@ -292,7 +291,7 @@ describe('editor apiHooks', () => {
 
     it('loads the video features', async () => {
       const features = { allowThumbnailUpload: true, videoSharingEnabled: false };
-      axiosMock.onGet(urls.videoFeatures({ studioEndpointUrl })).reply(200, features);
+      axiosMock.onGet(urls.videoFeatures()).reply(200, features);
       const { result } = renderEditorHook(() => useVideoFeatures());
       await waitFor(() => expect(result.current.data).toEqual(features));
     });
@@ -307,7 +306,7 @@ describe('editor apiHooks', () => {
     });
 
     it('loads course images page by page and merges them', async () => {
-      const assetsUrl = urls.courseAssets({ studioEndpointUrl, learningContextId: courseId });
+      const assetsUrl = urls.courseAssets({ learningContextId: courseId });
       axiosMock.onGet(assetsUrl, { params: { asset_type: 'Images', page: 0 } })
         .reply(200, { assets: [asset('a')], totalCount: 2 });
       axiosMock.onGet(assetsUrl, { params: { asset_type: 'Images', page: 1 } })
@@ -347,7 +346,7 @@ describe('editor apiHooks', () => {
 
   describe('block mutations', () => {
     it('saves a block, tells the course outline, and resolves to the response', async () => {
-      const saveUrl = urls.block({ studioEndpointUrl, blockId: courseBlockId });
+      const saveUrl = urls.block({ blockId: courseBlockId });
       axiosMock.onPost(saveUrl).reply(200, { id: courseBlockId });
       const onStorage = jest.fn();
       window.addEventListener('storage', onStorage);
@@ -372,14 +371,14 @@ describe('editor apiHooks', () => {
 
     it('saves a block that was just created under its new id', async () => {
       const newBlockId = 'lb:Org:lib1:html:new';
-      axiosMock.onPost(urls.block({ studioEndpointUrl, blockId: newBlockId })).reply(200, {});
+      axiosMock.onPost(urls.block({ blockId: newBlockId })).reply(200, {});
       const { result } = renderEditorHook(() => useSaveBlock(), { ...library, blockId: '' });
       await act(() => result.current.mutateAsync({ content: 'x', title: 't', blockId: newBlockId }));
-      expect(axiosMock.history.post[0].url).toEqual(urls.block({ studioEndpointUrl, blockId: newBlockId }));
+      expect(axiosMock.history.post[0].url).toEqual(urls.block({ blockId: newBlockId }));
     });
 
     it('reports a failed save', async () => {
-      axiosMock.onPost(urls.block({ studioEndpointUrl, blockId: courseBlockId })).reply(500);
+      axiosMock.onPost(urls.block({ blockId: courseBlockId })).reply(500);
       const { result } = renderEditorHook(() => useSaveBlock());
       await act(async () => {
         await expect(result.current.mutateAsync({ content: 'x', title: 't' })).rejects.toThrow(
@@ -415,7 +414,7 @@ describe('editor apiHooks', () => {
     });
 
     it('uploads an asset to a course and camel-cases it', async () => {
-      axiosMock.onPost(urls.courseAssets({ studioEndpointUrl, learningContextId: courseId }))
+      axiosMock.onPost(urls.courseAssets({ learningContextId: courseId }))
         .reply(200, { asset: { display_name: 'pic.png', portable_url: '/static/pic.png', url: '/asset/pic.png' } });
       const { result } = renderEditorHook(() => useUploadAsset());
       let asset;
@@ -480,15 +479,14 @@ describe('editor apiHooks', () => {
 
   describe('video mutations', () => {
     const videoId = 'video-1';
-    const transcriptUrl = urls.videoTranscripts({ studioEndpointUrl, blockId: courseBlockId });
+    const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
     const libraryHandlerUrl = urls.boundHandlerUrl({
-      studioEndpointUrl,
       blockId: libraryBlockId,
       handlerName: 'studio_transcript',
     });
 
     it('uploads a thumbnail and resolves to its absolute url', async () => {
-      const thumbnailUrl = urls.thumbnailUpload({ studioEndpointUrl, learningContextId: courseId, videoId });
+      const thumbnailUrl = urls.thumbnailUpload({ learningContextId: courseId, videoId });
       axiosMock.onPost(thumbnailUrl).replyOnce(200, { image_url: '/thumb.png' });
       axiosMock.onPost(thumbnailUrl).replyOnce(200, { image_url: 'https://cdn/thumb.png' });
       const { result } = renderEditorHook(() => useUploadThumbnail());
@@ -497,7 +495,7 @@ describe('editor apiHooks', () => {
       await act(async () => {
         url = await result.current.mutateAsync({ thumbnail, videoId });
       });
-      expect(url).toEqual(`${studioEndpointUrl}/thumb.png`);
+      expect(url).toEqual(`${studioBaseUrl()}/thumb.png`);
       await act(async () => {
         url = await result.current.mutateAsync({ thumbnail, videoId });
       });
@@ -579,7 +577,7 @@ describe('editor apiHooks', () => {
     });
 
     it('registers video uploads and refreshes the video list', async () => {
-      const videosUrl = urls.courseVideos({ studioEndpointUrl, learningContextId: courseId });
+      const videosUrl = urls.courseVideos({ learningContextId: courseId });
       const files = [{ file_name: 'a.mp4', edx_video_id: 'v1', upload_url: 'http://upload/a' }];
       axiosMock.onPost(videosUrl).reply(200, { files });
       axiosMock.onGet(videosUrl).reply(200, { videos: [] });

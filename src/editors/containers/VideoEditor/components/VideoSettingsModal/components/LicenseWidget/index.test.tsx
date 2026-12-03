@@ -9,12 +9,11 @@ import {
   courseId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import LicenseWidget from '.';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-const courseDetailsUrl = urls.courseDetailsUrl({ studioEndpointUrl, learningContextId: courseId });
+const courseDetailsUrl = urls.courseDetailsUrl({ learningContextId: courseId });
 
 describe('LicenseWidget', () => {
   beforeEach(() => {

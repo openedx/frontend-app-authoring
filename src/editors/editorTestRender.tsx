@@ -10,9 +10,10 @@ import { EditorContextProvider, type EditorContextInit } from './EditorContext';
 /**
  * Options for the editor test wrappers.
  *
- * The `EditorContext` values (`learningContextId`, `blockId`, `blockType`, `studioEndpointUrl`, `lmsEndpointUrl`)
- * can be given directly. When they are not, they fall back to defaults: an html block in the test course (or a
- * library block, if `learningContextId` is a library), and the `STUDIO_BASE_URL` / `LMS_BASE_URL` settings.
+ * The `EditorContext` values (`learningContextId`, `blockId`, `blockType`) can be given directly. When they are not,
+ * they fall back to an html block in the test course (or a library block, if `learningContextId` is a library). Pass
+ * `blockId: ''` to open the editor to create a new block. Studio and LMS URLs come from the `STUDIO_BASE_URL` and
+ * `LMS_BASE_URL` settings; a test that needs other ones changes them with `mergeConfig()`.
  */
 export type EditorTestOptions = Partial<EditorContextInit>;
 
@@ -23,8 +24,6 @@ export const getEditorContextInit = ({
   learningContextId = defaultLearningContextId,
   blockId,
   blockType,
-  studioEndpointUrl,
-  lmsEndpointUrl,
 }: EditorTestOptions = {}): EditorContextInit => {
   const resolvedBlockType = blockType ?? 'html';
   const defaultBlockId = learningContextId.startsWith('lib:')
@@ -32,10 +31,8 @@ export const getEditorContextInit = ({
     : `block-v1:${learningContextId.substring(10)}+type@${resolvedBlockType}+block@test-block`;
   return {
     learningContextId,
-    blockId: blockId !== undefined ? blockId : defaultBlockId,
+    blockId: blockId ?? defaultBlockId,
     blockType: resolvedBlockType,
-    studioEndpointUrl,
-    lmsEndpointUrl,
   };
 };
 
@@ -53,7 +50,7 @@ const makeEditorProviders = (options: EditorTestOptions) => {
  * Custom render function for testing React components with the editor context.
  *
  * Wraps the provided UI in the EditorContextProvider, so that components under test have access to the editor's
- * identity and configuration.
+ * identity and session state.
  */
 export const editorRender = (
   ui: React.ReactElement,
@@ -61,8 +58,6 @@ export const editorRender = (
     learningContextId,
     blockId,
     blockType,
-    studioEndpointUrl,
-    lmsEndpointUrl,
     ...options
   }:
     & Omit<WrapperOptions, 'extraWrapper'>
@@ -75,8 +70,6 @@ export const editorRender = (
       learningContextId,
       blockId,
       blockType,
-      studioEndpointUrl,
-      lmsEndpointUrl,
     }),
   });
 

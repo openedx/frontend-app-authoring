@@ -8,7 +8,6 @@ import {
   courseBlockId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 
 import VideoPreviewWidget from '.';
@@ -21,7 +20,7 @@ describe('VideoPreviewWidget', () => {
   });
 
   test('shows the block title and the thumbnail', async () => {
-    axiosMock.onGet(urls.block({ studioEndpointUrl, blockId: courseBlockId }))
+    axiosMock.onGet(urls.block({ blockId: courseBlockId }))
       .reply(200, { display_name: 'some title', data: '', metadata: {} });
     renderWithVideoEditor(<VideoPreviewWidget />, { videoState: { thumbnail: 'http://thumb.png' } });
     expect(await screen.findByText('some title')).toBeInTheDocument();

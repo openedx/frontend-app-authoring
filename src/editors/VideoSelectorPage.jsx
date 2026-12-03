@@ -7,8 +7,6 @@ import { EditorContextProvider } from './EditorContext';
 const VideoSelectorPage = ({
   blockId,
   courseId,
-  lmsEndpointUrl,
-  studioEndpointUrl,
   returnFunction,
   onCancel,
 }) => (
@@ -16,32 +14,20 @@ const VideoSelectorPage = ({
     learningContextId={courseId}
     blockId={blockId}
     blockType="video"
-    studioEndpointUrl={studioEndpointUrl}
-    lmsEndpointUrl={lmsEndpointUrl}
   >
-    <ErrorBoundary
-      {...{
-        learningContextId: courseId,
-        studioEndpointUrl,
-      }}
-    >
+    <ErrorBoundary learningContextId={courseId}>
       <VideoSelector returnFunction={returnFunction} onCancel={onCancel} />
     </ErrorBoundary>
   </EditorContextProvider>
 );
 
 VideoSelectorPage.defaultProps = {
-  blockId: null,
   courseId: null,
-  lmsEndpointUrl: null,
-  studioEndpointUrl: null,
 };
 
 VideoSelectorPage.propTypes = {
-  blockId: PropTypes.string,
+  blockId: PropTypes.string.isRequired,
   courseId: PropTypes.string,
-  lmsEndpointUrl: PropTypes.string,
-  studioEndpointUrl: PropTypes.string,
   returnFunction: PropTypes.func,
   onCancel: PropTypes.func,
 };

@@ -1,40 +1,20 @@
-import { useEffect } from 'react';
+import { act, renderHook } from '@testing-library/react';
 
-import { MockUseState } from '../../../../../testUtils';
-import { ProblemTypeKeys } from '../../../../../data/constants/problem';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
+import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
 import * as module from './hooks';
 
-jest.mock('react', () => {
-  const updateState = jest.fn();
-  return {
-    useEffect: jest.fn(),
-    useState: jest.fn(val => [{ state: val }, (newVal) => updateState({ val, newVal })]),
-  };
-});
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  defineMessages: m => m,
-}));
-const state = new MockUseState(module);
-
-let output;
 const answerWithOnlyFeedback = {
   id: 'A',
   title: 'Answer 1',
   correct: true,
   selectedFeedback: 'some feedback',
 };
+const answerWithoutFeedback = { id: 'A', title: 'Answer 1', correct: true };
 let windowSpy;
 
 describe('Answer Options Hooks', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-  describe('state hooks', () => {
-    state.testGetter(state.keys.isFeedbackVisible);
   });
   describe('removeAnswer', () => {
     beforeEach(() => {
@@ -155,65 +135,56 @@ describe('Answer Options Hooks', () => {
     });
   });
   describe('useFeedback hook', () => {
-    beforeEach(() => {
-      state.mock();
-      windowSpy = jest.spyOn(window, 'window', 'get');
-    });
+    // The editors the feedback fields would have open, as TinyMCE lists them. This sets `window.tinymce` itself
+    // rather than spying on `window`, which React needs intact to render.
+    const openEditors = (editors) => {
+      window.tinymce = { get: () => editors };
+    };
+    const render = (answer) => renderHook(() => module.useFeedback(answer));
     afterEach(() => {
-      state.restore();
-      windowSpy.mockRestore();
+      delete window.tinymce;
     });
-    test('default state is false', () => {
-      output = module.useFeedback(answerWithOnlyFeedback);
-      expect(output.isFeedbackVisible).toBeFalsy();
+    test('hides the feedback fields of an answer without feedback', () => {
+      const { result } = render(answerWithoutFeedback);
+      expect(result.current.isFeedbackVisible).toBe(false);
     });
-    test('when useEffect triggers, isFeedbackVisible is set to true', () => {
-      const key = state.keys.isFeedbackVisible;
-      output = module.useFeedback(answerWithOnlyFeedback);
-      expect(state.setState[key]).not.toHaveBeenCalled();
-      const [cb] = useEffect.mock.calls[0];
-      cb();
-      expect(state.setState[key]).toHaveBeenCalledWith(true);
+    test('shows the feedback fields of an answer with feedback', () => {
+      const { result } = render(answerWithOnlyFeedback);
+      expect(result.current.isFeedbackVisible).toBe(true);
     });
-    test('toggleFeedback with selected feedback', () => {
-      const key = state.keys.isFeedbackVisible;
-      output = module.useFeedback(answerWithOnlyFeedback);
-      windowSpy.mockImplementation(() => ({
-        tinymce: { get: () => [{ id: 'selectedFeedback-A', getContent: () => 'string' }] },
-      }));
-      output.toggleFeedback(false);
-      expect(state.setState[key]).toHaveBeenCalledWith(true);
+    test('toggleFeedback opens and closes empty feedback fields', () => {
+      const { result } = render(answerWithoutFeedback);
+      openEditors([{ id: 'answer-A', getContent: () => 'string' }]);
+      act(() => result.current.toggleFeedback(true));
+      expect(result.current.isFeedbackVisible).toBe(true);
+      act(() => result.current.toggleFeedback(false));
+      expect(result.current.isFeedbackVisible).toBe(false);
     });
-    test('toggleFeedback with unselected feedback', () => {
-      const key = state.keys.isFeedbackVisible;
-      output = module.useFeedback(answerWithOnlyFeedback);
-      windowSpy.mockImplementation(() => ({
-        tinymce: { get: () => [{ id: 'unselectedFeedback-A', getContent: () => 'string' }] },
-      }));
-      output.toggleFeedback(false);
-      expect(state.setState[key]).toHaveBeenCalledWith(true);
-    });
-    test('toggleFeedback with unselected feedback', () => {
-      const key = state.keys.isFeedbackVisible;
-      output = module.useFeedback(answerWithOnlyFeedback);
-      windowSpy.mockImplementation(() => ({
-        tinymce: { get: () => [{ id: 'answer-A', getContent: () => 'string' }] },
-      }));
-      output.toggleFeedback(false);
-      expect(state.setState[key]).toHaveBeenCalledWith(false);
+    test.each([
+      ['selected', 'selectedFeedback-A'],
+      ['unselected', 'unselectedFeedback-A'],
+    ])('toggleFeedback keeps the fields open while there is %s feedback', (_, editorId) => {
+      const { result } = render(answerWithoutFeedback);
+      openEditors([{ id: editorId, getContent: () => 'string' }]);
+      act(() => result.current.toggleFeedback(false));
+      expect(result.current.isFeedbackVisible).toBe(true);
     });
   });
   describe('useAnswerContainer', () => {
     test('counts the correct answers once, on mount', () => {
       const updateField = jest.fn();
-      module.useAnswerContainer({
-        answers: [{ id: 'A', correct: true }, { id: 'B', correct: false }, { id: 'C', correct: true }],
-        updateField,
-      });
-      const [cb, deps] = useEffect.mock.calls[0];
-      expect(deps).toEqual([]);
-      cb();
+      const { rerender } = renderHook(
+        ({ answers }) => module.useAnswerContainer({ answers, updateField }),
+        {
+          initialProps: {
+            answers: [{ id: 'A', correct: true }, { id: 'B', correct: false }, { id: 'C', correct: true }],
+          },
+        },
+      );
+      expect(updateField).toHaveBeenCalledTimes(1);
       expect(updateField).toHaveBeenCalledWith({ correctAnswerCount: 2 });
+      rerender({ answers: [{ id: 'A', correct: true }] });
+      expect(updateField).toHaveBeenCalledTimes(1);
     });
   });
   describe('isSingleAnswerProblem()', () => {

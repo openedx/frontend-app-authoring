@@ -9,7 +9,6 @@ import * as urls from '@src/editors/data/services/cms/urls';
 import {
   courseBlockId,
   renderWithVideoEditor,
-  studioEndpointUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import Transcript from './Transcript';
 
@@ -23,7 +22,7 @@ jest.mock(
 jest.mock('./LanguageSelector', () => jest.fn(() => <div>LanguageSelector</div>));
 
 let axiosMock;
-const transcriptUrl = urls.videoTranscripts({ studioEndpointUrl, blockId: courseBlockId });
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
 
 const renderTranscript = (props, videoState = {}) => {
   const stateRef = { current: null };

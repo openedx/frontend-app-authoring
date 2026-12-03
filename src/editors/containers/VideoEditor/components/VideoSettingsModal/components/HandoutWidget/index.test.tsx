@@ -11,12 +11,12 @@ import {
   courseId,
   libraryId,
   renderWithVideoEditor,
-  studioEndpointUrl,
+  studioBaseUrl,
 } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
 import HandoutWidget from '.';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-const assetsUrl = urls.courseAssets({ studioEndpointUrl, learningContextId: courseId });
+const assetsUrl = urls.courseAssets({ learningContextId: courseId });
 
 const pickFile = async (container: HTMLElement, file: File) => {
   const input = container.querySelector('input[type="file"]') as HTMLInputElement;
@@ -45,7 +45,7 @@ describe('HandoutWidget', () => {
     renderWithVideoEditor(<HandoutWidget />, { videoState: { handout } });
     expect(screen.getByText('notes.pdf')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Actions dropdown' }));
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${studioEndpointUrl}${handout}`);
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${studioBaseUrl()}${handout}`);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('button', { name: 'Upload Handout' })).toBeInTheDocument();
   });

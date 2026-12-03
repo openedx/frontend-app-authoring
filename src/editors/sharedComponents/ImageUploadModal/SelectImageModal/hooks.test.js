@@ -1,330 +1,241 @@
-import React from 'react';
-
-import { MockUseState } from '../../../testUtils';
-import { keyStore } from '../../../utils';
+import { act, renderHook } from '@testing-library/react';
 
 import * as hooks from './hooks';
-import { sortFunctions, sortKeys } from './utils';
+import { sortKeys } from './utils';
+import messages from './messages';
 
-jest.mock('react', () => ({
-  ...jest.requireActual('react'),
-  useRef: jest.fn(val => ({ current: val })),
-  useEffect: jest.fn(),
-  useCallback: (cb, prereqs) => ({ cb, prereqs }),
-}));
-
-const state = new MockUseState(hooks);
-const hookKeys = keyStore(hooks);
-let hook;
 const testValue = 'testVALUEVALIDIMAGE';
-const testValueInvalidImage = { value: 'testVALUEVALIDIMAGE', size: 90000000 };
+const smallFile = { value: testValue, size: 2000 };
+const bigFile = { value: testValue, size: 90000000 };
+
+const image = (displayName, dateAdded) => ({ id: `${displayName}-id`, displayName, dateAdded });
+const images = [
+  image('beta', 2),
+  image('Alpha', 1),
+  image('gamma test', 3),
+];
+const names = (list) => list.map(({ displayName }) => displayName);
 
 describe('SelectImageModal hooks', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
-  describe('state hooks', () => {
-    state.testGetter(state.keys.highlighted);
-    state.testGetter(state.keys.showSelectImageError);
-    state.testGetter(state.keys.searchString);
-    state.testGetter(state.keys.sortBy);
-    state.testGetter(state.keys.showSizeError);
+
+  describe('searchAndSortHooks', () => {
+    const render = () => renderHook(() => hooks.searchAndSortHooks());
+
+    it('starts with an empty search, sorted by newest', () => {
+      const { result } = render();
+      expect(result.current.searchString).toEqual('');
+      expect(result.current.sortBy).toEqual(sortKeys.dateNewest);
+    });
+    it('updates the search from an input change, and clears it', () => {
+      const { result } = render();
+      act(() => result.current.onSearchChange({ target: { value: testValue } }));
+      expect(result.current.searchString).toEqual(testValue);
+      act(() => result.current.clearSearchString());
+      expect(result.current.searchString).toEqual('');
+    });
+    it('returns a sort click handler per key', () => {
+      const { result } = render();
+      const handler = result.current.onSortClick(sortKeys.nameAscending);
+      expect(result.current.sortBy).toEqual(sortKeys.dateNewest);
+      act(() => handler());
+      expect(result.current.sortBy).toEqual(sortKeys.nameAscending);
+    });
   });
 
-  describe('using state', () => {
-    beforeEach(() => {
-      state.mock();
-    });
-    afterEach(() => {
-      state.restore();
-    });
-
-    describe('searchAndSortHooks', () => {
-      beforeEach(() => {
-        hook = hooks.searchAndSortHooks();
-      });
-      it('returns searchString value, initialized to an empty string', () => {
-        expect(state.stateVals.searchString).toEqual(hook.searchString);
-        expect(state.stateVals.searchString).toEqual('');
-      });
-      it('returns highlighted value, initialized to dateNewest', () => {
-        expect(state.stateVals.sortBy).toEqual(hook.sortBy);
-        expect(state.stateVals.sortBy).toEqual(sortKeys.dateNewest);
-      });
-      test('onSearchChange sets searchString with event target value', () => {
-        hook.onSearchChange({ target: { value: testValue } });
-        expect(state.setState.searchString).toHaveBeenCalledWith(testValue);
-      });
-      test('clearSearchString sets search string to empty string', () => {
-        hook.clearSearchString();
-        expect(state.setState.searchString).toHaveBeenCalledWith('');
-      });
-      test('onSortClick takes a key and returns callback to set sortBY to that key', () => {
-        hook.onSortClick(testValue);
-        expect(state.setState.sortBy).not.toHaveBeenCalled();
-        hook.onSortClick(testValue)();
-        expect(state.setState.sortBy).toHaveBeenCalledWith(testValue);
-      });
-    });
-    describe('filteredList', () => {
-      const matching = [
-        'test',
-        'TEst',
-        'eeees',
-        'essSSSS',
-      ];
-      const notMatching = ['bad', 'other', 'bad stuff'];
-      const searchString = 'eS';
-      test('returns list filtered lowercase by displayName', () => {
-        const filter = jest.fn(cb => ({ filter: cb }));
-        hook = hooks.filteredList({ searchString, imageList: { filter } });
-        expect(filter).toHaveBeenCalled();
-        const [[filterCb]] = filter.mock.calls;
-        matching.forEach(val => expect(filterCb({ displayName: val })).toEqual(true));
-        notMatching.forEach(val => expect(filterCb({ displayName: val })).toEqual(false));
-      });
-    });
-    describe('displayList', () => {
-      const props = {
-        images: ['data1', 'data2', 'other distinct data'],
-        sortBy: sortKeys.dateNewest,
-        searchString: 'test search string',
-      };
-      const load = (loadProps = {}) => {
-        jest.spyOn(hooks, hookKeys.filteredList).mockImplementationOnce(
-          ({ searchString, imageList }) => ({
-            sort: (cb) => ({ filteredList: { searchString, imageList }, sort: { cb } }),
-          }),
-        );
-        hook = hooks.displayList({ ...props, ...loadProps });
-      };
-      it('returns a sorted filtered list, based on the searchString and imageList values', () => {
-        load();
-        expect(hook.filteredList.searchString).toEqual(props.searchString);
-        expect(hook.filteredList.imageList).toEqual(Object.values(props.images));
-      });
-      describe('sort behavior', () => {
-        Object.keys(sortKeys).forEach(key => {
-          test(`it sorts by ${key} when selected`, () => {
-            load({ sortBy: sortKeys[key] });
-            expect(hook.sort).toEqual({ cb: sortFunctions[key] });
-          });
-        });
-        test('defaults to sorting by dateNewest', () => {
-          load();
-          expect(hook.sort).toEqual({ cb: sortFunctions.dateNewest });
-        });
-      });
-    });
-    describe('imgListHooks outputs', () => {
-      const props = {
-        setSelection: jest.fn(),
-        fetchNextPage: jest.fn(),
-        searchSortProps: { searchString: 'Es', sortBy: sortKeys.dateNewest },
-        images: [
-          {
-            displayName: 'sOmEuiMAge',
-            staTICUrl: '/assets/sOmEuiMAge',
-            id: 'sOmEuiMAgeURl',
-          },
-        ],
-      };
-      const displayList = (args) => ({ displayList: args });
-      const load = () => {
-        jest.spyOn(hooks, hookKeys.displayList).mockImplementationOnce(displayList);
-        hook = hooks.imgListHooks(props);
-      };
-      beforeEach(() => {
-        load();
-      });
-      describe('selectBtnProps', () => {
-        test('on click, if sets selection to the image with the same id', () => {
-          const highlighted = 'sOmEuiMAgeURl';
-          const highlightedValue = { displayName: 'sOmEuiMAge', staTICUrl: '/assets/sOmEuiMAge', id: 'sOmEuiMAgeURl' };
-          state.mockVal(state.keys.highlighted, highlighted);
-          load();
-          expect(props.setSelection).not.toHaveBeenCalled();
-          hook.selectBtnProps.onClick();
-          expect(props.setSelection).toHaveBeenCalledWith(highlightedValue);
-        });
-        test('on click, sets showSelectImageError to true if nothing is highlighted', () => {
-          state.mockVal(state.keys.highlighted, null);
-          load();
-          hook.selectBtnProps.onClick();
-          expect(props.setSelection).not.toHaveBeenCalled();
-          expect(state.setState.showSelectImageError).toHaveBeenCalledWith(true);
-        });
-      });
-      describe('galleryProps', () => {
-        it('returns highlighted value, initialized to null', () => {
-          expect(hook.galleryProps.highlighted).toEqual(state.stateVals.highlighted);
-          expect(state.stateVals.highlighted).toEqual(null);
-        });
-        test('onHighlightChange sets highlighted with event target value', () => {
-          hook.galleryProps.onHighlightChange({ target: { value: testValue } });
-          expect(state.setState.highlighted).toHaveBeenCalledWith(testValue);
-        });
-        test('displayList returns displayListhook called with searchSortProps and images', () => {
-          expect(hook.galleryProps.displayList).toEqual(displayList({
-            ...props.searchSortProps,
-            images: props.images,
-          }));
-        });
-        test('fetchNextPage is the one given', () => {
-          expect(hook.galleryProps.fetchNextPage).toBe(props.fetchNextPage);
-        });
-      });
-      describe('galleryError', () => {
-        test('show is initialized to false and returns properly', () => {
-          const show = 'sHOWSelectiMaGEeRROr';
-          expect(hook.galleryError.show).toEqual(false);
-          state.mockVal(state.keys.showSelectImageError, show);
-          hook = hooks.imgListHooks(props);
-          expect(hook.galleryError.show).toEqual(show);
-        });
-        test('set sets showSelectImageError to true', () => {
-          hook.galleryError.set();
-          expect(state.setState.showSelectImageError).toHaveBeenCalledWith(true);
-        });
-        test('dismiss sets showSelectImageError to false', () => {
-          hook.galleryError.dismiss();
-          expect(state.setState.showSelectImageError).toHaveBeenCalledWith(false);
-        });
-        // TODO
-        // it('returns selectImageError value, initialized to false', () => {
-        //   expect(hook.selectImageErrorProps.isError).toEqual(state.stateVals.isSelectImageError);
-        //   expect(state.stateVals.isSelectImageError).toEqual(false);
-        // });
-        // test('dismissError sets selectImageError to false', () => {
-        //   hook.selectImageErrorProps.dismissError();
-        //   expect(state.setState.isSelectImageError).toHaveBeenCalledWith(false);
-        // });
-      });
+  describe('filteredList', () => {
+    it('keeps the images whose displayName contains the search, ignoring case', () => {
+      const imageList = ['test', 'TEst', 'eeees', 'essSSSS', 'bad', 'other', 'bad stuff']
+        .map((displayName) => ({ displayName }));
+      expect(names(hooks.filteredList({ searchString: 'eS', imageList })))
+        .toEqual(['test', 'TEst', 'eeees', 'essSSSS']);
     });
   });
+
+  describe('displayList', () => {
+    it('filters by the search string', () => {
+      expect(names(hooks.displayList({ images, searchString: 'TEST', sortBy: sortKeys.dateNewest })))
+        .toEqual(['gamma test']);
+    });
+    it.each([
+      [sortKeys.dateNewest, ['gamma test', 'beta', 'Alpha']],
+      [sortKeys.dateOldest, ['Alpha', 'beta', 'gamma test']],
+      [sortKeys.nameAscending, ['Alpha', 'beta', 'gamma test']],
+      [sortKeys.nameDescending, ['gamma test', 'beta', 'Alpha']],
+    ])('sorts by %s', (sortBy, expected) => {
+      expect(names(hooks.displayList({ images, searchString: '', sortBy }))).toEqual(expected);
+    });
+    it('defaults to sorting by newest', () => {
+      expect(names(hooks.displayList({ images, searchString: '', sortBy: 'unknown' })))
+        .toEqual(['gamma test', 'beta', 'Alpha']);
+    });
+  });
+
+  describe('imgListHooks', () => {
+    const setSelection = jest.fn();
+    const fetchNextPage = jest.fn();
+    const render = (searchSortProps = { searchString: '', sortBy: sortKeys.dateNewest }) =>
+      renderHook(() =>
+        hooks.imgListHooks({
+          setSelection,
+          fetchNextPage,
+          searchSortProps,
+          images,
+          imageCount: 3,
+        })
+      );
+
+    it('lists the images filtered and sorted by the search props', () => {
+      const { result } = render({ searchString: 'a', sortBy: sortKeys.nameAscending });
+      expect(names(result.current.galleryProps.displayList)).toEqual(['Alpha', 'beta', 'gamma test']);
+      expect(result.current.galleryProps.galleryIsEmpty).toEqual(false);
+      expect(result.current.galleryProps.searchIsEmpty).toEqual(false);
+      expect(result.current.galleryProps.fetchNextPage).toBe(fetchNextPage);
+      expect(result.current.galleryProps.assetCount).toEqual(3);
+    });
+    it('says the search is empty when nothing matches', () => {
+      const { result } = render({ searchString: 'nothing like it', sortBy: sortKeys.dateNewest });
+      expect(result.current.galleryProps.searchIsEmpty).toEqual(true);
+    });
+    it('selects the highlighted image on select', () => {
+      const { result } = render();
+      expect(result.current.galleryProps.highlighted).toBeNull();
+      act(() => result.current.galleryProps.onHighlightChange({ target: { value: 'beta-id' } }));
+      expect(result.current.galleryProps.highlighted).toEqual('beta-id');
+      result.current.selectBtnProps.onClick();
+      expect(setSelection).toHaveBeenCalledWith(images[0]);
+      expect(result.current.galleryError.show).toEqual(false);
+    });
+    it('shows the gallery error on select when nothing is highlighted', () => {
+      const { result } = render();
+      act(() => result.current.selectBtnProps.onClick());
+      expect(setSelection).not.toHaveBeenCalled();
+      expect(result.current.galleryError.show).toEqual(true);
+      expect(result.current.galleryError.message).toEqual(messages.selectImageError);
+      act(() => result.current.galleryError.dismiss());
+      expect(result.current.galleryError.show).toEqual(false);
+      act(() => result.current.galleryError.set());
+      expect(result.current.galleryError.show).toEqual(true);
+    });
+    it('sets and dismisses the input error', () => {
+      const { result } = render();
+      expect(result.current.inputError.show).toEqual(false);
+      act(() => result.current.inputError.set());
+      expect(result.current.inputError.show).toEqual(true);
+      expect(result.current.inputError.message).toEqual(messages.fileSizeError);
+      act(() => result.current.inputError.dismiss());
+      expect(result.current.inputError.show).toEqual(false);
+    });
+  });
+
   describe('checkValidFileSize', () => {
-    const selectedFileFail = testValueInvalidImage;
-    const selectedFileSuccess = { value: testValue, size: 2000 };
     const clearSelection = jest.fn();
     const onSizeFail = jest.fn();
-    it('returns false for valid file size', () => {
-      hook = hooks.checkValidFileSize({ selectedFile: selectedFileFail, clearSelection, onSizeFail });
+    it('refuses a file over 10 MB, clearing the selection', () => {
+      expect(hooks.checkValidFileSize({ selectedFile: bigFile, clearSelection, onSizeFail })).toEqual(false);
       expect(clearSelection).toHaveBeenCalled();
       expect(onSizeFail).toHaveBeenCalled();
-      expect(hook).toEqual(false);
     });
-    it('returns true for valid file size', () => {
-      hook = hooks.checkValidFileSize({ selectedFile: selectedFileSuccess, clearSelection, onSizeFail });
-      expect(hook).toEqual(true);
+    it('accepts a smaller file', () => {
+      expect(hooks.checkValidFileSize({ selectedFile: smallFile, clearSelection, onSizeFail })).toEqual(true);
+      expect(clearSelection).not.toHaveBeenCalled();
+      expect(onSizeFail).not.toHaveBeenCalled();
     });
   });
+
   describe('fileInputHooks', () => {
     const setSelection = jest.fn();
     const clearSelection = jest.fn();
-    const imgList = { inputError: { show: true, dismiss: jest.fn(), set: jest.fn() } };
     const uploadImage = jest.fn();
-    const spies = {};
+    let imgList;
+    const render = () =>
+      renderHook(() =>
+        hooks.fileInputHooks({
+          setSelection,
+          clearSelection,
+          imgList,
+          uploadImage,
+        })
+      );
+
     beforeEach(() => {
-      hook = hooks.fileInputHooks({
-        setSelection,
-        clearSelection,
-        imgList,
-        uploadImage,
-      });
+      imgList = { inputError: { show: false, dismiss: jest.fn(), set: jest.fn() } };
     });
-    it('returns a ref for the file input', () => {
-      expect(hook.ref).toEqual({ current: undefined });
-    });
-    test('click calls current.click on the ref', () => {
+
+    it('clicks the file input through its ref', () => {
+      const { result } = render();
       const click = jest.fn();
-      React.useRef.mockReturnValueOnce({ current: { click } });
-      hook = hooks.fileInputHooks({ setSelection });
-      hook.click();
+      result.current.ref.current = { click };
+      result.current.click();
       expect(click).toHaveBeenCalled();
     });
-    describe('addFile (uploadAsset args)', () => {
-      const eventSuccess = { target: { files: [{ value: testValue, size: 2000 }] } };
-      const eventFailure = { target: { files: [testValueInvalidImage] } };
-      it('image fails to upload if file size is greater than 1000000', () => {
-        const checkValidFileSize = false;
-        spies.checkValidFileSize = jest.spyOn(hooks, hookKeys.checkValidFileSize)
-          .mockReturnValueOnce(checkValidFileSize);
-        hook.addFile(eventFailure);
-        expect(spies.checkValidFileSize.mock.calls.length).toEqual(1);
-        expect(spies.checkValidFileSize).toHaveReturnedWith(false);
-        expect(uploadImage).not.toHaveBeenCalled();
-      });
-      it('uploads the first target file, selecting it once uploaded', () => {
-        const checkValidFileSize = true;
-        spies.checkValidFileSize = jest.spyOn(hooks, hookKeys.checkValidFileSize)
-          .mockReturnValueOnce(checkValidFileSize);
-        hook.addFile(eventSuccess);
-        expect(spies.checkValidFileSize.mock.calls.length).toEqual(1);
-        expect(spies.checkValidFileSize).toHaveReturnedWith(true);
-        expect(uploadImage).toHaveBeenCalledWith({
-          file: eventSuccess.target.files[0],
-          setSelection,
-        });
-      });
+    it('uploads the first picked file, selecting it once uploaded', () => {
+      const { result } = render();
+      result.current.addFile({ target: { files: [smallFile] } });
+      expect(uploadImage).toHaveBeenCalledWith({ file: smallFile, setSelection });
+      expect(imgList.inputError.set).not.toHaveBeenCalled();
+    });
+    it('does not upload a file over 10 MB, showing the input error instead', () => {
+      const { result } = render();
+      result.current.addFile({ target: { files: [bigFile] } });
+      expect(uploadImage).not.toHaveBeenCalled();
+      expect(clearSelection).toHaveBeenCalled();
+      expect(imgList.inputError.set).toHaveBeenCalled();
+    });
+    it('does nothing when no file was picked', () => {
+      const { result } = render();
+      result.current.addFile({ target: { files: [] } });
+      expect(uploadImage).not.toHaveBeenCalled();
     });
   });
-  describe('imgHooks wrapper', () => {
-    const imgListHooks = {
-      galleryProps: 'some gallery props',
-      selectBtnProps: 'some select btn props',
-    };
-    const searchAndSortHooks = { search: 'props' };
-    const fileInputHooks = { file: 'input hooks' };
-    const images = { sOmEuiMAge: { staTICUrl: '/assets/sOmEuiMAge' } };
-    const imageCount = 1;
 
+  describe('imgHooks', () => {
     const setSelection = jest.fn();
     const clearSelection = jest.fn();
     const fetchNextPage = jest.fn();
     const uploadImage = jest.fn();
-    const spies = {};
-    beforeEach(() => {
-      spies.imgList = jest.spyOn(hooks, hookKeys.imgListHooks)
-        .mockReturnValueOnce(imgListHooks);
-      spies.search = jest.spyOn(hooks, hookKeys.searchAndSortHooks)
-        .mockReturnValueOnce(searchAndSortHooks);
-      spies.file = jest.spyOn(hooks, hookKeys.fileInputHooks)
-        .mockReturnValueOnce(fileInputHooks);
-      hook = hooks.imgHooks({
-        setSelection,
-        clearSelection,
-        images,
-        imageCount,
-        fetchNextPage,
-        uploadImage,
-      });
+    const render = () =>
+      renderHook(() =>
+        hooks.imgHooks({
+          setSelection,
+          clearSelection,
+          images,
+          imageCount: 3,
+          fetchNextPage,
+          uploadImage,
+        })
+      );
+
+    it('filters the gallery with the search props it returns', () => {
+      const { result } = render();
+      expect(names(result.current.galleryProps.displayList)).toEqual(['gamma test', 'beta', 'Alpha']);
+      act(() => result.current.searchSortProps.onSearchChange({ target: { value: 'alp' } }));
+      expect(names(result.current.galleryProps.displayList)).toEqual(['Alpha']);
+      act(() => result.current.searchSortProps.onSortClick(sortKeys.dateOldest)());
+      act(() => result.current.searchSortProps.clearSearchString());
+      expect(names(result.current.galleryProps.displayList)).toEqual(['Alpha', 'beta', 'gamma test']);
     });
-    it('forwards fileInputHooks as fileInput, called with uploadImage', () => {
-      expect(hook.fileInput).toEqual(fileInputHooks);
-      expect(spies.file.mock.calls.length).toEqual(1);
-      expect(spies.file).toHaveBeenCalledWith({
-        setSelection,
-        clearSelection,
-        imgList: imgListHooks,
-        uploadImage,
-      });
+    it('shows the input error when a picked file is too big', () => {
+      const { result } = render();
+      act(() => result.current.fileInput.addFile({ target: { files: [bigFile] } }));
+      expect(result.current.inputError.show).toEqual(true);
+      expect(clearSelection).toHaveBeenCalled();
+      expect(uploadImage).not.toHaveBeenCalled();
     });
-    it('initializes imgListHooks with setSelection, searchAndSortHooks, images and paging', () => {
-      expect(spies.imgList.mock.calls.length).toEqual(1);
-      expect(spies.imgList).toHaveBeenCalledWith({
-        setSelection,
-        searchSortProps: searchAndSortHooks,
-        images,
-        imageCount,
-        fetchNextPage,
-      });
+    it('uploads a picked file', () => {
+      const { result } = render();
+      result.current.fileInput.addFile({ target: { files: [smallFile] } });
+      expect(uploadImage).toHaveBeenCalledWith({ file: smallFile, setSelection });
     });
-    it('forwards searchAndSortHooks as searchSortProps', () => {
-      expect(hook.searchSortProps).toEqual(searchAndSortHooks);
-    });
-    it('forwards galleryProps and selectBtnProps from the image list hooks', () => {
-      expect(hook.galleryProps).toEqual(imgListHooks.galleryProps);
-      expect(hook.selectBtnProps).toEqual(imgListHooks.selectBtnProps);
+    it('selects the highlighted image, or shows the gallery error', () => {
+      const { result } = render();
+      act(() => result.current.selectBtnProps.onClick());
+      expect(result.current.galleryError.show).toEqual(true);
+      act(() => result.current.galleryProps.onHighlightChange({ target: { value: 'Alpha-id' } }));
+      result.current.selectBtnProps.onClick();
+      expect(setSelection).toHaveBeenCalledWith(images[1]);
     });
   });
 });

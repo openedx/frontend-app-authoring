@@ -3,11 +3,6 @@ import { useEditorContext } from '@src/editors/EditorContext';
 import { useReturnUrl } from '@src/editors/data/apiHooks';
 import * as appHooks from '@src/editors/hooks';
 import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
 import messages from './messages';
 import {
   filterKeys,
@@ -75,15 +70,15 @@ export const filterList = ({
   searchString,
   videos,
 }) => {
-  let filteredList = module.filterListBySearch({
+  let filteredList = filterListBySearch({
     searchString,
     videoList: videos,
   });
-  filteredList = module.filterListByStatus({
+  filteredList = filterListByStatus({
     statusFilter: filterBy,
     videoList: filteredList,
   });
-  filteredList = module.filterListByHideSelectedCourse({
+  filteredList = filterListByHideSelectedCourse({
     videoList: filteredList,
   });
   return filteredList.sort(sortFunctions[sortBy in sortKeys ? sortKeys[sortBy] : sortKeys.dateNewest]);
@@ -103,7 +98,7 @@ export const useVideoListProps = ({
     showSizeError,
     setShowSizeError,
   ] = React.useState(false);
-  const filteredList = module.filterList({
+  const filteredList = filterList({
     ...searchSortProps,
     videos,
   });
@@ -171,27 +166,6 @@ export const useCancelHandler = () => {
   });
 };
 
-export const buildVideos = ({ rawVideos }) => {
-  let videos = [];
-  const rawVideoList = Object.values(rawVideos);
-  if (rawVideoList.length > 0) {
-    videos = rawVideoList.map(video => ({
-      id: video.edx_video_id,
-      displayName: video.client_video_id,
-      externalUrl: video.course_video_image_url,
-      dateAdded: new Date(video.created),
-      locked: false,
-      thumbnail: video.course_video_image_url,
-      status: video.status_nontranslated,
-      statusBadgeVariant: module.getstatusBadgeVariant({ status: video.status_nontranslated }),
-      statusMessage: module.getStatusMessage({ status: video.status_nontranslated }),
-      duration: video.duration,
-      transcripts: video.transcripts,
-    }));
-  }
-  return videos;
-};
-
 export const getstatusBadgeVariant = ({ status }) => {
   switch (status) {
     case filterKeys.failed:
@@ -205,6 +179,27 @@ export const getstatusBadgeVariant = ({ status }) => {
 };
 
 export const getStatusMessage = ({ status }) => Object.values(filterMessages).find((m) => m.defaultMessage === status);
+
+export const buildVideos = ({ rawVideos }) => {
+  let videos = [];
+  const rawVideoList = Object.values(rawVideos);
+  if (rawVideoList.length > 0) {
+    videos = rawVideoList.map(video => ({
+      id: video.edx_video_id,
+      displayName: video.client_video_id,
+      externalUrl: video.course_video_image_url,
+      dateAdded: new Date(video.created),
+      locked: false,
+      thumbnail: video.course_video_image_url,
+      status: video.status_nontranslated,
+      statusBadgeVariant: getstatusBadgeVariant({ status: video.status_nontranslated }),
+      statusMessage: getStatusMessage({ status: video.status_nontranslated }),
+      duration: video.duration,
+      transcripts: video.transcripts,
+    }));
+  }
+  return videos;
+};
 
 export const useVideoProps = ({ videos, uploadHandler, returnFunction }) => {
   const searchSortProps = useSearchAndSortProps();

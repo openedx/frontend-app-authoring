@@ -2,30 +2,24 @@ import { useEffect, useState } from 'react';
 
 import messages from '../messages';
 
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
-
 const durationMatcher = /^(\d{0,2}):?(\d{0,2})?:?(\d{0,2})?$/i;
 
 export const durationWidget = ({ duration, updateField }) => {
   const setDuration = (val) => updateField({ duration: val });
-  const initialState = module.durationString(duration);
+  const initialState = durationString(duration);
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [unsavedDuration, setUnsavedDuration] = useState(initialState);
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
   useEffect(() => {
-    setUnsavedDuration(module.durationString(duration));
+    setUnsavedDuration(durationString(duration));
   }, [duration]);
 
   return {
     unsavedDuration,
     onBlur: (index) => (
       (e) =>
-        module.updateDuration({
+        updateDuration({
           duration,
           setDuration,
           unsavedDuration,
@@ -35,10 +29,10 @@ export const durationWidget = ({ duration, updateField }) => {
         })
     ),
     onChange: (index) => (
-      (e) => setUnsavedDuration(module.onDurationChange(unsavedDuration, index, e.target.value))
+      (e) => setUnsavedDuration(onDurationChange(unsavedDuration, index, e.target.value))
     ),
     onKeyDown: (index) => (
-      (e) => setUnsavedDuration(module.onDurationKeyDown(unsavedDuration, index, e))
+      (e) => setUnsavedDuration(onDurationKeyDown(unsavedDuration, index, e))
     ),
     getTotalLabel: ({ durationString, subtitle, intl }) => {
       if (!durationString.stopTime) {
@@ -48,7 +42,7 @@ export const durationWidget = ({ duration, updateField }) => {
         if (subtitle) {
           return intl.formatMessage(
             messages.startsAt,
-            { startTime: module.durationStringFromValue(durationString.startTime) },
+            { startTime: durationStringFromValue(durationString.startTime) },
           );
         }
         return null;
@@ -56,7 +50,7 @@ export const durationWidget = ({ duration, updateField }) => {
       const total = durationString.stopTime - (durationString.startTime || 0);
       return intl.formatMessage(
         subtitle ? messages.custom : messages.total,
-        { total: module.durationStringFromValue(total) },
+        { total: durationStringFromValue(total) },
       );
     },
   };
@@ -69,8 +63,8 @@ export const durationWidget = ({ duration, updateField }) => {
  * @return {object} - start and stop time from incoming object mapped to duration strings.
  */
 export const durationString = (duration) => ({
-  startTime: module.durationStringFromValue(duration.startTime),
-  stopTime: module.durationStringFromValue(duration.stopTime),
+  startTime: durationStringFromValue(duration.startTime),
+  stopTime: durationStringFromValue(duration.stopTime),
 });
 
 /**
@@ -114,7 +108,7 @@ export const updateDuration = ({
   inputString,
 }) => {
   let newDurationString = inputString;
-  let newValue = module.valueFromDuration(newDurationString);
+  let newValue = valueFromDuration(newDurationString);
   // maxTime is 23:59:59 or 86399 seconds
   if (newValue > 86399000) {
     newValue = 86399000;
@@ -126,8 +120,8 @@ export const updateDuration = ({
     const startTime = 86399000 - 1000;
 
     setUnsavedDuration({
-      startTime: module.durationStringFromValue(startTime),
-      stopTime: module.durationStringFromValue(newValue),
+      startTime: durationStringFromValue(startTime),
+      stopTime: durationStringFromValue(newValue),
     });
     setDuration({
       ...duration,
@@ -151,7 +145,7 @@ export const updateDuration = ({
   if (index === 'startTime' && duration.stopTime >= 1000 && newValue > (duration.stopTime - 1000)) {
     newValue = duration.stopTime - 1000;
   }
-  newDurationString = module.durationStringFromValue(newValue);
+  newDurationString = durationStringFromValue(newValue);
   setUnsavedDuration({ ...unsavedDuration, [index]: newDurationString });
   setDuration({ ...duration, [index]: newValue });
 };

@@ -32,12 +32,7 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
-      return (
-        <ErrorPage
-          learningContextId={this.props.learningContextId}
-          studioEndpointUrl={this.props.studioEndpointUrl}
-        />
-      );
+      return <ErrorPage learningContextId={this.props.learningContextId} />;
     }
 
     return this.props.children;
@@ -47,11 +42,9 @@ export default class ErrorBoundary extends Component {
 ErrorBoundary.propTypes = {
   children: PropTypes.node,
   learningContextId: PropTypes.string,
-  studioEndpointUrl: PropTypes.string,
 };
 
 ErrorBoundary.defaultProps = {
   children: null,
   learningContextId: null,
-  studioEndpointUrl: null,
 };

@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getConfig, mergeConfig } from '@edx/frontend-platform';
 import { initializeMocks } from '@src/testUtils';
 
 import * as api from './api';
@@ -18,7 +18,7 @@ describe('games block handler URLs', () => {
 
   it('posts straight to the handler for a course block', async () => {
     axiosMock.onPost(`${studio()}/xblock/${courseBlockId}/handler/get_settings`).reply(200, { cards: [] });
-    const { data } = await api.getSettings({ blockId: courseBlockId, studioEndpointUrl: studio(), isLibrary: false });
+    const { data } = await api.getSettings({ blockId: courseBlockId, isLibrary: false });
     expect(data).toEqual({ cards: [] });
     expect(axiosMock.history.get).toHaveLength(0);
   });
@@ -29,7 +29,7 @@ describe('games block handler URLs', () => {
     axiosMock.onGet(resolverUrl('save_settings')).reply(200, { handler_url: 'http://studio/secure/save_settings' });
     axiosMock.onPost('http://studio/secure/save_settings').reply(200, { success: true });
 
-    const { data } = await api.saveSettings({ blockId: libraryBlockId, studioEndpointUrl: studio(), isLibrary: true }, {
+    const { data } = await api.saveSettings({ blockId: libraryBlockId, isLibrary: true }, {
       gameType: 'matching',
       isShuffled: true,
       hasTimer: true,
@@ -44,7 +44,7 @@ describe('games block handler URLs', () => {
     axiosMock.onPost('http://studio/secure/upload').reply(200, { success: true });
 
     const { data } = await api.uploadImage(
-      { blockId: libraryBlockId, studioEndpointUrl: studio(), isLibrary: true },
+      { blockId: libraryBlockId, isLibrary: true },
       new File(['x'], 'x.png'),
     );
     expect(data).toEqual({ success: true });
@@ -100,14 +100,19 @@ describe('buildSavePayload', () => {
 });
 
 describe('the Studio endpoint', () => {
-  // The editors' store says which Studio to talk to. It must not be assumed
-  // to be the global one.
-  it('builds the handler URL from the endpoint it is given', async () => {
+  const configuredStudio = getConfig().STUDIO_BASE_URL;
+  afterEach(() => {
+    mergeConfig({ STUDIO_BASE_URL: configuredStudio });
+  });
+
+  // The setting is read when the request goes out, so a change made after the
+  // module loaded still applies.
+  it('builds the handler URL from the STUDIO_BASE_URL setting', async () => {
     const { axiosMock } = initializeMocks();
+    mergeConfig({ STUDIO_BASE_URL: 'http://other-studio' });
     axiosMock.onPost(`http://other-studio/xblock/${courseBlockId}/handler/get_settings`).reply(200, { cards: [] });
     const { data } = await api.getSettings({
       blockId: courseBlockId,
-      studioEndpointUrl: 'http://other-studio',
       isLibrary: false,
     });
     expect(data).toEqual({ cards: [] });

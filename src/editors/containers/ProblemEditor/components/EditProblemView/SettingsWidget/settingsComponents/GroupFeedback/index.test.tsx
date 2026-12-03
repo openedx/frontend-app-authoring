@@ -42,7 +42,7 @@ describe('HintsCard', () => {
   describe('behavior', () => {
     it('calls groupFeedbacksCardHooks when initialized', () => {
       const groupFeedbacksCardHooksProps = {
-        summary: { message: messages.noGroupFeedbackSummary },
+        summary: { message: messages.noGroupFeedbackSummary, values: {} },
         handleAdd: jest.fn().mockName('groupFeedbacksCardHooks.handleAdd'),
       };
 

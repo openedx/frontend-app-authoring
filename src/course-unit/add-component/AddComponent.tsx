@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import { getConfig } from '@edx/frontend-platform';
 import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
 import {
   ActionRow,
@@ -353,14 +352,15 @@ const AddComponent = ({
           size="xl"
         >
           <div className="selector-page">
-            <VideoSelectorPage
-              blockId={newBlockId}
-              courseId={courseId}
-              studioEndpointUrl={getConfig().STUDIO_BASE_URL}
-              lmsEndpointUrl={getConfig().LMS_BASE_URL}
-              onCancel={closeVideoSelectorModal}
-              returnFunction={/* istanbul ignore next */ () => onXBlockSave}
-            />
+            {/* The new block's id is always set before the modal opens. */}
+            {newBlockId !== null && (
+              <VideoSelectorPage
+                blockId={newBlockId}
+                courseId={courseId}
+                onCancel={closeVideoSelectorModal}
+                returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+              />
+            )}
           </div>
         </StandardModal>
         {isXBlockEditorModalOpen && courseId && blockType && newBlockId && (
@@ -369,8 +369,6 @@ const AddComponent = ({
               courseId={courseId}
               blockType={blockType}
               blockId={newBlockId}
-              studioEndpointUrl={getConfig().STUDIO_BASE_URL}
-              lmsEndpointUrl={getConfig().LMS_BASE_URL}
               onClose={onXBlockCancel}
               returnFunction={/* istanbul ignore next */ () => onXBlockSave}
             />

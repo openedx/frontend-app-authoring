@@ -48,9 +48,8 @@ jest.mock('../../../EditorContainer', () =>
     );
   });
 
-const studioEndpointUrl = 'http://studio.test';
 const blockId = 'block-v1:Org+COURSE+RUN+type@problem+block@test-block';
-const editorOptions = { blockId, studioEndpointUrl };
+const editorOptions = { blockId };
 
 const visualProblem = {
   problemType: ProblemTypeKeys.NUMERIC,
@@ -146,7 +145,7 @@ describe('EditProblemView', () => {
 
     it('saves anyway with "Ok", then returns', async () => {
       const user = userEvent.setup();
-      axiosMock.onPost(urls.block({ studioEndpointUrl, blockId })).reply(200, { id: blockId });
+      axiosMock.onPost(urls.block({ blockId })).reply(200, { id: blockId });
       renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
       await user.click(screen.getByRole('button', { name: 'Shell save' }));
       await user.click(screen.getByRole('button', { name: 'Ok' }));
@@ -158,7 +157,7 @@ describe('EditProblemView', () => {
 
     it('shows an error if saving anyway fails', async () => {
       const user = userEvent.setup();
-      axiosMock.onPost(urls.block({ studioEndpointUrl, blockId })).reply(500);
+      axiosMock.onPost(urls.block({ blockId })).reply(500);
       renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
       await user.click(screen.getByRole('button', { name: 'Shell save' }));
       await user.click(screen.getByRole('button', { name: 'Ok' }));

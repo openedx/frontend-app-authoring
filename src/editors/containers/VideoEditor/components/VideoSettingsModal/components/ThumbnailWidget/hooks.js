@@ -1,10 +1,5 @@
 import React from 'react';
 import * as constants from './constants';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
 
 /** resampledFile({ canvasUrl, filename, mimeType })
  * resampledFile takes a canvasUrl, filename, and a valid mimeType. The
@@ -58,7 +53,7 @@ export const resampleImage = ({ image, filename }) => {
 
   ctx.drawImage(image, cropLeft, cropTop, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
 
-  const resampledFile = module.createResampledFile({ canvasUrl: canvas.toDataURL(), filename, mimeType: 'image/png' });
+  const resampledFile = createResampledFile({ canvasUrl: canvas.toDataURL(), filename, mimeType: 'image/png' });
   return [canvas.toDataURL(), resampledFile];
 };
 
@@ -100,7 +95,7 @@ export const fileInput = ({
     const file = e.target.files[0];
     const reader = new FileReader();
     if (
-      file && module.checkValidSize({
+      file && checkValidSize({
         file,
         onSizeFail: () => {
           fileSizeError.set();
@@ -111,8 +106,8 @@ export const fileInput = ({
         setThumbnailSrc(reader.result);
         const image = imgRef.current;
         image.onload = () => {
-          if (!module.checkValidDimensions({ width: image.naturalWidth, height: image.naturalHeight })) {
-            const [resampledUrl, resampledFile] = module.resampleImage({ image, filename: file.name });
+          if (!checkValidDimensions({ width: image.naturalWidth, height: image.naturalHeight })) {
+            const [resampledUrl, resampledFile] = resampleImage({ image, filename: file.name });
             setThumbnailSrc(resampledUrl);
             uploadThumbnail({ thumbnail: resampledFile });
             updateField({ thumbnail: resampledUrl });

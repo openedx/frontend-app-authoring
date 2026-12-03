@@ -28,7 +28,7 @@ const blockId = 'block-v1:org+course+run+type@games+block@abc';
 
 /**
  * `initializeMocks()`, plus the block and its unit, which the editor reads for
- * its title and return URL. On any Studio, since some tests change it.
+ * its title and return URL.
  */
 const setUpMocks = () => {
   const { axiosMock } = initializeMocks();
@@ -47,14 +47,12 @@ const setUpMocks = () => {
 
 /** What the host page puts in the editor context. Tests override parts of it. */
 interface ContextValues {
-  blockId?: string | null;
+  blockId?: string;
   learningContextId?: string;
-  studioEndpointUrl?: string | null;
 }
 const defaultContext = {
   blockId,
   learningContextId: 'course-v1:org+course+run',
-  studioEndpointUrl: 'http://studio',
 };
 
 /** Changes the editor context without remounting, as the page does when it moves to another block. */
@@ -75,8 +73,6 @@ const ContextHarness = ({ initial, children }: { initial: ContextValues; childre
       learningContextId={values.learningContextId}
       blockId={values.blockId}
       blockType="games"
-      studioEndpointUrl={values.studioEndpointUrl}
-      lmsEndpointUrl="http://lms"
     >
       {children}
       <TitleControl />
@@ -95,7 +91,7 @@ const renderEditor = (
     </ContextHarness>,
   );
 
-/** Moves to another block (or Studio) without remounting the editor. */
+/** Moves to another block without remounting the editor. */
 const reinitialize = (changes: ContextValues) =>
   act(() => {
     changeContext(changes);
@@ -105,7 +101,7 @@ const reinitialize = (changes: ContextValues) =>
 // one per call, like a fresh page load, with the same "no retries" as testUtils.
 const blockRef = (
   id: string | null,
-) => (id ? { blockId: id, studioEndpointUrl: 'http://studio', isLibrary: false } : null);
+) => (id ? { blockId: id, isLibrary: false } : null);
 const renderGameState = (id: string | null = blockId) =>
   renderHook(() => useGameState(blockRef(id)), {
     wrapper: makeQueryClientWrapper(new QueryClient({ defaultOptions: { queries: { retry: false } } })),
@@ -223,14 +219,12 @@ describe('saving', () => {
   // The container's cancel and discard flows call returnFunction
   // when there is no onClose. The editor's save already honours it; cancel
   // must reach it too.
-  // The editor context says which Studio to talk to, and which learning
-  // context the block is in. Both must reach the API layer.
-  it('passes the context\'s Studio endpoint to the API', async () => {
-    renderEditor({}, { studioEndpointUrl: 'http://other-studio' });
+  // The editor context says which block to talk to, and which learning
+  // context it is in. Both must reach the API layer.
+  it('passes the context\'s block to the API', async () => {
+    renderEditor();
     await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalled());
-    expect(mockedApi.getSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ blockId, studioEndpointUrl: 'http://other-studio' }),
-    );
+    expect(mockedApi.getSettings).toHaveBeenCalledWith({ blockId, isLibrary: false });
   });
 
   // The editors treat a block as a library block by its learning context too,
@@ -467,33 +461,6 @@ describe('image settings while a save is in flight', () => {
   });
 });
 
-// The Studio endpoint is part of what a block *is* to this editor. Changing it
-// with the same block id must start over, as a block change does; otherwise
-// the previous server's cards stay loaded and saveable to the new one.
-describe('changing the Studio endpoint for the same block', () => {
-  beforeEach(() => {
-    setUpMocks();
-    mockedApi.saveSettings.mockResolvedValue({ data: { success: true } });
-  });
-
-  it('drops the previous endpoint state and refuses to save until the new fetch lands', async () => {
-    mockedApi.getSettings.mockResolvedValueOnce({
-      data: { game_type: 'matching', cards: [{ term: 'old server', definition: 'd' }] },
-    });
-    renderEditor({}, { studioEndpointUrl: 'http://a' });
-    expect(await screen.findByDisplayValue('old server')).toBeInTheDocument();
-
-    mockedApi.getSettings.mockReturnValueOnce(new Promise(() => {})); // new server never answers
-    reinitialize({ studioEndpointUrl: 'http://b' });
-    await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalledTimes(2));
-
-    expect(screen.queryByDisplayValue('old server')).not.toBeInTheDocument();
-    const { onSave } = MockedEditorContainer.mock.lastCall[0];
-    await expect(onSave()).rejects.toThrow('not loaded');
-    expect(mockedApi.saveSettings).not.toHaveBeenCalled();
-  });
-});
-
 describe('images without alt text', () => {
   beforeEach(() => {
     setUpMocks();
@@ -526,7 +493,7 @@ describe('images without alt text', () => {
   it('shows a relative image URL from the Studio host but keeps it relative in the content', async () => {
     renderEditor();
     expect(await screen.findByDisplayValue('t')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 't' })).toHaveAttribute('src', 'http://studio/media/i.png');
+    expect(screen.getByRole('img', { name: 't' })).toHaveAttribute('src', `${getConfig().STUDIO_BASE_URL}/media/i.png`);
     expect(latestContainerProps().getContent().cards[0].term_image).toBe('/media/i.png');
   });
 });
@@ -1370,17 +1337,8 @@ describe('saving from the standalone editor route', () => {
       await latestContainerProps().onSave();
     });
     expect(navigateTo).toHaveBeenCalledTimes(1);
-    expect(navigateTo).toHaveBeenCalledWith(`http://studio/container/unit-1#${blockId}`);
+    expect(navigateTo).toHaveBeenCalledWith(`${getConfig().STUDIO_BASE_URL}/container/unit-1#${blockId}`);
     navigateTo.mockRestore();
-  });
-
-  // The standalone route gives no endpoint.
-  it('falls back to the configured Studio when the page gives no endpoint', async () => {
-    renderEditor({ onClose: null }, { studioEndpointUrl: null });
-    await waitFor(() => expect(mockedApi.getSettings).toHaveBeenCalled());
-    expect(mockedApi.getSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ studioEndpointUrl: getConfig().STUDIO_BASE_URL }),
-    );
   });
 
   it('does not navigate when the page supplied a way to close', async () => {
@@ -1807,7 +1765,7 @@ describe('image controls on a card', () => {
     // point at the Studio host. It is made absolute only for display.
     expect(latestContainerProps().getContent().cards[0].definition_image).toBe('/media/d.png');
     expect(screen.getByRole('button', { name: 'Image settings' }).querySelector('img'))
-      .toHaveAttribute('src', 'http://studio/media/d.png');
+      .toHaveAttribute('src', `${getConfig().STUDIO_BASE_URL}/media/d.png`);
   });
 
   // The alt text described the previous picture. A new one must not inherit it.
