@@ -2,11 +2,10 @@ import React from 'react';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Button, ButtonGroup, Hyperlink } from '@openedx/paragon';
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
+import { useEditorContext } from '@src/editors/EditorContext';
 import SettingsOption from '../SettingsOption';
 import messages from '../messages';
 import { resetCardHooks } from '../hooks';
-import { selectors } from '../../../../../../data/redux';
 
 const ResetCard = ({
   showResetButton,
@@ -14,11 +13,9 @@ const ResetCard = ({
   updateSettings,
 }) => {
   const intl = useIntl();
-  const isLibrary = useSelector(selectors.app.isLibrary);
+  const { isLibrary, studioEndpointUrl, learningContextId } = useEditorContext();
   const { setResetTrue, setResetFalse } = resetCardHooks(updateSettings);
-  const advancedSettingsLink = `${useSelector(selectors.app.studioEndpointUrl)}/settings/advanced/${
-    useSelector(selectors.app.learningContextId)
-  }#show_reset_button`;
+  const advancedSettingsLink = `${studioEndpointUrl}/settings/advanced/${learningContextId}#show_reset_button`;
   const currentResetButton = showResetButton !== null ? showResetButton : defaultValue;
   return (
     <SettingsOption

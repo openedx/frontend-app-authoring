@@ -26,7 +26,6 @@ jest.mock('./urls', () => ({
     .mockImplementation(
       ({ studioEndpointUrl, learningContextId }) => `${studioEndpointUrl}/some_video_upload_url/${learningContextId}`,
     ),
-  boundHandlerUrl: jest.fn().mockReturnValue('urls.handlerUrl'),
   transcriptXblockV2: jest.fn().mockReturnValue('url.transcriptXblockV2'),
 }));
 
@@ -156,14 +155,6 @@ describe('cms api', () => {
       it('should call get with url.courseAdvanceSettings', async () => {
         await apiMethods.fetchAdvancedSettings({ learningContextId, studioEndpointUrl });
         expect(get).toHaveBeenCalledWith(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId }));
-      });
-    });
-
-    describe('getHandlerUrl', () => {
-      it('should call get with url.boundHandlerUrl', async () => {
-        const handlerName = 'transcript';
-        await apiMethods.getHandlerUrl({ studioEndpointUrl, blockId, handlerName });
-        expect(get).toHaveBeenCalledWith(urls.boundHandlerUrl({ studioEndpointUrl, blockId, handlerName }));
       });
     });
 

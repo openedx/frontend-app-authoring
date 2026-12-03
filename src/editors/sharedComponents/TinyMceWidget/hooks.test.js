@@ -578,6 +578,45 @@ describe('TinyMceEditor hooks', () => {
         expect(imagesRef.current[0].width).toBe(initialContentWidth);
         expect(imagesRef.current[0].height).toBe(initialContentHeight);
       });
+
+      it('keeps the dimensions set in this session when the image list changes', () => {
+        const uploaded = {
+          ...mockImage,
+          id: 'asset-v1:TestX+Test01+Test0101+type@asset+block@uploaded.png',
+          url: '/asset-v1:TestX+Test01+Test0101+type@asset+block@uploaded.png',
+          width: undefined,
+          height: undefined,
+        };
+        // An image inserted before the list caught up with its upload: only known by its URL.
+        const inserted = {
+          externalUrl: 'http://localhost:18000/asset-v1:TestX+Test01+Test0101+type@asset+block@inserted.png',
+          width: 40,
+          height: 30,
+        };
+        const imagesRef = { current: null };
+        module.addImagesAndDimensionsToRef({ imagesRef, images: mockImages, editorContentHtml: mockEditorContentHtml });
+        // Resized in the editor
+        imagesRef.current = module.updateImageDimensions({
+          images: imagesRef.current,
+          url: mockImage.externalUrl,
+          width: 20,
+          height: 10,
+        }).result;
+        imagesRef.current = [...imagesRef.current, inserted];
+
+        // An upload fetches the list again.
+        module.addImagesAndDimensionsToRef({
+          imagesRef,
+          images: { ...mockImages, [uploaded.id]: uploaded },
+          editorContentHtml: mockEditorContentHtml,
+        });
+
+        expect(imagesRef.current).toEqual([
+          expect.objectContaining({ id: mockImage.id, width: 20, height: 10 }),
+          expect.objectContaining({ id: uploaded.id, width: undefined, height: undefined }),
+          inserted,
+        ]);
+      });
     });
 
     describe('getImageResizeHandler', () => {

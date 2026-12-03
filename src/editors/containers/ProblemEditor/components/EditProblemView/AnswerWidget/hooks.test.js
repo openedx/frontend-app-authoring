@@ -1,8 +1,5 @@
-import 'CourseAuthoring/editors/setupEditorTest';
 import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
 
-import { actions } from '../../../../../data/redux';
 import { MockUseState } from '../../../../../testUtils';
 import { ProblemTypeKeys } from '../../../../../data/constants/problem';
 // This 'module' self-import hack enables mocking during tests.
@@ -21,16 +18,6 @@ jest.mock('react', () => {
 jest.mock('@edx/frontend-platform/i18n', () => ({
   defineMessages: m => m,
 }));
-jest.mock('../../../../../data/redux', () => ({
-  actions: {
-    problem: {
-      deleteAnswer: (args) => ({ deleteAnswer: args }),
-      updateAnswer: (args) => ({ updateAnswer: args }),
-      setDirty: (args) => ({ setDirty: args }),
-    },
-  },
-}));
-
 const state = new MockUseState(module);
 
 let output;
@@ -57,104 +44,114 @@ describe('Answer Options Hooks', () => {
       windowSpy.mockRestore();
     });
     const answer = { id: 'A', correct: false };
-    const dispatch = useDispatch();
-    it('dispatches actions.problem.deleteAnswer', () => {
+    it('calls deleteAnswer with the current editor content', () => {
+      const deleteAnswer = jest.fn();
       windowSpy.mockImplementation(() => ({
         tinymce: { get: () => [{ id: 'answer-A', getContent: () => 'string' }] },
       }));
       module.removeAnswer({
         answer,
-        dispatch,
+        deleteAnswer,
       })();
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.deleteAnswer({
+      expect(deleteAnswer).toHaveBeenCalledWith({
         id: answer.id,
         correct: answer.correct,
         editorState: {
           answers: { A: 'string' },
           hints: [],
         },
-      }));
+      });
     });
   });
   describe('setAnswer', () => {
-    test('it dispatches actions.problem.updateAnswer', () => {
+    test('it calls updateAnswer', () => {
       const answer = { id: 'A' };
       const hasSingleAnswer = false;
-      const dispatch = useDispatch();
+      const updateAnswer = jest.fn();
       const payload = { random: 'string' };
-      module.setAnswer({ answer, hasSingleAnswer, dispatch })(payload);
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.updateAnswer({
+      module.setAnswer({ answer, hasSingleAnswer, updateAnswer })(payload);
+      expect(updateAnswer).toHaveBeenCalledWith({
         id: answer.id,
         hasSingleAnswer,
         ...payload,
-      }));
+      });
     });
   });
   describe('setAnswerTitle', () => {
-    test('it dispatches actions.problem.updateAnswer for numeric problem', () => {
+    test('it calls updateAnswer with the input value for numeric problem', () => {
       const answer = { id: 'A' };
       const hasSingleAnswer = false;
-      const dispatch = useDispatch();
+      const updateAnswer = jest.fn();
+      const setDirty = jest.fn();
       const updatedTitle = { target: { value: 'string' } };
       const problemType = 'numericalresponse';
       module.setAnswerTitle({
         answer,
         hasSingleAnswer,
-        dispatch,
+        updateAnswer,
+        setDirty,
         problemType,
       })(updatedTitle);
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.updateAnswer({
+      expect(updateAnswer).toHaveBeenCalledWith({
         id: answer.id,
         hasSingleAnswer,
         title: updatedTitle.target.value,
-      }));
+      });
+      expect(setDirty).not.toHaveBeenCalled();
     });
-    test('it dispatches actions.problem.updateAnswer for single select problem', () => {
+    test('it calls updateAnswer and setDirty for single select problem', () => {
       const answer = { id: 'A' };
       const hasSingleAnswer = false;
-      const dispatch = useDispatch();
+      const updateAnswer = jest.fn();
+      const setDirty = jest.fn();
       const updatedTitle = 'string';
       const problemType = 'multiplechoiceresponse';
       module.setAnswerTitle({
         answer,
         hasSingleAnswer,
-        dispatch,
+        updateAnswer,
+        setDirty,
         problemType,
       })(updatedTitle, false);
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.updateAnswer({
+      expect(updateAnswer).toHaveBeenCalledWith({
         id: answer.id,
         hasSingleAnswer,
         title: updatedTitle,
-      }));
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.setDirty(false));
+      });
+      expect(setDirty).toHaveBeenCalledWith(false);
     });
   });
   describe('setSelectedFeedback', () => {
-    test('it dispatches actions.problem.updateAnswer', () => {
+    test('it calls updateAnswer', () => {
       const answer = { id: 'A' };
       const hasSingleAnswer = false;
-      const dispatch = useDispatch();
+      const updateAnswer = jest.fn();
       const value = 'string';
-      module.setSelectedFeedback({ answer, hasSingleAnswer, dispatch })(value);
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.updateAnswer({
+      module.setSelectedFeedback({ answer, hasSingleAnswer, updateAnswer })(value);
+      expect(updateAnswer).toHaveBeenCalledWith({
         id: answer.id,
         hasSingleAnswer,
         selectedFeedback: value,
-      }));
+      });
+    });
+    test('it ignores an empty value', () => {
+      const updateAnswer = jest.fn();
+      module.setSelectedFeedback({ answer: { id: 'A' }, hasSingleAnswer: false, updateAnswer })('');
+      expect(updateAnswer).not.toHaveBeenCalled();
     });
   });
   describe('setUnselectedFeedback', () => {
-    test('it dispatches actions.problem.updateAnswer', () => {
+    test('it calls updateAnswer', () => {
       const answer = { id: 'A' };
       const hasSingleAnswer = false;
-      const dispatch = useDispatch();
+      const updateAnswer = jest.fn();
       const value = 'string';
-      module.setUnselectedFeedback({ answer, hasSingleAnswer, dispatch })(value);
-      expect(dispatch).toHaveBeenCalledWith(actions.problem.updateAnswer({
+      module.setUnselectedFeedback({ answer, hasSingleAnswer, updateAnswer })(value);
+      expect(updateAnswer).toHaveBeenCalledWith({
         id: answer.id,
         hasSingleAnswer,
         unselectedFeedback: value,
-      }));
+      });
     });
   });
   describe('useFeedback hook', () => {
@@ -204,6 +201,19 @@ describe('Answer Options Hooks', () => {
       }));
       output.toggleFeedback(false);
       expect(state.setState[key]).toHaveBeenCalledWith(false);
+    });
+  });
+  describe('useAnswerContainer', () => {
+    test('counts the correct answers once, on mount', () => {
+      const updateField = jest.fn();
+      module.useAnswerContainer({
+        answers: [{ id: 'A', correct: true }, { id: 'B', correct: false }, { id: 'C', correct: true }],
+        updateField,
+      });
+      const [cb, deps] = useEffect.mock.calls[0];
+      expect(deps).toEqual([]);
+      cb();
+      expect(updateField).toHaveBeenCalledWith({ correctAnswerCount: 2 });
     });
   });
   describe('isSingleAnswerProblem()', () => {

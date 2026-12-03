@@ -2,38 +2,21 @@ import userEvent from '@testing-library/user-event';
 import { getConfig } from '@edx/frontend-platform';
 import { initializeMocks, screen, waitFor } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
-import type { PartialEditorState } from '@src/editors/data/redux';
 
 import GamesEditor from '.';
 
 // The editor through the real EditorContainer and the real API layer, with
 // only HTTP mocked, the way a course author meets it inside the editor modal.
 const blockId = 'block-v1:org+course+run+type@games+block@abc';
-const handlerUrl = (name: string) => `${getConfig().STUDIO_BASE_URL}/xblock/${blockId}/handler/${name}`;
-
-const appState = (): NonNullable<PartialEditorState['app']> => ({
-  blockId,
-  blockType: 'games',
-  blockTitle: 'Games',
-  learningContextId: 'course-v1:org+course+run',
-  studioEndpointUrl: getConfig().STUDIO_BASE_URL,
-  lmsEndpointUrl: getConfig().LMS_BASE_URL,
-  blockValue: {
-    data: {
-      id: blockId,
-      display_name: 'Games',
-      category: 'games',
-      data: '',
-      metadata: { display_name: 'Games' },
-    },
-  },
-  unitUrl: {
-    data: { ancestors: [{ id: 'unit-1', display_name: 'Unit', category: 'vertical', has_children: true }] },
-  },
-});
+const blockUrl = `${getConfig().STUDIO_BASE_URL}/xblock/${blockId}`;
+const handlerUrl = (name: string) => `${blockUrl}/handler/${name}`;
 
 const renderEditor = (onClose = jest.fn()) => {
-  editorRender(<GamesEditor onClose={onClose} />, { initialState: { app: appState() } });
+  editorRender(<GamesEditor onClose={onClose} />, {
+    blockId,
+    blockType: 'games',
+    learningContextId: 'course-v1:org+course+run',
+  });
   return onClose;
 };
 
@@ -46,6 +29,16 @@ describe('GamesEditor in the editor modal', () => {
 
   beforeEach(() => {
     ({ axiosMock } = initializeMocks());
+    axiosMock.onGet(blockUrl).reply(200, {
+      id: blockId,
+      display_name: 'Games',
+      category: 'games',
+      data: '',
+      metadata: { display_name: 'Games' },
+    });
+    axiosMock.onGet(`${blockUrl}?fields=ancestorInfo`).reply(200, {
+      ancestors: [{ id: 'unit-1', display_name: 'Unit', category: 'vertical', has_children: true }],
+    });
     axiosMock.onPost(handlerUrl('get_settings')).reply(200, {
       game_type: 'matching',
       is_shuffled: true,

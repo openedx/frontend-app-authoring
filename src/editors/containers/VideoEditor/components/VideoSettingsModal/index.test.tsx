@@ -3,7 +3,7 @@ import {
   fireEvent,
   initializeMocks,
 } from '@src/testUtils';
-import { editorRender } from '@src/editors/editorTestRender';
+import { renderWithVideoEditor } from '../../videoEditorTestRender';
 import VideoSettingsModal from '.';
 
 const defaultProps = {
@@ -14,23 +14,8 @@ const defaultProps = {
 };
 
 const renderComponent = (overrideProps = {}) => {
-  const customInitialState = {
-    app: {
-      videos: {},
-      learningContextId: 'course-v1:test+test+test',
-      blockId: 'some-block-id',
-      courseDetails: {},
-    },
-  };
-
   initializeMocks();
-
-  return {
-    ...editorRender(
-      <VideoSettingsModal {...defaultProps} {...overrideProps} />,
-      { initialState: customInitialState },
-    ),
-  };
+  return renderWithVideoEditor(<VideoSettingsModal {...defaultProps} {...overrideProps} />);
 };
 
 describe('<VideoSettingsModal />', () => {
@@ -58,5 +43,12 @@ describe('<VideoSettingsModal />', () => {
     renderComponent({ onReturn: null });
     fireEvent.click(screen.getByRole('button', { name: /replace video/i }));
     expect(defaultProps.onClose).toHaveBeenCalled();
+  });
+
+  it('shows every widget', () => {
+    renderComponent();
+    expect(screen.getByText('Video source')).toBeInTheDocument();
+    expect(screen.getByText('Duration')).toBeInTheDocument();
+    expect(screen.getByText('License')).toBeInTheDocument();
   });
 });

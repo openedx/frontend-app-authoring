@@ -1,34 +1,18 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
-import { selectors } from '@src/editors/data/redux';
+import userEvent from '@testing-library/user-event';
+import { screen, initializeMocks, waitFor } from '@src/testUtils';
+import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
+import { renderWithProblemState, WithPendingImage } from '../../../problemEditorTestUtils';
 import AnswerOption from './AnswerOption';
-import * as hooks from './hooks';
-import * as reactQueryHooks from '../../../data/apiHooks';
 
-const { problem } = selectors;
-
-jest.mock('@src/editors/data/redux', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  selectors: {
-    problem: {
-      problemType: jest.fn().mockReturnValue(''),
-    },
-    app: {
-      images: jest.fn(state => ({ images: state })),
-      isLibrary: jest.fn().mockReturnValue(true),
-      learningContextId: jest.fn(state => ({ learningContextId: state })),
-      blockId: jest.fn(state => ({ blockId: state })),
-    },
-  },
-  thunkActions: {
-    video: {
-      importTranscripts: jest.fn(),
-    },
-  },
-}));
-
-jest.mock('@src/editors/sharedComponents/ExpandableTextArea', () => 'ExpandableTextArea');
+jest.mock(
+  '@src/editors/sharedComponents/ExpandableTextArea',
+  () => ({ id, images }) =>
+    jest.requireActual('react').createElement('expandabletextarea', {
+      id,
+      'data-images': Object.keys(images).join(','),
+    }),
+);
 
 describe('AnswerOption', () => {
   const answerWithOnlyFeedback = {
@@ -55,65 +39,83 @@ describe('AnswerOption', () => {
     isAnswerRange: true,
   };
 
-  const props = {
-    hasSingleAnswer: false,
-    answer: answerWithOnlyFeedback,
-  };
+  const renderAnswerOption = (problemType: string, answer: Record<string, any>, hasSingleAnswer = false) =>
+    renderWithProblemState(<AnswerOption hasSingleAnswer={hasSingleAnswer} answer={answer} />, {
+      problemState: { problemType: problemType as any, answers: [answer], correctAnswerCount: answer.correct ? 1 : 0 },
+    });
 
   beforeEach(() => {
-    jest.spyOn(hooks, 'removeAnswer').mockReturnValue(jest.fn());
-    jest.spyOn(hooks, 'setAnswer').mockReturnValue(jest.fn());
-    jest.spyOn(hooks, 'setAnswerTitle').mockReturnValue(jest.fn());
-    jest.spyOn(hooks, 'setSelectedFeedback').mockReturnValue(jest.fn());
-    jest.spyOn(hooks, 'setUnselectedFeedback').mockReturnValue(jest.fn());
-    jest.spyOn(hooks, 'useFeedback').mockReturnValue({
-      isFeedbackVisible: false,
-      toggleFeedback: jest.fn(),
-    });
     initializeMocks();
+    (window as any).tinymce.get = jest.fn(() => []);
   });
 
-  test('renders correct option with feedback', () => {
-    jest.spyOn(problem, 'problemType').mockReturnValue('multiplechoiceresponse');
-    render(<AnswerOption {...props} />);
-    expect(screen.getByPlaceholderText('Enter an answer')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete answer' })).toBeInTheDocument();
+  test('renders a rich text answer with a delete button, which deletes it', async () => {
+    const user = userEvent.setup();
+    const { container, getProblemState } = renderAnswerOption(ProblemTypeKeys.SINGLESELECT, {
+      ...answerWithOnlyFeedback,
+      id: 'B',
+    });
+    expect(container.querySelector('expandabletextarea#answer-B')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete answer' }));
+    // The last answer is replaced with a blank one
+    expect(getProblemState().answers).toEqual([expect.objectContaining({ id: 'A', title: '' })]);
+    expect(getProblemState().isDirty).toBe(true);
   });
 
-  test('renders correct option with selected unselected feedback', () => {
-    jest.spyOn(problem, 'problemType').mockReturnValue('choiceresponse');
-    const myProps = { ...props, answer: answerWithSelectedUnselectedFeedback };
-    render(<AnswerOption {...myProps} />);
+  test('offers the images picked while creating the problem', async () => {
+    const answer = { ...answerWithOnlyFeedback, id: 'B' };
+    const { container } = renderWithProblemState(
+      <WithPendingImage name="picked.png">
+        <AnswerOption hasSingleAnswer={false} answer={answer} />
+      </WithPendingImage>,
+      {
+        learningContextId: 'lib:Org:LIB',
+        blockId: '',
+        problemState: { problemType: ProblemTypeKeys.SINGLESELECT, answers: [answer], correctAnswerCount: 1 },
+      },
+    );
+    await waitFor(() =>
+      expect(container.querySelector('expandabletextarea#answer-B'))
+        .toHaveAttribute('data-images', 'picked.png')
+    );
+  });
+
+  test('renders the answer letter, and marks the answer incorrect when unchecked', async () => {
+    const user = userEvent.setup();
+    const { getProblemState } = renderAnswerOption(ProblemTypeKeys.MULTISELECT, answerWithSelectedUnselectedFeedback);
     expect(screen.getByText(answerWithSelectedUnselectedFeedback.id)).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox'));
+    expect(getProblemState().answers[0].correct).toBe(false);
+    expect(getProblemState().correctAnswerCount).toEqual(0);
   });
 
-  test('renders correct option with optionresponse input problem', () => {
-    jest.spyOn(problem, 'problemType').mockReturnValue('optionresponse');
-    const myProps = { ...props };
-    render(<AnswerOption {...myProps} />);
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
-    expect(screen.getByText(answerWithOnlyFeedback.title)).toBeInTheDocument();
+  test('renders a text answer for a dropdown problem, and updates it', async () => {
+    const user = userEvent.setup();
+    const { getProblemState } = renderAnswerOption(ProblemTypeKeys.DROPDOWN, answerWithOnlyFeedback, true);
+    const textbox = screen.getByRole('textbox');
+    expect(textbox).toHaveValue(answerWithOnlyFeedback.title);
+    await user.type(textbox, '!');
+    expect(getProblemState().answers[0].title).toEqual('Answer 1!');
   });
 
-  test('renders correct option with numeric input problem and answer range', () => {
-    jest.spyOn(problem, 'problemType').mockReturnValue('numericalresponse');
-    const myProps = { ...props };
-    render(<AnswerOption {...myProps} answer={answerRange} />);
-    expect(screen.getByText(answerRange.title)).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  test('renders an answer range for numeric input, and flags an invalid range', () => {
+    renderAnswerOption(ProblemTypeKeys.NUMERIC, answerRange);
+    expect(screen.getByRole('textbox')).toHaveValue(answerRange.title);
+    expect(screen.getByText(/Error: Invalid range format/)).toBeInTheDocument();
   });
 
-  test('shows numeric error feedback when data.isValid is false', () => {
-    // Mock useValidateInputBlock to simulate invalid state
-    // @ts-ignore-next-line
-    jest.spyOn(reactQueryHooks, 'useValidateInputBlock').mockReturnValue({ data: { isValid: false } });
-    jest.spyOn(problem, 'problemType').mockReturnValue('numericalresponse');
-    const myProps = { ...props, answer: { ...answerWithOnlyFeedback, isAnswerRange: false } };
-    render(<AnswerOption {...myProps} />);
-    expect(
-      screen.getByText(
-        'Error: This input type only supports numeric answers. Did you mean to make a Text input or Math expression input problem?',
-      ),
-    ).toBeInTheDocument();
+  test('shows numeric error feedback when the server says the answer is not numeric', async () => {
+    const user = userEvent.setup();
+    const { axiosMock } = initializeMocks();
+    axiosMock.onPost(/validate\/numerical-input/).reply(200, { is_valid: false });
+    renderAnswerOption(ProblemTypeKeys.NUMERIC, { ...answerWithOnlyFeedback, isAnswerRange: false });
+    await user.type(screen.getByRole('textbox'), 'x');
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'Error: This input type only supports numeric answers. Did you mean to make a Text input or Math expression input problem?',
+        ),
+      ).toBeInTheDocument()
+    );
   });
 });

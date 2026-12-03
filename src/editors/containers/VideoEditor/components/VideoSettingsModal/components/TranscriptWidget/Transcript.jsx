@@ -1,8 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import { connect } from 'react-redux';
-
 import {
   Card,
   Button,
@@ -13,7 +11,7 @@ import {
 import { DeleteOutline } from '@openedx/paragon/icons';
 
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
-import { thunkActions } from '../../../../../../data/redux';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 
 import TranscriptActionMenu from './TranscriptActionMenu';
 import LanguageSelector from './LanguageSelector';
@@ -43,9 +41,8 @@ const Transcript = ({
   index,
   language,
   transcriptUrl,
-  // redux
-  deleteTranscript,
 }) => {
+  const { deleteTranscript } = useVideoEditor();
   const { inDeleteConfirmation, launchDeleteConfirmation, cancelDelete } = module.hooks.setUpDeleteConfirmation();
   return (
     // eslint-disable-next-line react/jsx-no-useless-fragment
@@ -114,13 +111,6 @@ Transcript.propTypes = {
   index: PropTypes.number.isRequired,
   language: PropTypes.string.isRequired,
   transcriptUrl: PropTypes.string,
-  deleteTranscript: PropTypes.func.isRequired,
 };
 
-export const mapStateToProps = () => ({});
-export const mapDispatchToProps = {
-  deleteTranscript: thunkActions.video.deleteTranscript,
-};
-
-export const TranscriptInternal = Transcript; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(Transcript);
+export default Transcript;

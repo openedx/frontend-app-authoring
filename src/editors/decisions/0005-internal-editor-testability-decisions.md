@@ -58,7 +58,7 @@ As part of the testing of these internal editors, we are relying on snapshot tes
 
 For this purpose, we have opted for a general pattern of separating all of the behavior of components withing these editors into separate `hooks` files.
 
-These hook files contain methods that utilize both `react` and `react-redux` hooks, along with arguments passed directly into the component, in order to generate the resulting desired behaviors.
+These hook files contain methods that utilize `react` hooks, along with arguments passed directly into the component, in order to generate the resulting desired behaviors.
 
 From there, components are tested by mocking out the behavior of these hooks to return verifyable data in the snapshots.
 
@@ -140,7 +140,7 @@ We are using react-intl under the hood for our i18n support, but do not have acc
 
 _useDispatch_
 
-React-redux's `useDispatch` hook does not play nicely with being called in a method called by a component, and really wants to be called _in_ the component. For this reason, the dispatch method is generated in components and passed through to hook components.
+Superseded: the editors no longer use Redux, so there is no `dispatch` to pass through. See `docs/decisions/0003-react-query.rst`.
 
 ## Notes for integration testing
 
@@ -152,5 +152,4 @@ Ex:
 jest.unmock('@edx/frontend-platform/i18n');
 jest.unmock('@openedx/paragon');
 jest.unmock('@openedx/paragon/icons');
-jest.unmock('react-redux');
 ```

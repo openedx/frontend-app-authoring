@@ -1,9 +1,8 @@
 import React from 'react';
-import { Provider } from 'react-redux';
 import PropTypes from 'prop-types';
 import ErrorBoundary from './sharedComponents/ErrorBoundary';
 import VideoSelector from './VideoSelector';
-import store from './data/store';
+import { EditorContextProvider } from './EditorContext';
 
 const VideoSelectorPage = ({
   blockId,
@@ -13,25 +12,22 @@ const VideoSelectorPage = ({
   returnFunction,
   onCancel,
 }) => (
-  <Provider store={store}>
+  <EditorContextProvider
+    learningContextId={courseId}
+    blockId={blockId}
+    blockType="video"
+    studioEndpointUrl={studioEndpointUrl}
+    lmsEndpointUrl={lmsEndpointUrl}
+  >
     <ErrorBoundary
       {...{
         learningContextId: courseId,
         studioEndpointUrl,
       }}
     >
-      <VideoSelector
-        {...{
-          blockId,
-          learningContextId: courseId,
-          lmsEndpointUrl,
-          studioEndpointUrl,
-          returnFunction,
-          onCancel,
-        }}
-      />
+      <VideoSelector returnFunction={returnFunction} onCancel={onCancel} />
     </ErrorBoundary>
-  </Provider>
+  </EditorContextProvider>
 );
 
 VideoSelectorPage.defaultProps = {

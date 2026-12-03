@@ -1,16 +1,12 @@
-import { Provider } from 'react-redux';
-
 import { act } from '@testing-library/react';
 import {
-  render,
   screen,
   fireEvent,
   initializeMocks,
   waitFor,
   within,
 } from '@src/testUtils';
-import editorStore from '@src/editors/data/store';
-import { EditorContextProvider } from '@src/editors/EditorContext';
+import { editorRender } from '@src/editors/editorTestRender';
 import EditorContainer from '.';
 import TitleHeader from './components/TitleHeader';
 import * as hooks from './hooks';
@@ -22,41 +18,44 @@ const builtInSave = jest.fn();
 // reached.
 const openCancelConfirmModal = jest.fn();
 
-// TitleHeader truncates the block title from the editor store, which is null
-// until a block has been fetched. Stubbed, and a jest.fn so the props the
-// container hands it can be asserted.
+// The title header is tested on its own. Stubbed, and a jest.fn so the props
+// the container hands it can be asserted.
 jest.mock('./components/TitleHeader', () => ({ __esModule: true, default: jest.fn(() => null) }));
 
 jest.mock('./hooks', () => ({
   ...jest.requireActual('./hooks'),
-  isInitialized: () => true,
-  saveFailed: () => false,
-  createFailed: () => ({ createFailed: false, createFailedError: null }),
   handleCancel: () => jest.fn(),
   cancelConfirmModalToggle: () => ({
     isCancelConfirmOpen: false,
     openCancelConfirmModal,
     closeCancelConfirmModal: jest.fn(),
   }),
-  handleSaveClicked: jest.fn(() => builtInSave),
+  useBlockSave: jest.fn(() => ({
+    handleSave: builtInSave,
+    isCreating: false,
+    saveFailed: false,
+    clearSaveFailed: jest.fn(),
+    createFailed: false,
+    createFailedError: null,
+    clearCreateFailed: jest.fn(),
+  })),
 }));
 
-// The container reads the editors' own redux slice, so wrap it the way
-// EditorPage does rather than relying on the app-wide test store.
+// A new block (empty id): the container is initialized at once, with nothing
+// to fetch, so these tests are only about the override.
+const contextOptions = { learningContextId: 'lib:Org:lib1', blockId: '', blockType: 'html' };
+
 const renderContainer = (props: Partial<React.ComponentProps<typeof EditorContainer>> = {}) =>
-  render(
-    <Provider store={editorStore}>
-      <EditorContextProvider learningContextId="course-v1:Org+TS100+24">
-        <EditorContainer
-          getContent={() => ({})}
-          isDirty={() => false}
-          onClose={jest.fn()}
-          {...props}
-        >
-          <div>editor body</div>
-        </EditorContainer>
-      </EditorContextProvider>
-    </Provider>,
+  editorRender(
+    <EditorContainer
+      getContent={() => ({})}
+      isDirty={() => false}
+      onClose={jest.fn()}
+      {...props}
+    >
+      <div>editor body</div>
+    </EditorContainer>,
+    contextOptions,
   );
 
 describe('EditorContainer onSave override', () => {
@@ -64,7 +63,7 @@ describe('EditorContainer onSave override', () => {
     initializeMocks();
     builtInSave.mockClear();
     openCancelConfirmModal.mockClear();
-    (hooks.handleSaveClicked as jest.Mock).mockClear();
+    (hooks.useBlockSave as jest.Mock).mockClear();
   });
 
   it('uses the built-in save when no override is given', () => {
@@ -284,14 +283,11 @@ describe('EditorContainer onSave override', () => {
     builtInSave.mockImplementation(() => {
       order.push('save');
     });
-    render(
-      <Provider store={editorStore}>
-        <EditorContextProvider learningContextId="course-v1:Org+TS100+24">
-          <EditorContainer getContent={() => ({})} isDirty={() => false} onClose={jest.fn()} onSave={onSave}>
-            <input aria-label="pending" onBlur={() => order.push('blur')} />
-          </EditorContainer>
-        </EditorContextProvider>
-      </Provider>,
+    editorRender(
+      <EditorContainer getContent={() => ({})} isDirty={() => false} onClose={jest.fn()} onSave={onSave}>
+        <input aria-label="pending" onBlur={() => order.push('blur')} />
+      </EditorContainer>,
+      contextOptions,
     );
     screen.getByLabelText('pending').focus();
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));

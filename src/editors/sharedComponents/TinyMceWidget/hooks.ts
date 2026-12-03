@@ -56,13 +56,37 @@ export function getImageFromHtmlString(htmlString, imageSrc) {
   return Array.from(images).find((img) => matchImageStringsByIdentifiers(img.src || '', imageSrc));
 }
 
+const imageIdentifier = (image) => image.id || image.url || image.src || image.externalUrl;
+
+const isSameImage = (entry, image) => (
+  (!!entry.id && entry.id === image.id) || !!matchImageStringsByIdentifiers(imageIdentifier(entry), image.url)
+);
+
+/**
+ * Rebuilds the images ref from the `images` list, with each image's dimensions.
+ *
+ * The list changes while the editor is open (more pages load, or an upload fetches it again), and the ref may by
+ * then hold dimensions set in this session, when an image was inserted or resized. Those are kept: for an image
+ * already in the ref, its recorded dimensions win over the ones in the initial content, and entries the new list
+ * does not have (an image inserted before the list caught up with its upload) stay.
+ */
 export const addImagesAndDimensionsToRef = ({ imagesRef, images, editorContentHtml }) => {
+  const previous: any[] = imagesRef.current ?? [];
+  const matched = new Set();
   const imagesWithDimensions = Object.values(images).map((image: any) => {
+    const recorded = previous.find((entry) => isSameImage(entry, image));
+    if (recorded) {
+      matched.add(recorded);
+    }
     const imageFragment = getImageFromHtmlString(editorContentHtml, image.url);
-    return { ...image, width: imageFragment?.width, height: imageFragment?.height };
+    return {
+      ...image,
+      width: recorded?.width ?? imageFragment?.width,
+      height: recorded?.height ?? imageFragment?.height,
+    };
   });
   // eslint-disable-next-line no-param-reassign
-  imagesRef.current = imagesWithDimensions;
+  imagesRef.current = [...imagesWithDimensions, ...previous.filter((entry) => !matched.has(entry))];
 };
 
 export const useImages = ({ images, editorContentHtml }) => {

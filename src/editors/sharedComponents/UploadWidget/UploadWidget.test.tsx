@@ -37,7 +37,7 @@ const renderWidget = ({ props, formikProps }: RenderOpts) =>
     <Formik {...formikProps}>
       <UploadWidget {...props} />
     </Formik>,
-    { initialState: { app: { studioEndpointUrl: 'https://studio.local' } } },
+    { studioEndpointUrl: 'https://studio.local' },
   );
 
 describe('UploadWidget', () => {

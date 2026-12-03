@@ -1,135 +1,91 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
-import { actions, selectors } from '../../data/redux';
-import { RequestKeys } from '../../data/constants/requests';
-import { TextEditorInternal as TextEditor, mapStateToProps, mapDispatchToProps } from '.';
+import { screen, initializeMocks, waitFor } from '@src/testUtils';
+import { editorRender } from '@src/editors/editorTestRender';
+import TextEditor from '.';
 
 jest.mock('../../sharedComponents/TinyMceWidget', () => 'TinyMceWidget');
 
 jest.mock('../EditorContainer', () => 'EditorContainer');
 
-jest.mock('../../data/redux', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  actions: {
-    app: {
-      initializeEditor: jest.fn().mockName('actions.app.initializeEditor'),
-    },
-  },
-  selectors: {
-    app: {
-      blockValue: jest.fn(state => ({ blockValue: state })),
-      shouldCreateBlock: jest.fn(state => ({ shouldCreateBlock: state })),
-      lmsEndpointUrl: jest.fn(state => ({ lmsEndpointUrl: state })),
-      studioEndpointUrl: jest.fn(state => ({ studioEndpointUrl: state })),
-      showRawEditor: jest.fn(state => ({ showRawEditor: state })),
-      images: jest.fn(state => ({ images: state })),
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-      blockId: jest.fn(state => ({ blockId: state })),
-      learningContextId: jest.fn(state => ({ learningContextId: state })),
-    },
-    requests: {
-      isFailed: jest.fn((state, params) => ({ isFailed: { state, params } })),
-      isFinished: jest.fn((state, params) => ({ isFailed: { state, params } })),
-    },
-  },
-  thunkActions: {
-    video: {
-      importTranscript: jest.fn(),
-    },
-  },
-}));
+const studio = 'http://studio.test';
+const courseId = 'course+org+run';
+const blockId = 'block-v1:org+run+type@html+block@b1';
+const blockUrl = `${studio}/xblock/${blockId}`;
+
+const renderEditor = (options: Parameters<typeof editorRender>[1] = {}) =>
+  editorRender(<TextEditor onClose={jest.fn()} />, {
+    learningContextId: courseId,
+    blockId,
+    blockType: 'html',
+    studioEndpointUrl: studio,
+    ...options,
+  });
+
+const tinyMce = (container: HTMLElement) => container.querySelector('tinymcewidget');
 
 describe('TextEditor', () => {
-  const props = {
-    onClose: jest.fn().mockName('props.onClose'),
-    // redux
-    blockValue: { data: { data: 'eDiTablE Text' } },
-    blockFailed: false,
-    initializeEditor: jest.fn().mockName('args.intializeEditor'),
-    showRawEditor: false,
-    blockFinished: true,
-    learningContextId: 'course+org+run',
-    images: {},
-    isLibrary: false,
+  let axiosMock;
+
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
+    axiosMock.onGet(`${studio}/assets/${courseId}/`).reply(200, { assets: [], totalCount: 0 });
+  });
+
+  const replyWithBlock = (fields: Record<string, any>) => {
+    axiosMock.onGet(blockUrl).reply(200, { display_name: 'Text', metadata: {}, ...fields });
   };
 
-  afterAll(() => jest.restoreAllMocks());
-  describe('renders', () => {
-    beforeEach(() => {
-      initializeMocks();
-    });
-
-    test('renders as expected with default behavior', () => {
-      const { container } = render(<TextEditor {...props} />);
-      const element = container.querySelector('tinymcewidget');
-      expect(element).toBeInTheDocument();
-      expect(element?.getAttribute('editorcontenthtml')).toBe('eDiTablE Text');
-    });
-
-    test('renders static images with relative paths', () => {
-      const updatedProps = {
-        ...props,
-        blockValue: { data: { data: 'eDiTablE Text with <img src="/static/img.jpg" />' } },
-      };
-      const { container } = render(<TextEditor {...updatedProps} />);
-      const element = container.querySelector('tinymcewidget');
-      expect(element).toBeInTheDocument();
-      expect(element?.getAttribute('editorcontenthtml')).toBe(
-        'eDiTablE Text with <img src="/asset+org+run+type@asset+block@img.jpg" />',
-      );
-    });
-    test('not yet loaded, Spinner appears', () => {
-      const { container } = render(<TextEditor {...props} blockFinished={false} />);
-      expect(container.querySelector('.pgn__spinner')).toBeInTheDocument();
-    });
-    test('loaded, raw editor', () => {
-      render(<TextEditor {...props} showRawEditor />);
-      expect(screen.getByText('You are using the raw html editor.')).toBeInTheDocument();
-    });
-    test('block failed to load, Toast is shown', () => {
-      render(<TextEditor {...props} blockFailed isLibrary />);
-      expect(screen.getByRole('alert')).toBeInTheDocument();
-      expect(screen.getByText('Error: Could Not Load Text Content')).toBeInTheDocument();
-    });
+  test('renders the block content in the editor', async () => {
+    replyWithBlock({ data: 'eDiTablE Text' });
+    const { container } = renderEditor();
+    await waitFor(() => expect(tinyMce(container)).toBeInTheDocument());
+    expect(tinyMce(container)?.getAttribute('editorcontenthtml')).toBe('eDiTablE Text');
   });
 
-  describe('mapStateToProps', () => {
-    // type set to any to prevent warning on not matchig expected type on the selectors
-    const testState: any = { A: 'pple', B: 'anana', C: 'ucumber' };
-    test('blockValue from app.blockValue', () => {
-      expect(
-        mapStateToProps(testState).blockValue,
-      ).toEqual(selectors.app.blockValue(testState));
-    });
-    test('blockFailed from requests.isFailed', () => {
-      expect(
-        mapStateToProps(testState).blockFailed,
-      ).toEqual(selectors.requests.isFailed(testState, { requestKey: RequestKeys.fetchBlock }));
-    });
-    test('blockFinished from requests.isFinished', () => {
-      expect(
-        mapStateToProps(testState).blockFinished,
-      ).toEqual(
-        selectors.app.shouldCreateBlock(testState)
-          || selectors.requests.isFinished(testState, { requestKey: RequestKeys.fetchBlock }),
-      );
-    });
-    test('learningContextId from app.learningContextId', () => {
-      expect(
-        mapStateToProps(testState).learningContextId,
-      ).toEqual(selectors.app.learningContextId(testState));
-    });
-    test('images from app.images', () => {
-      expect(
-        mapStateToProps(testState).images,
-      ).toEqual(selectors.app.images(testState));
-    });
+  test('renders static images with relative paths', async () => {
+    replyWithBlock({ data: 'eDiTablE Text with <img src="/static/img.jpg" />' });
+    const { container } = renderEditor();
+    await waitFor(() => expect(tinyMce(container)).toBeInTheDocument());
+    expect(tinyMce(container)?.getAttribute('editorcontenthtml')).toBe(
+      'eDiTablE Text with <img src="/asset+org+run+type@asset+block@img.jpg" />',
+    );
   });
 
-  describe('mapDispatchToProps', () => {
-    test('initializeEditor from actions.app.initializeEditor', () => {
-      expect(mapDispatchToProps.initializeEditor).toEqual(actions.app.initializeEditor);
-    });
+  test('shows a spinner until the block has loaded', async () => {
+    axiosMock.onGet(blockUrl).reply(() => new Promise(() => {}));
+    const { container } = renderEditor();
+    expect(container.querySelector('.pgn__spinner')).toBeInTheDocument();
+    expect(tinyMce(container)).not.toBeInTheDocument();
+  });
+
+  test('uses the raw editor when the block asks for it', async () => {
+    replyWithBlock({ data: '<p>raw</p>', metadata: { editor: 'raw' } });
+    renderEditor();
+    expect(await screen.findByText('You are using the raw html editor.')).toBeInTheDocument();
+  });
+
+  test('shows a message when the block fails to load', async () => {
+    axiosMock.onGet(blockUrl).reply(500);
+    renderEditor();
+    expect(await screen.findByText('Error: Could Not Load Text Content')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  test('opens an empty editor at once when creating a block', () => {
+    const { container } = renderEditor({ learningContextId: 'lib:Org:lib1', blockId: '' });
+    expect(tinyMce(container)).toBeInTheDocument();
+    expect(tinyMce(container)?.getAttribute('editorcontenthtml')).toBe('');
+    expect(axiosMock.history.get).toHaveLength(0);
+  });
+
+  test('serves library block assets from the block', async () => {
+    const libraryBlockId = 'lb:Org:lib1:html:b1';
+    axiosMock.onGet(`${studio}/api/xblock/v2/xblocks/${libraryBlockId}/fields/`)
+      .reply(200, { display_name: 'Text', data: 'x', metadata: {} });
+    const { container } = renderEditor({ learningContextId: 'lib:Org:lib1', blockId: libraryBlockId });
+    await waitFor(() => expect(tinyMce(container)).toBeInTheDocument());
+    expect(tinyMce(container)?.getAttribute('staticrooturl')).toMatch(
+      new RegExp(`/library_assets/blocks/${libraryBlockId}/$`),
+    );
   });
 });

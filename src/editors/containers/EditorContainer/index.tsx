@@ -1,5 +1,5 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
+import { flushSync } from 'react-dom';
 
 import {
   ActionRow,
@@ -18,6 +18,7 @@ import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
 import { parseErrorMsg } from '@src/library-authoring/add-content/AddContent';
 import libraryMessages from '@src/library-authoring/add-content/messages';
 import usePromptIfDirty from '@src/generic/promptIfDirty/usePromptIfDirty';
+import { useIsEditorInitialized } from '@src/editors/data/apiHooks';
 
 import { EditorComponent } from '../../EditorComponent';
 import TitleHeader from './components/TitleHeader';
@@ -92,11 +93,10 @@ const EditorContainer: React.FC<Props> = ({
   onSave: onSaveOverride = null,
 }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   // Required to mark data as not dirty on save
   const [saved, setSaved] = React.useState(false);
-  // Failure of an `onSave` override. The built-in path reports through the
-  // redux request state (`saveFailed`); the override has no such state.
+  // Failure of an `onSave` override. The built-in path reports through its
+  // mutation's state (`saveFailed`); the override has no such state.
   const [overrideSaveFailed, setOverrideSaveFailed] = React.useState(false);
   // An `onSave` override that has been called and not yet settled. The ref is
   // the guard (a double-click lands both clicks before any re-render); the
@@ -107,29 +107,34 @@ const EditorContainer: React.FC<Props> = ({
     overrideSavingRef.current = pending;
     setOverrideSaving(pending);
   };
-  const isInitialized = hooks.isInitialized();
+  const isInitialized = useIsEditorInitialized();
   const { isCancelConfirmOpen, openCancelConfirmModal, closeCancelConfirmModal } = hooks.cancelConfirmModalToggle();
   const [isFullscreen, , , toggleFullscreen] = useToggle(false);
   const handleCancel = hooks.handleCancel({ onClose, returnFunction });
-  const { createFailed, createFailedError } = hooks.createFailed();
-  const disableSave = !isInitialized || overrideSaving;
-  const saveFailed = hooks.saveFailed();
-  const clearSaveFailed = hooks.clearSaveError({ dispatch });
-  const clearCreateFailed = hooks.clearCreateError({ dispatch });
-
-  const handleSave = hooks.handleSaveClicked({
-    dispatch,
+  const {
+    handleSave,
+    isCreating,
+    saveFailed,
+    clearSaveFailed,
+    createFailed,
+    createFailedError,
+    clearCreateFailed,
+  } = hooks.useBlockSave({
     getContent,
     validateEntry,
     returnFunction,
   });
+  const disableSave = !isInitialized || overrideSaving || isCreating;
 
   const onSave = async () => {
     // Safari, and Firefox on macOS, leave focus in a field when a button is
     // clicked, so a field that commits on blur (the title header does) would
     // keep its edit out of this save. Blur it first, as Chrome does on click.
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
+    // Flushed, so the title it commits is rendered (and in
+    // `useLatestBlockTitle()`) before the save reads it.
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement) {
+      flushSync(() => focused.blur());
     }
     if (!onSaveOverride) {
       setSaved(true);
@@ -142,7 +147,7 @@ const EditorContainer: React.FC<Props> = ({
     if (overrideSavingRef.current) {
       return;
     }
-    // Same gate the built-in path applies (see editors/hooks.ts saveBlock).
+    // Same gate the built-in path applies (see `useBlockSave` in ./hooks).
     if (validateEntry && !validateEntry()) {
       return;
     }
@@ -215,7 +220,6 @@ const EditorContainer: React.FC<Props> = ({
           if (returnFunction) {
             closeCancelConfirmModal();
           }
-          dispatch({ type: 'resetEditor' });
         }}
       />
       <ModalDialog.Header className="shadow-sm zindex-10">

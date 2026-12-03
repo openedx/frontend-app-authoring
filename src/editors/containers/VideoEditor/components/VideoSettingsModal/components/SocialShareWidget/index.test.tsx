@@ -1,360 +1,130 @@
 import React from 'react';
 import {
-  render,
-  screen,
-  initializeMocks,
+  act,
   fireEvent,
+  initializeMocks,
+  screen,
+  waitFor,
 } from '@src/testUtils';
+import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import * as urls from '@src/editors/data/services/cms/urls';
+import type { VideoSharing, VideoState } from '@src/editors/containers/VideoEditor/data/videoState';
+import {
+  courseBlockId,
+  courseId,
+  libraryBlockId,
+  libraryId,
+  renderWithVideoEditor,
+  studioEndpointUrl,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import { analyticsEvents } from './constants';
+import SocialShareWidget from '.';
 
-import { formatMessage } from '../../../../../../testUtils';
-import { SocialShareWidgetInternal as SocialShareWidget } from '.';
-import * as hooks from './hooks';
-
-jest.mock('../../../../../../data/redux', () => ({
-  actions: {
-    video: {
-      updateField: jest.fn().mockName('actions.video.updateField'),
-    },
-  },
-  selectors: {
-    app: {
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-    },
-    video: {
-      allowVideoSharing: jest.fn(state => ({ allowVideoSharing: state })),
-      videoSharingEnabledForAll: jest.fn(state => ({ videoSharingEnabledForAll: state })),
-      videoSharingEnabledForCourse: jest.fn(state => ({ videoSharingEnabledForCourse: state })),
-      videoSharingLearnMoreLink: jest.fn(state => ({ videoSharingLearnMoreLink: state })),
-    },
-  },
+jest.mock('@edx/frontend-platform/analytics', () => ({
+  ...jest.requireActual('@edx/frontend-platform/analytics'),
+  sendTrackEvent: jest.fn(),
 }));
 
+let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
+
+const checkboxName = 'This video is shareable to social media';
+const settingLocationMessage = 'Change this setting on the course outline page.';
+
+const mockBlock = (blockId: string, fields: Record<string, any>) => {
+  axiosMock.onGet(urls.block({ studioEndpointUrl, blockId })).reply(200, {
+    display_name: 'Video',
+    data: '',
+    metadata: {},
+    ...fields,
+  });
+};
+
+const mockVideoFeatures = (videoSharingEnabled: boolean) => {
+  axiosMock.onGet(urls.videoFeatures({ studioEndpointUrl })).reply(200, {
+    allowThumbnailUpload: false,
+    videoSharingEnabled,
+  });
+};
+
+const renderWidget = (allowVideoSharing: VideoSharing, options: { learningContextId?: string; } = {}) => {
+  const stateRef = { current: null } as React.MutableRefObject<VideoState | null>;
+  renderWithVideoEditor(<SocialShareWidget />, { videoState: { allowVideoSharing }, stateRef, ...options });
+  return stateRef;
+};
+
 describe('SocialShareWidget', () => {
-  const props = {
-    intl: { formatMessage },
-    videoSharingEnabledForCourse: false,
-    videoSharingEnabledForAll: false,
-    isLibrary: false,
-    allowVideoSharing: {
-      level: 'block',
-      value: false,
-    },
-    videoSharingLearnMoreLink: 'sOMeURl.cOM',
-    updateField: jest.fn().mockName('args.updateField'),
-  };
-
   beforeEach(() => {
-    initializeMocks();
-    jest.spyOn(hooks, 'useTrackSocialSharingChange').mockReturnValue(jest.fn());
+    ({ axiosMock } = initializeMocks());
   });
 
-  describe('rendered with videoSharingEnabled false', () => {
-    describe('with default props', () => {
-      it('should return null', () => {
-        const { container } = render(<SocialShareWidget {...props} />);
-        const reduxWrapper = container.firstChild;
-        expect(reduxWrapper?.textContent).toBe('');
-      });
+  describe('when video sharing is not enabled', () => {
+    const settle = async () => {
+      await waitFor(() => expect(axiosMock.history.get.length).toBeGreaterThanOrEqual(2));
+      await act(() => Promise.resolve());
+    };
+
+    it('shows nothing for a course video', async () => {
+      mockBlock(courseBlockId, { video_sharing_enabled: false });
+      mockVideoFeatures(true);
+      renderWidget({ level: 'block', value: false });
+      await settle();
+      expect(screen.queryByText('Social Sharing')).not.toBeInTheDocument();
     });
 
-    describe('with videoSharingEnabledForAll false and isLibrary true', () => {
-      it('should return null', () => {
-        const { container } = render(<SocialShareWidget {...props} isLibrary />);
-        const reduxWrapper = container.firstChild;
-        expect(reduxWrapper?.textContent).toBe('');
-      });
-    });
-
-    describe('with videoSharingEnabledForCourse and isLibrary false and videoSharingEnabledForAll true', () => {
-      it('should return null', () => {
-        const { container } = render(<SocialShareWidget {...props} videoSharingEnabledForAll />);
-        const reduxWrapper = container.firstChild;
-        expect(reduxWrapper?.textContent).toBe('');
-      });
+    it('shows nothing for a library video', async () => {
+      mockBlock(libraryBlockId, { video_sharing_enabled: true });
+      mockVideoFeatures(false);
+      renderWidget({ level: 'block', value: false }, { learningContextId: libraryId });
+      await settle();
+      expect(screen.queryByText('Social Sharing')).not.toBeInTheDocument();
     });
   });
 
-  describe('rendered with videoSharingEnabled true', () => {
-    describe('and allowVideoSharing value equals true', () => {
-      describe('with level equal to course', () => {
-        it('should have setting location message', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'course',
-                value: true,
-              }}
-            />,
-          );
-          expect(screen.getByText('Change this setting on the course outline page.')).toBeInTheDocument();
-        });
-        it('should have checkbox disabled prop equal true', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'course',
-                value: true,
-              }}
-            />,
-          );
-          const checkbox = screen.getByRole('checkbox', { name: 'This video is shareable to social media' });
-          expect(checkbox).toBeInTheDocument();
-          expect(checkbox).toBeDisabled();
-        });
-      });
-      describe('with level equal to block', () => {
-        it('should not have setting location message', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'block',
-                value: true,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Change this setting on the course outline page.')).not.toBeInTheDocument();
-        });
-        it('should not have override note', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'block',
-                value: true,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Note: This setting is overridden by the course outline page.')).not
-            .toBeInTheDocument();
-        });
-        it('should have checkbox disabled prop equal false', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'block',
-                value: true,
-              }}
-            />,
-          );
-          const checkbox = screen.getByRole('checkbox', { name: 'This video is shareable to social media' });
-          expect(checkbox).toBeInTheDocument();
-          expect(checkbox).not.toBeDisabled();
-        });
-      });
-      describe('isLibrary equals true', () => {
-        it('should not have setting location message', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForAll
-              isLibrary
-              allowVideoSharing={{
-                level: 'block',
-                value: true,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Change this setting on the course outline page.')).not.toBeInTheDocument();
-        });
-        it('should not have override note', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForAll
-              isLibrary
-              allowVideoSharing={{
-                level: 'block',
-                value: true,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Note: This setting is overridden by the course outline page.')).not
-            .toBeInTheDocument();
-        });
-        it('should have checkbox disabled prop equal false', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForAll
-              isLibrary
-              allowVideoSharing={{
-                level: 'block',
-                value: true,
-              }}
-            />,
-          );
-          const checkbox = screen.getByRole('checkbox', { name: 'This video is shareable to social media' });
-          expect(checkbox).toBeInTheDocument();
-          expect(checkbox).not.toBeDisabled();
-        });
-      });
-      it('should have subtitle with text that reads Enabled', () => {
-        render(
-          <SocialShareWidget
-            {...props}
-            videoSharingEnabledForCourse
-            allowVideoSharing={{
-              level: 'block',
-              value: true,
-            }}
-          />,
-        );
-        expect(screen.getByText('Social Sharing')).toBeInTheDocument();
-        fireEvent.click(screen.getByText('Social Sharing'));
-        const subtitle = screen.getByText('Enabled');
-        expect(subtitle).toBeInTheDocument();
-      });
+  describe('when video sharing is enabled for the course', () => {
+    beforeEach(() => {
+      mockBlock(courseBlockId, { video_sharing_enabled: true, video_sharing_doc_url: 'http://docs/sharing' });
     });
 
-    describe('and allowVideoSharing value equals false', () => {
-      describe('with level equal to course', () => {
-        it('should have setting location message', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'course',
-                value: false,
-              }}
-            />,
-          );
-          expect(screen.getByText('Change this setting on the course outline page.')).toBeInTheDocument();
-        });
-        it('should have checkbox disabled prop equal true', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'course',
-                value: false,
-              }}
-            />,
-          );
-          const checkbox = screen.getByRole('checkbox', { name: 'This video is shareable to social media' });
-          expect(checkbox).toBeInTheDocument();
-          expect(checkbox).toBeDisabled();
-        });
-      });
+    it('lets the author change the setting when the course leaves it to each video', async () => {
+      renderWidget({ level: 'block', value: true });
+      const checkbox = await screen.findByRole('checkbox', { name: checkboxName });
+      expect(checkbox).toBeEnabled();
+      expect(checkbox).toBeChecked();
+      expect(screen.queryByText(settingLocationMessage)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /learn more/i })).toHaveAttribute('href', 'http://docs/sharing');
+    });
 
-      describe('with level equal to block', () => {
-        it('should not have setting location message', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'block',
-                value: false,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Change this setting on the course outline page.')).not.toBeInTheDocument();
-        });
-        it('should not have override note', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'block',
-                value: false,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Note: This setting is overridden by the course outline page.')).not
-            .toBeInTheDocument();
-        });
-        it('should have checkbox disabled prop equal false', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForCourse
-              allowVideoSharing={{
-                level: 'block',
-                value: false,
-              }}
-            />,
-          );
-          const checkbox = screen.getByRole('checkbox', { name: 'This video is shareable to social media' });
-          expect(checkbox).toBeInTheDocument();
-          expect(checkbox).toBeEnabled();
-        });
-      });
+    it('disables the setting when the course decides it', async () => {
+      renderWidget({ level: 'course', value: false });
+      const checkbox = await screen.findByRole('checkbox', { name: checkboxName });
+      expect(checkbox).toBeDisabled();
+      expect(screen.getByText(settingLocationMessage)).toBeInTheDocument();
+    });
 
-      describe('isLibrary equals true', () => {
-        it('should not have setting location message', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForAll
-              isLibrary
-              allowVideoSharing={{
-                level: 'block',
-                value: false,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Change this setting on the course outline page.')).not.toBeInTheDocument();
-        });
-        it('should not have override note', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForAll
-              isLibrary
-              allowVideoSharing={{
-                level: 'block',
-                value: false,
-              }}
-            />,
-          );
-          expect(screen.queryByText('Note: This setting is overridden by the course outline page.')).not
-            .toBeInTheDocument();
-        });
-        it('should have checkbox disabled prop equal false', () => {
-          render(
-            <SocialShareWidget
-              {...props}
-              videoSharingEnabledForAll
-              isLibrary
-              allowVideoSharing={{
-                level: 'block',
-                value: false,
-              }}
-            />,
-          );
-          const checkbox = screen.getByRole('checkbox', { name: 'This video is shareable to social media' });
-          expect(checkbox).toBeInTheDocument();
-          expect(checkbox).toBeEnabled();
-        });
-      });
-      it('should have subtitle with text that reads Enabled', () => {
-        render(
-          <SocialShareWidget
-            {...props}
-            videoSharingEnabledForCourse
-            allowVideoSharing={{
-              level: 'block',
-              value: false,
-            }}
-          />,
-        );
-        expect(screen.getByText('Social Sharing')).toBeInTheDocument();
-        fireEvent.click(screen.getByText('Social Sharing'));
-        const subtitle = screen.getByText('Disabled');
-        expect(subtitle).toBeInTheDocument();
+    it('shows whether sharing is on in the subtitle', async () => {
+      renderWidget({ level: 'block', value: false });
+      fireEvent.click(await screen.findByText('Social Sharing'));
+      expect(screen.getByText('Disabled')).toBeInTheDocument();
+    });
+
+    it('updates the setting and tracks the change', async () => {
+      const stateRef = renderWidget({ level: 'block', value: false });
+      fireEvent.click(await screen.findByRole('checkbox', { name: checkboxName }));
+      expect(stateRef.current?.allowVideoSharing).toEqual({ level: 'block', value: true });
+      expect(sendTrackEvent).toHaveBeenCalledWith(analyticsEvents.socialSharingSettingChanged, {
+        blockId: courseBlockId,
+        blockType: 'video',
+        learningContextId: courseId,
+        value: true,
       });
     });
+  });
+
+  it('is shown for a library video when sharing is enabled for the instance', async () => {
+    mockBlock(libraryBlockId, {});
+    mockVideoFeatures(true);
+    renderWidget({ level: 'block', value: true }, { learningContextId: libraryId });
+    fireEvent.click(await screen.findByText('Social Sharing'));
+    expect(screen.getByText('Enabled')).toBeInTheDocument();
   });
 });

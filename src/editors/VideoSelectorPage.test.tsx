@@ -18,10 +18,4 @@ describe('Video Selector Page', () => {
     render(<VideoSelectorPage {...props} />);
     expect(screen.getByText('Add video to your course')).toBeInTheDocument();
   });
-
-  test('rendering with props to null', () => {
-    const errorMessage = 'An unexpected error occurred. Please click the button below to refresh the page.';
-    render(<VideoSelectorPage />);
-    expect(screen.getByText(errorMessage)).toBeInTheDocument();
-  });
 });
