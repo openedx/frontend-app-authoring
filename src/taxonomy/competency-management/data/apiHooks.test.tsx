@@ -350,6 +350,42 @@ describe('useUpdateCompetencyCriteriaGroupOperator', () => {
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
   });
+
+  it.each([400, 409])('refetches that tagId\'s active groups query when the save answers %s', async (status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onPatch(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(status);
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaGroupOperator);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10, logicOperator: 'OR' }))
+        .rejects.toBeDefined();
+    });
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the save %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const patch = axiosMock.onPatch(apiUrls.competencyCriteriaGroup(tagId, 10));
+    if (status) {
+      patch.reply(status);
+    } else {
+      patch.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaGroupOperator);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10, logicOperator: 'OR' }))
+        .rejects.toBeDefined();
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
+  });
 });
 
 describe('useDeleteCompetencyCriterion', () => {
@@ -662,6 +698,47 @@ describe('useUpdateCompetencyCriteriaRule', () => {
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  const renderAndRejectRuleUpdate = async () => {
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaRule);
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({
+        tagId,
+        groupId: 10,
+        criterionIds: [101],
+        ruleType: 'grade',
+        rulePayload: { op: 'gte', value: 0.8, scale: 'percent' },
+      })).rejects.toBeDefined();
+    });
+  };
+
+  it.each([400, 409])('refetches that tagId\'s active groups query when the save answers %s', async (status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onPatch(apiUrls.updateCompetencyCriteriaRule(10)).reply(status);
+
+    await renderAndRejectRuleUpdate();
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the save %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const patch = axiosMock.onPatch(apiUrls.updateCompetencyCriteriaRule(10));
+    if (status) {
+      patch.reply(status);
+    } else {
+      patch.networkError();
+    }
+
+    await renderAndRejectRuleUpdate();
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
   });
 });
 

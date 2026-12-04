@@ -275,6 +275,94 @@ const messages = defineMessages({
     description: 'Text of one item in the comparison menu: the symbol followed by its meaning in words. '
       + '"{op}" is the comparison: gte (at least), lte (at most) or any other value for an exact match.',
   },
+  scoreSettingsCancelButton: {
+    id: 'course-authoring.competency-management.criteria-groups.score-settings-cancel-button',
+    defaultMessage: 'Cancel',
+    description: 'Button in the score settings popover that discards the edit and closes the popover.',
+  },
+  scoreSettingsSaveButton: {
+    id: 'course-authoring.competency-management.criteria-groups.score-settings-save-button',
+    defaultMessage: 'Save',
+    description: 'Primary button in the score settings popover that submits the edited comparison and score.',
+  },
+  editConfirmationSaveButton: {
+    id: 'course-authoring.competency-management.criteria-groups.edit-confirmation-save-button',
+    defaultMessage: 'Save changes',
+    description: 'Primary button of the dialog that confirms an edit to a saved rule or rule group.',
+  },
+  editConfirmationErrorHeading: {
+    id: 'course-authoring.competency-management.criteria-groups.edit-confirmation-error-heading',
+    defaultMessage: 'Couldn\'t save this change',
+    description: 'Heading of the error alert shown in the edit confirmation dialog when saving fails.',
+  },
+  scoreChangeConfirmationTitle: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-title',
+    defaultMessage: 'Change this rule to {newScore}?',
+    description: 'Title of the dialog that confirms a new score for a saved rule. "{newScore}" is the new score '
+      + 'with its comparison, such as "80% or higher".',
+  },
+  scoreChangeConfirmationItemsText: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-items-text',
+    defaultMessage: 'The new score applies to the <b>{count, plural, one {# content item} other {# content items}}'
+      + '</b> in this rule.',
+    description: 'Text in the score change dialog that says how many content items the new score applies to. '
+      + '"{count}" is the number of content items in the rule.',
+  },
+  scoreChangeConfirmationFutureText: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-future-text',
+    defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
+      + 'against {oldScore} keep the status they have.',
+    description: 'Text in the score change dialog that says the change affects only future evaluations and not learners '
+      + 'already evaluated. "{competencyName}" is the competency being edited '
+      + 'and "{oldScore}" is the score before the change, with its comparison, such as "70% or higher".',
+  },
+  scoreChangeFailedText: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-failed-text',
+    defaultMessage: 'The rule is still {oldScore}. Try again, or cancel to keep editing.',
+    description: 'Text of the error alert in the score change dialog when saving fails. "{oldScore}" is the score '
+      + 'the rule still has, with its comparison, such as "70% or higher".',
+  },
+  requireAllConfirmationTitle: {
+    id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-title',
+    defaultMessage: 'Require all content in this group?',
+    description: 'Title of the dialog confirming a change of a saved group from "any" to "all".',
+  },
+  requireAllConfirmationText: {
+    id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-text',
+    defaultMessage: 'Learners will need to meet the score on every content item in this group, not just one.',
+    description: 'Text in the dialog confirming a change of a saved group from "any" to "all" that says what '
+      + 'learners will then need to do.',
+  },
+  requireAnyConfirmationTitle: {
+    id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-title',
+    defaultMessage: 'Require any content in this group?',
+    description: 'Title of the dialog confirming a change of a saved group from "all" to "any".',
+  },
+  requireAnyConfirmationText: {
+    id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-text',
+    defaultMessage: 'Learners will need to meet the score on just one content item in this group, not every one.',
+    description: 'Text in the dialog confirming a change of a saved group from "all" to "any" that says what '
+      + 'learners will then need to do.',
+  },
+  logicChangeFutureText: {
+    id: 'course-authoring.competency-management.criteria-groups.logic-change-future-text',
+    defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
+      + 'keep the status they have.',
+    description: 'Text in the any/all change dialog that says the change affects only future evaluations and not '
+      + 'learners already evaluated. "{competencyName}" is the competency being edited.',
+  },
+  groupStillSetToAnyText: {
+    id: 'course-authoring.competency-management.criteria-groups.group-still-set-to-any-text',
+    defaultMessage: 'This group is still set to any. Try again, or cancel to keep it as it is.',
+    description: 'Text of the error alert in the any/all change dialog when saving fails and the group is still '
+      + 'set to "any".',
+  },
+  groupStillSetToAllText: {
+    id: 'course-authoring.competency-management.criteria-groups.group-still-set-to-all-text',
+    defaultMessage: 'This group is still set to all. Try again, or cancel to keep it as it is.',
+    description: 'Text of the error alert in the any/all change dialog when saving fails and the group is still '
+      + 'set to "all".',
+  },
 });
 
 export default messages;

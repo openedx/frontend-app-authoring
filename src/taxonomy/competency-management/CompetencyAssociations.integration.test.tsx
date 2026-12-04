@@ -418,28 +418,75 @@ describe('competency associations over the real provider', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     };
 
-    it('keeps focus on the same score settings button after a saved score is committed', async () => {
+    const typeSavedScore = async (percent: string) => {
+      const input = within(screen.getByRole('dialog')).getByRole('textbox');
+      await user.clear(input);
+      await user.type(input, percent);
+      await user.keyboard('{Enter}');
+    };
+
+    const confirmEdit = () => (
+      user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }))
+    );
+
+    const updatedCriterion = (value: number, op: 'gte' | 'lte' = 'gte') =>
+      criterion(900, 'existing-sub', 10, {
+        ruleProfileId: null,
+        ruleTypeOverride: 'grade',
+        rulePayloadOverride: { op, value, scale: 'percent' },
+      });
+
+    it('moves focus to the score settings button after a saved score is confirmed', async () => {
       let groupsReply = singleGroupResponse;
       axiosMock.onGet(groupsUrl).reply(() => [200, groupsReply]);
       axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
       axiosMock.onPatch(ruleUpdateUrl).reply(() => {
-        const updated = criterion(900, 'existing-sub', 10, {
-          ruleProfileId: null,
-          ruleTypeOverride: 'grade',
-          rulePayloadOverride: { op: 'gte', value: 0.85, scale: 'percent' },
-        });
+        const updated = updatedCriterion(0.85);
         groupsReply = { ...singleGroupResponse, criteria: [updated] };
         return [200, [updated]];
       });
       renderPanel([courseARow]);
-      const buttonBefore = await screen.findByRole('button', { name: /With a score of 70%/ });
-      await user.click(buttonBefore);
+      await user.click(await screen.findByRole('button', { name: /With a score of 70%/ }));
 
-      await commitScore('85');
+      await typeSavedScore('85');
+      expect(axiosMock.history.patch).toHaveLength(0);
+      await confirmEdit();
 
-      await waitFor(() => expect(buttonBefore).toHaveTextContent('85%'));
-      await waitFor(() => expect(document.activeElement).toBe(buttonBefore));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(axiosMock.history.patch).toHaveLength(1);
+      expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({
+        criterion_ids: [900],
+        rule_type_override: 'grade',
+        rule_payload_override: { op: 'gte', value: 0.85, scale: 'percent' },
+      });
+      const buttonAfter = await screen.findByRole('button', { name: /With a score of 85%/ });
+      await waitFor(() => expect(buttonAfter).toHaveFocus());
       expect(ruleBoxWithScore('85')).toHaveAttribute('aria-current', 'true');
+    });
+
+    it('saves a changed comparison through the confirmation and shows it in the score settings button', async () => {
+      let groupsReply = singleGroupResponse;
+      axiosMock.onGet(groupsUrl).reply(() => [200, groupsReply]);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(ruleUpdateUrl).reply(() => {
+        const updated = updatedCriterion(0.7, 'lte');
+        groupsReply = { ...singleGroupResponse, criteria: [updated] };
+        return [200, [updated]];
+      });
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: /With a score of 70%/ }));
+
+      await user.click(screen.getByRole('button', { name: 'Comparison, or higher' }));
+      await user.click(screen.getByRole('button', { name: '<= or lower' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByRole('dialog', { name: 'Change this rule to 70% or lower?' })).toBeInTheDocument();
+      await confirmEdit();
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(JSON.parse(axiosMock.history.patch[0].data).rule_payload_override)
+        .toEqual({ op: 'lte', value: 0.7, scale: 'percent' });
+      const buttonAfter = await screen.findByRole('button', { name: 'With a score of 70% or lower' });
+      await waitFor(() => expect(buttonAfter).toHaveFocus());
     });
 
     it('keeps focus on the same placeholder score settings button, with its dialog closed, after the placeholder score is committed', async () => {
@@ -459,22 +506,103 @@ describe('competency associations over the real provider', () => {
       expect(axiosMock.history.patch).toHaveLength(0);
     });
 
-    it('keeps focus on the same score settings button when a saved score is rejected and the popover is then dismissed', async () => {
+    it('keeps the author\'s edit, and focus on the same score settings button, when a confirmed save is rejected and the popover is then dismissed', async () => {
       axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
       axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
       axiosMock.onPatch(ruleUpdateUrl).reply(500);
       renderPanel([courseARow]);
       await user.click(await screen.findByRole('button', { name: /With a score of 70%/ }));
-      const input = within(screen.getByRole('dialog')).getByRole('textbox');
-      await user.clear(input);
-      await user.type(input, '85');
-      await user.keyboard('{Enter}');
-      await waitFor(() => expect(axiosMock.history.patch).toHaveLength(1));
-      await waitFor(() => expect(input).toHaveValue('70'));
+      await typeSavedScore('85');
+      await confirmEdit();
 
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(screen.getByText('The rule is still 70% or higher. Try again, or cancel to keep editing.'))
+        .toBeInTheDocument();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('85'));
       await closeScorePopover(user);
 
       expect(scoreSettingsButton(70)).toHaveFocus();
+    });
+
+    it('keeps the dialog and its failure alert when the save is rejected and the groups cannot be reloaded either', async () => {
+      axiosMock.onGet(groupsUrl).replyOnce(200, singleGroupResponse).onGet(groupsUrl).reply(500);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(ruleUpdateUrl).reply(500);
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: /With a score of 70%/ }));
+      await typeSavedScore('85');
+      await confirmEdit();
+
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+      expect(screen.queryByText(/There was a problem loading/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('any/all confirmation', () => {
+    const groupUrl = apiUrls.competencyCriteriaGroup(tagId, 10);
+    const header = () => screen.getByRole('button', { name: 'By completing any of the following', hidden: true });
+
+    it('saves the new operator once confirmed and shows it in the header', async () => {
+      let groupsReply = singleGroupResponse;
+      axiosMock.onGet(groupsUrl).reply(() => [200, groupsReply]);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(groupUrl).reply(() => {
+        groupsReply = {
+          ...singleGroupResponse,
+          groups: singleGroupResponse.groups.map((group) => (
+            group.id === 10 ? { ...group, logicOperator: 'AND' as const } : group
+          )),
+        };
+        return [200, {}];
+      });
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: 'any' }));
+      await user.click(screen.getByRole('button', { name: 'all' }));
+
+      expect(axiosMock.history.patch).toHaveLength(0);
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({ logic_operator: 'AND' });
+      expect(screen.getByRole('button', { name: 'By completing all of the following' })).toBeInTheDocument();
+    });
+
+    it('shows the failure and keeps the dropdown at the pending value when the save is rejected, then restores it on cancel', async () => {
+      axiosMock.onGet(groupsUrl).reply(200, singleGroupResponse);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(groupUrl).reply(500);
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: 'any' }));
+      await user.click(screen.getByRole('button', { name: 'all' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(screen.getByText('This group is still set to any. Try again, or cancel to keep it as it is.'))
+        .toBeInTheDocument();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(header()).toBeInTheDocument();
+      const toggle = screen.getAllByRole('button', { name: 'any' }).find((el) =>
+        el.classList.contains('dropdown-toggle')
+      );
+      expect(toggle).toHaveFocus();
+    });
+
+    it('keeps the dialog and its failure alert when the save is rejected and the groups cannot be reloaded either', async () => {
+      axiosMock.onGet(groupsUrl).replyOnce(200, singleGroupResponse).onGet(groupsUrl).reply(500);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(groupUrl).reply(500);
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: 'any' }));
+      await user.click(screen.getByRole('button', { name: 'all' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+      expect(screen.queryByText(/There was a problem loading/)).not.toBeInTheDocument();
     });
   });
 
