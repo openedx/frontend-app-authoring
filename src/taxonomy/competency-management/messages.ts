@@ -68,16 +68,6 @@ const messages = defineMessages({
     description: 'Error toast shown when a removal fails after the author already dismissed its confirmation dialog, '
       + 'so the dialog\'s own error alert is no longer on screen. Asks the author to try the removal again.',
   },
-  updateGroupOperatorFailedToastMessage: {
-    id: 'course-authoring.competency-management.update-group-operator-failed-toast-message',
-    defaultMessage: 'There was a problem updating this group\'s logic. Please try again.',
-    description: 'Toast shown when changing a bottom-tier group\'s any/all combining logic fails.',
-  },
-  updateRuleScoreFailedToastMessage: {
-    id: 'course-authoring.competency-management.update-rule-score-failed-toast-message',
-    defaultMessage: 'There was a problem updating this rule\'s score. Please try again.',
-    description: 'Toast shown when changing a rule box\'s score threshold fails.',
-  },
 });
 
 export default messages;

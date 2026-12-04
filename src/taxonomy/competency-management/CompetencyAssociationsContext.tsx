@@ -137,9 +137,10 @@ interface CourseListParams {
 }
 
 const initialCourseListParams: CourseListParams = { page: 1, search: '', dateRange: [null, null] };
-/** A one-shot request for the browser's keyboard focus, left by a delete whose control is gone or disabled. `group`
- * names the bottom-tier card that takes it, `empty` the "no associations" message, and `subsection` the content
- * panel's row for `objectId`.
+/** A one-shot request for the browser's keyboard focus, left by a delete whose control is gone or disabled, or by a
+ * confirmed score save whose dialog held the focus. `group` names the bottom-tier card that takes it, `empty` the
+ * "no associations" message, `subsection` the content panel's row for `objectId`, and `ruleBox` the score settings
+ * button of the rule box with that key.
  *
  * `selectionMoved` on a `group` request is true when selection moved to the card, so the card does not scroll to itself
  * because its rule box does.
@@ -147,7 +148,8 @@ const initialCourseListParams: CourseListParams = { page: 1, search: '', dateRan
 export type KeyboardFocusRequest =
   | { kind: 'group'; groupId: number; selectionMoved: boolean; }
   | { kind: 'empty'; }
-  | { kind: 'subsection'; objectId: string; };
+  | { kind: 'subsection'; objectId: string; }
+  | { kind: 'ruleBox'; groupId: number; ruleKey: string; };
 
 /** Where focus goes after one association is removed. A removal started from a Courses & Content row returns focus to
  * that row. Any other removal sends focus to the header of the association's group while that group still exists.
@@ -239,10 +241,12 @@ export interface CompetencyAssociationsContextBase {
    * associated or the groups tree or default profile has not loaded.
    */
   associateSubsection: (objectId: string, courseId: string) => void;
-  /** Updates a bottom-tier group's any/all combining logic. A rejected save only shows a failure toast. */
-  updateGroupOperator: (groupId: number, logicOperator: CompetencyGroupLogicOperator) => void;
-  /** Updates a rule box's score threshold across `criterionIds`, keeping the box's current rule type.
-   * Rejects on failure so `ScoreThresholdField` can revert its local input.
+  /** Updates a bottom-tier group's any/all combining logic. Resolves once the groups have refetched, and rejects on
+   * failure without a toast, so the confirmation dialog can show the error.
+   */
+  updateGroupOperator: (groupId: number, logicOperator: CompetencyGroupLogicOperator) => Promise<void>;
+  /** Updates a rule box's score threshold across `criterionIds`, keeping the box's current rule type. Resolves once
+   * the groups have refetched, and rejects on failure without a toast, so the confirmation dialog can show the error.
    */
   updateRuleScore: (groupId: number, criterionIds: number[], rulePayload: GradeRulePayload) => Promise<void>;
   isAssociating: boolean;
@@ -806,7 +810,7 @@ export const CompetencyAssociationsProvider = ({
   const profileQuery = useDefaultCompetencyRuleProfile();
   const { mutateAsync: createCriterion, isPending: isCreatePending, variables } = useCreateCompetencyCriterion();
   const isAssociating = isCreatePending && variables?.tagId === tagId;
-  const { mutate: updateGroupOperatorMutate } = useUpdateCompetencyCriteriaGroupOperator();
+  const { mutateAsync: updateGroupOperatorMutateAsync } = useUpdateCompetencyCriteriaGroupOperator();
   const { mutateAsync: updateRuleScoreMutateAsync } = useUpdateCompetencyCriteriaRule();
   const {
     mutateAsync: mutateDeleteGroup,
@@ -1084,14 +1088,13 @@ export const CompetencyAssociationsProvider = ({
     intl,
   ]);
 
-  const updateGroupOperator = useCallback((groupId: number, logicOperator: CompetencyGroupLogicOperator) => {
-    updateGroupOperatorMutate({ tagId, groupId, logicOperator }, {
-      // `LogicOperatorSelect` renders from `group.logicOperator`, which a rejected mutation never touches.
-      onError: () => {
-        showToast(intl.formatMessage(messages.updateGroupOperatorFailedToastMessage), undefined, undefined, ErrorIcon);
-      },
-    });
-  }, [tagId, updateGroupOperatorMutate, showToast, intl]);
+  // A bottom-tier group's `logic_operator`: "AND" means every rule box must be met ("all"), "OR" means any one
+  // of them ("any").
+  const updateGroupOperator = useCallback(
+    (groupId: number, logicOperator: CompetencyGroupLogicOperator): Promise<void> =>
+      updateGroupOperatorMutateAsync({ tagId, groupId, logicOperator }).then(() => undefined),
+    [tagId, updateGroupOperatorMutateAsync],
+  );
 
   const updateRuleScore = useCallback((
     groupId: number,
@@ -1114,20 +1117,26 @@ export const CompetencyAssociationsProvider = ({
 
     return updateRuleScoreMutateAsync({ tagId, groupId, criterionIds, ruleType, rulePayload })
       .then((updatedCriteria) => {
+        // The author moved to another competency while the save ran, so that competency's selection and focus stay
+        // as they are.
+        if (generationRef.current !== generation) {
+          return;
+        }
         // Keyed from the response: a "reset to default" edit can echo back a shared profile reference.
         const [updatedCriterion] = updatedCriteria;
         if (updatedCriterion) {
+          const ruleKey = ruleKeyOf(updatedCriterion, systemDefaultProfile);
+          dispatch({ type: 'setSelection', selection: { groupId, ruleKey } });
+          // The confirmation dialog closes when the save resolves and focus is lost with it, so the rule box's score
+          // settings button is asked to take focus.
           dispatch({
-            type: 'setSelection',
-            selection: { groupId, ruleKey: ruleKeyOf(updatedCriterion, systemDefaultProfile) },
+            type: 'keyboardFocusRequested',
+            generation,
+            keyboardFocusRequest: { kind: 'ruleBox', groupId, ruleKey },
           });
         }
-      })
-      .catch((updateError) => {
-        showToast(intl.formatMessage(messages.updateRuleScoreFailedToastMessage), undefined, undefined, ErrorIcon);
-        throw updateError;
       });
-  }, [groupsIndex, systemDefaultProfile, tagId, updateRuleScoreMutateAsync, showToast, intl]);
+  }, [groupsIndex, systemDefaultProfile, tagId, generation, updateRuleScoreMutateAsync]);
 
   const consumeKeyboardFocusRequest = useCallback(() => {
     dispatch({ type: 'keyboardFocusRequestConsumed' });

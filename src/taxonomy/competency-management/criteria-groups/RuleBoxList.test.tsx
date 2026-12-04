@@ -187,6 +187,7 @@ describe('<RuleBoxList />', () => {
 
       await typeInFirstBox('80');
 
+      expect(screen.queryByRole('dialog', { name: /^Change this rule to/ })).not.toBeInTheDocument();
       expect(updateRuleScore).not.toHaveBeenCalled();
       expect(screen.getByText('Another rule box in this group already uses this score.')).toBeInTheDocument();
     });
@@ -197,6 +198,7 @@ describe('<RuleBoxList />', () => {
 
       await typeInFirstBox('60');
 
+      expect(screen.queryByRole('dialog', { name: /^Change this rule to/ })).not.toBeInTheDocument();
       expect(updateRuleScore).not.toHaveBeenCalled();
       expect(screen.queryByText('Another rule box in this group already uses this score.')).not.toBeInTheDocument();
     });

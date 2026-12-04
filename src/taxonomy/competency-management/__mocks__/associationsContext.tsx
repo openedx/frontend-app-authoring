@@ -39,7 +39,7 @@ export const buildMockCompetencyAssociationsContextValue = (
     selectRuleBox: jest.fn(),
     notifyCourseExpanded: jest.fn(),
     associateSubsection: jest.fn(),
-    updateGroupOperator: jest.fn(),
+    updateGroupOperator: jest.fn().mockResolvedValue(undefined),
     updateRuleScore: jest.fn().mockResolvedValue(undefined),
     isDeletingGroupOrRuleBoxOrCriterion: false,
     pendingRemoval: null,

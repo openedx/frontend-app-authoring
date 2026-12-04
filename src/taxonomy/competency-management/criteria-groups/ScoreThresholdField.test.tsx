@@ -153,25 +153,6 @@ describe('<ScoreThresholdField />', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('stays open with the persisted value when a click outside commits a change that is rejected', async () => {
-      const user = userEvent.setup();
-      const onChange = jest.fn().mockRejectedValue(new Error('save failed'));
-      render(
-        <>
-          <ScoreThresholdField rulePayload={rulePayload70Percent} onChange={onChange} />
-          <button type="button">elsewhere</button>
-        </>,
-      );
-
-      await user.click(scoreSettingsButton());
-      const input = await typeScore(user, '90');
-      await user.click(screen.getByText('elsewhere'));
-
-      await waitFor(() => expect(input).toHaveValue('70'));
-      expect(onChange).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-    });
-
     it('commits a changed valid value and closes on a click outside', async () => {
       const user = userEvent.setup();
       const onChange = jest.fn().mockResolvedValue(undefined);
@@ -224,6 +205,88 @@ describe('<ScoreThresholdField />', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits the typed percent and closes when Save is clicked', async () => {
+      const user = userEvent.setup();
+      const onChange = jest.fn().mockResolvedValue(undefined);
+      render(<ScoreThresholdField rulePayload={rulePayload70Percent} onChange={onChange} />);
+
+      await user.click(scoreSettingsButton());
+      await typeScore(user, '90');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onChange).toHaveBeenCalledWith({ op: 'gte', value: 0.9, scale: 'percent' });
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('discards a changed valid value and closes on a click outside when discardOnOutsideClick is set', async () => {
+      const user = userEvent.setup();
+      const onChange = jest.fn().mockResolvedValue(undefined);
+      render(
+        <>
+          <ScoreThresholdField rulePayload={rulePayload70Percent} onChange={onChange} discardOnOutsideClick />
+          <button type="button">elsewhere</button>
+        </>,
+      );
+
+      await user.click(scoreSettingsButton());
+      await typeScore(user, '90');
+      await user.click(screen.getByText('elsewhere'));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    describe('with isOpen given', () => {
+      it('opens and closes only as the owner says, and reports the author\'s requests', async () => {
+        const user = userEvent.setup();
+        const onOpenChange = jest.fn();
+        const { rerender } = render(
+          <ScoreThresholdField
+            rulePayload={rulePayload70Percent}
+            onChange={jest.fn()}
+            isOpen={false}
+            onOpenChange={onOpenChange}
+          />,
+        );
+
+        await user.click(scoreSettingsButton());
+        expect(onOpenChange).toHaveBeenLastCalledWith(true);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+        rerender(
+          <ScoreThresholdField
+            rulePayload={rulePayload70Percent}
+            onChange={jest.fn()}
+            isOpen
+            onOpenChange={onOpenChange}
+          />,
+        );
+        expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+        await user.keyboard('{Escape}');
+        expect(onOpenChange).toHaveBeenLastCalledWith(false);
+        // The owner has not changed `isOpen`, so the popover stays open.
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+      });
+
+      it('opens with the draft\'s operator and percentage, focused on the input', async () => {
+        render(
+          <ScoreThresholdField
+            rulePayload={rulePayload70Percent}
+            onChange={jest.fn()}
+            isOpen
+            onOpenChange={jest.fn()}
+            initialDraft={{ op: 'lte', value: 0.9, scale: 'percent' }}
+          />,
+        );
+
+        const input = await screen.findByRole('textbox');
+        expect(input).toHaveValue('90');
+        expect(screen.getByRole('button', { name: 'Comparison, or lower' })).toBeInTheDocument();
+        await waitFor(() => expect(input).toHaveFocus());
+      });
     });
 
     it('opens on hintIsError with the suggestion link focused', async () => {
