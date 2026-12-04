@@ -59,9 +59,6 @@ export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComp
   const { courseId } = useCourseAuthoringContext();
   return (
     <div data-testid="access-not-restricted">
-      <p className="font-weight-bold mb-1">
-        <FormattedMessage {...messages.accessNotRestrictedTitle} />
-      </p>
       <p className="small">
         <FormattedMessage
           {...(isXBlockComponent
@@ -278,7 +275,7 @@ export const UnitTab = ({
       {!hasSelectablePartitions && (
         <>
           <h4 className="mt-3">
-            <FormattedMessage {...getAccessBlockTitle()} />
+            <FormattedMessage {...messages.accessNotRestrictedTitle} />
           </h4>
           <hr />
           <AccessNotRestrictedMessage isXBlockComponent={isXBlockComponent} />
