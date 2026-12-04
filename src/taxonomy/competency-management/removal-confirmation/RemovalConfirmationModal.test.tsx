@@ -241,6 +241,30 @@ describe('RemovalConfirmationModal', () => {
 
       expect(cancelRemoval).toHaveBeenCalledTimes(1);
     });
+
+    it('ignores Cancel and Escape while the removal runs, then allows them again', async () => {
+      const user = userEvent.setup();
+      const cancelRemoval = jest.fn();
+      let finish!: () => void;
+      const confirmRemoval = jest.fn(() =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+      );
+      renderModal(associationRemoval(), { cancelRemoval, confirmRemoval });
+
+      await user.click(screen.getByRole('button', { name: 'Remove' }));
+
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+      await user.keyboard('{Escape}');
+      expect(cancelRemoval).not.toHaveBeenCalled();
+
+      finish();
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled());
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(cancelRemoval).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('failure alert', () => {

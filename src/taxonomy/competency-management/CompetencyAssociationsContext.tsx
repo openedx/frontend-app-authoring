@@ -212,8 +212,8 @@ export interface CompetencyAssociationsContextBase {
   requestRemoval: (target: RemovalTarget) => void;
   /** Runs the pending removal. Closes the dialog on success, and also when the refetch after a failure shows the target
    * is already gone. Any other failure, while the dialog still belongs to this competency, leaves it open with
-   * `failure` set so a second call retries. A failure after the author cancelled shows a toast instead. Ignored while
-   * a delete is in flight or an association is being created.
+   * `failure` set so a second call retries. A failure after the dialog closed shows nothing. Ignored while a delete is
+   * in flight or an association is being created.
    */
   confirmRemoval: () => Promise<void>;
   /** Closes the confirmation without a request. */

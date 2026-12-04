@@ -1,19 +1,15 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { Error as ErrorIcon } from '@openedx/paragon/icons';
 
 import type { CourseOutline } from '@src/course-outline/data';
 // The `data` barrel does not export the query keys. This is the key the provider's outline fetches are cached under.
 import { courseOutlineQueryKeys } from '@src/course-outline/data/queryKeys';
-import { useToastContext } from '@src/generic/toast-context';
 
 import type { PendingRemoval } from './CompetencyAssociationsContext';
 import { RemovalFailure, RemovalTargetKind } from './constants';
 import { competencyQueryKeys, RuleBoxDeleteError } from './data/apiHooks';
 import type { CompetencyCriteriaGroupsResponse, CompetencyRuleProfile } from './data/types';
-import messages from './messages';
 import type { CompetencyCriteriaGroupsIndex, RemovalSummary, RemovalTarget } from './utils';
 import {
   buildCompetencyCriteriaGroupsIndex,
@@ -119,8 +115,6 @@ export function useRemovalConfirmation({
   deleteRuleBox,
   deleteGroup,
 }: UseRemovalConfirmationArgs) {
-  const intl = useIntl();
-  const { showToast } = useToastContext();
   const queryClient = useQueryClient();
 
   // The latest `pendingRemoval`, read after the delete settles to detect a cancel made while it ran.
@@ -203,8 +197,8 @@ export function useRemovalConfirmation({
         return;
       }
       if (pendingRemovalRef.current === null) {
-        // Cancelled while the request ran, so there is no dialog left to report the failure in.
-        showToast(intl.formatMessage(messages.removalFailedAfterCancelToastMessage), undefined, undefined, ErrorIcon);
+        // The dialog closed while the request ran, because the listed courses changed. The item is still listed, so
+        // the page already shows that it wasn't removed.
         return;
       }
       // The error's count says how far a rule box delete got. The refetch cannot: when it fails too, React Query keeps
@@ -245,8 +239,6 @@ export function useRemovalConfirmation({
     listedCourseKeys,
     systemDefaultProfile,
     outlineNames,
-    showToast,
-    intl,
   ]);
 
   return { requestRemoval, confirmRemoval, cancelRemoval };

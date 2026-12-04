@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { Error as ErrorIcon } from '@openedx/paragon/icons';
 
@@ -9,8 +10,9 @@ import messages from './messages';
 import { describeRemoval } from './utils';
 
 /** Confirms removals on the Competency Management page, driven by the provider's `pendingRemoval`.
- * A failed request keeps the dialog open with an alert, and Remove retries. The wording does not say whether a
- * removal deletes or archives, because the page ignores the delete endpoints' `archived` flag.
+ * While the request runs, Cancel and Escape do nothing. A failed request keeps the dialog open with an alert, and
+ * Remove retries. The wording does not say whether a removal deletes or archives, because the page ignores the delete
+ * endpoints' `archived` flag.
  */
 const RemovalConfirmationModal = () => {
   const intl = useIntl();
@@ -20,10 +22,20 @@ const RemovalConfirmationModal = () => {
     cancelRemoval,
     competencyName,
   } = useCompetencyAssociations();
+  const [isRemoving, setIsRemoving] = useState(false);
 
   if (!pendingRemoval) {
     return null;
   }
+
+  const handleConfirm = async () => {
+    setIsRemoving(true);
+    try {
+      await confirmRemoval();
+    } finally {
+      setIsRemoving(false);
+    }
+  };
 
   const { summary, failure } = pendingRemoval;
   const { title, failedTitle, details } = describeRemoval(intl, summary, competencyName);
@@ -32,7 +44,8 @@ const RemovalConfirmationModal = () => {
     <DeleteModal
       isOpen
       close={cancelRemoval}
-      onDeleteSubmit={confirmRemoval}
+      onDeleteSubmit={handleConfirm}
+      isPending={isRemoving}
       btnLabel={intl.formatMessage(messages.removeDialogButton)}
       title={title}
       description={

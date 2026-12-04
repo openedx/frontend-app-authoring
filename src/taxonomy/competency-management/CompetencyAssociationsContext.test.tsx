@@ -3074,7 +3074,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(sentWrites()).toBe(0);
     });
 
-    it('stays closed, and toasts the failure, when the author cancels while the request runs and then it fails', async () => {
+    it('stays closed, without a toast, when the dialog closes while the request runs and then it fails', async () => {
       axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(500);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
       await renderLoaded();
@@ -3088,9 +3088,7 @@ describe('CompetencyAssociationsProvider', () => {
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
       expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
-      await waitFor(() => {
-        expectToast('There was a problem with the removal you confirmed. Please try again.', ErrorIcon);
-      });
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     /** One removal of each kind: the control that requests it, the groups before and after it, and its deletes. */

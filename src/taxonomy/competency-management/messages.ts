@@ -62,12 +62,6 @@ const messages = defineMessages({
       + 'competency, on a rule box chip and on a subsection row in the course list. {subsectionName} is the name of '
       + 'the subsection.',
   },
-  removalFailedAfterCancelToastMessage: {
-    id: 'course-authoring.competency-management.removal-failed-after-cancel-toast-message',
-    defaultMessage: 'There was a problem with the removal you confirmed. Please try again.',
-    description: 'Error toast shown when a removal fails after the author already dismissed its confirmation dialog, '
-      + 'so the dialog\'s own error alert is no longer on screen. Asks the author to try the removal again.',
-  },
 });
 
 export default messages;
