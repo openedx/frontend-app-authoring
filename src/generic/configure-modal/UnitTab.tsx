@@ -58,7 +58,7 @@ export const UnitHiddenByParentAlert = () => (
 export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComponent: boolean; }) => {
   const { courseId } = useCourseAuthoringContext();
   return (
-    <div>
+    <>
       <p className="small">
         <FormattedMessage
           {...(isXBlockComponent
@@ -71,7 +71,7 @@ export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComp
           <FormattedMessage {...messages.manageContentGroupsLink} />
         </Link>
       )}
-    </div>
+    </>
   );
 };
 
