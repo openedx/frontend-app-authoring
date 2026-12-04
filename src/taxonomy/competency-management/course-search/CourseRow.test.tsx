@@ -137,6 +137,18 @@ describe('<CourseRow />', () => {
       expect(screen.getByText(archivedMessage)).toHaveFocus();
     });
 
+    it('moves focus to the message when a pending phase came between the outline and the archive', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(buildRowWithOutsideButton());
+      const sectionButton = await expandCourseAndFocusSectionButton(user);
+      expect(sectionButton).toHaveFocus();
+
+      rerender(buildRowWithOutsideButton({ status: 'pending' }));
+      rerender(buildRowWithOutsideButton({ isCourseGroupArchived: () => true }));
+
+      expect(screen.getByText(archivedMessage)).toHaveFocus();
+    });
+
     it.each([
       ['the row toggle', 'Collapse'],
       ['a control outside the row', 'Outside'],
@@ -164,6 +176,70 @@ describe('<CourseRow />', () => {
 
       expect(screen.getByText(archivedMessage)).toBeInTheDocument();
       expect(document.body).toHaveFocus();
+    });
+
+    describe('when a delete began while focus was inside the outline', () => {
+      const deleting = { isDeletingGroupOrRuleBoxOrCriterion: true };
+
+      it('moves focus to the message when the browser dropped focus to the body during the delete', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(buildRowWithOutsideButton());
+        await expandCourseAndFocusSectionButton(user);
+
+        rerender(buildRowWithOutsideButton(deleting));
+        // Chromium drops focus from a button that becomes disabled.
+        (document.activeElement as HTMLElement).blur();
+        expect(document.body).toHaveFocus();
+        rerender(buildRowWithOutsideButton({ ...deleting, isCourseGroupArchived: () => true }));
+
+        expect(screen.getByText(archivedMessage)).toHaveFocus();
+      });
+
+      it('leaves focus on a control the user moved it to during the delete', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(buildRowWithOutsideButton());
+        await expandCourseAndFocusSectionButton(user);
+
+        rerender(buildRowWithOutsideButton(deleting));
+        const outside = screen.getByRole('button', { name: 'Outside' });
+        outside.focus();
+        rerender(buildRowWithOutsideButton({ ...deleting, isCourseGroupArchived: () => true }));
+
+        expect(screen.getByText(archivedMessage)).toBeInTheDocument();
+        expect(outside).toHaveFocus();
+      });
+
+      it('leaves focus on the body when focus was outside the outline as the delete began', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(buildRowWithOutsideButton());
+        await expandCourseAndFocusSectionButton(user);
+        screen.getByRole('button', { name: 'Outside' }).focus();
+
+        rerender(buildRowWithOutsideButton(deleting));
+        (document.activeElement as HTMLElement).blur();
+        rerender(buildRowWithOutsideButton({ ...deleting, isCourseGroupArchived: () => true }));
+
+        expect(screen.getByText(archivedMessage)).toBeInTheDocument();
+        expect(document.body).toHaveFocus();
+      });
+
+      it('forgets the delete once focus re-enters the outline', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(buildRowWithOutsideButton());
+        const sectionButton = await expandCourseAndFocusSectionButton(user);
+
+        rerender(buildRowWithOutsideButton(deleting));
+        rerender(buildRowWithOutsideButton());
+        // Focus has to leave and re-enter for a focus event to fire.
+        sectionButton.blur();
+        sectionButton.focus();
+        sectionButton.blur();
+        expect(document.body).toHaveFocus();
+        rerender(buildRowWithOutsideButton({ isCourseGroupArchived: () => true }));
+
+        expect(screen.getByText(archivedMessage)).toBeInTheDocument();
+        expect(document.body).toHaveFocus();
+      });
     });
 
     it('leaves focus where it moved once it has left the outline', async () => {
@@ -214,6 +290,43 @@ describe('<CourseRow />', () => {
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Collapse' })).toBe(collapseButton);
       expect(outlineRequests()).toHaveLength(0);
+    });
+
+    it('keeps a mounted outline, with its expanded sections, while the data reloads', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderRow();
+
+      await user.click(screen.getByRole('button', { name: 'Expand' }));
+      await screen.findByText('Section 1');
+      await user.click(screen.getByRole('button', { name: 'Expand' }));
+      expect(screen.getByText('Subsection 1A')).toBeInTheDocument();
+      expect(outlineRequests()).toHaveLength(1);
+
+      rerender(buildRow({ status: 'pending' }));
+
+      expect(screen.getByText('Section 1')).toBeInTheDocument();
+      expect(screen.getByText('Subsection 1A')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(outlineRequests()).toHaveLength(1);
+
+      rerender(buildRow());
+
+      expect(screen.getByText('Subsection 1A')).toBeInTheDocument();
+      expect(outlineRequests()).toHaveLength(1);
+    });
+
+    it('shows the spinner again after collapsing and expanding while the data reloads', async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderRow();
+
+      await user.click(screen.getByRole('button', { name: 'Expand' }));
+      await screen.findByText('Section 1');
+      rerender(buildRow({ status: 'pending' }));
+      await user.click(screen.getByRole('button', { name: 'Collapse' }));
+      await user.click(screen.getByRole('button', { name: 'Expand' }));
+
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
     });
 
     it('shows no spinner on a collapsed row', () => {
