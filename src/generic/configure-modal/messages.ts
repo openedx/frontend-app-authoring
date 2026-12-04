@@ -345,10 +345,12 @@ const messages = defineMessages({
   unitAccessNotRestrictedDescription: {
     id: 'course-authoring.course-outline.configure-modal.unit-tab.unit-access-not-restricted-description',
     defaultMessage: 'Access to this unit is not restricted, but visibility might be affected by inherited settings. To restrict access to learners in specific enrollment tracks or content groups, first set up content groups for this course.',
+    description: 'Explains, for a unit, that access cannot be restricted until the course has content groups or multiple enrollment tracks.',
   },
   componentAccessNotRestrictedDescription: {
     id: 'course-authoring.course-outline.configure-modal.unit-tab.component-access-not-restricted-description',
     defaultMessage: 'Access to this component is not restricted, but visibility might be affected by inherited settings. To restrict access to learners in specific enrollment tracks or content groups, first set up content groups for this course.',
+    description: 'Explains, for a component, that access cannot be restricted until the course has content groups or multiple enrollment tracks.',
   },
   manageContentGroupsLink: {
     id: 'course-authoring.course-outline.configure-modal.unit-tab.manage-content-groups-link',
