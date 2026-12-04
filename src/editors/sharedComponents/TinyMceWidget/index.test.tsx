@@ -51,8 +51,6 @@ describe('TinyMceWidget', () => {
     editorRef: { current: { value: 'something' } },
     isLibrary: false,
     images: { sOmEaSsET: { staTICUrl: staticUrl } },
-    lmsEndpointUrl: 'sOmEvaLue.cOm',
-    studioEndpointUrl: 'sOmEoThERvaLue.cOm',
     disabled: false,
     id: 'sOMeiD',
     updateContent: () => ({}),

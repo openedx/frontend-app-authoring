@@ -1,7 +1,6 @@
 import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { LicenseLevel, LicenseTypes } from '@src/editors/data/constants/licenses';
 import messages from './messages';
-import { actions } from '../../../../../../data/redux';
-import { LicenseLevel, LicenseTypes } from '../../../../../../data/constants/licenses';
 
 export const determineLicense = ({
   isLibrary,
@@ -51,18 +50,18 @@ export const determineText = ({ level }) => {
 };
 
 export const onSelectLicense = ({
-  dispatch,
+  updateField,
 }) =>
 (license) => {
   switch (license) {
     case LicenseTypes.allRightsReserved:
-      dispatch(actions.video.updateField({
+      updateField({
         licenseType: LicenseTypes.allRightsReserved,
         licenseDetails: {},
-      }));
+      });
       break;
     case LicenseTypes.creativeCommons:
-      dispatch(actions.video.updateField({
+      updateField({
         licenseType: LicenseTypes.creativeCommons,
         licenseDetails: {
           attribution: true,
@@ -70,10 +69,10 @@ export const onSelectLicense = ({
           noDerivatives: true,
           shareAlike: false,
         },
-      }));
+      });
       break;
     default:
-      dispatch(actions.video.updateField({ licenseType: LicenseTypes.select }));
+      updateField({ licenseType: LicenseTypes.select });
       break;
   }
 };

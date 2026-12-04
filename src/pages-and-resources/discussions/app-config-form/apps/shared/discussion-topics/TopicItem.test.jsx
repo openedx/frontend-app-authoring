@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {
+  initializeMocks,
   queryAllByTestId,
   queryAllByText,
   queryByRole,
@@ -10,21 +11,10 @@ import {
   queryByText,
   queryByLabelText,
   render,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import MockAdapter from 'axios-mock-adapter';
+  userEvent,
+} from '@src/testUtils';
 import { Formik } from 'formik';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-
-import initializeStore from '../../../../../../store';
-import { executeThunk } from '../../../../../../utils';
-import { getDiscussionsProvidersUrl } from '../../../../data/api';
-import { fetchProviders } from '../../../../data/thunks';
-import { legacyApiResponse } from '../../../../factories/mockApiResponses';
 import messages from '../../../messages';
 import TopicItem from './TopicItem';
 
@@ -54,58 +44,29 @@ const additionalTopic = {
   onFocus: jest.fn(),
 };
 
-const courseId = 'course-v1:edX+TestX+Test_Course';
-
 describe('TopicItem', () => {
-  let axiosMock;
-  let store;
   let container;
 
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
-  });
-
-  afterEach(() => {
-    axiosMock.reset();
+    initializeMocks();
   });
 
   const createComponent = (props) => {
     const wrapper = render(
-      <AppProvider store={store}>
-        <IntlProvider locale="en">
-          <Formik initialValues={appConfig}>
-            <TopicItem {...props} />
-          </Formik>
-        </IntlProvider>
-      </AppProvider>,
+      <Formik initialValues={appConfig}>
+        <TopicItem {...props} />
+      </Formik>,
     );
     container = wrapper.container;
   };
 
-  const mockStore = async (mockResponse) => {
-    axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, mockResponse);
-    await executeThunk(fetchProviders(courseId), store.dispatch);
-  };
-
   test('displays a collapsible card for discussion topic', async () => {
-    await mockStore(legacyApiResponse);
     createComponent(generalTopic);
 
     expect(queryAllByTestId(container, 'course')).toHaveLength(1);
   });
 
   test('displays collapse view of general discussion topic', async () => {
-    await mockStore(legacyApiResponse);
     createComponent(generalTopic);
 
     const generalTopicNode = queryByTestId(container, 'course');
@@ -116,7 +77,6 @@ describe('TopicItem', () => {
 
   test('displays expand view of general discussion topic', async () => {
     const user = userEvent.setup();
-    await mockStore(legacyApiResponse);
     createComponent(generalTopic);
 
     const generalTopicNode = queryByTestId(container, 'course');
@@ -130,7 +90,6 @@ describe('TopicItem', () => {
 
   test('displays expand view of additional discussion topic', async () => {
     const user = userEvent.setup();
-    await mockStore(legacyApiResponse);
     createComponent(additionalTopic);
 
     const topicCard = queryByTestId(container, '13f106c6-6735-4e84-b097-0456cff55960');
@@ -144,7 +103,6 @@ describe('TopicItem', () => {
 
   test('renders delete topic popup with providerName, label, helping text, a delete and a cancel button', async () => {
     const user = userEvent.setup();
-    await mockStore(legacyApiResponse);
     createComponent(additionalTopic);
 
     const topicCard = queryByTestId(container, '13f106c6-6735-4e84-b097-0456cff55960');
@@ -161,7 +119,6 @@ describe('TopicItem', () => {
 
   test('shows help text on field focus', async () => {
     const user = userEvent.setup();
-    await mockStore(legacyApiResponse);
     createComponent(additionalTopic);
 
     const topicCard = await findByTestId(container, '13f106c6-6735-4e84-b097-0456cff55960');

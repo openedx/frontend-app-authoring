@@ -6,10 +6,6 @@ import { MockUseState } from '../../testUtils';
 import * as tinyMCE from '../../data/constants/tinyMCE';
 import { keyStore } from '../../utils';
 import pluginConfig from './pluginConfig';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
 import * as module from './hooks';
 
 jest.mock('react', () => ({
@@ -132,7 +128,6 @@ describe('TinyMceEditor hooks', () => {
         const setImage = jest.fn();
         const updateContent = jest.fn();
         const editorType = 'expandable';
-        const lmsEndpointUrl = getConfig().LMS_BASE_URL;
         const editor = {
           ui: { registry: { addButton, addToggleButton, addIcon } },
           on: jest.fn(),
@@ -151,7 +146,6 @@ describe('TinyMceEditor hooks', () => {
           openImgModal,
           openSourceCodeModal,
           setImage,
-          lmsEndpointUrl,
         })(editor);
         expect(addIcon.mock.calls).toEqual([['textToSpeech', tinyMCE.textToSpeechIcon]]);
         expect(addButton.mock.calls).toEqual([
@@ -211,7 +205,7 @@ describe('TinyMceEditor hooks', () => {
       const initialContent =
         `<img src="/static/soMEImagEURl1.jpeg"/><a href="/assets/v1/${baseAssetUrl}/test.pdf">test</a><img src="/${baseAssetUrl}@correct.png" /><img src="/${baseAssetUrl}/correct.png" />`;
       const learningContextId = 'course-v1:org+test+run';
-      const lmsEndpointUrl = getConfig().LMS_BASE_URL;
+      const lmsBaseUrl = getConfig().LMS_BASE_URL;
       it('returns updated src for text editor to update content', () => {
         const expected =
           `<img src="/${baseAssetUrl}@soMEImagEURl1.jpeg"/><a href="/${baseAssetUrl}@test.pdf">test</a><img src="/${baseAssetUrl}@correct.png" /><img src="/${baseAssetUrl}@correct.png" />`;
@@ -221,11 +215,10 @@ describe('TinyMceEditor hooks', () => {
       it('returns updated src with absolute url for expandable editor to update content', () => {
         const editorType = 'expandable';
         const expected =
-          `<img src="${lmsEndpointUrl}/${baseAssetUrl}@soMEImagEURl1.jpeg"/><a href="${lmsEndpointUrl}/${baseAssetUrl}@test.pdf">test</a><img src="${lmsEndpointUrl}/${baseAssetUrl}@correct.png" /><img src="${lmsEndpointUrl}/${baseAssetUrl}@correct.png" />`;
+          `<img src="${lmsBaseUrl}/${baseAssetUrl}@soMEImagEURl1.jpeg"/><a href="${lmsBaseUrl}/${baseAssetUrl}@test.pdf">test</a><img src="${lmsBaseUrl}/${baseAssetUrl}@correct.png" /><img src="${lmsBaseUrl}/${baseAssetUrl}@correct.png" />`;
         const actual = module.replaceStaticWithAsset({
           initialContent,
           editorType,
-          lmsEndpointUrl,
           learningContextId,
         });
         expect(actual).toEqual(expected);
@@ -250,15 +243,19 @@ describe('TinyMceEditor hooks', () => {
       it('returns content with updated img links', () => {
         const editorValue =
           `<img src="/${baseAssetUrl}/soME_ImagE_URl1"/> <a href="/${baseAssetUrl}@soMEImagEURl">testing link</a>`;
-        const lmsEndpointUrl = getConfig().LMS_BASE_URL;
-        const content = module.setAssetToStaticUrl({ editorValue, lmsEndpointUrl });
+        const content = module.setAssetToStaticUrl({ editorValue, removeLmsBaseUrl: true });
         expect(content).toEqual('<img src="/static/soME_ImagE_URl1"/> <a href="/static/soMEImagEURl">testing link</a>');
       });
       it('returns content with updated static img links', () => {
         const editorValue = '<img src="static/goku.img"/> <a href="static/goku.img">testing link</a>';
-        const lmsEndpointUrl = getConfig().LMS_BASE_URL;
-        const content = module.setAssetToStaticUrl({ editorValue, lmsEndpointUrl });
+        const content = module.setAssetToStaticUrl({ editorValue, removeLmsBaseUrl: true });
         expect(content).toEqual('<img src="/static/goku.img"/> <a href="/static/goku.img">testing link</a>');
+      });
+      it('makes absolute LMS asset links portable only when asked to remove the LMS base URL', () => {
+        const editorValue = `<img src="${getConfig().LMS_BASE_URL}/${baseAssetUrl}@pic.png"/>`;
+        expect(module.setAssetToStaticUrl({ editorValue, removeLmsBaseUrl: true }))
+          .toEqual('<img src="/static/pic.png"/>');
+        expect(module.setAssetToStaticUrl({ editorValue })).toEqual(editorValue);
       });
     });
 
@@ -266,8 +263,6 @@ describe('TinyMceEditor hooks', () => {
       const props = {
         editorContentHtml: null,
         editorType: 'text',
-        lmsEndpointUrl: getConfig().LMS_BASE_URL,
-        studioEndpointUrl: getConfig().STUDIO_BASE_URL,
         images: mockImagesRef,
         isLibrary: false,
         learningContextId: 'course+org+run',
@@ -394,7 +389,6 @@ describe('TinyMceEditor hooks', () => {
             openSourceCodeModal: props.openSourceCodeModal,
             setImage: props.setSelection,
             images: mockImagesRef,
-            lmsEndpointUrl: props.lmsEndpointUrl,
             learningContextId: props.learningContextId,
             imageToolbar: pluginConfig({ editorType: props.editorType }).imageToolbar,
           }),
@@ -577,6 +571,45 @@ describe('TinyMceEditor hooks', () => {
         expect(imagesRef.current).toEqual([mockImage]);
         expect(imagesRef.current[0].width).toBe(initialContentWidth);
         expect(imagesRef.current[0].height).toBe(initialContentHeight);
+      });
+
+      it('keeps the dimensions set in this session when the image list changes', () => {
+        const uploaded = {
+          ...mockImage,
+          id: 'asset-v1:TestX+Test01+Test0101+type@asset+block@uploaded.png',
+          url: '/asset-v1:TestX+Test01+Test0101+type@asset+block@uploaded.png',
+          width: undefined,
+          height: undefined,
+        };
+        // An image inserted before the list caught up with its upload: only known by its URL.
+        const inserted = {
+          externalUrl: 'http://localhost:18000/asset-v1:TestX+Test01+Test0101+type@asset+block@inserted.png',
+          width: 40,
+          height: 30,
+        };
+        const imagesRef = { current: null };
+        module.addImagesAndDimensionsToRef({ imagesRef, images: mockImages, editorContentHtml: mockEditorContentHtml });
+        // Resized in the editor
+        imagesRef.current = module.updateImageDimensions({
+          images: imagesRef.current,
+          url: mockImage.externalUrl,
+          width: 20,
+          height: 10,
+        }).result;
+        imagesRef.current = [...imagesRef.current, inserted];
+
+        // An upload fetches the list again.
+        module.addImagesAndDimensionsToRef({
+          imagesRef,
+          images: { ...mockImages, [uploaded.id]: uploaded },
+          editorContentHtml: mockEditorContentHtml,
+        });
+
+        expect(imagesRef.current).toEqual([
+          expect.objectContaining({ id: mockImage.id, width: 20, height: 10 }),
+          expect.objectContaining({ id: uploaded.id, width: undefined, height: undefined }),
+          inserted,
+        ]);
       });
     });
 

@@ -1,85 +1,68 @@
 import React from 'react';
 import {
-  render,
   fireEvent,
-  screen,
   initializeMocks,
-} from 'CourseAuthoring/testUtils';
-import { TranscriptInternal, hooks } from './Transcript';
+  screen,
+  waitFor,
+} from '@src/testUtils';
+import * as urls from '@src/editors/data/services/cms/urls';
+import {
+  courseBlockId,
+  renderWithVideoEditor,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import Transcript from './Transcript';
 
-jest.mock('./TranscriptActionMenu', () => jest.fn(() => <div>TranscriptActionMenu</div>));
+jest.mock(
+  './TranscriptActionMenu',
+  () =>
+    jest.fn(({ launchDeleteConfirmation }) => (
+      <button type="button" onClick={launchDeleteConfirmation}>TranscriptActionMenu</button>
+    )),
+);
 jest.mock('./LanguageSelector', () => jest.fn(() => <div>LanguageSelector</div>));
 
-const defaultProps = {
-  index: 0,
-  language: '',
-  transcriptUrl: undefined,
-  deleteTranscript: jest.fn(),
+let axiosMock;
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
+
+const renderTranscript = (props, videoState = {}) => {
+  const stateRef = { current: null };
+  renderWithVideoEditor(<Transcript index={0} {...props} />, { videoState, stateRef });
+  return stateRef;
 };
 
-describe('TranscriptInternal', () => {
-  const cancelDelete = jest.fn();
-  const deleteTranscript = jest.fn();
-  jest.spyOn(hooks, 'setUpDeleteConfirmation').mockReturnValue({
-    inDeleteConfirmation: false,
-    launchDeleteConfirmation: deleteTranscript,
-    cancelDelete,
-  });
-
+describe('Transcript', () => {
   beforeEach(() => {
-    initializeMocks();
+    ({ axiosMock } = initializeMocks());
   });
 
-  it('renders ActionRow and LanguageSelector when not in delete confirmation', () => {
-    render(<TranscriptInternal {...defaultProps} />);
+  it('shows a language selector and a delete button for a transcript without a language', () => {
+    renderTranscript({ language: '' });
     expect(screen.getByText('LanguageSelector')).toBeInTheDocument();
     expect(screen.getByRole('button')).toBeInTheDocument();
+    expect(screen.queryByText('TranscriptActionMenu')).not.toBeInTheDocument();
   });
 
-  it('renders TranscriptActionMenu when language is not empty', () => {
-    const props = { language: 'en', transcriptUrl: 'url' };
-    render(<TranscriptInternal {...defaultProps} {...props} />);
+  it('shows the action menu for a transcript with a language', () => {
+    renderTranscript({ language: 'en', transcriptUrl: 'url' });
     expect(screen.getByText('TranscriptActionMenu')).toBeInTheDocument();
   });
 
-  it('calls launchDeleteConfirmation when IconButton is clicked', () => {
-    render(<TranscriptInternal {...defaultProps} />);
+  it('asks for confirmation before deleting, and can be cancelled', () => {
+    renderTranscript({ language: '' });
     fireEvent.click(screen.getByRole('button'));
-    expect(deleteTranscript).toHaveBeenCalled();
-  });
-
-  it('renders delete confirmation card when inDeleteConfirmation is true', () => {
-    jest.spyOn(hooks, 'setUpDeleteConfirmation').mockReturnValue({
-      inDeleteConfirmation: true,
-      launchDeleteConfirmation: jest.fn(),
-      cancelDelete,
-    });
-    render(<TranscriptInternal {...defaultProps} />);
     expect(screen.getByText('Delete this transcript?')).toBeInTheDocument();
     expect(screen.getByText('Are you sure you want to delete this transcript?')).toBeInTheDocument();
-  });
-
-  it('calls cancelDelete when cancel button is clicked', () => {
-    jest.spyOn(hooks, 'setUpDeleteConfirmation').mockReturnValue({
-      inDeleteConfirmation: true,
-      launchDeleteConfirmation: jest.fn(),
-      cancelDelete,
-    });
-    render(<TranscriptInternal {...defaultProps} />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(cancelDelete).toHaveBeenCalled();
+    expect(screen.queryByText('Delete this transcript?')).not.toBeInTheDocument();
   });
 
-  it('calls deleteTranscript and cancelDelete when confirm delete is clicked', () => {
-    jest.spyOn(hooks, 'setUpDeleteConfirmation').mockReturnValue({
-      inDeleteConfirmation: true,
-      launchDeleteConfirmation: jest.fn(),
-      cancelDelete,
-    });
-    const props = { language: 'es', deleteTranscript };
-    render(<TranscriptInternal {...defaultProps} {...props} />);
+  it('deletes the transcript once confirmed', async () => {
+    axiosMock.onDelete(transcriptUrl).reply(200);
+    const stateRef = renderTranscript({ language: 'es' }, { videoId: 'vid', transcripts: ['en', 'es'] });
+    fireEvent.click(screen.getByText('TranscriptActionMenu'));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(deleteTranscript).toHaveBeenCalledWith({ language: 'es' });
-    expect(cancelDelete).toHaveBeenCalled();
+    expect(screen.queryByText('Delete this transcript?')).not.toBeInTheDocument();
+    await waitFor(() => expect(stateRef.current.transcripts).toEqual(['en']));
+    expect(JSON.parse(axiosMock.history.delete[0].data)).toEqual({ lang: 'es', edx_video_id: 'vid' });
   });
 });

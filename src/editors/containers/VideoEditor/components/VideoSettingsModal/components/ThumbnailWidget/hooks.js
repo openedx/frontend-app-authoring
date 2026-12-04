@@ -1,17 +1,5 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
-import { actions, thunkActions } from '../../../../../../data/redux';
 import * as constants from './constants';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
-
-export const state = {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  showSizeError: (args) => React.useState(args),
-};
 
 /** resampledFile({ canvasUrl, filename, mimeType })
  * resampledFile takes a canvasUrl, filename, and a valid mimeType. The
@@ -65,7 +53,7 @@ export const resampleImage = ({ image, filename }) => {
 
   ctx.drawImage(image, cropLeft, cropTop, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
 
-  const resampledFile = module.createResampledFile({ canvasUrl: canvas.toDataURL(), filename, mimeType: 'image/png' });
+  const resampledFile = createResampledFile({ canvasUrl: canvas.toDataURL(), filename, mimeType: 'image/png' });
   return [canvas.toDataURL(), resampledFile];
 };
 
@@ -89,9 +77,17 @@ export const checkValidSize = ({ file, onSizeFail }) => {
   return true;
 };
 
-export const fileInput = ({ setThumbnailSrc, imgRef, fileSizeError }) => {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
+/**
+ * The thumbnail file input. A picked image is shown at once, resampled if its dimensions are off, and uploaded.
+ * `updateField` and `uploadThumbnail` come from `useVideoEditor()`.
+ */
+export const fileInput = ({
+  setThumbnailSrc,
+  imgRef,
+  fileSizeError,
+  updateField,
+  uploadThumbnail,
+}) => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const ref = React.useRef();
   const click = () => ref.current.click();
@@ -99,7 +95,7 @@ export const fileInput = ({ setThumbnailSrc, imgRef, fileSizeError }) => {
     const file = e.target.files[0];
     const reader = new FileReader();
     if (
-      file && module.checkValidSize({
+      file && checkValidSize({
         file,
         onSizeFail: () => {
           fileSizeError.set();
@@ -110,18 +106,18 @@ export const fileInput = ({ setThumbnailSrc, imgRef, fileSizeError }) => {
         setThumbnailSrc(reader.result);
         const image = imgRef.current;
         image.onload = () => {
-          if (!module.checkValidDimensions({ width: image.naturalWidth, height: image.naturalHeight })) {
-            const [resampledUrl, resampledFile] = module.resampleImage({ image, filename: file.name });
+          if (!checkValidDimensions({ width: image.naturalWidth, height: image.naturalHeight })) {
+            const [resampledUrl, resampledFile] = resampleImage({ image, filename: file.name });
             setThumbnailSrc(resampledUrl);
-            dispatch(thunkActions.video.uploadThumbnail({ thumbnail: resampledFile }));
-            dispatch(actions.video.updateField({ thumbnail: resampledUrl }));
+            uploadThumbnail({ thumbnail: resampledFile });
+            updateField({ thumbnail: resampledUrl });
             return;
           }
-          dispatch(thunkActions.video.uploadThumbnail({ thumbnail: file }));
-          dispatch(actions.video.updateField({ thumbnail: reader.result }));
+          uploadThumbnail({ thumbnail: file });
+          updateField({ thumbnail: reader.result });
         };
       };
-      dispatch(actions.video.updateField({ thumbnail: ' ' }));
+      updateField({ thumbnail: ' ' });
       reader.readAsDataURL(file);
     }
   };
@@ -133,7 +129,8 @@ export const fileInput = ({ setThumbnailSrc, imgRef, fileSizeError }) => {
 };
 
 export const fileSizeError = () => {
-  const [showSizeError, setShowSizeError] = module.state.showSizeError(false);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [showSizeError, setShowSizeError] = React.useState(false);
   return {
     fileSizeError: {
       show: showSizeError,
@@ -143,8 +140,9 @@ export const fileSizeError = () => {
   };
 };
 
-export const deleteThumbnail = ({ dispatch }) => () => {
-  dispatch(actions.video.updateField({ thumbnail: null }));
+/** Removes the thumbnail, and uploads a blank one to replace it on the server. */
+export const deleteThumbnail = ({ updateField, uploadThumbnail }) => () => {
+  updateField({ thumbnail: null });
   const emptyCanvas = document.createElement('canvas');
   const ctx = emptyCanvas.getContext('2d');
   emptyCanvas.width = constants.MAX_WIDTH;
@@ -156,7 +154,7 @@ export const deleteThumbnail = ({ dispatch }) => () => {
     filename: 'blankThumbnail.png',
     mimeType: 'image/png',
   });
-  dispatch(thunkActions.video.uploadThumbnail({ thumbnail: file, emptyCanvas }));
+  uploadThumbnail({ thumbnail: file, emptyCanvas });
 };
 
 export default {

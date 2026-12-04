@@ -1,121 +1,78 @@
 import React from 'react';
 import {
-  render,
-  screen,
-  initializeMocks,
   fireEvent,
+  initializeMocks,
+  screen,
+  userEvent,
+  waitFor,
 } from '@src/testUtils';
-import { thunkActions, selectors } from '../../../../../../data/redux';
+import * as urls from '@src/editors/data/services/cms/urls';
+import {
+  courseBlockId,
+  libraryBlockId,
+  libraryId,
+  renderWithVideoEditor,
+  studioBaseUrl,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import TranscriptActionMenu from './TranscriptActionMenu';
 
-import * as componentModule from './TranscriptActionMenu';
+let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
 
-const TranscriptActionMenu = componentModule.TranscriptActionMenuInternal;
+const props = {
+  index: 1,
+  language: 'en',
+  launchDeleteConfirmation: jest.fn(),
+};
 
-jest.mock('react-redux', () => {
-  const dispatchFn = jest.fn().mockName('mockUseDispatch');
-  return {
-    ...jest.requireActual('react-redux'),
-    dispatch: dispatchFn,
-    useDispatch: jest.fn(() => dispatchFn),
-  };
-});
-
-jest.mock('../../../../../../data/redux', () => ({
-  thunkActions: {
-    video: {
-      deleteTranscript: jest.fn().mockName('thunkActions.video.deleteTranscript'),
-      replaceTranscript: jest.fn((args) => ({ replaceTranscript: args })).mockName(
-        'thunkActions.video.replaceTranscript',
-      ),
-      downloadTranscript: jest.fn().mockName('thunkActions.video.downloadTranscript'),
-    },
-  },
-  selectors: {
-    video: {
-      getTranscriptDownloadUrl: jest.fn(args => ({ getTranscriptDownloadUrl: args })).mockName(
-        'selectors.video.getTranscriptDownloadUrl',
-      ),
-      buildTranscriptUrl: jest.fn(args => ({ buildTranscriptUrl: args })).mockName(
-        'selectors.video.buildTranscriptUrl',
-      ),
-    },
-  },
-}));
-
-jest.mock('../../../../../../sharedComponents/FileInput', () => ({
-  FileInput: 'FileInput',
-  fileInput: jest.fn((args) => ({ click: jest.fn().mockName('click input'), onAddFile: args.onAddFile })),
-}));
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Actions dropdown' }));
 
 describe('TranscriptActionMenu', () => {
-  describe('hooks', () => {
-    describe('replaceFileCallback', () => {
-      const lang1Code = 'coDe';
-      const mockFile = 'sOmeEbytes';
-      const mockFileName = 'one.srt';
-      const mockEvent = { mockFile, name: mockFileName };
-      const mockDispatch = jest.fn();
-      const result = { newFile: { mockFile, name: mockFileName }, newFilename: mockFileName, language: lang1Code };
-
-      test('it dispatches the correct thunk', () => {
-        const cb = componentModule.hooks.replaceFileCallback({
-          dispatch: mockDispatch,
-          language: lang1Code,
-        });
-        cb(mockEvent);
-        expect(thunkActions.video.replaceTranscript).toHaveBeenCalledWith(result);
-        expect(mockDispatch).toHaveBeenCalledWith({ replaceTranscript: result });
-      });
-    });
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
   });
 
-  describe('renders', () => {
-    const props = {
-      index: 1,
-      language: 'lAnG',
-      launchDeleteConfirmation: jest.fn().mockName('launchDeleteConfirmation'),
-      // redux
-      getTranscriptDownloadUrl: jest.fn().mockName('selectors.video.getTranscriptDownloadUrl'),
-      buildTranscriptUrl: jest.fn().mockName('selectors.video.buildTranscriptUrl').mockImplementation((url) =>
-        url.transcriptUrl
-      ),
-    };
-    beforeEach(() => {
-      initializeMocks();
-    });
-
-    afterAll(() => {
-      jest.clearAllMocks();
-    });
-
-    test('renders as expected with default props', () => {
-      render(<TranscriptActionMenu {...props} />);
-      expect(screen.getByRole('button', { name: 'Actions dropdown' })).toBeInTheDocument();
-    });
-
-    test('snapshots: renders as expected with transcriptUrl props', () => {
-      render(<TranscriptActionMenu {...props} transcriptUrl="url" />);
-      const actionsDropdown = screen.getByRole('button', { name: 'Actions dropdown' });
-      expect(actionsDropdown).toBeInTheDocument();
-      fireEvent.click(actionsDropdown);
-      const downloadOption = screen.getByRole('link', { name: 'Download' });
-      expect(downloadOption).toBeInTheDocument();
-      expect(downloadOption).toHaveAttribute('href', 'url');
-    });
+  it('links to the transcript download of a course block', () => {
+    renderWithVideoEditor(<TranscriptActionMenu {...props} />);
+    openMenu();
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${transcriptUrl}?language_code=en`);
   });
 
-  describe('mapStateToProps', () => {
-    // type set to any to prevent warning on not matchig expected type on the selectors
-    const testState: any = { A: 'pple', B: 'anana', C: 'ucumber' };
-    test('getTranscriptDownloadUrl from video.getTranscriptDownloadUrl', () => {
-      expect(
-        componentModule.mapStateToProps(testState).getTranscriptDownloadUrl,
-      ).toEqual(selectors.video.getTranscriptDownloadUrl(testState));
-    });
+  it('links to the transcript download of a library block, through its handler', async () => {
+    axiosMock.onGet(urls.boundHandlerUrl({
+      blockId: libraryBlockId,
+      handlerName: 'studio_transcript',
+    })).reply(200, { handler_url: 'http://handler/' });
+    renderWithVideoEditor(<TranscriptActionMenu {...props} />, { learningContextId: libraryId });
+    openMenu();
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Download' }))
+        .toHaveAttribute('href', 'http://handler/translation?language_code=en')
+    );
   });
-  describe('mapDispatchToProps', () => {
-    test('deleteTranscript from thunkActions.video.deleteTranscript', () => {
-      expect(componentModule.mapDispatchToProps.downloadTranscript).toEqual(thunkActions.video.downloadTranscript);
+
+  it('links to the transcript of a video picked from the course videos', () => {
+    renderWithVideoEditor(<TranscriptActionMenu {...props} transcriptUrl="/media/en.srt" />);
+    openMenu();
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${studioBaseUrl()}/media/en.srt`);
+  });
+
+  it('asks to confirm deleting', () => {
+    renderWithVideoEditor(<TranscriptActionMenu {...props} />);
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(props.launchDeleteConfirmation).toHaveBeenCalled();
+  });
+
+  it('replaces the transcript with a picked file', async () => {
+    axiosMock.onDelete(transcriptUrl).reply(200);
+    axiosMock.onPost(transcriptUrl).reply(200, { edx_video_id: 'vid' });
+    const { container } = renderWithVideoEditor(<TranscriptActionMenu {...props} />, {
+      videoState: { videoId: 'vid', transcripts: ['en'] },
     });
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['1'], 'new.srt'));
+    await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
+    expect(axiosMock.history.delete).toHaveLength(1);
   });
 });

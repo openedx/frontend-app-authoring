@@ -5,23 +5,18 @@ import {
   Stack,
   Hyperlink,
 } from '@openedx/paragon';
-import PropTypes from 'prop-types';
 import React from 'react';
-import { connect } from 'react-redux';
-import { selectors } from '../../../../../../data/redux';
+import { useBlockTitle } from '@src/editors/data/apiHooks';
+import videoThumbnail from '@src/editors/data/images/videoThumbnail.svg';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import thumbnailMessages from '../ThumbnailWidget/messages';
 import hooks from './hooks';
 import LanguageNamesWidget from './LanguageNamesWidget';
-import videoThumbnail from '../../../../../../data/images/videoThumbnail.svg';
 
-// Exporting to test this component separately
-export const VideoPreviewWidget = ({
-  thumbnail,
-  videoSource,
-  transcripts,
-  blockTitle,
-}) => {
+const VideoPreviewWidget = () => {
   const intl = useIntl();
+  const { state: { thumbnail, videoSource, transcripts } } = useVideoEditor();
+  const blockTitle = useBlockTitle();
   const imgRef = React.useRef();
   const videoType = intl.formatMessage(hooks.getVideoType(videoSource));
   const thumbnailImage = thumbnail || videoThumbnail;
@@ -67,18 +62,4 @@ export const VideoPreviewWidget = ({
   );
 };
 
-VideoPreviewWidget.propTypes = {
-  videoSource: PropTypes.string.isRequired,
-  thumbnail: PropTypes.string.isRequired,
-  transcripts: PropTypes.arrayOf(PropTypes.string).isRequired,
-  blockTitle: PropTypes.string.isRequired,
-};
-
-export const mapStateToProps = (state) => ({
-  transcripts: selectors.video.transcripts(state),
-  videoSource: selectors.video.videoSource(state),
-  thumbnail: selectors.video.thumbnail(state),
-  blockTitle: selectors.app.blockTitle(state),
-});
-
-export default connect(mapStateToProps)(VideoPreviewWidget);
+export default VideoPreviewWidget;

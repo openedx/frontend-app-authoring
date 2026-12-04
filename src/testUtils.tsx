@@ -7,7 +7,6 @@
 import React from 'react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { jest } from '@jest/globals';
-import type { Store } from 'redux';
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { IntlProvider } from '@edx/frontend-platform/i18n';
@@ -25,11 +24,8 @@ import {
 
 import * as authzApi from '@src/authz/data/api';
 import { ToastContext, type ToastContextData } from './generic/toast-context';
-import initializeReduxStore, { type DeprecatedReduxState } from './store';
 import { getApiWaffleFlagsUrl } from './data/api';
 
-/** @deprecated Use React Query and/or regular React Context instead of redux */
-let reduxStore: Store;
 let queryClient: QueryClient;
 let axiosMock: MockAdapter;
 let validateUserPermissionsMock: jest.SpiedFunction<typeof authzApi.validateUserPermissions>;
@@ -119,7 +115,7 @@ const RouterAndRoute: React.FC<RouteOptions> = ({
 /**
  * Build a `renderHook` wrapper that provides a React Query client.
  * Use when a test needs a QueryClient but does not need the full app wrapper
- * (e.g. no redux/intl/router). Pairs with a module- or test-scoped QueryClient.
+ * (e.g. no intl/router). Pairs with a module- or test-scoped QueryClient.
  */
 export function makeQueryClientWrapper(
   client: QueryClient,
@@ -132,7 +128,7 @@ export function makeQueryClientWrapper(
 
 function makeWrapper({ extraWrapper, ...routeArgs }: WrapperOptions & RouteOptions = {}) {
   const AllTheProviders = ({ children }) => (
-    <AppProvider store={reduxStore} wrapWithRouter={false}>
+    <AppProvider wrapWithRouter={false}>
       <IntlProvider locale="en" messages={{}}>
         <QueryClientProvider client={queryClient}>
           <ToastContext.Provider value={mockToastContext}>
@@ -169,14 +165,12 @@ const defaultUser = {
  *
  * Returns the new `axiosMock` in case you need to mock out axios requests.
  */
-export function initializeMocks({ user = defaultUser, initialState = undefined }: {
+export function initializeMocks({ user = defaultUser }: {
   user?: { userId: number; username: string; };
-  initialState?: Partial<DeprecatedReduxState>;
 } = {}) {
   initializeMockApp({
     authenticatedUser: user,
   });
-  reduxStore = initializeReduxStore(initialState);
   queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -211,7 +205,6 @@ export function initializeMocks({ user = defaultUser, initialState = undefined }
   validateUserPermissionsMock = jest.spyOn(authzApi, 'validateUserPermissions').mockResolvedValue({});
 
   return {
-    reduxStore,
     axiosMock,
     mockShowToast: mockToastContext.showToast,
     mockCloseToast: mockToastContext.closeToast,

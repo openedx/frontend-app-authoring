@@ -4,16 +4,15 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import { useMediaQuery } from 'react-responsive';
 import { breakpoints } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { RequestStatus } from '../../data/constants';
 import { useEventListener } from '../../generic/hooks';
-import { getCourseOutlineInfo, getCourseOutlineInfoLoadingStatus } from '../data/selectors';
-import { getCourseOutlineInfoQuery, patchUnitItemQuery } from '../data/thunk';
+import { useCourseOutlineInfo, useMoveUnitItem } from '../data/apiHooks';
+import type { CourseOutlineData } from '../data/types';
+import { useCourseUnitContext } from '../CourseUnitContext';
 import { useIframe } from '../../generic/hooks/context/hooks';
 import { messageTypes } from '../constants';
 import { CATEGORIES, MOVE_DIRECTIONS } from './constants';
@@ -30,6 +29,9 @@ import {
   IXBlockInfo,
 } from './interfaces';
 
+/** The outline before it's loaded. A constant, so that it doesn't change on every render. */
+const emptyOutline = {} as CourseOutlineData;
+
 // eslint-disable-next-line import/prefer-default-export
 export const useMoveModal = ({
   isOpenModal,
@@ -37,12 +39,26 @@ export const useMoveModal = ({
   openModal,
   courseId,
 }: IUseMoveModalParams): IUseMoveModalReturn => {
-  const { blockId } = useParams<{ blockId: string; }>();
+  const { blockId = '' } = useParams<{ blockId: string; }>();
   const intl = useIntl();
-  const dispatch = useDispatch();
   const { sendMessageToIframe } = useIframe();
-  const courseOutlineInfo = useSelector(getCourseOutlineInfo);
-  const courseOutlineInfoLoadingStatus = useSelector(getCourseOutlineInfoLoadingStatus);
+  const { updateMovedXBlockParams, reportSavingError } = useCourseUnitContext();
+  const {
+    data: courseOutlineInfo = emptyOutline,
+    isLoading: isFirstLoad,
+    isReloading,
+    isSuccess: isCourseOutlineInfoLoaded,
+    error: courseOutlineInfoError,
+  } = useCourseOutlineInfo(courseId, isOpenModal);
+  // After a move, the outline is loaded again: don't show the old one meanwhile.
+  const isLoading = isFirstLoad || isReloading;
+  const moveMutation = useMoveUnitItem({ courseId, unitId: blockId });
+
+  useEffect(() => {
+    if (courseOutlineInfoError) {
+      reportSavingError(courseOutlineInfoError);
+    }
+  }, [courseOutlineInfoError, reportSavingError]);
 
   const initialValues = useMemo<IState>(() => ({
     childrenInfo: { children: courseOutlineInfo.childInfo?.children ?? [], category: CATEGORIES.KEYS.section },
@@ -188,36 +204,38 @@ export const useMoveModal = ({
     }));
   }, [isValidCategory, state.sourceXBlockInfo]);
 
-  const handleMoveXBlock = useCallback(() => {
+  const handleMoveXBlock = useCallback(async () => {
     const lastAncestor = state.visitedAncestors[state.visitedAncestors.length - 1];
-    dispatch(patchUnitItemQuery({
-      sourceLocator: state.sourceXBlockInfo.current.id,
-      targetParentLocator: lastAncestor.id,
-      title: state.sourceXBlockInfo.current.displayName,
-      currentParentLocator: blockId,
-      isMoving: true,
-      callbackFn: (sourceLocator: string) => {
-        sendMessageToIframe(messageTypes.completeXBlockMoving, { locator: sourceLocator });
-        closeModal();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      },
-    }));
-  }, [state, dispatch, blockId, closeModal]);
-
-  useEffect(() => {
-    if (isOpenModal && !Object.keys(courseOutlineInfo).length) {
-      dispatch(getCourseOutlineInfoQuery(courseId));
+    const sourceLocator = state.sourceXBlockInfo.current.id as string;
+    const targetParentLocator = lastAncestor.id as string;
+    try {
+      // Resolves right after the move, before the unit is refetched.
+      await moveMutation.mutateAsync({ sourceLocator, targetParentLocator });
+    } catch {
+      // The error alert shows the failure.
+      return;
     }
-  }, [isOpenModal, courseOutlineInfo, courseId, dispatch]);
+    updateMovedXBlockParams({
+      title: state.sourceXBlockInfo.current.displayName as string,
+      isSuccess: true,
+      isUndo: false,
+      sourceLocator,
+      targetParentLocator,
+      currentParentLocator: blockId,
+    });
+    sendMessageToIframe(messageTypes.completeXBlockMoving, { locator: sourceLocator });
+    closeModal();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [state, moveMutation, updateMovedXBlockParams, blockId, closeModal]);
 
   useEffect(() => {
-    if (isOpenModal && courseOutlineInfoLoadingStatus === RequestStatus.SUCCESSFUL) {
+    if (isOpenModal && isCourseOutlineInfoLoaded) {
       updateParentItemsData();
     }
-  }, [courseOutlineInfoLoadingStatus, isOpenModal, updateParentItemsData]);
+  }, [isCourseOutlineInfoLoaded, isOpenModal, updateParentItemsData]);
 
   useEffect(() => {
-    if (isOpenModal && courseOutlineInfoLoadingStatus === RequestStatus.SUCCESSFUL) {
+    if (isOpenModal && isCourseOutlineInfoLoaded) {
       updateChildrenItemsData();
       setDisplayedXBlocksCategories();
       enableMoveOperation(state.parentInfo.parent);
@@ -225,14 +243,14 @@ export const useMoveModal = ({
   }, [
     state.parentInfo,
     isOpenModal,
-    courseOutlineInfoLoadingStatus,
+    isCourseOutlineInfoLoaded,
     updateChildrenItemsData,
     setDisplayedXBlocksCategories,
     enableMoveOperation,
   ]);
 
   return {
-    isLoading: courseOutlineInfoLoadingStatus === RequestStatus.IN_PROGRESS,
+    isLoading,
     isValidMove: state.isValidMove,
     isExtraSmall,
     parentInfo: state.parentInfo,

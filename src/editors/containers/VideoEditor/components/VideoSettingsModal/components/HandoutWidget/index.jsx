@@ -1,6 +1,4 @@
 import React from 'react';
-import { connect } from 'react-redux';
-import PropTypes from 'prop-types';
 
 import {
   Button,
@@ -13,32 +11,32 @@ import {
 import { FileUpload, MoreHoriz } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 
-import { actions, selectors } from '@src/editors/data/redux';
-
+import { useEditorContext } from '@src/editors/EditorContext';
 import { FileInput } from '@src/editors/sharedComponents/FileInput';
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import UploadErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/UploadErrorAlert';
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
 import { ErrorContext } from '@src/editors/containers/VideoEditor/hooks';
-import { RequestKeys } from '@src/editors/data/constants/requests';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
+import { getHandoutDownloadUrl } from '@src/editors/containers/VideoEditor/data/videoState';
 import messages from './messages';
 import * as hooks from './hooks';
 
 /**
  * Collapsible Form widget controlling video handouts
  */
-const HandoutWidget = ({
-  // redux
-  isLibrary,
-  handout,
-  getHandoutDownloadUrl,
-  updateField,
-  isUploadError,
-}) => {
+const HandoutWidget = () => {
   const intl = useIntl();
+  const { isLibrary } = useEditorContext();
+  const {
+    state: { handout },
+    updateField,
+    uploadHandout,
+    isHandoutUploadError: isUploadError,
+  } = useVideoEditor();
   const [error] = React.useContext(ErrorContext).handout;
   const { fileSizeError } = hooks.fileSizeError();
-  const fileInput = hooks.fileInput({ fileSizeError });
+  const fileInput = hooks.fileInput({ fileSizeError, uploadHandout });
   const handoutName = hooks.parseHandoutName({ handout });
   const downloadLink = getHandoutDownloadUrl({ handout });
 
@@ -112,24 +110,4 @@ const HandoutWidget = ({
     null);
 };
 
-HandoutWidget.propTypes = {
-  // redux
-  isLibrary: PropTypes.bool.isRequired,
-  handout: PropTypes.shape({}).isRequired,
-  updateField: PropTypes.func.isRequired,
-  isUploadError: PropTypes.bool.isRequired,
-  getHandoutDownloadUrl: PropTypes.func.isRequired,
-};
-export const mapStateToProps = (state) => ({
-  isLibrary: selectors.app.isLibrary(state),
-  handout: selectors.video.handout(state),
-  getHandoutDownloadUrl: selectors.video.getHandoutDownloadUrl(state),
-  isUploadError: selectors.requests.isFailed(state, { requestKey: RequestKeys.uploadAsset }),
-});
-
-export const mapDispatchToProps = (dispatch) => ({
-  updateField: (payload) => dispatch(actions.video.updateField(payload)),
-});
-
-export const HandoutWidgetInternal = HandoutWidget; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(HandoutWidget);
+export default HandoutWidget;

@@ -1,10 +1,10 @@
 import React from 'react';
-import { useSelector, useStore } from 'react-redux';
 import { sendTrackEvent } from '@edx/frontend-platform/analytics';
 
 import './GamesEditor.scss';
 import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
-import { type EditorState, selectors } from '@src/editors/data/redux';
+import { useBlockTitle, useEditorBlock, useReturnUrl } from '@src/editors/data/apiHooks';
+import { useEditorAnalytics, useLatestBlockTitle } from '@src/editors/containers/EditorContainer/hooks';
 import { useEditorContext } from '@src/editors/EditorContext';
 import * as editorHooks from '@src/editors/hooks';
 import { isLibraryKey } from '@src/generic/key-utils';
@@ -15,8 +15,8 @@ import type { BlockEditorProps } from './types';
 
 /**
  * Mirrors the shared save's course refresh so the outline picks up the change.
- * The shared saveBlock thunk does this itself; this editor does not go
- * through it.
+ * The shared save (`useSaveBlock()`) does this itself; this editor does not
+ * go through it.
  */
 const triggerCourseRefresh = () => {
   const storageKey = 'courseRefreshTriggerOnComponentEditSave';
@@ -33,7 +33,6 @@ const triggerCourseRefresh = () => {
 
 export const GamesEditorForBlock = ({
   blockId,
-  studioEndpointUrl,
   onClose,
   returnFunction = null,
 }: BlockEditorProps) => {
@@ -44,8 +43,8 @@ export const GamesEditorForBlock = ({
   // libraries are deliberately not included: their blocks have legacy usage
   // keys, which the v2 resolver rejects, and they use the fixed route.
   const block = React.useMemo(() => (blockId
-    ? { blockId, studioEndpointUrl, isLibrary: isLibraryKey(learningContextId) }
-    : null), [blockId, studioEndpointUrl, learningContextId]);
+    ? { blockId, isLibrary: isLibraryKey(learningContextId) }
+    : null), [blockId, learningContextId]);
   const { state, actions } = useGameState(block);
   // False once this editor has gone away (Cancel -> Discard changes, or the
   // host moving to another block). A save can still be waiting on an upload at
@@ -57,20 +56,21 @@ export const GamesEditorForBlock = ({
       mountedRef.current = false;
     };
   }, []);
-  // The title lives in the editors' store, which EditorContainer's title
-  // header writes to; read it from the same place the shared save does.
-  const blockTitle = useSelector(selectors.app.blockTitle);
-  // The save reads the title from the store when it goes out, not from the
-  // last render: the title header commits a pending edit on blur, which
-  // EditorContainer triggers as Save starts, so the newest title may not have
-  // re-rendered yet. EditorContainer locks the header for the rest of the save.
-  const store = useStore<EditorState>();
-  const returnUrl = useSelector(selectors.app.returnUrl);
-  const analytics = useSelector(selectors.app.analytics);
+  // The title lives in the editor context, which EditorContainer's title
+  // header writes to; read it the same way the shared save does.
+  const blockTitle = useBlockTitle();
+  // The save reads the title when it goes out, not from the render that made
+  // `handleSave`: the title header commits a pending edit on blur, which
+  // EditorContainer triggers (and flushes) as Save starts, and the author can
+  // retitle while the save waits on an upload. EditorContainer locks the header
+  // once the override has been called.
+  const latestTitle = useLatestBlockTitle();
+  const returnUrl = useReturnUrl();
+  const analytics = useEditorAnalytics();
   // The title is saved by this editor but edited in EditorContainer's header, so the
   // game state never sees it change. Compare against the block as loaded.
-  const blockValue = useSelector(selectors.app.blockValue);
-  const isTitleDirty = !!blockValue && (blockTitle ?? '') !== (blockValue.data?.display_name ?? '');
+  const { data: savedBlock } = useEditorBlock();
+  const isTitleDirty = !!savedBlock && (blockTitle ?? '') !== (savedBlock.display_name ?? '');
   // Set the moment the block accepts a save. The container arms the
   // leave-page warning on `isDirty` until the save has resolved, but this
   // editor navigates away (a beforeunload) before that, so it has to answer
@@ -111,7 +111,7 @@ export const GamesEditorForBlock = ({
           isShuffled: content.isShuffled,
           hasTimer: content.hasTimer,
           cards: content.cards,
-          title: selectors.app.blockTitle(store.getState()),
+          title: latestTitle.current,
         });
       })
       .then((response) => {
@@ -139,7 +139,7 @@ export const GamesEditorForBlock = ({
         }
         return response;
       });
-  }, [actions, state.isLoaded, returnFunction, onClose, returnUrl, analytics]);
+  }, [actions, state.isLoaded, returnFunction, onClose, returnUrl, analytics, latestTitle]);
 
   return (
     <GameEditor
@@ -149,7 +149,6 @@ export const GamesEditorForBlock = ({
       // The load is owned by useGameState, so the editor is "finished" as soon
       // as that first fetch resolves.
       blockFinished={state.isLoaded}
-      studioEndpointUrl={studioEndpointUrl}
       settings={state.settings}
       type={state.type}
       list={state.list}

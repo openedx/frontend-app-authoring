@@ -1,85 +1,122 @@
-import { render, initializeMocks } from '@src/testUtils';
-import VideoEditor from '.';
-import * as hooks from './hooks';
+import {
+  fireEvent,
+  initializeMocks,
+  screen,
+  waitFor,
+} from '@src/testUtils';
+import { editorRender } from '@src/editors/editorTestRender';
+import Editor from '@src/editors/Editor';
+import * as urls from '@src/editors/data/services/cms/urls';
 
-const reduxSelectors = require('../../data/redux').selectors;
+const courseId = 'course-v1:Org+TS100+24';
+const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
+const unitId = 'block-v1:Org+TS100+24+type@vertical+block@unit';
 
-jest.mock('../EditorContainer', () => 'EditorContainer');
-jest.mock('./components/VideoEditorModal', () => 'VideoEditorModal');
+let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
+
+const block = {
+  display_name: 'My video',
+  data: '',
+  metadata: {
+    display_name: 'My video',
+    edx_video_id: '',
+    html5_sources: ['http://video.mp4'],
+    start_time: '00:00:00',
+    end_time: '00:00:00',
+  },
+};
+
+const mockBlockEndpoints = () => {
+  axiosMock.onGet(urls.block({ blockId })).reply(200, block);
+  axiosMock.onGet(urls.blockAncestor({ blockId })).reply(200, {
+    ancestors: [{
+      id: unitId,
+      display_name: 'Unit',
+      category: 'vertical',
+      has_children: true,
+    }],
+  });
+  axiosMock.onGet(urls.blockStudioView({ blockId })).reply(200, { html: '' });
+  axiosMock.onGet(urls.courseDetailsUrl({ learningContextId: courseId })).reply(200, {});
+  axiosMock.onGet(urls.courseVideos({ learningContextId: courseId })).reply(200, {
+    videos: [{
+      edx_video_id: 'picked-id',
+      client_video_id: 'picked.mp4',
+      course_video_image_url: 'http://picked.png',
+      created: '2024-01-01T00:00:00Z',
+      duration: 10,
+      status: 'Ready',
+      status_nontranslated: 'Ready',
+      transcripts: [],
+    }],
+  });
+  axiosMock.onGet(urls.videoFeatures()).reply(200, {
+    allowThumbnailUpload: true,
+    videoSharingEnabled: false,
+  });
+};
+
+const renderEditor = (path = '/') => {
+  const returnFunction = jest.fn(() => jest.fn());
+  editorRender(
+    <Editor
+      blockType="video"
+      blockId={blockId}
+      onClose={jest.fn()}
+      returnFunction={returnFunction}
+    />,
+    {
+      learningContextId: courseId,
+      blockId,
+      blockType: 'video',
+      routerProps: { initialEntries: [path] },
+    },
+  );
+  return { returnFunction };
+};
 
 describe('VideoEditor', () => {
-  const props = {
-    onClose: jest.fn().mockName('props.onClose'),
-    returnFunction: jest.fn().mockName('props.returnFunction'),
-  };
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
+    window.scrollTo = jest.fn();
+  });
 
-  describe('conditional rendering', () => {
-    let isFinishedSpy: jest.SpyInstance;
-    let isLibrarySpy: jest.SpyInstance;
-    let shouldCreateBlockSpy: jest.SpyInstance;
-    let errorsHookSpy: jest.SpyInstance;
-    let fetchVideoContentSpy: jest.SpyInstance;
+  it('shows a spinner until the video data has loaded, then the settings seeded from the block', async () => {
+    mockBlockEndpoints();
+    // Hold the studio view back, so the spinner shows
+    let releaseStudioView: () => void = () => {};
+    axiosMock.onGet(urls.blockStudioView({ blockId })).reply(() =>
+      new Promise((resolve) => {
+        releaseStudioView = () => resolve([200, { html: '' }]);
+      })
+    );
+    renderEditor();
+    expect(await screen.findByText('loading')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Video URL')).not.toBeInTheDocument();
+    releaseStudioView();
+    expect(await screen.findByDisplayValue('http://video.mp4')).toBeInTheDocument();
+    // The preview shows the block title
+    expect(screen.getByRole('heading', { level: 4, name: 'My video' })).toBeInTheDocument();
+  });
 
-    beforeEach(() => {
-      isFinishedSpy = jest.spyOn(reduxSelectors.requests, 'isFinished');
-      isLibrarySpy = jest.spyOn(reduxSelectors.app, 'isLibrary');
-      shouldCreateBlockSpy = jest.spyOn(reduxSelectors.app, 'shouldCreateBlock');
-      errorsHookSpy = jest.spyOn(hooks, 'errorsHook');
-      fetchVideoContentSpy = jest.spyOn(hooks, 'fetchVideoContent');
-      errorsHookSpy.mockReturnValue({ error: null, validateEntry: jest.fn() });
-      fetchVideoContentSpy.mockReturnValue(jest.fn());
-      isLibrarySpy.mockReturnValue(false);
-      initializeMocks();
-    });
+  it('saves the settings as edited, including an edit still in focus when Save is clicked', async () => {
+    mockBlockEndpoints();
+    axiosMock.onPost(urls.block({ blockId })).reply(200, { id: blockId });
+    const { returnFunction } = renderEditor();
+    const urlInput = await screen.findByDisplayValue('http://video.mp4');
+    fireEvent.change(urlInput, { target: { value: 'http://other.mp4' } });
+    // The field commits on blur; EditorContainer blurs the focused field before reading the content
+    urlInput.focus();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes and return to learning context' }));
+    await waitFor(() => expect(axiosMock.history.post).toHaveLength(1));
+    const body = JSON.parse(axiosMock.history.post[0].data);
+    expect(body.metadata.html5_sources).toEqual(['http://other.mp4']);
+    await waitFor(() => expect(returnFunction).toHaveBeenCalled());
+  });
 
-    afterEach(() => {
-      jest.clearAllMocks();
-    });
-
-    test('shows spinner when neither create workflow nor studio view finished', () => {
-      isFinishedSpy.mockReturnValue(false);
-      shouldCreateBlockSpy.mockReturnValue(false);
-      const { container } = render(<VideoEditor {...props} />);
-      expect(container.querySelector('.pgn__spinner')).toBeInTheDocument();
-      expect(container.querySelector('EditorContainer')).toBeInTheDocument();
-      expect(container.querySelector('VideoEditorModal')).not.toBeInTheDocument();
-    });
-
-    test('shows VideoEditorModal when isCreateWorkflow is true', () => {
-      isFinishedSpy.mockReturnValue(false);
-      shouldCreateBlockSpy.mockReturnValue(true);
-      const { container } = render(<VideoEditor {...props} />);
-      expect(container.querySelector('.pgn__spinner')).not.toBeInTheDocument();
-      expect(container.querySelector('EditorContainer')).toBeInTheDocument();
-      expect(container.querySelector('VideoEditorModal')).toBeInTheDocument();
-    });
-
-    test('shows VideoEditorModal when studioViewFinished is true', () => {
-      isFinishedSpy.mockReturnValue(true);
-      shouldCreateBlockSpy.mockReturnValue(false);
-
-      const { container } = render(<VideoEditor {...props} />);
-      expect(container.querySelector('.pgn__spinner')).not.toBeInTheDocument();
-      expect(container.querySelector('EditorContainer')).toBeInTheDocument();
-      expect(container.querySelector('VideoEditorModal')).toBeInTheDocument();
-    });
-
-    test('passes isLibrary, onClose, and returnFunction to VideoEditorModal', () => {
-      isFinishedSpy.mockReturnValue(true);
-      shouldCreateBlockSpy.mockReturnValue(false);
-      isLibrarySpy.mockReturnValue(true);
-
-      const { container } = render(<VideoEditor {...props} />);
-      expect(container.querySelector('.video-editor')).toBeInTheDocument();
-    });
-
-    test('calls fetchVideoContent and passes validateEntry to EditorContainer', () => {
-      isFinishedSpy.mockReturnValue(true);
-      shouldCreateBlockSpy.mockReturnValue(false);
-
-      render(<VideoEditor {...props} />);
-      expect(fetchVideoContentSpy).toHaveBeenCalled();
-      expect(errorsHookSpy).toHaveBeenCalled();
-    });
+  it('seeds the settings from a video picked in the gallery', async () => {
+    mockBlockEndpoints();
+    renderEditor('/?selectedVideoId=picked-id');
+    expect(await screen.findByDisplayValue('picked-id')).toBeInTheDocument();
   });
 });

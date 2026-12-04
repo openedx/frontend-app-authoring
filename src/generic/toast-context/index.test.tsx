@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { initializeMockApp } from '@edx/frontend-platform';
 import { AppProvider } from '@edx/frontend-platform/react';
 import { ToastContext, ToastProvider } from '.';
-import initializeStore from '../../store';
 
 interface WraperProps {
   children: React.ReactNode;
@@ -52,9 +51,8 @@ const TestComponentWithIcon = () => {
   return <div>Content</div>;
 };
 
-let store;
 const RootWrapper = ({ children }: WraperProps) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <ToastProvider>
       {children}
     </ToastProvider>
@@ -71,7 +69,6 @@ describe('<ToastProvider />', () => {
         roles: [],
       },
     });
-    store = initializeStore();
     jest.useFakeTimers();
   });
 

@@ -2,8 +2,11 @@ import { getConfig } from '@edx/frontend-platform';
 
 import CourseAuthoringPage from './CourseAuthoringPage';
 import PagesAndResources from './pages-and-resources/PagesAndResources';
-import { getApiWaffleFlagsUrl, getCourseAppsApiUrl } from './data/api';
-import { initializeMocks, render } from './testUtils';
+import { getApiWaffleFlagsUrl, getCourseAppsApiUrl, getCourseDetailsUrl } from './data/api';
+import { getStudioHomeApiUrl, getStudioHomeData } from './studio-home/data/api';
+import { studioHomeQueryKeys } from './studio-home/data/apiHooks';
+import studioHomeMock from './studio-home/__mocks__/studioHomeMock';
+import { initializeMocks, render, waitFor } from './testUtils';
 import { CourseAuthoringProvider } from './CourseAuthoringContext';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
@@ -15,6 +18,7 @@ jest.mock('react-router-dom', () => ({
   }),
 }));
 let axiosMock;
+let queryClient;
 
 const renderComponent = children =>
   render(
@@ -26,6 +30,7 @@ const renderComponent = children =>
 beforeEach(async () => {
   const mocks = initializeMocks();
   axiosMock = mocks.axiosMock;
+  queryClient = mocks.queryClient;
   axiosMock
     .onGet(getApiWaffleFlagsUrl(courseId))
     .reply(200, {});
@@ -115,5 +120,69 @@ describe('Course authoring page', () => {
       </CourseAuthoringPage>,
     );
     expect(await wrapper.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
+  });
+});
+
+describe('Course authoring page header', () => {
+  beforeEach(() => {
+    mockPathname = '/course/';
+    axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, {
+      course_id: courseId,
+      name: 'Demonstration Course',
+      number: 'TestX',
+      org: 'edX',
+    });
+  });
+
+  it('loads the Studio Home data that the header menus read, once', async () => {
+    // Like the app: don't refetch a query that was loaded less than an hour ago.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
+      ...studioHomeMock,
+      librariesV2Enabled: true,
+      canAccessAdvancedSettings: true,
+    });
+    const { container } = renderComponent(<CourseAuthoringPage />);
+
+    // The header only shows up once the course details are loaded. It reads the
+    // Studio Home data (for its content and settings menus) from the same query.
+    await waitFor(() => expect(container.querySelector('.studio-header')).toBeInTheDocument());
+    await waitFor(() => {
+      expect(queryClient.getQueryData(studioHomeQueryKeys.home())).toMatchObject({
+        librariesV2Enabled: true,
+        canAccessAdvancedSettings: true,
+      });
+    });
+    expect(axiosMock.history.get.filter((req) => req.url === getStudioHomeApiUrl()).length).toEqual(1);
+  });
+
+  it('loads the Studio Home data again when a course is opened, even if it is cached', async () => {
+    // Like the app: don't refetch a query that was loaded less than an hour ago.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+    queryClient.setQueryData(studioHomeQueryKeys.home(), { ...studioHomeMock, librariesV2Enabled: false });
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, { ...studioHomeMock, librariesV2Enabled: true });
+
+    renderComponent(<CourseAuthoringPage />);
+
+    await waitFor(() => {
+      expect(queryClient.getQueryData(studioHomeQueryKeys.home())).toMatchObject({ librariesV2Enabled: true });
+    });
+    expect(axiosMock.history.get.filter((req) => req.url === getStudioHomeApiUrl()).length).toEqual(1);
+  });
+
+  it('tries to load the Studio Home data again when a course is opened, if it failed before', async () => {
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+    axiosMock.onGet(getStudioHomeApiUrl()).replyOnce(500);
+    await expect(queryClient.fetchQuery({
+      queryKey: studioHomeQueryKeys.home(),
+      queryFn: getStudioHomeData,
+    })).rejects.toThrow('Request failed with status code 500');
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, { ...studioHomeMock, librariesV2Enabled: true });
+
+    renderComponent(<CourseAuthoringPage />);
+
+    await waitFor(() => {
+      expect(queryClient.getQueryData(studioHomeQueryKeys.home())).toMatchObject({ librariesV2Enabled: true });
+    });
   });
 });

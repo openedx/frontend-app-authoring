@@ -4,13 +4,9 @@ import { AppProvider } from '@edx/frontend-platform/react';
 import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { initializeMockApp } from '@edx/frontend-platform';
 
-import initializeStore from '../../../store';
-
 import { courseDetailsMock } from '../../__mocks__';
 import messages from './messages';
 import InstructorContainer from '.';
-
-let store;
 
 const onDeleteMock = jest.fn();
 const onChangeMock = jest.fn();
@@ -34,7 +30,7 @@ jest.mock('react-textarea-autosize', () =>
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <AppProvider store={store}>
+    <AppProvider>
       <InstructorContainer {...props} />
     </AppProvider>
   </IntlProvider>
@@ -57,8 +53,6 @@ describe('<InstructorContainer />', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders successfully', () => {

@@ -6,14 +6,11 @@ import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { AppProvider } from '@edx/frontend-platform/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import type { Store } from 'redux';
 import MockAdapter from 'axios-mock-adapter';
 
-import initializeStore from '../store';
 import SearchModal from './SearchModal';
 import { getContentSearchConfigUrl } from '../search-manager/data/api';
 
-let store: Store;
 let axiosMock: MockAdapter;
 
 const queryClient = new QueryClient({
@@ -24,13 +21,8 @@ const queryClient = new QueryClient({
   },
 });
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
-
 const RootWrapper = () => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <SearchModal courseId="" isOpen onClose={() => undefined} />
@@ -49,7 +41,6 @@ describe('<SearchModal />', () => {
         roles: [],
       },
     });
-    store = initializeStore();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });
 

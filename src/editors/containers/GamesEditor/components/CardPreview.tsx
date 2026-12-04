@@ -51,7 +51,7 @@ const PreviewSide = ({ field, text, imageUrl, imageAlt, withImages }: PreviewSid
 };
 
 /** The one-line summary a collapsed card shows in its heading. */
-const CardPreview = ({ card, type, studioEndpointUrl }: { card: Card; type: GameType; studioEndpointUrl: string; }) => {
+const CardPreview = ({ card, type }: { card: Card; type: GameType; }) => {
   const withImages = type === 'flashcards';
   return (
     <div className="preview-block position-relative w-100 mr-2">
@@ -59,14 +59,14 @@ const CardPreview = ({ card, type, studioEndpointUrl }: { card: Card; type: Game
         <PreviewSide
           field="term"
           text={card.term}
-          imageUrl={imageDisplayUrl(card.term_image, studioEndpointUrl)}
+          imageUrl={imageDisplayUrl(card.term_image)}
           imageAlt={imageAlt(card.term_image_alt, card.term)}
           withImages={withImages}
         />
         <PreviewSide
           field="definition"
           text={card.definition}
-          imageUrl={imageDisplayUrl(card.definition_image, studioEndpointUrl)}
+          imageUrl={imageDisplayUrl(card.definition_image)}
           imageAlt={imageAlt(card.definition_image_alt, card.definition)}
           withImages={withImages}
         />

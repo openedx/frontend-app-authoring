@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useSelector } from 'react-redux';
-import { selectors } from '@src/editors/data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
 import { camelizeKeys } from '@src/editors/utils';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import type { AxiosResponse } from 'axios';
@@ -25,8 +24,7 @@ export const useBlockHandlerData = <T>({
   handlerName,
   defaultData,
 }: UseBlockDataParams<T>) => {
-  const studioEndpointUrl = useSelector(selectors.app.studioEndpointUrl)!;
-  const isLibrary = useSelector(selectors.app.isLibrary);
+  const { isLibrary } = useEditorContext();
   const client = getAuthenticatedHttpClient();
   return useQuery<T>({
     queryKey: ['blockHandlerData', blockId, uniqueId, handlerName],
@@ -39,7 +37,6 @@ export const useBlockHandlerData = <T>({
       return client.get(
         await resolveHandlerUrl({
           blockId,
-          studioEndpointUrl,
           handlerName,
           isLibrary,
         }),

@@ -37,9 +37,8 @@ export const ToastContext = React.createContext<ToastContextData>({
 });
 
 // TODO: Temporary solution. Module-level references to showToast and closeToast, kept in sync by ToastProvider.
-// This allows calling them from outside React (e.g. Redux thunks)
+// This allows calling them from outside React (e.g. plain async functions)
 // without violating the Rules of Hooks.
-// This approach is used in Redux thunks as a workaround and will be migrated to React Query soon.
 let internalShowToast: ToastContextData['showToast'] = () => {};
 let internalCloseToast: ToastContextData['closeToast'] = () => {};
 
@@ -133,7 +132,7 @@ export function useToastContext(): ToastContextData {
 
 /**
  * Imperative API for triggering a toast notification from outside React
- * (e.g. Redux thunks, plain async functions). Requires that a <ToastProvider>
+ * (e.g. plain async functions). Requires that a <ToastProvider>
  * is mounted in the tree before this is called.
  */
 export function showToastOutsideReact(message: string, action?: ToastActionData) {
@@ -142,7 +141,7 @@ export function showToastOutsideReact(message: string, action?: ToastActionData)
 
 /**
  * Imperative API for closing the active toast from outside React
- * (e.g. Redux thunks, plain async functions). Requires that a <ToastProvider>
+ * (e.g. plain async functions). Requires that a <ToastProvider>
  * is mounted in the tree before this is called.
  */
 export function closeToastOutsideReact() {

@@ -1,24 +1,20 @@
 import { useState, useCallback } from 'react';
-import { useSelector } from 'react-redux';
 import { SearchField } from '@openedx/paragon';
 import { debounce } from 'lodash';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import type { Dispatch } from 'redux';
 
-import { getStudioHomeCoursesParams } from '@src/studio-home/data/selectors';
-import { updateStudioHomeCoursesCustomParams } from '@src/studio-home/data/slice';
-import { fetchStudioHomeData } from '@src/studio-home/data/thunks';
 import { LoadingSpinner } from '@src/generic/Loading';
 import CoursesTypesFilterMenu from './courses-types-filter-menu';
 import CoursesOrderFilterMenu from './courses-order-filter-menu';
 import './index.scss';
 import messages from './messages';
 import { CourseImportFilter } from './courses-imported-filter-modal';
+import { useCourseListParams } from '../CourseListContext';
 
 interface BaseFilter {
   currentPage: number;
-  search: string | undefined;
-  order: string | undefined;
+  search: string;
+  order: string;
   isFiltered: boolean;
   archivedOnly: boolean | undefined;
   activeOnly: boolean | undefined;
@@ -31,26 +27,22 @@ interface BaseFilter {
 const regexOnlyWhiteSpaces = /^\s+$/;
 
 interface Props {
-  dispatch: Dispatch<any>;
-  locationValue: string;
   onSubmitSearchField?: () => void;
   isLoading?: boolean;
 }
 
 const CoursesFilters = ({
-  dispatch,
-  locationValue = '',
   onSubmitSearchField,
   isLoading,
 }: Props) => {
-  const studioHomeCoursesParams = useSelector(getStudioHomeCoursesParams);
+  const { params, updateParams } = useCourseListParams();
   const {
     order,
     search,
     activeOnly,
     archivedOnly,
     cleanFilters,
-  } = studioHomeCoursesParams;
+  } = params;
   const [inputSearchValue, setInputSearchValue] = useState('');
 
   const intl = useIntl();
@@ -77,18 +69,7 @@ const CoursesFilters = ({
     };
 
     const filterParams = getFilterTypeData(baseFilters);
-    const filterParamsFormat = filterParams[filterType] || baseFilters;
-    const {
-      coursesOrderLabel,
-      coursesTypesLabel,
-      isFiltered,
-      orderTypeLabel,
-      cleanFilters: cleanFilterParams,
-      currentPage,
-      ...customParams
-    } = filterParamsFormat;
-    dispatch(updateStudioHomeCoursesCustomParams(filterParamsFormat));
-    dispatch(fetchStudioHomeData(locationValue, false, { page: 1, ...customParams }, true));
+    updateParams(filterParams[filterType] || baseFilters);
   };
 
   const handleSearchCourses = (searchValueDebounced: string) => {
@@ -102,14 +83,12 @@ const CoursesFilters = ({
     const hasOnlySpaces = regexOnlyWhiteSpaces.test(searchValueDebounced);
 
     if (valueFormatted !== search && !hasOnlySpaces && !cleanFilters) {
-      dispatch(updateStudioHomeCoursesCustomParams({
+      updateParams({
         currentPage: 1,
         isFiltered: true,
         cleanFilters: false,
         ...filterParams,
-      }));
-
-      dispatch(fetchStudioHomeData(locationValue, false, { page: 1, ...filterParams }, true));
+      });
     }
 
     setInputSearchValue(searchValueDebounced);

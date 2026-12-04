@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import {
   Form,
   IconButton,
@@ -16,9 +16,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import { ConfigureUnitData } from '@src/course-outline/data/types';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { messageTypes, PUBLISH_TYPES } from '@src/course-unit/constants';
-import { useConfigureUnitWithPageUpdates } from '@src/course-unit/data/apiHooks';
-import { getCourseUnitData } from '../data/selectors';
-import { updateQueryPendingStatus } from '../data/slice';
+import { useConfigureUnitWithPageUpdates, useCourseUnitXBlockInfo } from '@src/course-unit/data/apiHooks';
 import messages from './messages';
 import { isUnitPageNewDesignEnabled } from '../utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -44,9 +42,9 @@ const HeaderTitle = ({
   handleTitleEditSubmit,
 }: HeaderTitleProps) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const [titleValue, setTitleValue] = useState(unitTitle);
-  const currentItemData = useSelector(getCourseUnitData);
+  const { blockId } = useParams();
+  const { data: currentItemData = {} } = useCourseUnitXBlockInfo(blockId);
   const [isConfigureModalOpen, openConfigureModal, closeConfigureModal] = useToggle(false);
   const { canEditCourseContent } = useCourseAuthoringContext();
 
@@ -75,7 +73,6 @@ const HeaderTitle = ({
 
   useEffect(() => {
     setTitleValue(unitTitle);
-    dispatch(updateQueryPendingStatus(true));
   }, [unitTitle]);
 
   return (

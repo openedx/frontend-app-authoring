@@ -1,5 +1,4 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 
 import {
   Form,
@@ -18,6 +17,7 @@ import {
 
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import * as widgetHooks from '../hooks';
 import * as hooks from './hooks';
 import messages from './messages';
@@ -27,31 +27,31 @@ import messages from './messages';
  */
 const VideoSourceWidget = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
+  const { updateField, checkTranscriptsForImport } = useVideoEditor();
   const {
     videoId,
     videoSource: source,
     fallbackVideos,
     allowVideoDownloads: allowDownload,
   } = widgetHooks.widgetValues({
-    dispatch,
     fields: {
-      [widgetHooks.selectorKeys.videoSource]: widgetHooks.genericWidget,
-      [widgetHooks.selectorKeys.videoId]: widgetHooks.genericWidget,
-      [widgetHooks.selectorKeys.fallbackVideos]: widgetHooks.arrayWidget,
-      [widgetHooks.selectorKeys.allowVideoDownloads]: widgetHooks.genericWidget,
+      videoSource: widgetHooks.genericWidget,
+      videoId: widgetHooks.genericWidget,
+      fallbackVideos: widgetHooks.arrayWidget,
+      allowVideoDownloads: widgetHooks.genericWidget,
     },
   });
   const { videoIdChangeAlert } = hooks.videoIdChangeAlert();
   const { updateVideoId, updateVideoURL } = hooks.sourceHooks({
-    dispatch,
+    updateField,
+    checkTranscriptsForImport,
     previousVideoId: videoId.formValue,
     setAlert: videoIdChangeAlert.set,
   });
   const {
     addFallbackVideo,
     deleteFallbackVideo,
-  } = hooks.fallbackHooks({ fallbackVideos: fallbackVideos.formValue, dispatch });
+  } = hooks.fallbackHooks({ fallbackVideos: fallbackVideos.formValue, updateField });
 
   return (
     <CollapsibleFormWidget

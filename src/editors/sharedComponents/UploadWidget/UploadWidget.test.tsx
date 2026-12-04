@@ -1,6 +1,7 @@
 import { UploadWidgetProps } from '@src/editors/sharedComponents/UploadWidget/UploadWidget';
 import { UploadWidget } from '@src/editors/sharedComponents/UploadWidget/index';
 import { Formik, FormikConfig } from 'formik';
+import { getConfig, mergeConfig } from '@edx/frontend-platform';
 import { initializeMocks } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
 import fileMessage from '@src/files-and-videos/generic/messages';
@@ -37,13 +38,17 @@ const renderWidget = ({ props, formikProps }: RenderOpts) =>
     <Formik {...formikProps}>
       <UploadWidget {...props} />
     </Formik>,
-    { initialState: { app: { studioEndpointUrl: 'https://studio.local' } } },
   );
 
 describe('UploadWidget', () => {
   let axiosMock: MockAdapter;
+  const configuredStudio = getConfig().STUDIO_BASE_URL;
   beforeEach(() => {
     axiosMock = initializeMocks().axiosMock;
+    mergeConfig({ STUDIO_BASE_URL: 'https://studio.local' });
+  });
+  afterEach(() => {
+    mergeConfig({ STUDIO_BASE_URL: configuredStudio });
   });
   it('renders', () => {
     const screen = renderWidget({ props: defaultProps(), formikProps: defaultFormikProps() });
@@ -73,7 +78,7 @@ describe('UploadWidget', () => {
   });
   it('handles a file upload in a library.', async () => {
     const user = userEvent.setup();
-    axiosMock.onPut('http://localhost:18010/api/libraries/v2/blocks/pdf-block/assets/static/my-test-pdf.pdf')
+    axiosMock.onPut('https://studio.local/api/libraries/v2/blocks/pdf-block/assets/static/my-test-pdf.pdf')
       .withDelayInMs(1000).reply(
         201,
         {

@@ -1,15 +1,13 @@
-import { useSelector } from 'react-redux';
 import { Icon, Stack, useToggle } from '@openedx/paragon';
 import { InfoOutline as InfoOutlineIcon, Person } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import ModalNotification from '@src/generic/modal-notification';
 import { useIframe } from '@src/generic/hooks/context/hooks';
-import { getCourseUnitData } from '@src/course-unit/data/selectors';
 import { messageTypes, PUBLISH_TYPES } from '@src/course-unit/constants';
 import { SidebarFooter, SidebarHeader } from '@src/course-unit/legacy-sidebar/components';
 import useCourseUnitData from '@src/course-unit/legacy-sidebar/hooks';
 import ReleaseInfoComponent from '@src/course-unit/legacy-sidebar/components/ReleaseInfoComponent';
-import { useConfigureUnitWithPageUpdates } from '@src/course-unit/data/apiHooks';
+import { useConfigureUnitWithPageUpdates, useCourseUnitXBlockInfo } from '@src/course-unit/data/apiHooks';
 import messages from './messages';
 import UnitVisibilityInfo from './UnitVisibilityInfo';
 
@@ -22,7 +20,7 @@ const PublishControls = ({
   blockId,
   hideCopyButton = false,
 }: PublishControlsProps) => {
-  const unitData = useSelector(getCourseUnitData);
+  const { data: unitData = {} } = useCourseUnitXBlockInfo(blockId);
   const {
     title,
     locationId,

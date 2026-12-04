@@ -32,7 +32,7 @@ const requestError = (code: RequestErrorCode, detail?: string): RequestError =>
  * React (see gameStore) so that code resuming after an `await`, such as the
  * save waiting on an upload, reads it current; React subscribes to it through
  * `useSyncExternalStore`. Changes are the pure functions in gameTransitions.
- * React Query owns the requests. No Redux: this app is moving off it.
+ * React Query owns the requests.
  */
 export const useGameState = (block: BlockRef | null) => {
   const [store] = React.useState(() => createStore(t.initialState));

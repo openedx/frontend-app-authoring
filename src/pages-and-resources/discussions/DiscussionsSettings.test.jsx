@@ -1,41 +1,36 @@
 import ReactDOM from 'react-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  getConfig,
-  initializeMockApp,
-  setConfig,
-} from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider, PageWrap } from '@edx/frontend-platform/react';
+import { getConfig, setConfig } from '@edx/frontend-platform';
+import { PageWrap } from '@edx/frontend-platform/react';
 import {
   act,
   findByRole,
   fireEvent,
   getByRole,
+  initializeMocks,
   queryByLabelText,
   queryByRole,
   queryByTestId,
   queryByText,
   render,
   screen,
+  userEvent,
   waitFor,
   waitForElementToBeRemoved,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import MockAdapter from 'axios-mock-adapter';
+} from '@src/testUtils';
 import {
+  Link,
   Routes,
   Route,
-  MemoryRouter,
   useLocation,
 } from 'react-router-dom';
-import initializeStore from '@src/store';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { getCourseDetailsUrl } from '@src/data/api';
+import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 import PagesAndResourcesProvider from '../PagesAndResourcesProvider';
 import ltiMessages from './app-config-form/apps/lti/messages';
 import appMessages from './app-config-form/messages';
 import messages from './app-list/messages';
+import settingsMessages from './messages';
 import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from './data/api';
 import DiscussionsSettings from './DiscussionsSettings';
 import {
@@ -46,17 +41,17 @@ import {
   piazzaApiResponse,
 } from './factories/mockApiResponses';
 
+// Still the real alert, but it records every render, so a test can tell whether it ever showed up.
+jest.mock('@src/generic/ConnectionErrorAlert', () => {
+  const { createElement } = jest.requireActual('react');
+  const { default: Actual } = jest.requireActual('@src/generic/ConnectionErrorAlert');
+  return { __esModule: true, default: jest.fn((props) => createElement(Actual, props)) };
+});
+
 const courseId = 'course-v1:edX+TestX+Test_Course';
 let axiosMock;
-let store;
+let queryClient;
 let container;
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-    },
-  },
-});
 
 // Modal creates a portal. Overriding ReactDOM.createPortal allows portals to be tested in jest.
 ReactDOM.createPortal = jest.fn(node => node);
@@ -68,55 +63,62 @@ const LocationDisplay = () => {
 
 function renderComponent(route) {
   const wrapper = render(
-    <AppProvider store={store} wrapWithRouter={false}>
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[`${route}`]}>
-          <CourseAuthoringProvider courseId={courseId}>
-            <PagesAndResourcesProvider courseId={courseId}>
-              <Routes>
-                <Route
-                  path={`/course/${courseId}/pages-and-resources/discussion/configure/:appId`}
-                  element={
-                    <PageWrap>
-                      <DiscussionsSettings />
-                    </PageWrap>
-                  }
-                />
-                <Route
-                  path={`/course/${courseId}/pages-and-resources/discussion`}
-                  element={
-                    <PageWrap>
-                      <DiscussionsSettings />
-                    </PageWrap>
-                  }
-                />
-              </Routes>
-              <LocationDisplay />
-            </PagesAndResourcesProvider>
-          </CourseAuthoringProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </AppProvider>,
+    <CourseAuthoringProvider courseId={courseId}>
+      <PagesAndResourcesProvider courseId={courseId}>
+        <Routes>
+          <Route
+            path={`/course/${courseId}/pages-and-resources/discussion/configure/:appId`}
+            element={
+              <PageWrap>
+                <DiscussionsSettings />
+              </PageWrap>
+            }
+          />
+          <Route
+            path={`/course/${courseId}/pages-and-resources/discussion`}
+            element={
+              <PageWrap>
+                <DiscussionsSettings />
+              </PageWrap>
+            }
+          />
+          {/* Where closing the modal leads, with a way to open it again. */}
+          <Route
+            path={`/course/${courseId}/pages-and-resources`}
+            element={
+              <Link to={`/course/${courseId}/pages-and-resources/discussion/configure/piazza`}>
+                Configure Piazza
+              </Link>
+            }
+          />
+        </Routes>
+        <LocationDisplay />
+      </PagesAndResourcesProvider>
+    </CourseAuthoringProvider>,
+    { routerProps: { initialEntries: [route] } },
   );
   container = wrapper.container;
 }
+
+const providersRequestCount = () =>
+  axiosMock.history.get.filter(request => request.url === getDiscussionsProvidersUrl(courseId)).length;
+
+const settingsRequestCount = () =>
+  axiosMock.history.get.filter(request => request.url === getDiscussionsSettingsUrl(courseId)).length;
 
 describe('DiscussionsSettings', () => {
   let user;
   beforeEach(() => {
     user = userEvent.setup();
     const username = 'abc123';
-    initializeMockApp({
-      authenticatedUser: {
+    ({ axiosMock, queryClient } = initializeMocks({
+      user: {
         userId: 3,
         username,
         administrator: true,
         roles: [],
       },
-    });
-
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    }));
     axiosMock
       .onGet(getCourseDetailsUrl(courseId, username))
       .reply(200, { courseId, name: 'Course Test' });
@@ -228,6 +230,9 @@ describe('DiscussionsSettings', () => {
       await act(async () => {
         fireEvent.click(getByRole(container, 'button', { name: 'Next' }));
       });
+      // Wait for the settings of the selected provider to load.
+      await screen.findByTestId('ltiConfigForm');
+      const providersRequestsBeforeSave = providersRequestCount();
       await act(async () => {
         fireEvent.click(getByRole(container, 'button', { name: 'Save' }));
       });
@@ -240,6 +245,79 @@ describe('DiscussionsSettings', () => {
       // Confirm route is correct
       const locationDisplay = await screen.findByTestId('location-display');
       await waitFor(() => expect(locationDisplay.textContent).toEqual(`/course/${courseId}/pages-and-resources`));
+
+      // Saving can change the provider in use, so the providers are loaded again.
+      expect(providersRequestCount()).toBeGreaterThan(providersRequestsBeforeSave);
+      expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expect.objectContaining({
+        context_key: courseId,
+        provider_type: 'piazza',
+      }));
+    });
+
+    test('loads the settings again every time the modal is opened', async () => {
+      // Like the app, where queries stay fresh for an hour.
+      queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+      renderComponent(`/course/${courseId}/pages-and-resources/discussion/configure/piazza`);
+      await waitForElementToBeRemoved(screen.queryByRole('status'));
+      expect(getByRole(container, 'textbox', { name: 'Consumer Key' })).toHaveValue('client_key_123');
+
+      await user.click(screen.getByLabelText('Close'));
+      const reopenLink = await screen.findByRole('link', { name: 'Configure Piazza' });
+
+      // The same course fields can be changed elsewhere, Advanced Settings for instance.
+      const changedSettings = generatePiazzaApiResponse(true);
+      changedSettings.lti_configuration.lti_1p1_client_key = 'changed_key';
+      axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(200, changedSettings);
+      await user.click(reopenLink);
+
+      expect(await screen.findByDisplayValue('changed_key')).toBeInTheDocument();
+      expect(settingsRequestCount()).toBe(2);
+    });
+
+    test('just closes the modal after a save, even if loading the settings again would fail', async () => {
+      renderComponent(`/course/${courseId}/pages-and-resources/discussion/configure/piazza`);
+      await waitForElementToBeRemoved(screen.queryByRole('status'));
+      axiosMock.onPost(getDiscussionsSettingsUrl(courseId)).reply(200, generatePiazzaApiResponse(true));
+      axiosMock.onGet(getDiscussionsSettingsUrl(courseId)).reply(500);
+
+      const settingsRequestsBeforeSave = settingsRequestCount();
+
+      await user.click(getByRole(container, 'button', { name: 'Save' }));
+
+      const locationDisplay = await screen.findByTestId('location-display');
+      await waitFor(() => expect(locationDisplay.textContent).toEqual(`/course/${courseId}/pages-and-resources`));
+      expect(axiosMock.history.post).toHaveLength(1);
+      // The settings were asked for again, and that failed, but the modal closed without showing it.
+      expect(settingsRequestCount()).toBe(settingsRequestsBeforeSave + 1);
+      expect(ConnectionErrorAlert).not.toHaveBeenCalled();
+    });
+
+    test('marks the settings step incomplete while the form has errors', async () => {
+      renderComponent(`/course/${courseId}/pages-and-resources/discussion/configure/piazza`);
+      await waitForElementToBeRemoved(screen.queryByRole('status'));
+
+      const consumerKey = getByRole(container, 'textbox', { name: 'Consumer Key' });
+      expect(queryByText(container, settingsMessages.Incomplete.defaultMessage)).not.toBeInTheDocument();
+
+      await user.clear(consumerKey);
+      await user.tab();
+      expect(await screen.findByText(settingsMessages.Incomplete.defaultMessage)).toBeInTheDocument();
+
+      await user.type(consumerKey, 'key');
+      await waitFor(() =>
+        expect(queryByText(container, settingsMessages.Incomplete.defaultMessage)).not.toBeInTheDocument()
+      );
+    });
+
+    test('keeps the provider being configured selected when going back', async () => {
+      renderComponent(`/course/${courseId}/pages-and-resources/discussion/configure/discourse`);
+      await waitForElementToBeRemoved(screen.queryByRole('status'));
+
+      await user.click(getByRole(container, 'button', { name: appMessages.backButton.defaultMessage }));
+
+      await waitFor(() => expect(queryByTestId(container, 'appList')).toBeInTheDocument());
+      expect(getByRole(container, 'checkbox', { name: 'Select Discourse' })).toBeChecked();
+      expect(getByRole(container, 'checkbox', { name: 'Select Piazza' })).not.toBeChecked();
     });
 
     test('requires confirmation if changing provider', async () => {
@@ -263,6 +341,31 @@ describe('DiscussionsSettings', () => {
       await user.click(getByRole(container, 'button', { name: 'Save' }));
 
       await waitFor(() => expect(queryByRole(container, 'dialog', { name: 'OK' })).toBeInTheDocument());
+    });
+
+    test('saves the new provider once the change is confirmed', async () => {
+      axiosMock.onPost(getDiscussionsSettingsUrl(courseId)).reply(200, {
+        ...generatePiazzaApiResponse(true),
+        provider_type: 'discourse',
+      });
+      renderComponent(`/course/${courseId}/pages-and-resources/discussion/configure/discourse`);
+      await waitForElementToBeRemoved(screen.queryByRole('status'));
+
+      await user.type(getByRole(container, 'textbox', { name: 'Consumer Key' }), 'key');
+      await user.type(getByRole(container, 'textbox', { name: 'Consumer Secret' }), 'secret');
+      await user.type(getByRole(container, 'textbox', { name: 'Launch URL' }), 'http://example.test');
+      await user.click(getByRole(container, 'button', { name: 'Save' }));
+
+      const dialog = await findByRole(container, 'dialog', { name: 'OK' });
+      expect(axiosMock.history.post.length).toBe(0);
+      await user.click(getByRole(dialog, 'button', { name: 'OK' }));
+
+      await waitFor(() => expect(axiosMock.history.post.length).toBe(1));
+      expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expect.objectContaining({
+        provider_type: 'discourse',
+      }));
+      const locationDisplay = await screen.findByTestId('location-display');
+      await waitFor(() => expect(locationDisplay.textContent).toEqual(`/course/${courseId}/pages-and-resources`));
     });
 
     test('can cancel confirmation', async () => {
@@ -323,6 +426,7 @@ describe('DiscussionsSettings', () => {
         expect.stringContaining('We encountered a technical error when loading this page.'),
       );
       expect(alert.innerHTML).toEqual(expect.stringContaining(getConfig().SUPPORT_URL));
+      expect(ConnectionErrorAlert).toHaveBeenCalled();
     });
   });
 
@@ -423,18 +527,17 @@ describe.each([
   { isAdmin: true, isAdminOnlyConfig: true },
 ])('LTI Admin only config test', ({ isAdmin, isAdminOnlyConfig }) => {
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
+    ({ axiosMock } = initializeMocks({
+      user: {
         userId: 3,
         username: 'abc123',
         administrator: isAdmin,
         roles: [],
       },
-    });
-
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-
+    }));
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, 'abc123'))
+      .reply(200, { courseId, name: 'Course Test' });
     axiosMock.onGet(getDiscussionsProvidersUrl(courseId))
       .reply(200, generateProvidersApiResponse(isAdminOnlyConfig));
     axiosMock.onGet(getDiscussionsSettingsUrl(courseId))
@@ -468,6 +571,14 @@ describe.each([
         expect(queryByTestId(container, 'ltiConfigFields')).not.toBeInTheDocument();
       }
     });
+
+    // Only global staff can save a provider that is configured by admins only.
+    const canSubmit = isAdmin || !isAdminOnlyConfig;
+    if (canSubmit) {
+      expect(getByRole(container, 'button', { name: 'Save' })).toBeInTheDocument();
+    } else {
+      expect(queryByRole(container, 'button', { name: 'Save' })).not.toBeInTheDocument();
+    }
   });
 });
 
@@ -479,17 +590,14 @@ describe.each([
 
   beforeEach(() => {
     const username = 'abc123';
-    initializeMockApp({
-      authenticatedUser: {
+    ({ axiosMock } = initializeMocks({
+      user: {
         userId: 3,
         username,
         administrator: true,
         roles: [],
       },
-    });
-
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    }));
 
     axiosMock.onGet(getDiscussionsProvidersUrl(courseId))
       .reply(200, generateProvidersApiResponse(false));

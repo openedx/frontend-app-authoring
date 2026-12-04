@@ -1,20 +1,11 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
 
-import { actions, selectors } from '../../../../data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
 import * as textEditorHooks from '../../hooks';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
+import { useDisplayTitle } from './displayTitle';
 
 export const { navigateCallback } = textEditorHooks;
-
-export const state = {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  localTitle: (args) => React.useState(args),
-};
+export { useDisplayTitle };
 
 export const hooks = {
   isEditing: () => {
@@ -27,17 +18,21 @@ export const hooks = {
     };
   },
 
-  localTitle: ({ dispatch, stopEditing }) => {
+  localTitle: ({ stopEditing }) => {
     // eslint-disable-next-line react-hooks/rules-of-hooks
-    const title = useSelector(selectors.app.displayTitle);
-    const [localTitle, setLocalTitle] = module.state.localTitle(title);
+    const title = useDisplayTitle();
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const { setEditedTitle } = useEditorContext();
+    // The header only mounts once the block has loaded, so there is a title to start from by then.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const [localTitle, setLocalTitle] = React.useState(/** @type {string} */ (title));
     return {
       updateTitle: (e) => {
         if (localTitle.length <= 0) {
           setLocalTitle(title);
           stopEditing();
         } else if (!e.currentTarget.contains(e.relatedTarget)) {
-          dispatch(actions.app.setBlockTitle(localTitle));
+          setEditedTitle(localTitle);
           stopEditing();
         }
       },
@@ -51,17 +46,14 @@ export const hooks = {
   },
 };
 
-export const localTitleHooks = ({ dispatch }) => {
-  const { isEditing, startEditing, stopEditing } = module.hooks.isEditing();
+export const localTitleHooks = () => {
+  const { isEditing, startEditing, stopEditing } = hooks.isEditing();
   const {
     localTitle,
     handleChange,
     updateTitle,
     cancelEdit,
-  } = module.hooks.localTitle({
-    dispatch,
-    stopEditing,
-  });
+  } = hooks.localTitle({ stopEditing });
   return {
     isEditing,
     startEditing,

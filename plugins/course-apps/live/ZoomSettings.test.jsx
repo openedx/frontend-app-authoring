@@ -8,7 +8,6 @@ import {
 
 import ReactDOM from 'react-dom';
 
-import { executeThunk } from 'CourseAuthoring/utils';
 import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
 import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
 import { getCourseAppsApiUrl, getCourseDetailsUrl } from 'CourseAuthoring/data/api';
@@ -19,13 +18,11 @@ import {
   configurationProviders,
 } from './factories/mockApiResponses';
 
-import { fetchLiveConfiguration, fetchLiveProviders } from './data/thunks';
-import { providerConfigurationApiUrl, providersApiUrl } from './data/api';
+import { getLiveConfigurationUrl, getLiveProvidersUrl } from './data/api';
 import messages from './messages';
 
 let axiosMock;
 let container;
-let store;
 const liveSettingsUrl = `/course/${courseId}/pages-and-resources/live/settings`;
 
 // Modal creates a portal. Overriding ReactDOM.createPortal allows portals to be tested in jest.
@@ -51,26 +48,22 @@ const renderComponent = () => {
   container = wrapper.container;
 };
 
-const mockStore = async ({
+const mockLiveApi = ({
   usernameSharing = false,
   emailSharing = false,
   enabled = true,
   piiSharingAllowed = true,
 }) => {
-  const fetchProviderConfigUrl = `${providersApiUrl}/${courseId}/`;
-  const fetchLiveConfigUrl = `${providerConfigurationApiUrl}/${courseId}/`;
-
-  axiosMock.onGet(fetchProviderConfigUrl).reply(200, configurationProviders(emailSharing, usernameSharing));
-  axiosMock.onGet(fetchLiveConfigUrl).reply(200, generateLiveConfigurationApiResponse(enabled, piiSharingAllowed));
-
-  await executeThunk(fetchLiveProviders(courseId), store.dispatch);
-  await executeThunk(fetchLiveConfiguration(courseId), store.dispatch);
+  axiosMock.onGet(getLiveProvidersUrl(courseId)).reply(200, configurationProviders(emailSharing, usernameSharing));
+  axiosMock.onGet(getLiveConfigurationUrl(courseId)).reply(
+    200,
+    generateLiveConfigurationApiResponse(enabled, piiSharingAllowed),
+  );
 };
 
 describe('Zoom Settings', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
-    store = mocks.reduxStore;
     axiosMock = mocks.axiosMock;
 
     axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, {
@@ -94,7 +87,7 @@ describe('Zoom Settings', () => {
   });
 
   test('LTI fields are visible when pii sharing is enabled', async () => {
-    await mockStore({ piiSharingAllowed: true });
+    mockLiveApi({ piiSharingAllowed: true });
     renderComponent();
 
     const spinner = getByRole(container, 'status');
@@ -118,7 +111,7 @@ describe('Zoom Settings', () => {
   test(
     'Only connect to support message is visible when pii sharing is disabled',
     async () => {
-      await mockStore({ piiSharingAllowed: false });
+      mockLiveApi({ piiSharingAllowed: false });
       renderComponent();
 
       const spinner = getByRole(container, 'status');
@@ -142,7 +135,7 @@ describe('Zoom Settings', () => {
 
   test('Provider Configuration should be displayed correctly', async () => {
     const apiDefaultResponse = generateLiveConfigurationApiResponse(true, true);
-    await mockStore({ piiSharingAllowed: true });
+    mockLiveApi({ piiSharingAllowed: true });
     renderComponent();
 
     const spinner = getByRole(container, 'status');

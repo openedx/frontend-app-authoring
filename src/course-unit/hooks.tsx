@@ -4,77 +4,80 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToggle } from '@openedx/paragon';
 import { camelCaseObject } from '@edx/frontend-platform/utils';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { useUnlinkDownstream } from '@src/generic/unlink-modal';
-import { DeprecatedReduxState } from '@src/store';
-import { RequestStatus } from '@src/data/constants';
 import { useClipboard } from '@src/generic/clipboard';
 import { useEventListener } from '@src/generic/hooks';
 import { useIframe } from '@src/generic/hooks/context/hooks';
-import { COURSE_BLOCK_NAMES, iframeMessageTypes } from '@src/constants';
+import { COURSE_BLOCK_NAMES, iframeMessageTypes, NOTIFICATION_MESSAGES } from '@src/constants';
+import type { CreateCourseXBlockType } from '@src/course-outline/data/api';
 
 import { messageTypes } from './constants';
+import { STATIC_FILE_NOTICES_STORAGE_KEY, useCourseUnitContext } from './CourseUnitContext';
 import {
-  createNewCourseXBlock,
-  deleteUnitItemQuery,
-  duplicateUnitItemQuery,
-  editCourseItemQuery,
-  fetchCourseSectionVerticalData,
-  fetchCourseVerticalChildrenData,
-  getCourseOutlineInfoQuery,
-  patchUnitItemQuery,
-  updateCourseUnitSidebar,
-} from './data/thunk';
-import {
-  getCanEdit,
-  getCourseOutlineInfo,
-  getCourseSectionVertical,
-  getCourseUnitData,
-  getCourseVerticalChildren,
-  getErrorMessage,
-  getIsLoading,
-  getMovedXBlockParams,
-  getSavingStatus,
-  getSequenceStatus,
-  getStaticFileNotices,
-} from './data/selectors';
-import {
-  changeEditTitleFormOpen,
-  updateMovedXBlockParams,
-  updateQueryPendingStatus,
-} from './data/slice';
+  courseUnitQueryKeys,
+  unitPageQueryOptions,
+  useCourseSectionVertical,
+  useCourseVerticalChildren,
+  useCreateCourseXBlock,
+  useDeleteUnitItem,
+  useDuplicateUnitItem,
+  useEditUnitDisplayName,
+  useMoveUnitItem,
+  useRefreshCourseUnit,
+  useReloadCourseUnit,
+} from './data/apiHooks';
+import type { XBlockTypes } from './xblock-container-iframe/types';
+
+/**
+ * The children of the container. The API sends more fields than `CourseContainerChildrenData`
+ * lists, and the XBlock iframe needs some of them.
+ */
+interface UnitPageChildren {
+  children: XBlockTypes[];
+  canPasteComponent?: boolean;
+  isPublished?: boolean;
+}
+
+const emptyChildren: UnitPageChildren = {
+  children: [],
+  isPublished: true,
+};
 
 export const useCourseUnit = ({
   courseId,
   blockId,
 }: { courseId: string; blockId: string; }) => {
-  const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
   const { sendMessageToIframe } = useIframe();
   const [addComponentTemplateData, setAddComponentTemplateData] = useState(undefined);
   const [isMoveModalOpen, openMoveModal, closeMoveModal] = useToggle(false);
+  const {
+    isTitleEditFormOpen,
+    setIsTitleEditFormOpen,
+    movedXBlockParams,
+    updateMovedXBlockParams,
+    staticFileNotices,
+    isSavingFailed,
+    savingErrorMessage,
+  } = useCourseUnitContext();
 
-  const courseUnit = useSelector(getCourseUnitData);
-  const savingStatus = useSelector(getSavingStatus);
-  const isLoading = useSelector(getIsLoading);
-  const errorMessage = useSelector(getErrorMessage);
-  const sequenceStatus = useSelector(getSequenceStatus);
-  const { draftPreviewLink, publishedPreviewLink, xblockInfo = {} } = useSelector(getCourseSectionVertical);
-  const courseVerticalChildren = useSelector(getCourseVerticalChildren);
-  const staticFileNotices = useSelector(getStaticFileNotices);
+  const sectionVerticalQuery = useCourseSectionVertical(blockId, unitPageQueryOptions);
+  const childrenQuery = useCourseVerticalChildren(blockId, unitPageQueryOptions);
+  const isLoading = sectionVerticalQuery.isLoading || childrenQuery.isLoading;
+  const isLoadingFailed = sectionVerticalQuery.isLoadingError;
+  const { draftPreviewLink, publishedPreviewLink } = sectionVerticalQuery.data ?? {};
+  const courseUnit = sectionVerticalQuery.data?.xblockInfo ?? {};
+  const courseVerticalChildren = (childrenQuery.data as UnitPageChildren | undefined) ?? emptyChildren;
   const navigate = useNavigate();
-  const isTitleEditFormOpen = useSelector((state: DeprecatedReduxState) => state.courseUnit.isTitleEditFormOpen);
-  const canEdit = useSelector(getCanEdit);
-  const courseOutlineInfo = useSelector(getCourseOutlineInfo);
-  const movedXBlockParams = useSelector(getMovedXBlockParams);
   const { currentlyVisibleToStudents } = courseUnit;
-  const { sharedClipboardData, showPasteXBlock, showPasteUnit } = useClipboard(canEdit);
+  const { sharedClipboardData, showPasteXBlock, showPasteUnit } = useClipboard();
   const { canPasteComponent } = courseVerticalChildren;
-  const { displayName: unitTitle, category: unitCategory } = xblockInfo;
+  const { displayName: unitTitle, category: unitCategory } = courseUnit;
   const sequenceId = courseUnit.ancestorInfo?.ancestors[0]?.id;
   const sectionId = courseUnit.ancestorInfo?.ancestors[1]?.id;
   const isUnitVerticalType = unitCategory === COURSE_BLOCK_NAMES.vertical.id;
@@ -102,12 +105,13 @@ export const useCourseUnit = ({
   };
 
   const handleTitleEdit = () => {
-    dispatch(changeEditTitleFormOpen(!isTitleEditFormOpen));
+    setIsTitleEditFormOpen(!isTitleEditFormOpen);
   };
 
-  const handleTitleEditSubmit = (displayName) => {
+  const editDisplayNameMutation = useEditUnitDisplayName(blockId);
+  const handleTitleEditSubmit = (displayName: string) => {
     if (unitTitle !== displayName) {
-      dispatch(editCourseItemQuery(blockId, displayName, sequenceId));
+      editDisplayNameMutation.mutate(displayName);
     }
 
     handleTitleEdit();
@@ -129,22 +133,36 @@ export const useCourseUnit = ({
   };
 
   const { mutateAsync: unlinkDownstream } = useUnlinkDownstream();
+  const deleteMutation = useDeleteUnitItem(blockId);
+  const duplicateMutation = useDuplicateUnitItem(blockId);
+  const undoMoveMutation = useMoveUnitItem({ courseId, unitId: blockId }, NOTIFICATION_MESSAGES.undoMoving);
+  const reloadCourseUnit = useReloadCourseUnit(blockId);
+  const refreshCourseUnit = useRefreshCourseUnit(blockId);
 
   const unitXBlockActions = {
     handleDelete: async (XBlockId: string) => {
-      // oxlint-disable-next-line typescript-eslint(await-thenable)
-      await dispatch(deleteUnitItemQuery(blockId, XBlockId, sendMessageToIframe));
+      try {
+        await deleteMutation.mutateAsync(XBlockId);
+      } catch {
+        // The error alert shows the failure.
+        return;
+      }
+      sendMessageToIframe(messageTypes.completeXBlockDeleting, { locator: XBlockId });
     },
-    handleDuplicate: (XBlockId: string) => {
-      dispatch(duplicateUnitItemQuery(
-        blockId,
-        XBlockId,
-        (courseKey: string, locator: string) =>
-          sendMessageToIframe(
-            messageTypes.completeXBlockDuplicating,
-            { courseKey, locator },
-          ),
-      ));
+    handleDuplicate: async (XBlockId: string) => {
+      // `mutateAsync()`, not `mutate()` with an `onSuccess`: a second duplicate started before
+      // this one is done would replace that `onSuccess`, and the iframe would miss this copy.
+      let result: { courseKey: string; locator: string; };
+      try {
+        result = await duplicateMutation.mutateAsync(XBlockId);
+      } catch {
+        // The error alert shows the failure.
+        return;
+      }
+      sendMessageToIframe(
+        messageTypes.completeXBlockDuplicating,
+        { courseKey: result.courseKey, locator: result.locator },
+      );
     },
     handleUnlink: async (XBlockId: string) => {
       await unlinkDownstream({
@@ -152,32 +170,38 @@ export const useCourseUnit = ({
         subsectionId: sequenceId,
         sectionId,
       });
-      dispatch(fetchCourseVerticalChildrenData(blockId, isSplitTestType));
+      // Not awaited: the caller closes the Unlink modal while the children load.
+      void reloadCourseUnit('children');
     },
   };
 
-  const handleRollbackMovedXBlock = () => {
+  const handleRollbackMovedXBlock = async () => {
     const {
       sourceLocator,
       targetParentLocator,
       title,
-      currentParentLocator,
+      currentParentLocator = '',
     } = movedXBlockParams;
-    dispatch(patchUnitItemQuery({
+    try {
+      await undoMoveMutation.mutateAsync({ sourceLocator, targetParentLocator: currentParentLocator });
+    } catch {
+      // The error alert shows the failure.
+      return;
+    }
+    updateMovedXBlockParams({
+      title,
+      isSuccess: true,
+      isUndo: true,
       sourceLocator,
       targetParentLocator,
-      title,
       currentParentLocator,
-      isMoving: false,
-      callbackFn: () => {
-        sendMessageToIframe(messageTypes.rollbackMovedXBlock, { locator: sourceLocator });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      },
-    }));
+    });
+    sendMessageToIframe(messageTypes.rollbackMovedXBlock, { locator: sourceLocator });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCloseXBlockMovedAlert = () => {
-    dispatch(updateMovedXBlockParams({ isSuccess: false }));
+    updateMovedXBlockParams({ isSuccess: false });
   };
 
   const handleNavigateToTargetUnit = () => {
@@ -206,29 +230,10 @@ export const useCourseUnit = ({
   useEventListener('message', receiveMessage);
 
   useEffect(() => {
-    if (savingStatus === RequestStatus.SUCCESSFUL) {
-      dispatch(updateQueryPendingStatus(true));
-    }
-  }, [savingStatus]);
-
-  useEffect(() => {
-    dispatch(fetchCourseSectionVerticalData(blockId, sequenceId));
-    dispatch(fetchCourseVerticalChildrenData(blockId, isSplitTestType));
+    // Put the subsection in the URL, once it's known.
     handleNavigate(sequenceId);
-    dispatch(updateMovedXBlockParams({ isSuccess: false }));
+    updateMovedXBlockParams({ isSuccess: false });
   }, [courseId, blockId, sequenceId]);
-
-  useEffect(() => {
-    if (isSplitTestType) {
-      dispatch(fetchCourseVerticalChildrenData(blockId, isSplitTestType));
-    }
-  }, [isSplitTestType, blockId]);
-
-  useEffect(() => {
-    if (isMoveModalOpen && !Object.keys(courseOutlineInfo).length) {
-      dispatch(getCourseOutlineInfoQuery(courseId));
-    }
-  }, [isMoveModalOpen]);
 
   useEffect(() => {
     const handlePageRefreshUsingStorage = (event) => {
@@ -236,7 +241,7 @@ export const useCourseUnit = ({
       // edits the component using editor which has a separate store
       /* istanbul ignore next */
       if (event.key === 'courseRefreshTriggerOnComponentEditSave') {
-        dispatch(updateCourseUnitSidebar(blockId));
+        void refreshCourseUnit();
         localStorage.removeItem(event.key);
       }
     };
@@ -245,16 +250,16 @@ export const useCourseUnit = ({
     return () => {
       window.removeEventListener('storage', handlePageRefreshUsingStorage);
     };
-  }, [blockId, sequenceId, isSplitTestType]);
+  }, [refreshCourseUnit]);
 
   return {
     sequenceId,
     courseUnit,
     unitTitle,
     unitCategory,
-    errorMessage,
-    sequenceStatus,
-    savingStatus,
+    isLoadingFailed,
+    isSavingFailed,
+    savingErrorMessage,
     staticFileNotices,
     currentlyVisibleToStudents,
     isLoading,
@@ -305,14 +310,44 @@ export interface CreateCourseXBlockParams {
 }
 
 export const useHandleCreateNewCourseXBlock = ({ blockId }: { blockId: string; }) => {
-  const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const { sendMessageToIframe } = useIframe();
+  const { setStaticFileNotices } = useCourseUnitContext();
+  const addMutation = useCreateCourseXBlock(blockId);
+  const pasteMutation = useCreateCourseXBlock(blockId, NOTIFICATION_MESSAGES.pasting);
 
-  // oxlint-disable typescript-eslint(await-thenable)
-  return async (body: CreateCourseXBlockParams, callback?: (args: { courseKey: string; locator: string; }) => void) => (
-    // eslint-disable-next-line @typescript-eslint/return-await
-    await dispatch(createNewCourseXBlock(body, callback, blockId, sendMessageToIframe))
-  );
+  return async (
+    body: CreateCourseXBlockParams,
+    callback?: (args: { courseKey: string; locator: string; }) => void,
+  ): Promise<void> => {
+    const mutation = body.stagedContent ? pasteMutation : addMutation;
+    let result;
+    try {
+      result = await mutation.mutateAsync(body as CreateCourseXBlockType);
+    } catch {
+      // The error alert shows the failure.
+      return;
+    }
+    const formattedResult = camelCaseObject(result);
+    if (body.stagedContent) {
+      // A unit pasted into the subsection gets its own page: the notices travel there in localStorage.
+      localStorage.setItem(STATIC_FILE_NOTICES_STORAGE_KEY, JSON.stringify(formattedResult.staticFileNotices));
+      setStaticFileNotices(formattedResult.staticFileNotices);
+
+      if (body.parentLocator.includes('vertical')) {
+        localStorage.removeItem(STATIC_FILE_NOTICES_STORAGE_KEY);
+      }
+    }
+    if (callback) {
+      callback(result);
+    } else {
+      sendMessageToIframe(messageTypes.addXBlock, { data: result });
+    }
+    if (body.category !== 'vertical') {
+      // The unit now has unpublished changes.
+      await queryClient.invalidateQueries({ queryKey: courseUnitQueryKeys.sectionVertical(blockId) });
+    }
+  };
 };
 
 /**

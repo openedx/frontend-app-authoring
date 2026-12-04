@@ -1,110 +1,78 @@
-import { useEffect } from 'react';
+import { act, renderHook } from '@testing-library/react';
 import * as problemConstants from '@src/editors/data/constants/problem';
 import { ProblemTypeKeys, ProblemTypes } from '@src/editors/data/constants/problem';
-import { MockUseState } from '../../../../../testUtils';
 import messages from './messages';
-import { keyStore } from '../../../../../utils';
 import * as hooks from './hooks';
 import * as editHooks from '../hooks';
-
-jest.mock('react', () => {
-  const updateState = jest.fn();
-  return {
-    updateState,
-    useEffect: jest.fn(),
-    useState: jest.fn(val => [{ state: val }, (newVal) => updateState({ val, newVal })]),
-  };
-});
-
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  defineMessages: m => m,
-}));
-
-jest.mock('../../../../../data/redux', () => ({
-  actions: {
-    problem: {
-      updateSettings: (args) => ({ updateSettings: args }),
-      updateField: (args) => ({ updateField: args }),
-      updateAnswer: (args) => ({ updateAnswer: args }),
-    },
-  },
-}));
-
-const state = new MockUseState(hooks);
-const moduleKeys = keyStore(editHooks);
 
 describe('Problem settings hooks', () => {
   let output;
   let updateSettings;
   beforeEach(() => {
     updateSettings = jest.fn();
-    state.mock();
-  });
-  afterEach(() => {
-    state.restore();
-    useEffect.mockClear();
   });
   describe('Show advanced settings', () => {
-    beforeEach(() => {
-      output = hooks.showAdvancedSettingsCards();
-    });
-    test('default state is false', () => {
-      expect(output.isAdvancedCardsVisible).toBeFalsy();
-    });
-    test('showAdvancedCards sets state to true', () => {
-      output.showAdvancedCards();
-      expect(state.setState[state.keys.showAdvanced]).toHaveBeenCalledWith(true);
+    test('advanced cards are hidden until shown', () => {
+      const { result } = renderHook(() => hooks.showAdvancedSettingsCards());
+      expect(result.current.isAdvancedCardsVisible).toBe(false);
+      act(() => {
+        result.current.showAdvancedCards();
+      });
+      expect(result.current.isAdvancedCardsVisible).toBe(true);
     });
   });
   describe('Show full card', () => {
-    beforeEach(() => {
-      output = hooks.showFullCard();
+    test('a card starts closed and toggles open and closed', () => {
+      const { result } = renderHook(() => hooks.showFullCard(false));
+      expect(result.current.isCardCollapsibleOpen).toBe(false);
+      act(() => {
+        result.current.toggleCardCollapse();
+      });
+      expect(result.current.isCardCollapsibleOpen).toBe(true);
+      act(() => {
+        result.current.toggleCardCollapse();
+      });
+      expect(result.current.isCardCollapsibleOpen).toBe(false);
     });
-    test('default state is false', () => {
-      expect(output.isCardCollapsibleOpen).toBeFalsy();
-    });
-    test('toggleCardCollapse to true', () => {
-      output.toggleCardCollapse();
-      expect(state.setState[state.keys.cardCollapsed]).toHaveBeenCalledWith(true);
-    });
-    test('toggleCardCollapse to true', () => {
-      output = hooks.showFullCard(true);
-      output.toggleCardCollapse();
-      expect(state.setState[state.keys.cardCollapsed]).toHaveBeenCalledWith(true);
+    test('a card with an expandable text area starts open and stays open', () => {
+      const { result } = renderHook(() => hooks.showFullCard(true));
+      expect(result.current.isCardCollapsibleOpen).toBe(true);
+      act(() => {
+        result.current.toggleCardCollapse();
+      });
+      expect(result.current.isCardCollapsibleOpen).toBe(true);
     });
   });
 
   describe('Hint card hooks', () => {
-    test('useEffect triggers set hints summary no hint', () => {
-      const hints = [];
-      hooks.hintsCardHooks(hints, updateSettings);
-      expect(state.setState[state.keys.summary]).not.toHaveBeenCalled();
-      const [cb, prereqs] = useEffect.mock.calls[0];
-      expect(prereqs).toStrictEqual([[]]);
-      cb();
-      expect(state.setState[state.keys.summary])
-        .toHaveBeenCalledWith({ message: messages.noHintSummary, values: {} });
+    // Hoisted, so each render gets the same list and the summary effect does not loop.
+    const noHints = [];
+    test('summarizes no hints', () => {
+      const { result } = renderHook(() => hooks.hintsCardHooks(noHints, updateSettings));
+      expect(result.current.summary).toEqual({ message: messages.noHintSummary, values: {} });
     });
-    test('useEffect triggers set hints summary', () => {
-      const hints = [{ id: 1, value: 'hint1' }];
-      output = hooks.hintsCardHooks(hints, updateSettings);
-      expect(state.setState[state.keys.summary]).not.toHaveBeenCalled();
-      const [cb, prereqs] = useEffect.mock.calls[0];
-      expect(prereqs).toStrictEqual([[{ id: 1, value: 'hint1' }]]);
-      cb();
-      expect(state.setState[state.keys.summary])
-        .toHaveBeenCalledWith({
-          message: messages.hintSummary,
-          values: { hint: hints[0].value, count: hints.length - 1 },
-        });
+    test('summarizes the first hint and counts the rest, following changes', () => {
+      const hints = [{ id: 1, value: 'hint1' }, { id: 2, value: 'hint2' }];
+      const { result, rerender } = renderHook(
+        ({ value }) => hooks.hintsCardHooks(value, updateSettings),
+        { initialProps: { value: hints } },
+      );
+      expect(result.current.summary).toEqual({ message: messages.hintSummary, values: { hint: 'hint1', count: 1 } });
+      rerender({ value: noHints });
+      expect(result.current.summary).toEqual({ message: messages.noHintSummary, values: {} });
     });
     test('handleAdd triggers updateSettings', () => {
       const hint1 = { id: 1, value: 'hint1' };
       const hint2 = { id: 2, value: '' };
       const hints = [hint1];
-      output = hooks.hintsCardHooks(hints, updateSettings);
-      output.handleAdd();
+      const { result } = renderHook(() => hooks.hintsCardHooks(hints, updateSettings));
+      result.current.handleAdd();
       expect(updateSettings).toHaveBeenCalledWith({ hints: [hint1, hint2] });
+    });
+    test('handleAdd starts at id 0 when there are no hints', () => {
+      const { result } = renderHook(() => hooks.hintsCardHooks(noHints, updateSettings));
+      result.current.handleAdd();
+      expect(updateSettings).toHaveBeenCalledWith({ hints: [{ id: 0, value: '' }] });
     });
   });
   describe('Hint rows hooks', () => {
@@ -150,130 +118,143 @@ describe('Problem settings hooks', () => {
       gradingMethod: 'last_score',
     };
     const defaultValue = 1;
+    let result;
+    const render = (value = scoring, defaultAttempts = defaultValue) => {
+      ({ result } = renderHook(() => hooks.scoringCardHooks(value, updateSettings, defaultAttempts)));
+    };
+    const displayValue = () => result.current.attemptDisplayValue;
+
     test('scoringCardHooks initializes display value when attempts.number is null', () => {
-      const nilScoring = { ...scoring, attempts: { unlimited: false, number: null } };
-      output = hooks.scoringCardHooks(nilScoring, updateSettings, defaultValue);
-      expect(state.stateVals[state.keys.attemptDisplayValue]).toEqual(`${defaultValue} (Default)`);
+      render({ ...scoring, attempts: { unlimited: false, number: null } });
+      expect(displayValue()).toEqual(`${defaultValue} (Default)`);
     });
     test('scoringCardHooks initializes display value when attempts.number is blank', () => {
-      const nilScoring = { ...scoring, attempts: { unlimited: false, number: '' } };
-      output = hooks.scoringCardHooks(nilScoring, updateSettings, defaultValue);
-      expect(state.stateVals[state.keys.attemptDisplayValue]).toEqual(`${defaultValue} (Default)`);
+      render({ ...scoring, attempts: { unlimited: false, number: '' } });
+      expect(displayValue()).toEqual(`${defaultValue} (Default)`);
     });
     test('scoringCardHooks initializes display value when attempts.number is not null', () => {
-      const nonNilScoring = { ...scoring, attempts: { unlimited: false, number: 2 } };
-      output = hooks.scoringCardHooks(nonNilScoring, updateSettings, defaultValue);
-      expect(state.stateVals[state.keys.attemptDisplayValue]).toEqual(2);
+      render({ ...scoring, attempts: { unlimited: false, number: 2 } });
+      expect(displayValue()).toEqual(2);
     });
     test('scoringCardHooks initializes display value when attempts.number and defaultValue is null', () => {
-      const nonNilScoring = { ...scoring, attempts: { unlimited: false, number: null } };
-      output = hooks.scoringCardHooks(nonNilScoring, updateSettings, null);
-      expect(state.stateVals[state.keys.attemptDisplayValue]).toEqual('');
+      render({ ...scoring, attempts: { unlimited: false, number: null } }, null);
+      expect(displayValue()).toEqual('');
     });
-    beforeEach(() => {
-      output = hooks.scoringCardHooks(scoring, updateSettings, defaultValue);
-    });
-    test('handleUnlimitedChange sets attempts.unlimited to true when checked', () => {
-      output.handleUnlimitedChange({ target: { checked: true } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith('');
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: true } } });
-    });
-    test('handleUnlimitedChange sets attempts.unlimited to false when unchecked', () => {
-      output.handleUnlimitedChange({ target: { checked: false } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange', () => {
-      const value = 6;
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: value, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to zero', () => {
-      const value = 0;
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: value, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to null value when default max_attempts is present', () => {
-      const value = null;
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to null when default value is inputted', () => {
-      const value = '1 (Default)';
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to non-numeric value', () => {
-      const value = 'abc';
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to empty value', () => {
-      const value = '';
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith(`${defaultValue} (Default)`);
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to negative value', () => {
-      const value = -1;
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: 0, unlimited: false } } });
-    });
-    test('handleMaxAttemptChange set attempts to empty value with no default', () => {
-      const value = '';
-      output = hooks.scoringCardHooks(scoring, updateSettings, null);
-      output.handleMaxAttemptChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith('');
-      expect(updateSettings)
-        .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: true } } });
-    });
-    test('handleOnChange', () => {
-      const value = 6;
-      output.handleOnChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith(value);
-    });
-    test('handleOnChange set attempts to zero', () => {
-      const value = 0;
-      output.handleOnChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith(value);
-    });
-    test('handleOnChange set attempts to default value from empty string', () => {
-      const value = '';
-      output.handleOnChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith('');
-    });
-    test('handleOnChange set attempts to default value', () => {
-      const value = 1;
-      output.handleOnChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith('1 (Default)');
-    });
-    test('handleOnChange set attempts to non-numeric value', () => {
-      const value = '';
-      output.handleOnChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith(value);
-    });
-    test('handleOnChange set attempts to negative value', () => {
-      const value = -1;
-      output.handleOnChange({ target: { value } });
-      expect(state.setState[state.keys.attemptDisplayValue]).toHaveBeenCalledWith(0);
-    });
-    test('handleWeightChange', () => {
-      const value = 2;
-      output.handleWeightChange({ target: { value } });
-      expect(updateSettings).toHaveBeenCalledWith({ scoring: { ...scoring, weight: parseFloat(value) } });
-    });
-    test('handleGradingMethodChange', () => {
-      const value = 'first_score';
-      output.handleGradingMethodChange({ target: { value } });
-      expect(updateSettings).toHaveBeenCalledWith({ scoring: { ...scoring, gradingMethod: value } });
+
+    describe('handlers', () => {
+      beforeEach(() => {
+        render();
+      });
+      test('handleUnlimitedChange sets attempts.unlimited to true when checked', () => {
+        act(() => {
+          result.current.handleUnlimitedChange({ target: { checked: true } });
+        });
+        expect(displayValue()).toEqual('');
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: true } } });
+      });
+      test('handleUnlimitedChange sets attempts.unlimited to false when unchecked', () => {
+        act(() => {
+          result.current.handleUnlimitedChange({ target: { checked: false } });
+        });
+        expect(displayValue()).toEqual(5);
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange', () => {
+        const value = 6;
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: value, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to zero', () => {
+        const value = 0;
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: value, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to null value when default max_attempts is present', () => {
+        const value = null;
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to null when default value is inputted', () => {
+        const value = '1 (Default)';
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to non-numeric value', () => {
+        const value = 'abc';
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to empty value', () => {
+        const value = '';
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(displayValue()).toEqual(`${defaultValue} (Default)`);
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to negative value', () => {
+        const value = -1;
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value } });
+        });
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: 0, unlimited: false } } });
+      });
+      test('handleMaxAttemptChange set attempts to empty value with no default', () => {
+        render(scoring, null);
+        act(() => {
+          result.current.handleMaxAttemptChange({ target: { value: '' } });
+        });
+        expect(displayValue()).toEqual('');
+        expect(updateSettings)
+          .toHaveBeenCalledWith({ scoring: { ...scoring, attempts: { number: null, unlimited: true } } });
+      });
+      test.each([
+        ['a number', 6, 6],
+        ['zero', 0, 0],
+        ['an empty string', '', ''],
+        ['the default value', 1, '1 (Default)'],
+        ['a non-numeric value', 'abc', ''],
+        ['a negative value', -1, 0],
+      ])('handleOnChange shows %s as typed, normalized', (_, value, expected) => {
+        act(() => {
+          result.current.handleOnChange({ target: { value } });
+        });
+        expect(displayValue()).toEqual(expected);
+        expect(updateSettings).not.toHaveBeenCalled();
+      });
+      test('handleWeightChange', () => {
+        const value = 2;
+        result.current.handleWeightChange({ target: { value } });
+        expect(updateSettings).toHaveBeenCalledWith({ scoring: { ...scoring, weight: parseFloat(value) } });
+      });
+      test('handleWeightChange sets a negative or non-numeric weight to zero', () => {
+        result.current.handleWeightChange({ target: { value: 'abc' } });
+        expect(updateSettings).toHaveBeenCalledWith({ scoring: { ...scoring, weight: 0 } });
+      });
+      test('handleGradingMethodChange', () => {
+        const value = 'first_score';
+        result.current.handleGradingMethodChange({ target: { value } });
+        expect(updateSettings).toHaveBeenCalledWith({ scoring: { ...scoring, gradingMethod: value } });
+      });
     });
   });
 
@@ -282,17 +263,26 @@ describe('Problem settings hooks', () => {
       on: 'after_attempts',
       afterAttempts: 5,
     };
-    beforeEach(() => {
-      output = hooks.useAnswerSettings(showAnswer, updateSettings);
+    test('shows the attempts field when the answer is shown after some attempts', () => {
+      const { result } = renderHook(() => hooks.useAnswerSettings(showAnswer, updateSettings));
+      expect(result.current.showAttempts).toBe(true);
+    });
+    test('hides the attempts field for other choices', () => {
+      const { result } = renderHook(() => hooks.useAnswerSettings({ ...showAnswer, on: 'always' }, updateSettings));
+      expect(result.current.showAttempts).toBe(false);
     });
     test('handleShowAnswerChange', () => {
+      const { result } = renderHook(() => hooks.useAnswerSettings(showAnswer, updateSettings));
       const value = 'always';
-      output.handleShowAnswerChange({ target: { value } });
+      act(() => {
+        result.current.handleShowAnswerChange({ target: { value } });
+      });
       expect(updateSettings).toHaveBeenCalledWith({ showAnswer: { ...showAnswer, on: value } });
     });
     test('handleAttemptsChange', () => {
+      const { result } = renderHook(() => hooks.useAnswerSettings(showAnswer, updateSettings));
       const value = 3;
-      output.handleAttemptsChange({ target: { value } });
+      result.current.handleAttemptsChange({ target: { value } });
       expect(updateSettings).toHaveBeenCalledWith({
         showAnswer: { ...showAnswer, afterAttempts: parseInt(value, 10) },
       });
@@ -332,7 +322,7 @@ describe('Problem settings hooks', () => {
     });
     beforeEach(() => {
       jest.clearAllMocks();
-      jest.spyOn(editHooks, moduleKeys.fetchEditorContent)
+      jest.spyOn(editHooks, 'fetchEditorContent')
         .mockImplementationOnce(fetchEditorContent);
     });
     test('onClick Multi-select to Dropdown', () => {

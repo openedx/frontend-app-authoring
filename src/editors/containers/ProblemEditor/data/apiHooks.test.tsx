@@ -1,70 +1,41 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import api from '@src/editors/data/services/cms/api';
+import { getConfig } from '@edx/frontend-platform';
+import { initializeMocks, makeWrapper } from '@src/testUtils';
 import { useValidateInputBlock } from './apiHooks';
 
-// Mock external dependencies
-jest.mock('@edx/frontend-platform');
-jest.mock('@src/editors/data/services/cms/api', () => ({
-  validateBlockNumericInput: jest.fn(),
-}));
-
-const mockedCamelCaseObject = jest.mocked(camelCaseObject);
-const mockedGetConfig = jest.mocked(getConfig);
-const mockedValidateBlockNumericInput = jest.mocked(api.validateBlockNumericInput);
-
-// Test wrapper component
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
-
-  const wrapper = ({ children }) => (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
-  );
-  return wrapper;
-};
+const validateUrl = () => `${getConfig().STUDIO_BASE_URL}/api/contentstore/v2/validate/numerical-input/`;
 
 describe('useValidateInputBlock', () => {
+  let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
+
   beforeEach(() => {
-    jest.clearAllMocks();
-    // @ts-ignore
-    mockedGetConfig.mockReturnValue({
-      STUDIO_BASE_URL: 'http://studio.local.openedx.io:8001',
-    });
+    ({ axiosMock } = initializeMocks());
   });
 
-  test('should return camelCase data on successful API call', async () => {
-    const mockResponse = {
-      data: { is_valid: true, result: 'success' },
-    } as any;
-    const mockCamelCaseResult = { isValid: true, result: 'success' };
+  test('posts the formula to Studio and returns the camel-cased result', async () => {
+    axiosMock.onPost(validateUrl()).reply(200, { is_valid: true, preview: 'x+1' });
 
-    mockedValidateBlockNumericInput.mockResolvedValue(Promise.resolve(mockResponse));
-    mockedCamelCaseObject.mockReturnValue(mockCamelCaseResult);
-
-    const { result } = renderHook(() => useValidateInputBlock(), {
-      wrapper: createWrapper(),
-    });
-
+    const { result } = renderHook(() => useValidateInputBlock(), { wrapper: makeWrapper() });
     const testFormula = 'x + 1';
     result.current.mutate(testFormula);
 
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
+    expect(axiosMock.history.post).toHaveLength(1);
+    expect(JSON.parse(axiosMock.history.post[0].data)).toEqual({ formula: testFormula });
+    expect(result.current.data).toEqual({ isValid: true, preview: 'x+1' });
+  });
 
-    expect(mockedValidateBlockNumericInput).toHaveBeenCalledWith({
-      studioEndpointUrl: 'http://studio.local.openedx.io:8001',
-      data: { formula: testFormula },
+  test('returns the server error as an invalid result', async () => {
+    axiosMock.onPost(validateUrl()).reply(400, { error: 'Bad formula' });
+
+    const { result } = renderHook(() => useValidateInputBlock(), { wrapper: makeWrapper() });
+    result.current.mutate('x +');
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
     });
-    expect(mockedCamelCaseObject).toHaveBeenCalledWith(mockResponse.data);
-    expect(result.current.data).toEqual({ isValid: true, result: 'success' });
+    expect(result.current.data).toEqual({ isValid: false, error: 'Bad formula' });
   });
 });

@@ -1,12 +1,11 @@
 import React from 'react';
-import { screen, fireEvent, initializeMocks } from '@src/testUtils';
-import { editorRender } from '@src/editors/editorTestRender';
+import type MockAdapter from 'axios-mock-adapter';
+import userEvent from '@testing-library/user-event';
+import { screen, initializeMocks, waitFor } from '@src/testUtils';
 import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
-import { type PartialEditorState } from '@src/editors/data/redux';
+import * as urls from '@src/editors/data/services/cms/urls';
+import { renderWithProblemState } from '../../problemEditorTestUtils';
 import EditProblemView from './index';
-
-const { saveBlock } = require('../../../../hooks');
-const { saveWarningModalToggle } = require('./hooks');
 
 jest.mock('./AnswerWidget', () =>
   function mockAnswerWidget() {
@@ -20,116 +19,150 @@ jest.mock('./QuestionWidget', () =>
   function mmockQuestionWidget() {
     return <div>QuestionWidget</div>;
   });
-jest.mock('../../../EditorContainer', () =>
-  function mockEditorContainer({ children }) {
-    return <section>{children}</section>;
+jest.mock('./ExplanationWidget', () =>
+  function mockExplanationWidget() {
+    return <div>ExplanationWidget</div>;
   });
 jest.mock('../../../../sharedComponents/RawEditor', () =>
   function mockRawEditor({ lang, content }) {
     return <div>{lang}:{content}</div>;
   });
-jest.mock('./ExplanationWidget', () =>
-  function mockExplanationWidget() {
-    return <div>ExplanationWidget</div>;
-  });
-jest.mock('../../../../hooks', () => ({
-  saveBlock: jest.fn(),
-}));
-jest.mock('./hooks', () => ({
-  checkIfEditorsDirty: jest.fn(() => false),
-  parseState: jest.fn(() => () => 'parsed-content'),
-  saveWarningModalToggle: jest.fn(() => ({
-    isSaveWarningModalOpen: true,
-    openSaveWarningModal: jest.fn(),
-    closeSaveWarningModal: jest.fn(),
-  })),
-  getContent: jest.fn(() => 'content'),
-}));
 
-// 🗂️ Initial state based on baseProps
-const initialState: PartialEditorState = {
-  app: {
-    lmsEndpointUrl: null,
-  },
-  problem: {
-    problemType: null,
-    isMarkdownEditorEnabled: false,
-    rawOLX: '<problem></problem>',
-    rawMarkdown: '## Problem',
-    isDirty: false,
-  },
+// The shell: its Save button calls `getContent()` the way the real one does, and shows what it got.
+let mockSavedContent: any;
+jest.mock('../../../EditorContainer', () =>
+  function mockEditorContainer({ children, getContent, isDirty }) {
+    return (
+      <section>
+        <button
+          type="button"
+          onClick={() => {
+            mockSavedContent = getContent();
+          }}
+        >
+          Shell save
+        </button>
+        <span>dirty={String(isDirty())}</span>
+        {children}
+      </section>
+    );
+  });
+
+const blockId = 'block-v1:Org+COURSE+RUN+type@problem+block@test-block';
+const editorOptions = { blockId };
+
+const visualProblem = {
+  problemType: ProblemTypeKeys.NUMERIC,
+  rawOLX: '<problem></problem>',
+  rawMarkdown: '## Problem',
+  isMarkdownEditorEnabled: false,
 };
 
 describe('EditProblemView', () => {
+  let axiosMock: MockAdapter;
   const returnFunction = jest.fn();
+  const onSaved = jest.fn();
 
   beforeEach(() => {
-    initializeMocks();
+    axiosMock = initializeMocks().axiosMock;
+    returnFunction.mockReturnValue(onSaved);
+    mockSavedContent = undefined;
+    // The question's TinyMCE editor, which the content is read from on save
+    (window as any).tinymce.get = jest.fn(() => [
+      { id: 'question', getContent: () => '<p>Question?</p>', isDirty: () => false },
+    ]);
   });
 
   it('renders standard problem widgets', () => {
-    editorRender(<EditProblemView returnFunction={returnFunction} />, { initialState });
+    renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, {
+      ...editorOptions,
+      problemState: visualProblem,
+    });
     expect(screen.getByText('QuestionWidget')).toBeInTheDocument();
     expect(screen.getByText('ExplanationWidget')).toBeInTheDocument();
     expect(screen.getByText('AnswerWidget')).toBeInTheDocument();
     expect(screen.getByText('SettingsWidget')).toBeInTheDocument();
     expect(screen.queryByText(/xml:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/markdown:/)).not.toBeInTheDocument();
+    expect(screen.getByText('dirty=false')).toBeInTheDocument();
+  });
+
+  it('reports the problem as dirty once it changes', () => {
+    renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, {
+      ...editorOptions,
+      problemState: { ...visualProblem, isDirty: true },
+    });
+    expect(screen.getByText('dirty=true')).toBeInTheDocument();
   });
 
   it('renders advanced problem with RawEditor', () => {
-    editorRender(<EditProblemView returnFunction={returnFunction} />, {
-      initialState: {
-        ...initialState,
-        problem: {
-          ...initialState.problem,
-          problemType: ProblemTypeKeys.ADVANCED,
-        },
-      },
+    renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, {
+      ...editorOptions,
+      problemState: { ...visualProblem, problemType: ProblemTypeKeys.ADVANCED },
     });
     expect(screen.getByText('xml:<problem></problem>')).toBeInTheDocument();
     expect(screen.getByText('SettingsWidget')).toBeInTheDocument();
   });
 
   it('renders markdown editor with RawEditor', () => {
-    const modifiedInitialState: PartialEditorState = {
-      app: {
-        lmsEndpointUrl: null,
-      },
-      problem: {
-        problemType: null,
-        isMarkdownEditorEnabled: true,
-        rawOLX: '<problem></problem>',
-        rawMarkdown: '## Problem',
-        isDirty: false,
-      },
-    };
-    editorRender(<EditProblemView returnFunction={returnFunction} />, { initialState: modifiedInitialState });
+    renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, {
+      ...editorOptions,
+      problemState: { ...visualProblem, isMarkdownEditorEnabled: true },
+    });
     expect(screen.getByText('markdown:## Problem')).toBeInTheDocument();
   });
 
-  it('shows AlertModal with correct title/body for standard', () => {
-    editorRender(<EditProblemView returnFunction={returnFunction} />, { initialState });
-    expect(screen.getAllByText('No correct answer has been specified.').length).toBeGreaterThan(0);
-  });
-
-  it('calls saveBlock when save button is clicked', () => {
-    editorRender(<EditProblemView returnFunction={returnFunction} />, { initialState });
-    const saveBtn = screen.getByRole('button', { name: 'Ok' });
-    fireEvent.click(saveBtn);
-    expect(saveBlock).toHaveBeenCalled();
-  });
-
-  it('calls closeSaveWarningModal when cancel button is clicked', () => {
-    const closeSaveWarningModal = jest.fn();
-    saveWarningModalToggle.mockReturnValue({
-      isSaveWarningModalOpen: true,
-      openSaveWarningModal: jest.fn(),
-      closeSaveWarningModal,
+  it('gives the shell the content built from the latest state', async () => {
+    const user = userEvent.setup();
+    const { problemContext } = renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, {
+      ...editorOptions,
+      problemState: {
+        ...visualProblem,
+        answers: [{ id: 'A', title: '', correct: true }],
+        correctAnswerCount: 1,
+      },
     });
-    editorRender(<EditProblemView returnFunction={returnFunction} />, { initialState });
-    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
-    fireEvent.click(cancelBtn);
-    expect(closeSaveWarningModal).toHaveBeenCalled();
+    // Changed after the shell got its `getContent`
+    React.act(() => problemContext().updateAnswer({ id: 'A', title: '42' }));
+    await user.click(screen.getByRole('button', { name: 'Shell save' }));
+    expect(mockSavedContent.olx).toContain('42');
+    expect(mockSavedContent.settings).toEqual(expect.objectContaining({ markdown: null, markdown_edited: false }));
+    expect(screen.queryByText('No correct answer has been specified.')).not.toBeInTheDocument();
+  });
+
+  describe('when the problem has no correct answer', () => {
+    const problemState = { ...visualProblem, answers: [{ id: 'A', title: '', correct: true }] };
+
+    it('shows the warning instead of saving, and cancel closes it', async () => {
+      const user = userEvent.setup();
+      renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
+      await user.click(screen.getByRole('button', { name: 'Shell save' }));
+      expect(mockSavedContent).toBeNull();
+      expect(screen.getByText('No correct answer has been specified.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByText('No correct answer has been specified.')).not.toBeInTheDocument());
+    });
+
+    it('saves anyway with "Ok", then returns', async () => {
+      const user = userEvent.setup();
+      axiosMock.onPost(urls.block({ blockId })).reply(200, { id: blockId });
+      renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
+      await user.click(screen.getByRole('button', { name: 'Shell save' }));
+      await user.click(screen.getByRole('button', { name: 'Ok' }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: blockId }));
+      expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expect.objectContaining({
+        data: expect.stringContaining('<problem>'),
+      }));
+    });
+
+    it('shows an error if saving anyway fails', async () => {
+      const user = userEvent.setup();
+      axiosMock.onPost(urls.block({ blockId })).reply(500);
+      renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
+      await user.click(screen.getByRole('button', { name: 'Shell save' }));
+      await user.click(screen.getByRole('button', { name: 'Ok' }));
+      expect(await screen.findByText(/Content save failed/)).toBeInTheDocument();
+      expect(onSaved).not.toHaveBeenCalled();
+    });
   });
 });

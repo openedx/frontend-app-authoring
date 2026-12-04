@@ -13,6 +13,10 @@ describe('VideoSelectorContainer', () => {
       <CourseAuthoringProvider courseId="course-v1:edX+Test+2024">
         <VideoSelectorContainer />
       </CourseAuthoringProvider>,
+      {
+        path: '/editor/course-videos/:blockId',
+        params: { blockId: 'block-v1:edX+Test+2024+type@video+block@abc' },
+      },
     );
     expect(container.querySelector('.selector-page')).toBeInTheDocument();
   });

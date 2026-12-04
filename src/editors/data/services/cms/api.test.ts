@@ -24,9 +24,8 @@ jest.mock('./urls', () => ({
   courseVideos: jest.fn()
     .mockName('urls.courseVideos')
     .mockImplementation(
-      ({ studioEndpointUrl, learningContextId }) => `${studioEndpointUrl}/some_video_upload_url/${learningContextId}`,
+      ({ learningContextId }) => `some_video_upload_url/${learningContextId}`,
     ),
-  boundHandlerUrl: jest.fn().mockReturnValue('urls.handlerUrl'),
   transcriptXblockV2: jest.fn().mockReturnValue('url.transcriptXblockV2'),
 }));
 
@@ -41,7 +40,6 @@ const { apiMethods } = api;
 
 const blockId = 'block-v1-coursev1:2uX@4345432';
 let learningContextId;
-const studioEndpointUrl = 'hortus.coa';
 const title = 'remember this needs to go into metadata to save';
 
 describe('cms api', () => {
@@ -52,15 +50,15 @@ describe('cms api', () => {
   describe('apiMethods', () => {
     describe('fetchBlockId', () => {
       it('should call get with url.blocks', async () => {
-        await apiMethods.fetchBlockById({ blockId, studioEndpointUrl });
-        expect(get).toHaveBeenCalledWith(urls.block({ blockId, studioEndpointUrl }));
+        await apiMethods.fetchBlockById({ blockId });
+        expect(get).toHaveBeenCalledWith(urls.block({ blockId }));
       });
     });
 
     describe('fetchByUnitId', () => {
       it('should call get with url.blockAncestor', async () => {
-        await apiMethods.fetchByUnitId({ blockId, studioEndpointUrl });
-        expect(get).toHaveBeenCalledWith(urls.blockAncestor({ studioEndpointUrl, blockId }), {});
+        await apiMethods.fetchByUnitId({ blockId });
+        expect(get).toHaveBeenCalledWith(urls.blockAncestor({ blockId }), {});
       });
 
       describe('when called in different contexts', () => {
@@ -85,8 +83,8 @@ describe('cms api', () => {
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
           const utils = await import('./utils');
           const getSpy = jest.spyOn(utils, 'get');
-          await apiMethods.fetchByUnitId({ blockId, studioEndpointUrl });
-          expect(getSpy).toHaveBeenCalledWith(urls.blockAncestor({ studioEndpointUrl, blockId }), {});
+          await apiMethods.fetchByUnitId({ blockId });
+          expect(getSpy).toHaveBeenCalledWith(urls.blockAncestor({ blockId }), {});
         });
 
         it('should call get with normal accept header for course-authoring', async () => {
@@ -97,16 +95,16 @@ describe('cms api', () => {
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
           const utils = await import('./utils');
           const getSpy = jest.spyOn(utils, 'get');
-          await apiMethods.fetchByUnitId({ blockId, studioEndpointUrl });
-          expect(getSpy).toHaveBeenCalledWith(urls.blockAncestor({ studioEndpointUrl, blockId }), {});
+          await apiMethods.fetchByUnitId({ blockId });
+          expect(getSpy).toHaveBeenCalledWith(urls.blockAncestor({ blockId }), {});
         });
       });
     });
 
     describe('fetchStudioView', () => {
       it('should call get with url.blockStudioView', async () => {
-        await apiMethods.fetchStudioView({ blockId, studioEndpointUrl });
-        expect(get).toHaveBeenCalledWith(urls.blockStudioView({ studioEndpointUrl, blockId }));
+        await apiMethods.fetchStudioView({ blockId });
+        expect(get).toHaveBeenCalledWith(urls.blockStudioView({ blockId }));
       });
     });
 
@@ -114,7 +112,6 @@ describe('cms api', () => {
       it('should call get with url.courseAssets', async () => {
         await apiMethods.fetchCourseImages({
           learningContextId,
-          studioEndpointUrl,
           pageNumber: 0,
         });
         const params = {
@@ -122,7 +119,7 @@ describe('cms api', () => {
           page: 0,
         };
         expect(get).toHaveBeenCalledWith(
-          urls.courseAssets({ studioEndpointUrl, learningContextId }),
+          urls.courseAssets({ learningContextId }),
           { params },
         );
       });
@@ -140,30 +137,22 @@ describe('cms api', () => {
 
     describe('fetchCourseDetails', () => {
       it('should call get with url.courseDetailsUrl', async () => {
-        await apiMethods.fetchCourseDetails({ learningContextId, studioEndpointUrl });
-        expect(get).toHaveBeenCalledWith(urls.courseDetailsUrl({ studioEndpointUrl, learningContextId }));
+        await apiMethods.fetchCourseDetails({ learningContextId });
+        expect(get).toHaveBeenCalledWith(urls.courseDetailsUrl({ learningContextId }));
       });
     });
 
     describe('fetchVideos', () => {
       it('should call get with url.courseVideos', async () => {
-        await apiMethods.fetchVideos({ learningContextId, studioEndpointUrl });
-        expect(get).toHaveBeenCalledWith(urls.courseVideos({ studioEndpointUrl, learningContextId }));
+        await apiMethods.fetchVideos({ learningContextId });
+        expect(get).toHaveBeenCalledWith(urls.courseVideos({ learningContextId }));
       });
     });
 
     describe('fetchAdvancedSettings', () => {
       it('should call get with url.courseAdvanceSettings', async () => {
-        await apiMethods.fetchAdvancedSettings({ learningContextId, studioEndpointUrl });
-        expect(get).toHaveBeenCalledWith(urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId }));
-      });
-    });
-
-    describe('getHandlerUrl', () => {
-      it('should call get with url.boundHandlerUrl', async () => {
-        const handlerName = 'transcript';
-        await apiMethods.getHandlerUrl({ studioEndpointUrl, blockId, handlerName });
-        expect(get).toHaveBeenCalledWith(urls.boundHandlerUrl({ studioEndpointUrl, blockId, handlerName }));
+        await apiMethods.fetchAdvancedSettings({ learningContextId });
+        expect(get).toHaveBeenCalledWith(urls.courseAdvanceSettings({ learningContextId }));
       });
     });
 
@@ -265,11 +254,10 @@ describe('cms api', () => {
           blockType: 'html',
           content,
           learningContextId,
-          studioEndpointUrl,
           title,
         });
         expect(post).toHaveBeenCalledWith(
-          urls.block({ studioEndpointUrl }),
+          urls.block({ blockId }),
           apiMethods.normalizeContent({
             blockType: 'html',
             content,
@@ -291,11 +279,10 @@ describe('cms api', () => {
         await apiMethods.uploadAsset({
           blockId,
           learningContextId,
-          studioEndpointUrl,
           asset,
         });
         expect(post).toHaveBeenCalledWith(
-          urls.courseAssets({ studioEndpointUrl, learningContextId }),
+          urls.courseAssets({ learningContextId }),
           mockFormdata,
         );
       });
@@ -305,7 +292,6 @@ describe('cms api', () => {
         await apiMethods.uploadAsset({
           blockId,
           learningContextId,
-          studioEndpointUrl,
           asset,
         });
         expect(put).toHaveBeenCalledWith(
@@ -319,11 +305,11 @@ describe('cms api', () => {
       it('should call post with urls.courseVideos and data', async () => {
         const data = { files: [{ file_name: 'video.mp4', content_type: 'mp4' }] };
 
-        await apiMethods.uploadVideo({ data, studioEndpointUrl, learningContextId });
+        await apiMethods.uploadVideo({ data, learningContextId });
 
-        expect(urls.courseVideos).toHaveBeenCalledWith({ studioEndpointUrl, learningContextId });
+        expect(urls.courseVideos).toHaveBeenCalledWith({ learningContextId });
         expect(post).toHaveBeenCalledWith(
-          urls.courseVideos({ studioEndpointUrl, learningContextId }),
+          urls.courseVideos({ learningContextId }),
           data,
         );
       });
@@ -367,13 +353,12 @@ describe('cms api', () => {
         const mockFormdata = new FormData();
         mockFormdata.append('file', thumbnail);
         await apiMethods.uploadThumbnail({
-          studioEndpointUrl,
           learningContextId,
           videoId,
           thumbnail,
         });
         expect(post).toHaveBeenCalledWith(
-          urls.thumbnailUpload({ studioEndpointUrl, learningContextId, videoId }),
+          urls.thumbnailUpload({ learningContextId, videoId }),
           mockFormdata,
         );
       });
@@ -388,13 +373,11 @@ describe('cms api', () => {
         `{"locator":"${blockId}","videos":[{"mode":"youtube","video":"${youTubeId}","type":"youtube"},{"mode":"edx_video_id","type":"edx_video_id","video":"${videoId}"}]}`;
       it('should call get with url.checkTranscriptsForImport', async () => {
         await apiMethods.checkTranscriptsForImport({
-          studioEndpointUrl,
           blockId,
           videoId,
           youTubeId,
         });
         expect(get).toHaveBeenCalledWith(urls.checkTranscriptsForImport({
-          studioEndpointUrl,
           parameters: encodeURIComponent(getJSON),
         }));
       });
@@ -402,9 +385,8 @@ describe('cms api', () => {
     describe('importTranscript', () => {
       const getJSON = `{"locator":"${blockId}","videos":[{"mode":"youtube","video":"${youTubeId}","type":"youtube"}]}`;
       it('should call get with url.replaceTranscript', async () => {
-        await apiMethods.importTranscript({ studioEndpointUrl, blockId, youTubeId });
+        await apiMethods.importTranscript({ blockId, youTubeId });
         expect(get).toHaveBeenCalledWith(urls.replaceTranscript({
-          studioEndpointUrl,
           parameters: encodeURIComponent(getJSON),
         }));
       });
@@ -419,13 +401,12 @@ describe('cms api', () => {
         mockFormdata.append('new_language_code', language);
         await apiMethods.uploadTranscript({
           blockId,
-          studioEndpointUrl,
           transcript,
           videoId,
           language,
         });
         expect(post).toHaveBeenCalledWith(
-          urls.videoTranscripts({ studioEndpointUrl, blockId }),
+          urls.videoTranscripts({ blockId }),
           mockFormdata,
         );
       });
@@ -456,12 +437,11 @@ describe('cms api', () => {
         const mockDeleteJSON = { data: { lang: language, edx_video_id: videoId } };
         await apiMethods.deleteTranscript({
           blockId,
-          studioEndpointUrl,
           videoId,
           language,
         });
         expect(deleteObject).toHaveBeenCalledWith(
-          urls.videoTranscripts({ studioEndpointUrl, blockId }),
+          urls.videoTranscripts({ blockId }),
           mockDeleteJSON,
         );
       });
@@ -484,12 +464,11 @@ describe('cms api', () => {
         const mockJSON = { data: { lang: language, edx_video_id: videoId } };
         await apiMethods.getTranscript({
           blockId,
-          studioEndpointUrl,
           videoId,
           language,
         });
         expect(get).toHaveBeenCalledWith(
-          `${urls.videoTranscripts({ studioEndpointUrl, blockId })}?language_code=${language}`,
+          `${urls.videoTranscripts({ blockId })}?language_code=${language}`,
           mockJSON,
         );
       });
@@ -683,9 +662,8 @@ describe('cms api', () => {
   });
   describe('fetchVideoFeatures', () => {
     it('should call get with url.videoFeatures', async () => {
-      const args = { studioEndpointUrl };
-      await apiMethods.fetchVideoFeatures({ ...args });
-      expect(get).toHaveBeenCalledWith(urls.videoFeatures({ ...args }));
+      await apiMethods.fetchVideoFeatures();
+      expect(get).toHaveBeenCalledWith(urls.videoFeatures());
     });
   });
 });

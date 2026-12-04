@@ -1,5 +1,4 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import {
@@ -14,21 +13,19 @@ import {
 } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { RequestStatus } from '../../data/constants';
 import { COURSE_CREATOR_STATES, STATEFUL_BUTTON_STATES } from '../../constants';
-import { getStudioHomeData, getSavingStatuses } from '../data/selectors';
-import { requestCourseCreatorQuery } from '../data/thunks';
+import { useRequestCourseCreator, useStudioHomeData } from '../data/apiHooks';
 import messages from './messages';
 
 const CollapsibleStateWithAction = ({ state, className }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
+  const { data: studioHomeData } = useStudioHomeData();
   const {
     platformName,
     studioName,
     studioShortName,
-  } = useSelector(getStudioHomeData);
-  const { courseCreatorSavingStatus } = useSelector(getSavingStatuses);
+  } = studioHomeData || {};
+  const requestCourseCreator = useRequestCourseCreator();
 
   const requestButtonStates = {
     labels: {
@@ -40,11 +37,11 @@ const CollapsibleStateWithAction = ({ state, className }) => {
   };
 
   const statusButtonMap = {
-    [RequestStatus.PENDING]: STATEFUL_BUTTON_STATES.pending,
-    [RequestStatus.FAILED]: STATEFUL_BUTTON_STATES.error,
+    pending: STATEFUL_BUTTON_STATES.pending,
+    error: STATEFUL_BUTTON_STATES.error,
   };
 
-  const requestButtonCurrentState = statusButtonMap[courseCreatorSavingStatus] || STATEFUL_BUTTON_STATES.default;
+  const requestButtonCurrentState = statusButtonMap[requestCourseCreator.status] || STATEFUL_BUTTON_STATES.default;
 
   function getTextForStatus() {
     const matchTextAction = {
@@ -143,7 +140,7 @@ const CollapsibleStateWithAction = ({ state, className }) => {
             <StatefulButton
               key="request-button"
               size="sm"
-              onClick={() => dispatch(requestCourseCreatorQuery())}
+              onClick={() => requestCourseCreator.mutate()}
               state={requestButtonCurrentState}
               {...requestButtonStates}
             />

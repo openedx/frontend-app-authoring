@@ -51,7 +51,7 @@ describe('ExpandableTextArea', () => {
         setEditorRef: jest.fn().mockName('hooks.useEditorRef.setEditorRef'),
       });
       const { container } = render(<ExpandableTextArea {...props} />);
-      expect(container.firstChild?.textContent).toBe('');
+      expect(container.textContent).toBe('');
     });
   });
 });

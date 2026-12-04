@@ -3,7 +3,7 @@ import {
   screen,
   initializeMocks,
 } from '@src/testUtils';
-import { editorRender } from '@src/editors/editorTestRender';
+import { renderWithProblemState } from '../../problemEditorTestUtils';
 import * as hooks from './hooks';
 import SelectTypeModal from '.';
 
@@ -16,7 +16,7 @@ describe('SelectTypeModal', () => {
     const mockSelect = jest.fn();
     jest.spyOn(hooks, 'onSelect').mockImplementation(mockSelect);
     // This is a new-style test, unlike most of the old snapshot-based editor tests.
-    editorRender(
+    renderWithProblemState(
       <SelectTypeModal onClose={mockClose} />,
     );
 

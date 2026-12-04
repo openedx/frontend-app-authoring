@@ -29,22 +29,21 @@ import CreateNewCourseForm from './create-new-course-form';
 import messages from './messages';
 import { useStudioHome } from './hooks';
 import AlertMessage from '../generic/alert-message';
+import { CourseListProvider } from './tabs-section/courses-tab/CourseListContext';
 
-const StudioHome = () => {
+const StudioHomePage = () => {
   const intl = useIntl();
   const location = useLocation();
   const {
     isLoadingPage,
     isFailedLoadingPage,
     studioHomeData,
-    isShowProcessing,
     anyQueryIsFailed,
     isShowEmailStaff,
     anyQueryIsPending,
     showNewCourseContainer,
     isShowOrganizationDropdown,
     hasAbilityToCreateNewCourse,
-    isFiltered,
     setShowNewCourseContainer,
     canCreateNewLibrary,
     librariesV2Enabled,
@@ -144,7 +143,7 @@ const StudioHome = () => {
   ]);
 
   const headerButtons = userIsActive ? getHeaderButtons() : [];
-  if (isLoadingPage && !isFiltered) {
+  if (isLoadingPage) {
     return <Loading />;
   }
 
@@ -182,7 +181,7 @@ const StudioHome = () => {
             <TabsSection
               showNewCourseContainer={showNewCourseContainer}
               onClickNewCourse={() => setShowNewCourseContainer(true)}
-              isShowProcessing={Boolean(isShowProcessing) && !isFiltered}
+              isShowProcessing
               librariesV2Enabled={librariesV2Enabled}
             />
           </section>
@@ -220,5 +219,12 @@ const StudioHome = () => {
     </>
   );
 };
+
+/** Studio Home, with the course list parameters (filters, page) that last while the page is open. */
+const StudioHome = () => (
+  <CourseListProvider>
+    <StudioHomePage />
+  </CourseListProvider>
+);
 
 export default StudioHome;

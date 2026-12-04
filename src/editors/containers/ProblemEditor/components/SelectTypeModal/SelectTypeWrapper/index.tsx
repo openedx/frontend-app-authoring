@@ -1,6 +1,5 @@
 import React from 'react';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { useDispatch, useSelector } from 'react-redux';
 import {
   ActionRow,
   Button,
@@ -10,9 +9,10 @@ import {
 } from '@openedx/paragon';
 import { Close } from '@openedx/paragon/icons';
 
+import { useEditorContext } from '@src/editors/EditorContext';
 import { EditorModalBody, EditorModalWrapper, FooterWrapper } from '../../../../EditorContainer';
-import { actions, selectors } from '../../../../../data/redux';
 import * as containerHooks from '../../../../EditorContainer/hooks';
+import { useProblemState } from '../../../ProblemStateContext';
 import * as hooks from '../hooks';
 import ecMessages from '../../../../EditorContainer/messages';
 import messages from './messages';
@@ -30,10 +30,8 @@ const SelectTypeWrapper: React.FC<Props> = ({
 }) => {
   const handleCancel = containerHooks.handleCancel({ onClose });
   const intl = useIntl();
-  const defaultSettings = useSelector(selectors.problem.defaultSettings);
-  const dispatch = useDispatch();
-  const updateField = React.useCallback((data) => dispatch(actions.problem.updateField(data)), [dispatch]);
-  const setBlockTitle = React.useCallback((title) => dispatch(actions.app.setBlockTitle(title)), [dispatch]);
+  const { state: { defaultSettings }, updateField } = useProblemState();
+  const { setEditedTitle: setBlockTitle } = useEditorContext();
 
   return (
     <EditorModalWrapper onClose={handleCancel}>

@@ -1,5 +1,7 @@
+import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, initializeMocks, render, screen } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
+import { courseUnitQueryKeys } from '@src/course-unit/data/apiHooks';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 import { getXBlockApiUrl } from '@src/course-outline/data/api';
 import { useParams } from 'react-router-dom';
@@ -44,23 +46,12 @@ jest.mock('react-router-dom', () => ({
   useParams: jest.fn(),
 }));
 
-jest.mock('@src/course-unit/data/selectors', () => ({
-  ...jest.requireActual('@src/course-unit/data/selectors'),
-  getCourseUnitData: jest.fn(),
-  getCourseVerticalChildren: jest.fn(),
-}));
-
 jest.mock('@src/CourseAuthoringContext', () => ({
   useCourseAuthoringContext: () => ({
     courseId: 'course-v1:UNIX+UX1+2025_T3',
     canEditCourseContent: true,
     canPublishCourseContent: true,
   }),
-}));
-
-jest.mock('@src/course-unit/data/thunk', () => ({
-  editCourseUnitVisibilityAndData: jest.fn(() => ({ type: 'mock' })),
-  fetchCourseSectionVerticalData: jest.fn(() => ({ type: 'mock' })),
 }));
 
 jest.mock('@src/generic/unlink-modal', () => ({
@@ -101,8 +92,13 @@ jest.mock('../UnitSidebarContext', () => ({
 }));
 
 const mockUseParams = useParams as jest.MockedFunction<typeof useParams>;
-const selectors = jest.requireMock('@src/course-unit/data/selectors') as any;
 const unitSidebarContext = jest.requireMock('../UnitSidebarContext') as any;
+
+/** Put the unit and its children in the query cache, as if the unit page had loaded them. */
+const seedUnit = (queryClient: QueryClient, xblockInfo: object, children: object[]) => {
+  queryClient.setQueryData(courseUnitQueryKeys.sectionVertical(unitId), { xblockInfo });
+  queryClient.setQueryData(courseUnitQueryKeys.childrenAs(unitId, false), { children });
+};
 
 const renderComponent = () =>
   render(
@@ -126,21 +122,17 @@ describe('<UnitInfoSidebar /> - rendering', () => {
 
     mockUseParams.mockReturnValue({ blockId: unitId } as any);
 
-    selectors.getCourseUnitData.mockReturnValue({
+    seedUnit(mocks.queryClient, {
       ...unitData,
       displayName: 'Unit title',
       visibilityState: undefined,
       discussionEnabled: false,
       userPartitionInfo: null,
-    });
-
-    selectors.getCourseVerticalChildren.mockReturnValue({
-      children: [
-        { blockType: 'html' },
-        { blockType: 'problem' },
-        { blockType: 'html' },
-      ],
-    });
+    }, [
+      { blockType: 'html' },
+      { blockType: 'problem' },
+      { blockType: 'html' },
+    ]);
 
     axiosMock.onGet(getXBlockApiUrl(unitId)).reply(200, unitData);
     axiosMock.onGet(getXBlockApiUrl(subsectionId)).reply(200, { id: subsectionId, upstreamInfo: null });
@@ -237,8 +229,7 @@ describe('<UnitInfoSidebar /> - menu behavior', () => {
     axiosMock = mocks.axiosMock;
 
     mockUseParams.mockReturnValue({ blockId: unitId } as any);
-    selectors.getCourseUnitData.mockReturnValue(unitData);
-    selectors.getCourseVerticalChildren.mockReturnValue({ children: [], isLoading: false });
+    seedUnit(mocks.queryClient, unitData, []);
     unitSidebarContext.useUnitSidebarContext.mockReturnValue({
       currentTabKey: 'details',
       setCurrentTabKey: jest.fn(),
