@@ -236,6 +236,10 @@ export interface CompetencyAssociationsContextBase {
    * (`courses.manage_tags`).
    */
   canEditCourse: (courseId: string) => boolean;
+  /** Whether this course run's course-level group for the active competency is archived
+   * (`archivedCourseKeys`), so no new association can be added there.
+   */
+  isCourseGroupArchived: (courseId: string) => boolean;
   /** The ancestor or descendant competency that blocks the given listed course, or
    * `undefined` when the course is not blocked or the lookup is still
    * loading or failed, so selection fails open (the backend still rejects).
@@ -975,6 +979,15 @@ export const CompetencyAssociationsProvider = ({
     [permissionsByCourseId],
   );
 
+  const archivedCourseKeySet = useMemo(
+    () => new Set(groupsQuery.data?.archivedCourseKeys),
+    [groupsQuery.data],
+  );
+  const isCourseGroupArchived = useCallback(
+    (courseId: string) => archivedCourseKeySet.has(courseId),
+    [archivedCourseKeySet],
+  );
+
   const conflictingCompetencyName = useCallback(
     (courseId: string) => blockedCoursesQuery.data?.find((row) => row.courseKey === courseId)?.conflictingTagValue,
     [blockedCoursesQuery.data],
@@ -1407,6 +1420,7 @@ export const CompetencyAssociationsProvider = ({
       expansionCountByCourseId,
       hasPermissionsError,
       canEditCourse,
+      isCourseGroupArchived,
       conflictingCompetencyName,
       associatedObjectIds: associatedIds,
       accessibleCourseGroups,
@@ -1456,6 +1470,7 @@ export const CompetencyAssociationsProvider = ({
     expansionCountByCourseId,
     hasPermissionsError,
     canEditCourse,
+    isCourseGroupArchived,
     conflictingCompetencyName,
     groupsIndex,
     systemDefaultProfile,

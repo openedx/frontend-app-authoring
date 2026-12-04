@@ -53,6 +53,7 @@ export const buildMockCompetencyAssociationsContextValue = (
     hasPermissionsError: false,
     expansionCountByCourseId: {},
     canEditCourse: () => true,
+    isCourseGroupArchived: () => false,
     conflictingCompetencyName: () => undefined,
     associatedObjectIds: new Set(),
     accessibleCourseGroups: [],

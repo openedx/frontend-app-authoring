@@ -63,6 +63,10 @@ export interface CompetencyCriterion {
 export interface CompetencyCriteriaTree {
   groups: CompetencyCriteriaGroup[];
   criteria: CompetencyCriterion[];
+  /** Course run keys whose course-level group for this competency is archived (`#840`).
+   * A missing field, from a backend without #840, reads as empty.
+   */
+  archivedCourseKeys: string[];
 }
 
 /** `#681`'s response: the `CompetencyCriteriaTree`, scoped to the requested
