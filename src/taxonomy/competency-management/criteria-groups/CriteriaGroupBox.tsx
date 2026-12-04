@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
 import type { BottomTierCompetencyCriteriaGroup, CompetencyGroupLogicOperator } from '../data/types';
 import { ruleBoxesForGroup } from '../utils';
+import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import AddControl from './AddControl';
 import type { AddControlProps } from './AddControl';
 import EditConfirmationModal from './EditConfirmationModal';
@@ -66,7 +67,7 @@ const CriteriaGroupBox = (
     hasPlaceholder,
     isAssociating,
     courseList,
-    deleteGroup,
+    requestRemoval,
     isDeletingGroupOrRuleBoxOrCriterion,
     discardPlaceholderGroup,
     keyboardFocusRequest,
@@ -104,7 +105,8 @@ const CriteriaGroupBox = (
     if (takesKeyboardFocus && selectButtonRef.current) {
       // Moving focus off a text field would interrupt the author's typing.
       if (!isInputOrEditableElement(document.activeElement)) {
-        selectButtonRef.current.focus({ preventScroll: selectionMoved });
+        // The dialog's own focus return runs in a microtask when it unmounts, so this one is queued to land after it.
+        queueMicrotask(() => selectButtonRef.current?.focus({ preventScroll: selectionMoved }));
       }
       consumeKeyboardFocusRequest();
     }
@@ -135,21 +137,7 @@ const CriteriaGroupBox = (
       setPendingLogicOperator(null);
     }
   };
-
-  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const isMenuDisabled = isDeletingGroupOrRuleBoxOrCriterion || isAssociating;
-  // Waits for the toggle to be enabled again, since a disabled button cannot take focus.
-  const takesMenuFocus = group !== undefined
-    && keyboardFocusRequest?.kind === 'menu'
-    && keyboardFocusRequest.groupId === group.id
-    && !isMenuDisabled;
-
-  useEffect(() => {
-    if (takesMenuFocus && menuToggleRef.current) {
-      menuToggleRef.current.focus();
-      consumeKeyboardFocusRequest();
-    }
-  }, [takesMenuFocus, consumeKeyboardFocusRequest]);
 
   const sentenceLabel = intl.formatMessage(messages.criteriaGroupBoxLabel, {
     operator: logicOperator === 'AND'
@@ -211,14 +199,17 @@ const CriteriaGroupBox = (
               {sentence}
             </div>
             <MoreActionsMenu
-              toggleRef={menuToggleRef}
               id={`rule-group-menu-toggle-${group?.id ?? 'placeholder'}`}
               toggleLabel={group
                 ? intl.formatMessage(messages.ruleGroupMoreActionsLabel, { position, courseName })
                 : intl.formatMessage(messages.placeholderRuleGroupMoreActionsLabel, { courseName })}
               removeLabel={intl.formatMessage(messages.removeRuleGroupMenuItem)}
               disabled={isMenuDisabled}
-              onRemove={() => (group ? deleteGroup(group.id) : discardPlaceholderGroup())}
+              onRemove={() => (
+                group
+                  ? requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: group.id })
+                  : discardPlaceholderGroup()
+              )}
             />
           </div>
         )

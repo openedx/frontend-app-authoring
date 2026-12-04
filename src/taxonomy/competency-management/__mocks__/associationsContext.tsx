@@ -41,11 +41,12 @@ export const buildMockCompetencyAssociationsContextValue = (
     associateSubsection: jest.fn(),
     updateGroupOperator: jest.fn().mockResolvedValue(undefined),
     updateRuleScore: jest.fn().mockResolvedValue(undefined),
-    deleteGroup: jest.fn(),
     isDeletingGroupOrRuleBoxOrCriterion: false,
+    pendingRemoval: null,
+    requestRemoval: jest.fn(),
+    confirmRemoval: jest.fn().mockResolvedValue(undefined),
+    cancelRemoval: jest.fn(),
     discardPlaceholderGroup: jest.fn(),
-    removeCriterion: jest.fn(),
-    deleteRuleBox: jest.fn(),
     discardPlaceholderRuleBox: jest.fn(),
     keyboardFocusRequest: null,
     consumeKeyboardFocusRequest: jest.fn(),
@@ -73,6 +74,7 @@ export const buildMockCompetencyAssociationsContextValue = (
     setCourseDateRange: jest.fn(),
     criteriaCounts: { criteriaCount: 0, totalCriteriaCount: 0 },
     competencyName: 'Competency',
+    hasGroupsRefreshError: false,
     ...overrides,
   };
   if (overrides.status === 'pending' || overrides.status === 'error') {
