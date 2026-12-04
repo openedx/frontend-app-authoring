@@ -5,6 +5,7 @@ import {
 } from '@edx/frontend-platform/i18n';
 import { Field } from 'formik';
 import classNames from 'classnames';
+import { Link } from 'react-router-dom';
 
 import { COURSE_BLOCK_NAMES } from '../../constants';
 import messages from './messages';
@@ -47,6 +48,35 @@ export const UnitHiddenByParentAlert = () => (
     <FormattedMessage {...messages.unitHiddenByParent} />
   </Alert>
 );
+
+/**
+ * Shown instead of the group selector when the course has nothing to restrict by
+ * (no content groups and at most one enrollment track). Without it the access
+ * section renders empty and authors can't tell that groups must be configured first.
+ * Mirrors the legacy Studio visibility editor's "Access is not restricted" state.
+ */
+export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComponent: boolean; }) => {
+  const { courseId } = useCourseAuthoringContext();
+  return (
+    <div data-testid="access-not-restricted">
+      <p className="font-weight-bold mb-1">
+        <FormattedMessage {...messages.accessNotRestrictedTitle} />
+      </p>
+      <p className="small">
+        <FormattedMessage
+          {...(isXBlockComponent
+            ? messages.componentAccessNotRestrictedDescription
+            : messages.unitAccessNotRestrictedDescription)}
+        />
+      </p>
+      {courseId && (
+        <Link to={`/course/${courseId}/group_configurations`}>
+          <FormattedMessage {...messages.manageContentGroupsLink} />
+        </Link>
+      )}
+    </div>
+  );
+};
 
 export const DiscussionEditComponent = ({
   discussionEnabled,
@@ -194,6 +224,8 @@ export const UnitTab = ({
     setFieldValue('discussionEnabled', e.target.checked);
   };
 
+  const hasSelectablePartitions = (userPartitionInfo?.selectablePartitions.length || 0) > 0;
+
   const getAccessBlockTitle = () => {
     switch (category) {
       case COURSE_BLOCK_NAMES.libraryContent.id:
@@ -229,7 +261,7 @@ export const UnitTab = ({
           )}
         </>
       )}
-      {(userPartitionInfo?.selectablePartitions.length || 0) > 0 && (
+      {hasSelectablePartitions && (
         <Form.Group controlId="groupSelect">
           <h4 className="mt-3">
             <FormattedMessage {...getAccessBlockTitle()} />
@@ -242,6 +274,15 @@ export const UnitTab = ({
             selectedGroups={selectedGroups}
           />
         </Form.Group>
+      )}
+      {!hasSelectablePartitions && (
+        <>
+          <h4 className="mt-3">
+            <FormattedMessage {...getAccessBlockTitle()} />
+          </h4>
+          <hr />
+          <AccessNotRestrictedMessage isXBlockComponent={isXBlockComponent} />
+        </>
       )}
       {!isXBlockComponent && (
         <>

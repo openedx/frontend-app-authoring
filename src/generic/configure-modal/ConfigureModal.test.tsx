@@ -373,6 +373,47 @@ describe('<ConfigureModal /> for XBlock', () => {
     expect(queryByText(messages.discussionEnabledCheckbox.defaultMessage)).not.toBeInTheDocument();
     expect(queryByText(messages.discussionEnabledDescription.defaultMessage)).not.toBeInTheDocument();
   });
+
+  it('explains how to enable restrictions when the course has no groups to restrict by', () => {
+    const { getByText, getByRole, queryByTestId } = renderXBlockComponent({
+      currentItemData: {
+        ...currentXBlockMock,
+        userPartitionInfo: { selectablePartitions: [], selectedPartitionIndex: -1, selectedGroupsLabel: '' },
+      },
+    });
+    expect(getByText(messages.accessNotRestrictedTitle.defaultMessage)).toBeInTheDocument();
+    expect(getByText(messages.componentAccessNotRestrictedDescription.defaultMessage)).toBeInTheDocument();
+    expect(getByRole('link', { name: messages.manageContentGroupsLink.defaultMessage }))
+      .toHaveAttribute('href', '/course/courseId/group_configurations');
+    expect(queryByTestId('group-type-select')).not.toBeInTheDocument();
+  });
+
+  it('does not show the not-restricted message when groups are available', () => {
+    const { queryByText } = renderXBlockComponent();
+    expect(queryByText(messages.accessNotRestrictedTitle.defaultMessage)).not.toBeInTheDocument();
+  });
+});
+
+describe('<ConfigureModal /> for Unit with no groups to restrict by', () => {
+  beforeEach(() => {
+    setupMocks();
+  });
+
+  it('shows the unit-specific not-restricted message', () => {
+    const { getByText } = render(withProviders(
+      <ConfigureModal
+        isOpen
+        onClose={onCloseMock}
+        onConfigureSubmit={onConfigureSubmitMock}
+        currentItemData={{
+          ...currentUnitMock,
+          userPartitionInfo: { selectablePartitions: [], selectedPartitionIndex: -1, selectedGroupsLabel: '' },
+        } as unknown as AccessManagedXBlockDataTypes}
+      />,
+    ));
+    expect(getByText(messages.accessNotRestrictedTitle.defaultMessage)).toBeInTheDocument();
+    expect(getByText(messages.unitAccessNotRestrictedDescription.defaultMessage)).toBeInTheDocument();
+  });
 });
 
 describe('<ConfigureModal /> permission gating', () => {
