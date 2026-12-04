@@ -20,7 +20,6 @@ interface DeleteModalProps {
   icon?: React.ElementType;
   buttonVariant?: 'tertiary' | 'brand' | 'primary' | 'danger';
   cancelButtonVariant?: 'tertiary' | 'brand' | 'primary' | 'default';
-  /** While true, the confirm button shows its pending state and the dialog cannot be dismissed. */
   isPending?: boolean;
 }
 

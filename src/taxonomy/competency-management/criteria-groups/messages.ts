@@ -305,13 +305,15 @@ const messages = defineMessages({
     id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-items-text',
     defaultMessage: 'The new score applies to the <b>{count, plural, one {# content item} other {# content items}}'
       + '</b> in this rule.',
-    description: 'First paragraph of the score change dialog. "{count}" is the number of content items in the rule.',
+    description: 'Text in the score change dialog that says how many content items the new score applies to. '
+      + '"{count}" is the number of content items in the rule.',
   },
   scoreChangeConfirmationFutureText: {
     id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-future-text',
     defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
       + 'against {oldScore} keep the status they have.',
-    description: 'Second paragraph of the score change dialog. "{competencyName}" is the competency being edited '
+    description: 'Text in the score change dialog that says the change affects only future evaluations and not learners '
+      + 'already evaluated. "{competencyName}" is the competency being edited '
       + 'and "{oldScore}" is the score before the change, with its comparison, such as "70% or higher".',
   },
   scoreChangeFailedText: {
@@ -328,7 +330,8 @@ const messages = defineMessages({
   requireAllConfirmationText: {
     id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-text',
     defaultMessage: 'Learners will need to meet the score on every content item in this group, not just one.',
-    description: 'First paragraph of the dialog confirming a change of a saved group from "any" to "all".',
+    description: 'Text in the dialog confirming a change of a saved group from "any" to "all" that says what '
+      + 'learners will then need to do.',
   },
   requireAnyConfirmationTitle: {
     id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-title',
@@ -338,13 +341,15 @@ const messages = defineMessages({
   requireAnyConfirmationText: {
     id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-text',
     defaultMessage: 'Learners will need to meet the score on just one content item in this group, not every one.',
-    description: 'First paragraph of the dialog confirming a change of a saved group from "all" to "any".',
+    description: 'Text in the dialog confirming a change of a saved group from "all" to "any" that says what '
+      + 'learners will then need to do.',
   },
   logicChangeFutureText: {
     id: 'course-authoring.competency-management.criteria-groups.logic-change-future-text',
     defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
       + 'keep the status they have.',
-    description: 'Second paragraph of the any/all change dialog. "{competencyName}" is the competency being edited.',
+    description: 'Text in the any/all change dialog that says the change affects only future evaluations and not '
+      + 'learners already evaluated. "{competencyName}" is the competency being edited.',
   },
   groupStillSetToAnyText: {
     id: 'course-authoring.competency-management.criteria-groups.group-still-set-to-any-text',

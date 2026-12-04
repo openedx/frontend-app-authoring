@@ -112,7 +112,6 @@ const CriteriaGroupBox = (
 
   const [pendingLogicOperator, setPendingLogicOperator] = useState<CompetencyGroupLogicOperator | null>(null);
   const operatorToggleRef = useRef<HTMLButtonElement>(null);
-  const hadPendingLogicOperator = useRef(false);
 
   // A refetch that already shows the pending value makes the confirmation moot.
   useEffect(() => {
@@ -121,21 +120,11 @@ const CriteriaGroupBox = (
     }
   }, [group?.logicOperator, pendingLogicOperator]);
 
-  // The dialog's focus lock returns focus to the hidden menu item that opened it, in a call it defers past the
-  // unmount, so the toggle takes focus after that call.
-  const focusTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(focusTimer.current), []);
-  useEffect(() => {
-    if (pendingLogicOperator === null && hadPendingLogicOperator.current) {
-      focusTimer.current = setTimeout(() => operatorToggleRef.current?.focus(), 0);
-    }
-    hadPendingLogicOperator.current = pendingLogicOperator !== null;
-  }, [pendingLogicOperator]);
-
   const handleLogicOperatorChange = (newLogicOperator: CompetencyGroupLogicOperator) => {
     if (!group) {
       setPlaceholderLogicOperator(newLogicOperator);
     } else if (newLogicOperator !== group.logicOperator) {
+      operatorToggleRef.current?.focus();
       setPendingLogicOperator(newLogicOperator);
     }
   };

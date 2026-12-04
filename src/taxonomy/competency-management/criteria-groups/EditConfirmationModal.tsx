@@ -20,7 +20,7 @@ export interface EditConfirmationModalProps {
 }
 
 /**
- * Confirmation dialog for an edit to a saved rule or rule group (#785). It opens with the edit still unsaved.
+ * Confirmation dialog for an edit to a saved rule or rule group. It opens with the edit still unsaved.
  * `onConfirm` performs the save, and a rejection keeps the dialog open with an alert so the author can retry.
  */
 const EditConfirmationModal = ({

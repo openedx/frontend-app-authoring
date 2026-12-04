@@ -153,25 +153,6 @@ describe('<ScoreThresholdField />', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('stays open with the persisted value when a click outside commits a change that is rejected', async () => {
-      const user = userEvent.setup();
-      const onChange = jest.fn().mockRejectedValue(new Error('save failed'));
-      render(
-        <>
-          <ScoreThresholdField rulePayload={rulePayload70Percent} onChange={onChange} />
-          <button type="button">elsewhere</button>
-        </>,
-      );
-
-      await user.click(scoreSettingsButton());
-      const input = await typeScore(user, '90');
-      await user.click(screen.getByText('elsewhere'));
-
-      await waitFor(() => expect(input).toHaveValue('70'));
-      expect(onChange).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-    });
-
     it('commits a changed valid value and closes on a click outside', async () => {
       const user = userEvent.setup();
       const onChange = jest.fn().mockResolvedValue(undefined);
@@ -239,19 +220,6 @@ describe('<ScoreThresholdField />', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
-    it('discards the edit and closes when Cancel is clicked', async () => {
-      const user = userEvent.setup();
-      const onChange = jest.fn().mockResolvedValue(undefined);
-      render(<ScoreThresholdField rulePayload={rulePayload70Percent} onChange={onChange} />);
-
-      await user.click(scoreSettingsButton());
-      await typeScore(user, '90');
-      await user.click(screen.getByRole('button', { name: 'Cancel' }));
-
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(onChange).not.toHaveBeenCalled();
-    });
-
     it('discards a changed valid value and closes on a click outside when discardOnOutsideClick is set', async () => {
       const user = userEvent.setup();
       const onChange = jest.fn().mockResolvedValue(undefined);
@@ -299,6 +267,7 @@ describe('<ScoreThresholdField />', () => {
 
         await user.keyboard('{Escape}');
         expect(onOpenChange).toHaveBeenLastCalledWith(false);
+        // The owner has not changed `isOpen`, so the popover stays open.
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 

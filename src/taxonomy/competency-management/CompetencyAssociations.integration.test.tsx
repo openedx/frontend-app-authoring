@@ -460,7 +460,7 @@ describe('competency associations over the real provider', () => {
         rule_payload_override: { op: 'gte', value: 0.85, scale: 'percent' },
       });
       const buttonAfter = await screen.findByRole('button', { name: /With a score of 85%/ });
-      await waitFor(() => expect(document.activeElement).toBe(buttonAfter));
+      await waitFor(() => expect(buttonAfter).toHaveFocus());
       expect(ruleBoxWithScore('85')).toHaveAttribute('aria-current', 'true');
     });
 
@@ -486,7 +486,7 @@ describe('competency associations over the real provider', () => {
       expect(JSON.parse(axiosMock.history.patch[0].data).rule_payload_override)
         .toEqual({ op: 'lte', value: 0.7, scale: 'percent' });
       const buttonAfter = await screen.findByRole('button', { name: 'With a score of 70% or lower' });
-      await waitFor(() => expect(document.activeElement).toBe(buttonAfter));
+      await waitFor(() => expect(buttonAfter).toHaveFocus());
     });
 
     it('keeps focus on the same placeholder score settings button, with its dialog closed, after the placeholder score is committed', async () => {
@@ -523,6 +523,20 @@ describe('competency associations over the real provider', () => {
       await closeScorePopover(user);
 
       expect(scoreSettingsButton(70)).toHaveFocus();
+    });
+
+    it('keeps the dialog and its failure alert when the save is rejected and the groups cannot be reloaded either', async () => {
+      axiosMock.onGet(groupsUrl).replyOnce(200, singleGroupResponse).onGet(groupsUrl).reply(500);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(ruleUpdateUrl).reply(500);
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: /With a score of 70%/ }));
+      await typeSavedScore('85');
+      await confirmEdit();
+
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+      expect(screen.queryByText(/There was a problem loading/)).not.toBeInTheDocument();
     });
   });
 
@@ -575,6 +589,20 @@ describe('competency associations over the real provider', () => {
         el.classList.contains('dropdown-toggle')
       );
       expect(toggle).toHaveFocus();
+    });
+
+    it('keeps the dialog and its failure alert when the save is rejected and the groups cannot be reloaded either', async () => {
+      axiosMock.onGet(groupsUrl).replyOnce(200, singleGroupResponse).onGet(groupsUrl).reply(500);
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
+      axiosMock.onPatch(groupUrl).reply(500);
+      renderPanel([courseARow]);
+      await user.click(await screen.findByRole('button', { name: 'any' }));
+      await user.click(screen.getByRole('button', { name: 'all' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+      expect(screen.queryByText(/There was a problem loading/)).not.toBeInTheDocument();
     });
   });
 
