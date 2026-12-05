@@ -7,7 +7,6 @@
  *   - an inner array is an OR group;
  *   - a value starting with `-` is a negation (the builder adds it only in `not()`/`noneOf()`;
  *     `eq()`/`anyOf()` escape a leading `-` in the value as `\-`).
- *
  */
 
 /** A single condition (`"field:value"`) or an OR group of conditions. */
@@ -18,55 +17,26 @@ export type SearchFilter = FacetFilter[];
 
 /**
  * Marks a filter that cannot match anything, e.g. `anyOf('usage_key', [])`. Search hooks check it with
- * `matchesNothing()` and return an empty result without querying the engine. The field name is kept so a
- * fallback conversion can still render a filter that matches nothing.
+ * `matchesNothing()` and return an empty result without querying the engine. The field name is kept to
+ * help debugging (e.g. when the marker shows up in a query key).
  */
 const MATCH_NOTHING_PREFIX = '__match_nothing__:';
+
+// The search clients split a condition on `:`, so a field cannot contain it.
+const checkField = (field: string) => {
+  if (!field || field.includes(':')) {
+    throw new Error(`Invalid filter field: "${field}"`);
+  }
+};
 
 const escapeValue = (value: string) => (value.startsWith('-') ? `\\${value}` : value);
 
 const term = (field: string, value: string) => `${field}:${escapeValue(value)}`;
 
-/** Returns the field of a "matches nothing" marker, or undefined if the entry is not one. */
-export const matchNothingField = (entry: FacetFilter): string | undefined => (
-  typeof entry === 'string' && entry.startsWith(MATCH_NOTHING_PREFIX)
-    ? entry.slice(MATCH_NOTHING_PREFIX.length)
-    : undefined
-);
-
 /** Returns true if the filter can never match anything, so no search request needs to be sent. */
 export const matchesNothing = (filter?: SearchFilter): boolean => (
-  !!filter?.some((entry) => matchNothingField(entry) !== undefined)
+  !!filter?.some((entry) => typeof entry === 'string' && entry.startsWith(MATCH_NOTHING_PREFIX))
 );
-
-/** One parsed condition of a `SearchFilter`. */
-export interface ParsedTerm {
-  field: string;
-  value: string;
-  negated: boolean;
-}
-
-/**
- * Parses a `"field:value"` condition. Field names never contain `:`, so the first `:` separates them;
- * values may contain `:` (e.g. usage keys).
- */
-export const parseTerm = (condition: string): ParsedTerm => {
-  const index = condition.indexOf(':');
-  if (index <= 0) {
-    throw new Error(`Invalid filter condition: "${condition}"`);
-  }
-  const field = condition.slice(0, index);
-  const rawValue = condition.slice(index + 1);
-  // Escaped `\-`: the `-` is part of the value (e.g. "-intro"), so only drop the `\`.
-  if (rawValue.startsWith('\\-')) {
-    return { field, value: rawValue.slice(1), negated: false };
-  }
-  // Leading `-`: negation, so drop the `-`.
-  if (rawValue.startsWith('-')) {
-    return { field, value: rawValue.slice(1), negated: true };
-  }
-  return { field, value: rawValue, negated: false };
-};
 
 /**
  * Builds a `SearchFilter`. All conditions are combined with AND.
@@ -85,18 +55,21 @@ export class SearchFilterBuilder {
 
   /** `field` is equal to (or, for list fields, contains) `value`. */
   eq(field: string, value: string): this {
+    checkField(field);
     this.entries.push(term(field, value));
     return this;
   }
 
   /** `field` is not equal to (or, for list fields, does not contain) `value`. */
   not(field: string, value: string): this {
+    checkField(field);
     this.entries.push(`${field}:-${value}`);
     return this;
   }
 
   /** `field` matches at least one of `values`. An empty list matches nothing. */
   anyOf(field: string, values: readonly string[]): this {
+    checkField(field);
     if (values.length === 0) {
       this.entries.push(`${MATCH_NOTHING_PREFIX}${field}`);
     } else {
@@ -107,6 +80,7 @@ export class SearchFilterBuilder {
 
   /** `field` matches none of `values`. An empty list adds no condition. */
   noneOf(field: string, values: readonly string[]): this {
+    checkField(field);
     values.forEach((value) => this.not(field, value));
     return this;
   }

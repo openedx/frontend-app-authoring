@@ -1,8 +1,6 @@
 import {
   searchFilter,
   matchesNothing,
-  matchNothingField,
-  parseTerm,
   type SearchFilter,
 } from './filters';
 
@@ -38,11 +36,17 @@ describe('filter builder', () => {
   it('escapes values that start with "-" so they are not read as negations', () => {
     const built = searchFilter().eq('display_name', '-intro').anyOf('tags.taxonomy', ['-x']).build();
     expect(built).toEqual(['display_name:\\-intro', ['tags.taxonomy:\\-x']]);
-    expect(parseTerm(built[0] as string)).toEqual({ field: 'display_name', value: '-intro', negated: false });
   });
 
   it('keeps values with ":", quotes and " > " as they are', () => {
     expect(searchFilter().eq('tags.level0', 'Say "hi" > A:B').build()).toEqual(['tags.level0:Say "hi" > A:B']);
+  });
+
+  it.each(['', 'a:b'])('rejects the invalid field "%s"', (field) => {
+    expect(() => searchFilter().eq(field, 'x')).toThrow('Invalid filter field');
+    expect(() => searchFilter().not(field, 'x')).toThrow('Invalid filter field');
+    expect(() => searchFilter().anyOf(field, [])).toThrow('Invalid filter field');
+    expect(() => searchFilter().noneOf(field, [])).toThrow('Invalid filter field');
   });
 
   it('only adds the conditions inside when() if the condition is true', () => {
@@ -78,7 +82,6 @@ describe('matchesNothing', () => {
   it('is true when anyOf received an empty list', () => {
     const built = searchFilter().eq('context_key', 'course-v1:Org+C+R').anyOf('usage_key', []).build();
     expect(matchesNothing(built)).toBe(true);
-    expect(matchNothingField(built[1])).toBe('usage_key');
   });
 
   it('is true when the marker comes through and()', () => {
@@ -90,26 +93,5 @@ describe('matchesNothing', () => {
     expect(matchesNothing(undefined)).toBe(false);
     expect(matchesNothing([])).toBe(false);
     expect(matchesNothing(searchFilter().anyOf('usage_key', ['a']).not('type', 'collection').build())).toBe(false);
-    expect(matchNothingField('type:collection')).toBeUndefined();
-    expect(matchNothingField(['type:collection'])).toBeUndefined();
-  });
-});
-
-describe('parseTerm', () => {
-  it('splits on the first ":" so values can contain ":"', () => {
-    expect(parseTerm('usage_key:lb:Org:lib1:html:abc')).toEqual({
-      field: 'usage_key',
-      value: 'lb:Org:lib1:html:abc',
-      negated: false,
-    });
-  });
-
-  it('detects negations', () => {
-    expect(parseTerm('block_type:-unit')).toEqual({ field: 'block_type', value: 'unit', negated: true });
-  });
-
-  it('rejects conditions without a field', () => {
-    expect(() => parseTerm('no-field')).toThrow('Invalid filter condition');
-    expect(() => parseTerm(':value')).toThrow('Invalid filter condition');
   });
 });
