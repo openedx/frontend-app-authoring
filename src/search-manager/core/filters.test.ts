@@ -49,6 +49,31 @@ describe('filter builder', () => {
     expect(() => searchFilter().noneOf(field, [])).toThrow('Invalid filter field');
   });
 
+  it('adds an OR group across fields with or()', () => {
+    const built = searchFilter()
+      .or((any) =>
+        any.anyOf('block_type', ['html', 'video']).anyOf('content.problem_types', ['choice']).eq('type', '-x')
+      )
+      .build();
+    expect(built).toEqual([['block_type:html', 'block_type:video', 'content.problem_types:choice', 'type:\\-x']]);
+    expect(searchFilter().or((any) => any.not('type', 'collection')).build()).toEqual([['type:-collection']]);
+  });
+
+  it('ignores empty lists inside or(), and adds nothing for an empty group', () => {
+    const built = searchFilter().or((any) => any.anyOf('block_type', ['html']).anyOf('content.problem_types', []))
+      .build();
+    expect(built).toEqual([['block_type:html']]);
+    expect(matchesNothing(built)).toBe(false);
+    expect(searchFilter().or((any) => any.anyOf('block_type', []).anyOf('content.problem_types', [])).build()).toEqual(
+      [],
+    );
+  });
+
+  it('rejects invalid fields inside or()', () => {
+    expect(() => searchFilter().or((any) => any.eq('a:b', 'x'))).toThrow('Invalid filter field');
+    expect(() => searchFilter().or((any) => any.anyOf('', []))).toThrow('Invalid filter field');
+  });
+
   it('only adds the conditions inside when() if the condition is true', () => {
     const libraryId: string | undefined = 'lib:Org:lib1';
     const built = searchFilter()

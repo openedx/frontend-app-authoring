@@ -5,7 +5,7 @@
  * (`instant-meilisearch`, `typesense-instantsearch-adapter`) translate for each engine:
  *   - top-level entries are combined with AND;
  *   - an inner array is an OR group;
- *   - a value starting with `-` is a negation (the builder adds it only in `not()`/`noneOf()`;
+ *   - a value starting with `-` is a negation (the builder adds it only in the `not()` and `noneOf()` methods;
  *     `eq()`/`anyOf()` escape a leading `-` in the value as `\-`).
  */
 
@@ -33,10 +33,66 @@ const escapeValue = (value: string) => (value.startsWith('-') ? `\\${value}` : v
 
 const term = (field: string, value: string) => `${field}:${escapeValue(value)}`;
 
+const negatedTerm = (field: string, value: string) => `${field}:-${value}`;
+
 /** Returns true if the filter can never match anything, so no search request needs to be sent. */
 export const matchesNothing = (filter?: SearchFilter): boolean => (
   !!filter?.some((entry) => typeof entry === 'string' && entry.startsWith(MATCH_NOTHING_PREFIX))
 );
+
+/** The conditions shared by `SearchFilterBuilder` and `SearchFilterOrBuilder`; each one decides where they go. */
+abstract class ConditionBuilder {
+  /** Adds one condition. */
+  protected abstract addCondition(condition: string): void;
+
+  /** Adds the conditions of `anyOf(field, values)`, which may be empty. */
+  protected abstract addAnyOf(field: string, conditions: string[]): void;
+
+  /** `field` is equal to (or, for list fields, contains) `value`. */
+  eq(field: string, value: string): this {
+    checkField(field);
+    this.addCondition(term(field, value));
+    return this;
+  }
+
+  /** `field` is not equal to (or, for list fields, does not contain) `value`. */
+  not(field: string, value: string): this {
+    checkField(field);
+    this.addCondition(negatedTerm(field, value));
+    return this;
+  }
+
+  /**
+   * `field` matches at least one of `values`. An empty list matches nothing in `SearchFilterBuilder`, and
+   * adds nothing inside `or()`.
+   */
+  anyOf(field: string, values: readonly string[]): this {
+    checkField(field);
+    this.addAnyOf(field, values.map((value) => term(field, value)));
+    return this;
+  }
+}
+
+/**
+ * Builds an OR group for `SearchFilterBuilder.or()`. Conditions can be on different fields. Inside an OR,
+ * an empty list adds nothing (it does not make the whole filter match nothing).
+ */
+export class SearchFilterOrBuilder extends ConditionBuilder {
+  private readonly conditions: string[] = [];
+
+  protected addCondition(condition: string): void {
+    this.conditions.push(condition);
+  }
+
+  protected addAnyOf(_field: string, conditions: string[]): void {
+    this.conditions.push(...conditions);
+  }
+
+  /** Returns the conditions of the group. */
+  build(): string[] {
+    return [...this.conditions];
+  }
+}
 
 /**
  * Builds a `SearchFilter`. All conditions are combined with AND.
@@ -50,38 +106,41 @@ export const matchesNothing = (filter?: SearchFilter): boolean => (
  *   .build();
  * ```
  */
-export class SearchFilterBuilder {
+export class SearchFilterBuilder extends ConditionBuilder {
   private readonly entries: SearchFilter = [];
 
-  /** `field` is equal to (or, for list fields, contains) `value`. */
-  eq(field: string, value: string): this {
-    checkField(field);
-    this.entries.push(term(field, value));
-    return this;
+  protected addCondition(condition: string): void {
+    this.entries.push(condition);
   }
 
-  /** `field` is not equal to (or, for list fields, does not contain) `value`. */
-  not(field: string, value: string): this {
-    checkField(field);
-    this.entries.push(`${field}:-${value}`);
-    return this;
-  }
-
-  /** `field` matches at least one of `values`. An empty list matches nothing. */
-  anyOf(field: string, values: readonly string[]): this {
-    checkField(field);
-    if (values.length === 0) {
-      this.entries.push(`${MATCH_NOTHING_PREFIX}${field}`);
-    } else {
-      this.entries.push(values.map((value) => term(field, value)));
-    }
-    return this;
+  protected addAnyOf(field: string, conditions: string[]): void {
+    // An empty list matches nothing.
+    this.entries.push(conditions.length > 0 ? conditions : `${MATCH_NOTHING_PREFIX}${field}`);
   }
 
   /** `field` matches none of `values`. An empty list adds no condition. */
   noneOf(field: string, values: readonly string[]): this {
     checkField(field);
     values.forEach((value) => this.not(field, value));
+    return this;
+  }
+
+  /**
+   * At least one of the conditions in `add` matches; they can be on different fields. An empty group adds
+   * no condition.
+   *
+   * ```ts
+   * searchFilter().or((any) => any.anyOf('block_type', ['html']).anyOf('content.problem_types', ['choice']))
+   * // → [['block_type:html', 'content.problem_types:choice']]
+   * ```
+   */
+  or(add: (any: SearchFilterOrBuilder) => void): this {
+    const group = new SearchFilterOrBuilder();
+    add(group);
+    const conditions = group.build();
+    if (conditions.length > 0) {
+      this.entries.push(conditions);
+    }
     return this;
   }
 
