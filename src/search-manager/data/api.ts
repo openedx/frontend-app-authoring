@@ -7,15 +7,13 @@ import type {
   SearchResponse,
 } from 'meilisearch';
 import { ContainerType } from '../../generic/key-utils';
+import { HIGHLIGHT_POST_TAG, HIGHLIGHT_PRE_TAG } from '../core/highlight';
 
 export const getContentSearchConfigUrl = () =>
   new URL(
     'api/content_search/v2/studio/',
     getConfig().STUDIO_BASE_URL,
   ).href;
-
-export const HIGHLIGHT_PRE_TAG = '__meili-highlight__'; // Indicate the start of a highlighted (matching) term
-export const HIGHLIGHT_POST_TAG = '__/meili-highlight__'; // Indicate the end of a highlighted (matching) term
 
 /** The separator used for hierarchical tags in the search index, e.g. tags.level1 = "Subject > Math > Calculus" */
 export const TAG_SEP = ' > ';
