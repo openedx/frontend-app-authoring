@@ -229,6 +229,30 @@ describe('<CourseLibraries />', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the restricted out of sync alert without Review button when user cannot view the source library', async () => {
+    const user = userEvent.setup();
+    mockPermissions({ 'lib:OpenedX:CSPROB3': false });
+    await renderCourseLibrariesPage(mockGetEntityLinks.courseKey);
+    await user.click(await screen.findByRole('tab', { name: 'Libraries' }));
+    const alert = await screen.findByRole('alert');
+    expect(
+      await within(alert).findByText(
+        '7 library components are out of sync. Current content will remain unchanged until a member with '
+          + 'review permissions accepts updates.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(alert).queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+  });
+
+  it('keeps the Review button in the out of sync alert when user can view the source library', async () => {
+    const user = userEvent.setup();
+    await renderCourseLibrariesPage(mockGetEntityLinks.courseKey);
+    await user.click(await screen.findByRole('tab', { name: 'Libraries' }));
+    const alert = await screen.findByRole('alert');
+    expect(await within(alert).findByRole('button', { name: 'Review' })).toBeInTheDocument();
+  });
+
   it('does not show Review Updates button when user lacks manage permission', async () => {
     const user = userEvent.setup();
     mockPermissions({ canViewLibraryUpdates: true, canManageLibraryUpdates: false });
@@ -320,6 +344,20 @@ describe('<CourseLibraries ReviewTab />', () => {
 
     const reviewBtns = await screen.findAllByRole('button', { name: 'Review Updates' });
     expect(reviewBtns.length).toEqual(7);
+  });
+
+  it('shows a permission notice instead of review actions when user cannot view the source library', async () => {
+    mockPermissions({ 'lib:OpenedX:CSPROB3': false });
+    await renderCourseLibrariesReviewPage();
+
+    const notices = await screen.findAllByText(
+      'You do not have permission to review updates for this library. The course content will remain on its '
+        + 'current version until a member with review permissions accepts the changes.',
+    );
+    expect(notices.length).toEqual(7);
+    expect(screen.queryAllByRole('button', { name: 'Review Updates' }).length).toEqual(0);
+    expect(screen.queryAllByRole('button', { name: 'Update' }).length).toEqual(0);
+    expect(screen.queryAllByRole('button', { name: 'Ignore' }).length).toEqual(0);
   });
 
   it('disables accept and ignore changes buttons in preview modal for read-only users', async () => {

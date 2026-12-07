@@ -61,6 +61,11 @@ const messages = defineMessages({
     defaultMessage: 'Review Updates',
     description: 'Text displayed in sidebar library reference card button when it is has updates available.',
   },
+  noReviewAccessText: {
+    id: 'course-authoring.course-outline.sidebar.library.reference.card.no-review-access-text',
+    defaultMessage: 'Current content will remain unchanged until a member with review permissions accepts updates.',
+    description: 'Text displayed in sidebar library reference card instead of the review button when updates are available but the user cannot review them.',
+  },
 });
 
 export default messages;

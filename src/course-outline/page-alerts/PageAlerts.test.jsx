@@ -1,6 +1,6 @@
 import { getConfig } from '@edx/frontend-platform';
 
-import { useCourseUserPermissions } from '@src/authz/hooks';
+import { useCourseUserPermissions, useLibraryViewPermissions } from '@src/authz/hooks';
 import {
   act,
   fireEvent,
@@ -8,6 +8,7 @@ import {
   render,
   screen,
 } from '@src/testUtils';
+import { userEvent } from '@testing-library/user-event';
 import PageAlerts from './PageAlerts';
 import messages from './messages';
 import { API_ERROR_TYPES } from '../constants';
@@ -41,6 +42,7 @@ jest.mock('../../course-libraries/data/apiHooks', () => ({
 
 jest.mock('@src/authz/hooks', () => ({
   useCourseUserPermissions: jest.fn(),
+  useLibraryViewPermissions: jest.fn(),
 }));
 
 const handleDismissNotification = jest.fn();
@@ -64,8 +66,15 @@ const mockPermissions = (overrides = {}) =>
     isAuthzEnabled: true,
     canManagePagesAndResources: true,
     canManageAdvancedSettings: true,
+    canViewLibraryUpdates: true,
     canManageLibraryUpdates: true,
     ...overrides,
+  });
+
+const mockLibraryViewPermissions = (overrides = {}) =>
+  jest.mocked(useLibraryViewPermissions).mockReturnValue({
+    isLoading: false,
+    data: { 'lib:org:lib1': true, ...overrides },
   });
 
 const renderComponent = (props) =>
@@ -81,6 +90,7 @@ describe('<PageAlerts />', () => {
     initializeMocks();
     mockNotices = {};
     mockPermissions();
+    mockLibraryViewPermissions();
   });
 
   it('renders null when no alerts are present', async () => {
@@ -290,7 +300,11 @@ describe('<PageAlerts />', () => {
   });
 
   it('renders out of sync alert with the manage message', async () => {
-    mockEntityLinksSummary = [{ readyToSyncCount: 7, lastPublishedAt: '2025-05-01T22:20:44.989042Z' }];
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 7,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
     renderComponent();
     expect(
       await screen.findByText(
@@ -300,7 +314,11 @@ describe('<PageAlerts />', () => {
   });
 
   it('renders out of sync alert with the read only message when user cannot manage library updates', async () => {
-    mockEntityLinksSummary = [{ readyToSyncCount: 7, lastPublishedAt: '2025-05-01T22:20:44.989042Z' }];
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 7,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
     mockPermissions({ canManageLibraryUpdates: false });
     renderComponent();
     expect(
@@ -311,17 +329,81 @@ describe('<PageAlerts />', () => {
   });
 
   it('does not render out of sync alert while permissions are loading', async () => {
-    mockEntityLinksSummary = [{ readyToSyncCount: 7, lastPublishedAt: '2025-05-01T22:20:44.989042Z' }];
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 7,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
     mockPermissions({ isLoading: true, canManageLibraryUpdates: false });
     renderComponent();
     expect(screen.queryByText(/library components are out of sync/)).not.toBeInTheDocument();
   });
 
   it('navigates to the libraries review tab from the out of sync alert', async () => {
-    mockEntityLinksSummary = [{ readyToSyncCount: 7, lastPublishedAt: '2025-05-01T22:20:44.989042Z' }];
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 7,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
+    const user = userEvent.setup();
     renderComponent();
-    const reviewBtn = await screen.findByRole('button', { name: 'Review' });
-    fireEvent.click(reviewBtn);
+    await user.click(await screen.findByRole('button', { name: 'Review' }));
     expect(mockNavigate).toHaveBeenCalledWith('/course/course-id/libraries?tab=review');
+  });
+
+  it('renders the restricted out of sync alert without Review when user cannot view the source library', async () => {
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 7,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
+    mockLibraryViewPermissions({ 'lib:org:lib1': false });
+    renderComponent();
+    expect(
+      await screen.findByText(
+        '7 library components are out of sync. Current content will remain unchanged until a member with '
+          + 'review permissions accepts updates.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
+    expect(useLibraryViewPermissions).toHaveBeenCalledWith(['lib:org:lib1']);
+  });
+
+  it('keeps Review when user can view at least one library with updates', async () => {
+    mockEntityLinksSummary = [
+      { upstreamContextKey: 'lib:org:lib1', readyToSyncCount: 2, lastPublishedAt: '2025-05-01T22:20:44.989042Z' },
+      { upstreamContextKey: 'lib:org:lib2', readyToSyncCount: 5, lastPublishedAt: '2025-05-01T22:20:44.989042Z' },
+    ];
+    mockLibraryViewPermissions({ 'lib:org:lib1': false, 'lib:org:lib2': true });
+    renderComponent();
+    expect(await screen.findByRole('button', { name: 'Review' })).toBeInTheDocument();
+  });
+
+  it('does not render out of sync alert while library permissions are loading', async () => {
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 7,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
+    jest.mocked(useLibraryViewPermissions).mockReturnValue({ isLoading: true, data: undefined });
+    renderComponent();
+    expect(screen.queryByText(/library components are out of sync/)).not.toBeInTheDocument();
+  });
+
+  it('renders the restricted out of sync alert without Review when user cannot view library updates', async () => {
+    mockEntityLinksSummary = [{
+      upstreamContextKey: 'lib:org:lib1',
+      readyToSyncCount: 1,
+      lastPublishedAt: '2025-05-01T22:20:44.989042Z',
+    }];
+    mockPermissions({ canViewLibraryUpdates: false, canManageLibraryUpdates: false });
+    renderComponent();
+    expect(
+      await screen.findByText(
+        '1 library component is out of sync. Current content will remain unchanged until a member with '
+          + 'review permissions accepts updates.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
   });
 });

@@ -36,7 +36,11 @@ import type { ContentHit } from '../search-manager/data/api';
 import { SearchSortOption } from '../search-manager/data/api';
 import Loading from '../generic/Loading';
 import { useAcceptLibraryBlockChanges, useIgnoreLibraryBlockChanges } from '../course-unit/data/apiHooks';
-import { PreviewLibraryXBlockChanges, LibraryChangesMessageData } from '../course-unit/preview-changes';
+import {
+  LibraryPermissionNotice,
+  PreviewLibraryXBlockChanges,
+  LibraryChangesMessageData,
+} from '@src/course-unit/preview-changes';
 import LoadingButton from '../generic/loading-button';
 import { ToastContext } from '../generic/toast-context';
 import { useLoadOnScroll } from '../hooks';
@@ -44,6 +48,7 @@ import DeleteModal from '../generic/delete-modal/DeleteModal';
 import { PublishableEntityLink } from './data/api';
 import AlertError from '../generic/alert-error';
 import NewsstandIcon from '../generic/NewsstandIcon';
+import { useLibraryViewPermissions } from '@src/authz/hooks';
 
 interface Props {
   courseId: string;
@@ -54,6 +59,8 @@ interface ItemCardProps {
   info: ContentHit;
   itemType: 'component' | 'container';
   actions?: React.ReactNode;
+  /** Shown between the item title and its location, e.g. a permission notice. */
+  notice?: React.ReactNode;
   libraryName?: string;
 }
 
@@ -61,6 +68,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
   info,
   itemType,
   actions,
+  notice,
   libraryName,
 }) => {
   const intl = useIntl();
@@ -102,6 +110,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
                 <Highlight text={info.formatted?.displayName ?? ''} />
               </strong>
             </Stack>
+            {notice}
             <Stack direction="horizontal" className="micro" gap={3}>
               {libraryName && (
                 <Stack direction="horizontal" gap={2}>
@@ -176,6 +185,18 @@ const ItemReviewList = ({
     [outOfSyncItems],
   );
   const queryClient = useQueryClient();
+
+  // Library updates can only be reviewed with permission to view the source library.
+  const libraryKeys = useMemo(
+    () => [...new Set(outOfSyncItems.map((link) => link.upstreamContextKey))],
+    [outOfSyncItems],
+  );
+  const {
+    data: libraryViewPermissions,
+    isLoading: isLoadingLibraryPermissions,
+  } = useLibraryViewPermissions(libraryKeys);
+  const canViewSourceLibrary = (usageKey: string) =>
+    !!libraryViewPermissions?.[outOfSyncItemsByKey[usageKey]?.upstreamContextKey];
 
   const setSelectedBlockData = useCallback((info: ContentHit) => {
     setBlockData({
@@ -310,7 +331,10 @@ const ItemReviewList = ({
           info={info}
           itemType={outOfSyncItemsByKey[info.usageKey]?.upstreamType}
           libraryName={outOfSyncItemsByKey[info.usageKey]?.upstreamContextTitle}
-          actions={renderActions(info)}
+          actions={canViewSourceLibrary(info.usageKey) ? renderActions(info) : undefined}
+          notice={!isLoadingLibraryPermissions && !canViewSourceLibrary(info.usageKey) && (
+            <LibraryPermissionNotice className="small my-2.5 py-2.5 px-3" />
+          )}
         />
       ))}
       {blockData && (
