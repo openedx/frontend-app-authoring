@@ -27,8 +27,8 @@ import { useEventListener } from '@src/generic/hooks';
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { CompareContainersWidget } from '@src/container-comparison/CompareContainersWidget';
 import { getCourseKey } from '@src/generic/key-utils';
-import { useCourseUserPermissions } from '@src/authz/hooks';
-import { getLibraryUpdatesPermissions } from '@src/authz/permissionHelpers';
+import { useLibraryUpdatesAccess } from '@src/authz/hooks';
+import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 
 import { messageTypes } from '../constants';
 import { useAcceptLibraryBlockChanges, useIgnoreLibraryBlockChanges } from '../data/apiHooks';
@@ -120,6 +120,13 @@ export interface LibraryChangesMessageData {
   isReadyToSyncIndividually?: boolean;
 }
 
+/** Explains why library update previews and actions are hidden when the user cannot view the source library. */
+export const LibraryPermissionNotice = ({ className }: { className?: string; }) => (
+  <ViewOnlyPermissionsAlert className={className}>
+    <FormattedMessage {...messages.libraryPermissionNotice} />
+  </ViewOnlyPermissionsAlert>
+);
+
 export interface PreviewLibraryXBlockChangesProps {
   blockData: LibraryChangesMessageData;
   isModalOpen: boolean;
@@ -141,8 +148,12 @@ export const PreviewLibraryXBlockChanges = ({
   const intl = useIntl();
 
   const courseId = getCourseKey(blockData.downstreamBlockId);
-  const { canManageLibraryUpdates } = useCourseUserPermissions(courseId, getLibraryUpdatesPermissions(courseId));
-  const readOnly = !canManageLibraryUpdates;
+  const {
+    isLoading: isLoadingPermissions,
+    canViewLibrary,
+    canManage,
+  } = useLibraryUpdatesAccess(courseId, blockData.upstreamBlockId);
+  const readOnly = !canManage;
 
   const [confirmationModalType, setConfirmationModalType] = useState<ConfirmationModalType>();
 
@@ -152,10 +163,14 @@ export const PreviewLibraryXBlockChanges = ({
   const isTextWithLocalChanges = blockData.blockType === 'html' && blockData.isLocallyModified;
 
   const getBody = useCallback(() => {
-    if (!blockData) {
+    if (!blockData || isLoadingPermissions) {
       return <Loading />;
     }
+    const permissionNotice = !canViewLibrary && <LibraryPermissionNotice />;
     if (blockData.isContainer) {
+      if (permissionNotice) {
+        return permissionNotice;
+      }
       return (
         <CompareContainersWidget
           upstreamBlockId={blockData.upstreamBlockId}
@@ -174,9 +189,10 @@ export const PreviewLibraryXBlockChanges = ({
         newVersion="published"
         hasLocalChanges={isTextWithLocalChanges}
         showNewTitle={isTextWithLocalChanges}
+        newVersionPlaceholder={permissionNotice || undefined}
       />
     );
-  }, [blockData, isTextWithLocalChanges]);
+  }, [blockData, isTextWithLocalChanges, isLoadingPermissions, canViewLibrary]);
 
   const updateAndRefresh = useCallback(async (accept: boolean, overrideCustomizations: boolean) => {
     // istanbul ignore if: this should never happen

@@ -17,6 +17,7 @@ import { messageTypes } from '../constants';
 import { libraryBlockChangesUrl } from '../data/api';
 
 const usageKey = 'block-v1:UNIX+UX1+2025_T3+type@unit+block@1';
+const libraryKey = 'lib:org:lib1';
 const defaultEventData: LibraryChangesMessageData = {
   displayName: 'Test block',
   downstreamBlockId: usageKey,
@@ -60,6 +61,7 @@ let validateUserPermissionsMock: jest.SpiedFunction<typeof validateUserPermissio
 const mockPermissions = (overrides = {}) =>
   validateUserPermissionsMock.mockResolvedValue({
     canManageLibraryUpdates: true,
+    [libraryKey]: true,
     ...overrides,
   });
 
@@ -107,6 +109,59 @@ describe('<IframePreviewLibraryXBlockChanges />', () => {
         'Your role doesn\'t include permission to do this. Contact your org admin to request access',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('shows a permission notice and disables actions when user cannot view the source library', async () => {
+    mockPermissions({ [libraryKey]: false });
+
+    const user = userEvent.setup();
+    baseRender(
+      <PreviewLibraryXBlockChanges
+        blockData={defaultEventData}
+        isModalOpen
+        closeModal={jest.fn()}
+        postChange={jest.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        'You do not have permission to review updates for this library. The course content will remain on its '
+          + 'current version until a member with review permissions accepts the changes.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'New version' })).toBeInTheDocument();
+    const acceptBtn = screen.getByRole('button', { name: 'Accept changes' });
+    expect(acceptBtn).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Ignore changes' })).toBeDisabled();
+    expect(validateUserPermissionsMock).toHaveBeenCalledWith({
+      [libraryKey]: { action: 'content_libraries.view_library', scope: libraryKey },
+    });
+
+    await user.hover(acceptBtn.closest('span') ?? acceptBtn);
+    expect(
+      await screen.findByText(
+        'Your role doesn\'t include permission to do this. Contact your org admin to request access',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows only the permission notice for containers when user cannot view the source library', async () => {
+    mockPermissions({ [libraryKey]: false });
+
+    baseRender(
+      <PreviewLibraryXBlockChanges
+        blockData={{ ...defaultEventData, isContainer: true, blockType: 'unit' }}
+        isModalOpen
+        closeModal={jest.fn()}
+        postChange={jest.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/You do not have permission to review updates for this library/))
+      .toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept changes' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Ignore changes' })).toBeDisabled();
   });
 
   it('renders default displayName for units with no displayName', async () => {
