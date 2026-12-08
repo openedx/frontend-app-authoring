@@ -103,7 +103,8 @@ const CourseImportFilterContextProvider = ({ handleSelect, selectedCourseId, chi
 /**
  * Filters the course list below it (a `CoursesList`) to hide the courses
  * already imported into the current library. It loads courses in big pages
- * (to avoid pages where every course was already imported).
+ * (to avoid pages where every course was already imported), and keeps its
+ * filters to itself instead of in the page URL.
  */
 export const CourseImportFilterProvider = (props: Props) => (
   <CourseListProvider initialParams={{ pageSize: PAGE_SIZE }}>

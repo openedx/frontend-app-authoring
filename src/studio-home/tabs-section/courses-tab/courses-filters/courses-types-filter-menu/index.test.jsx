@@ -5,7 +5,6 @@ import {
   screen,
 } from '@src/testUtils';
 
-import { CourseListProvider } from '../../CourseListContext';
 import CoursesTypesFilterMenu from '.';
 import message from './messages';
 
@@ -14,12 +13,10 @@ describe('CoursesTypesFilterMenu', () => {
 
   const renderComponent = (overrideProps = {}) =>
     render(
-      <CourseListProvider>
-        <CoursesTypesFilterMenu
-          onItemMenuSelected={onItemMenuSelectedMock}
-          {...overrideProps}
-        />
-      </CourseListProvider>,
+      <CoursesTypesFilterMenu
+        onItemMenuSelected={onItemMenuSelectedMock}
+        {...overrideProps}
+      />,
     );
 
   beforeEach(() => {
@@ -52,14 +49,12 @@ describe('CoursesTypesFilterMenu', () => {
     expect(archiveCoursesMenuItem).toBeInTheDocument();
   });
 
-  it('should show an icon when a menu item is selected', () => {
-    renderComponent();
+  it('should show the selected item, with an icon next to it in the menu', () => {
+    renderComponent({ selectedValue: 'activeCourses' });
     const courseTypesMenu = screen.getByTestId('dropdown-toggle-course-type-menu');
+    expect(courseTypesMenu).toHaveTextContent(message.coursesTypesFilterMenuActiveCurses.defaultMessage);
     fireEvent.click(courseTypesMenu);
-    const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
-    fireEvent.click(activeCoursesMenuItem);
-    fireEvent.click(courseTypesMenu);
-    expect(screen.getByTestId('menu-item-icon')).toBeInTheDocument();
+    expect(screen.getByTestId('item-menu-active-courses')).toContainElement(screen.getByTestId('menu-item-icon'));
   });
 
   it('should call onCourseTypeSelected function when a menu item is selected', () => {
@@ -68,6 +63,6 @@ describe('CoursesTypesFilterMenu', () => {
     fireEvent.click(courseTypesMenu);
     const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
     fireEvent.click(activeCoursesMenuItem);
-    expect(onItemMenuSelectedMock).toHaveBeenCalled();
+    expect(onItemMenuSelectedMock).toHaveBeenCalledWith('activeCourses');
   });
 });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import {
   Icon,
@@ -180,11 +180,12 @@ export const CoursesList: React.FC<Props> = ({
   const allCourses = courseListData?.results.courses;
   const inProcessCourseActions = courseListData?.results.inProcessCourseActions || [];
   const { filteredCourses: courses } = useCourseImportFilter() || { filteredCourses: allCourses };
-  const { params, updateParams, resetParams } = useCourseListParams();
-  const { currentPage, isFiltered } = params;
-  // Counts the times the filters were cleared. The filter controls keep what was typed and picked
-  // in their own state, so clearing creates them anew.
-  const [clearCount, setClearCount] = useState(0);
+  const {
+    params: { currentPage },
+    isFiltered,
+    updateParams,
+    resetParams,
+  } = useCourseListParams();
   const hasAbilityToCreateCourse = courseCreatorStatus === COURSE_CREATOR_STATES.granted;
   const showCollapsible = [
     COURSE_CREATOR_STATES.denied,
@@ -201,12 +202,7 @@ export const CoursesList: React.FC<Props> = ({
   const inSelectMode = handleSelect !== undefined;
 
   const handlePageSelected = (page: number) => {
-    updateParams({ currentPage: page, isFiltered: true });
-  };
-
-  const handleCleanFilters = () => {
-    resetParams();
-    setClearCount((count) => count + 1);
+    updateParams({ currentPage: page });
   };
 
   if (isPending && !isFiltered) {
@@ -234,7 +230,7 @@ export const CoursesList: React.FC<Props> = ({
         <div className="courses-tab-container">
           {showProcessingCourses && <ProcessingCourses courses={inProcessCourseActions} />}
           <div className="d-flex flex-row align-items-center justify-content-between my-4">
-            <CoursesFilters key={clearCount} isLoading={isLoading} />
+            <CoursesFilters isLoading={isLoading} />
             <p data-testid="pagination-info" className="my-0">
               {intl.formatMessage(messages.coursesPaginationInfo, {
                 length: courses?.length,
@@ -255,9 +251,9 @@ export const CoursesList: React.FC<Props> = ({
                   currentPage={currentPage}
                   onClickCard={handleSelect}
                   handlePageSelected={handlePageSelected}
-                  handleCleanFilters={handleCleanFilters}
+                  handleCleanFilters={resetParams}
                   isLoading={isLoading}
-                  isFiltered={isFiltered || false}
+                  isFiltered={isFiltered}
                   inSelectMode
                   selectedCourseId={selectedCourseId}
                   migrationStatusWidget={cardMigrationStatusWidget}
@@ -270,9 +266,9 @@ export const CoursesList: React.FC<Props> = ({
                 numPages={courseListData?.numPages}
                 currentPage={currentPage}
                 handlePageSelected={handlePageSelected}
-                handleCleanFilters={handleCleanFilters}
+                handleCleanFilters={resetParams}
                 isLoading={isLoading}
-                isFiltered={isFiltered || false}
+                isFiltered={isFiltered}
                 hasAbilityToCreateCourse={hasAbilityToCreateCourse}
                 showNewCourseContainer={showNewCourseContainer}
                 onClickNewCourse={onClickNewCourse}

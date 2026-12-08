@@ -16,12 +16,13 @@ const LocationDisplay = () => {
   return <div data-testid="location-display">{`${location.pathname}${location.search}`}</div>;
 };
 
-const renderComponent = () =>
+const renderComponent = (url = '/') =>
   render(
     <>
       <OrganizationSection />
       <LocationDisplay />
     </>,
+    { routerProps: { initialEntries: [url] } },
   );
 
 let axiosMock;
@@ -59,5 +60,19 @@ describe('<OrganizationSection />', () => {
 
     expect(screen.getByTestId('location-display')).toHaveTextContent(`/home?org=${selectedOrgStr}`);
     expect(screen.getByDisplayValue(selectedOrgStr)).toBeInTheDocument();
+  });
+
+  it('should keep the course list filters of the URL, but not its page', async () => {
+    renderComponent('/home?archived_only=true&page=3');
+
+    const orgInput = screen.getByPlaceholderText(messages.organizationInputPlaceholder.defaultMessage);
+    await waitFor(() => {
+      fireEvent.click(orgInput);
+      expect(screen.getByText('edX')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('edX'));
+    fireEvent.click(screen.getByRole('button', { name: messages.organizationSubmitBtnText.defaultMessage }));
+
+    expect(screen.getByTestId('location-display')).toHaveTextContent('/home?archived_only=true&org=edX');
   });
 });

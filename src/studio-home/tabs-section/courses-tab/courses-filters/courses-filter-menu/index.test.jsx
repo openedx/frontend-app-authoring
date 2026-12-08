@@ -5,14 +5,7 @@ import {
   screen,
 } from '@src/testUtils';
 
-import { CourseListProvider, useCourseListParams } from '../../CourseListContext';
 import CoursesFilterMenu from '.';
-
-/** A button that sets `cleanFilters`, like a "clear filters" action would */
-const CleanFiltersButton = () => {
-  const { updateParams } = useCourseListParams();
-  return <button type="button" onClick={() => updateParams({ cleanFilters: true })}>clean</button>;
-};
 
 describe('CoursesFilterMenu', () => {
   const onCourseTypeSelectedMock = jest.fn();
@@ -37,19 +30,17 @@ describe('CoursesFilterMenu', () => {
 
   const renderComponent = (overrideProps = {}) =>
     render(
-      <CourseListProvider>
-        <CoursesFilterMenu
-          menuItems={menuItemsMock}
-          onItemMenuSelected={onCourseTypeSelectedMock}
-          id="course-filter-menu-toggle"
-          {...overrideProps}
-        />
-        <CleanFiltersButton />
-      </CourseListProvider>,
+      <CoursesFilterMenu
+        menuItems={menuItemsMock}
+        onItemMenuSelected={onCourseTypeSelectedMock}
+        id="course-filter-menu-toggle"
+        {...overrideProps}
+      />,
     );
 
   beforeEach(() => {
     initializeMocks();
+    onCourseTypeSelectedMock.mockClear();
   });
 
   it('renders component', () => {
@@ -76,15 +67,19 @@ describe('CoursesFilterMenu', () => {
     expect(archiveCoursesMenuItem).toBeInTheDocument();
   });
 
-  it('should show an icon when a menu item is selected', () => {
-    renderComponent();
+  it('should show the selected item on the toggle, and an icon next to it in the menu', () => {
+    renderComponent({ selectedValue: 'upcoming-courses' });
     const courseFilterMenuToggle = screen.getByTestId('course-filter-menu-toggle');
-    expect(courseFilterMenuToggle).toBeInTheDocument();
+    expect(courseFilterMenuToggle).toHaveTextContent('Upcoming');
     fireEvent.click(courseFilterMenuToggle);
-    const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
-    fireEvent.click(activeCoursesMenuItem);
-    fireEvent.click(courseFilterMenuToggle);
-    expect(screen.getByTestId('menu-item-icon')).toBeInTheDocument();
+    expect(screen.getAllByTestId('menu-item-icon')).toHaveLength(1);
+    expect(screen.getByTestId('item-menu-upcoming-courses')).toContainElement(screen.getByTestId('menu-item-icon'));
+  });
+
+  it('should not show an icon when no item is selected', () => {
+    renderComponent();
+    fireEvent.click(screen.getByTestId('course-filter-menu-toggle'));
+    expect(screen.queryByTestId('menu-item-icon')).not.toBeInTheDocument();
   });
 
   it('should call onCourseTypeSelected function when a menu item is selected', () => {
@@ -94,17 +89,6 @@ describe('CoursesFilterMenu', () => {
     fireEvent.click(courseFilterMenuToggle);
     const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
     fireEvent.click(activeCoursesMenuItem);
-    expect(onCourseTypeSelectedMock).toHaveBeenCalled();
-  });
-
-  it('should go back to the default item when the filters are cleaned', () => {
-    renderComponent({ defaultItemSelectedText: 'Default' });
-    const courseFilterMenuToggle = screen.getByTestId('course-filter-menu-toggle');
-    fireEvent.click(courseFilterMenuToggle);
-    fireEvent.click(screen.getByTestId('item-menu-active-courses'));
-    expect(courseFilterMenuToggle).toHaveTextContent('Active');
-
-    fireEvent.click(screen.getByRole('button', { name: 'clean' }));
-    expect(courseFilterMenuToggle).toHaveTextContent('Default');
+    expect(onCourseTypeSelectedMock).toHaveBeenCalledWith('active-courses');
   });
 });

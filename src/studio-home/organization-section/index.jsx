@@ -25,9 +25,13 @@ const OrganizationSection = () => {
   }, [orgURLValue, organizations]);
 
   const handleSubmit = () => {
+    // The course list keeps its filters in the URL too: keep them, but start again at the first page.
+    const newSearchParams = new URLSearchParams(location.search);
+    newSearchParams.set(fieldName, inputValue);
+    newSearchParams.delete('page');
     navigate({
       pathname: '/home',
-      search: `?${fieldName}=${inputValue}`,
+      search: `?${newSearchParams.toString()}`,
     });
   };
 

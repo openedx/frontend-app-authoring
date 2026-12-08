@@ -5,7 +5,6 @@ import {
   screen,
 } from '@src/testUtils';
 
-import { CourseListProvider } from '../../CourseListContext';
 import CoursesOrderFilterMenu from '.';
 import message from './messages';
 
@@ -14,12 +13,10 @@ describe('CoursesTypesFilterMenu', () => {
 
   const renderComponent = (overrideProps = {}) =>
     render(
-      <CourseListProvider>
-        <CoursesOrderFilterMenu
-          onItemMenuSelected={onItemMenuSelectedMock}
-          {...overrideProps}
-        />
-      </CourseListProvider>,
+      <CoursesOrderFilterMenu
+        onItemMenuSelected={onItemMenuSelectedMock}
+        {...overrideProps}
+      />,
     );
 
   beforeEach(() => {
@@ -55,14 +52,12 @@ describe('CoursesTypesFilterMenu', () => {
     expect(oldestCoursesMenuItem).toBeInTheDocument();
   });
 
-  it('should show an icon when a menu item is selected', () => {
-    renderComponent();
+  it('should show the selected item, with an icon next to it in the menu', () => {
+    renderComponent({ selectedValue: 'newestCourses' });
     const courseOrderMenu = screen.getByTestId('dropdown-toggle-courses-order-menu');
+    expect(courseOrderMenu).toHaveTextContent(message.coursesOrderFilterMenuNewestCurses.defaultMessage);
     fireEvent.click(courseOrderMenu);
-    const ascendantCoursesMenuItem = screen.getByTestId('item-menu-az-courses');
-    fireEvent.click(ascendantCoursesMenuItem);
-    fireEvent.click(courseOrderMenu);
-    expect(screen.getByTestId('menu-item-icon')).toBeInTheDocument();
+    expect(screen.getByTestId('item-menu-newest-courses')).toContainElement(screen.getByTestId('menu-item-icon'));
   });
 
   it('should call onCourseTypeSelected function when a menu item is selected', () => {
@@ -71,6 +66,6 @@ describe('CoursesTypesFilterMenu', () => {
     fireEvent.click(courseOrderMenu);
     const ascendantCoursesMenuItem = screen.getByTestId('item-menu-az-courses');
     fireEvent.click(ascendantCoursesMenuItem);
-    expect(onItemMenuSelectedMock).toHaveBeenCalled();
+    expect(onItemMenuSelectedMock).toHaveBeenCalledWith('azCourses');
   });
 });
