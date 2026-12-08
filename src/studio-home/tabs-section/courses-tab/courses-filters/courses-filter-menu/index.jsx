@@ -1,31 +1,15 @@
-import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Icon, Dropdown } from '@openedx/paragon';
 import { Check } from '@openedx/paragon/icons';
-import { useCourseListParams } from '../../CourseListContext';
 
+/** A dropdown menu of filters. The caller holds which item is selected. */
 const CoursesFilterMenu = ({
   id: idProp,
   menuItems,
   onItemMenuSelected,
-  defaultItemSelectedText,
+  selectedValue,
 }) => {
-  const [itemMenuSelected, setItemMenuSelected] = useState(defaultItemSelectedText);
-  const { params: { cleanFilters } } = useCourseListParams();
-  const handleCourseTypeSelected = (name, value) => {
-    setItemMenuSelected(name);
-    onItemMenuSelected(value);
-  };
-
-  const courseTypeSelectedIcon = (
-    itemValue,
-  ) => (itemValue === itemMenuSelected ? <Icon src={Check} className="ml-2" data-testid="menu-item-icon" /> : null);
-
-  useEffect(() => {
-    if (cleanFilters) {
-      setItemMenuSelected(defaultItemSelectedText);
-    }
-  }, [cleanFilters]);
+  const selectedItem = menuItems.find((item) => item.value === selectedValue);
 
   return (
     <Dropdown id={`dropdown-toggle-${idProp}`}>
@@ -36,16 +20,16 @@ const CoursesFilterMenu = ({
         className="dropdown-toggle-menu-items"
         data-testid={idProp}
       >
-        {itemMenuSelected}
+        {selectedItem?.name}
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {menuItems.map(({ id, name, value }) => (
           <Dropdown.Item
             key={id}
-            onClick={() => handleCourseTypeSelected(name, value)}
+            onClick={() => onItemMenuSelected(value)}
             data-testid={`item-menu-${id}`}
           >
-            {name} {courseTypeSelectedIcon(name)}
+            {name} {value === selectedValue && <Icon src={Check} className="ml-2" data-testid="menu-item-icon" />}
           </Dropdown.Item>
         ))}
       </Dropdown.Menu>
@@ -54,13 +38,13 @@ const CoursesFilterMenu = ({
 };
 
 CoursesFilterMenu.defaultProps = {
-  defaultItemSelectedText: '',
+  selectedValue: undefined,
   menuItems: [],
 };
 
 CoursesFilterMenu.propTypes = {
   onItemMenuSelected: PropTypes.func.isRequired,
-  defaultItemSelectedText: PropTypes.string,
+  selectedValue: PropTypes.string,
   id: PropTypes.string.isRequired,
   menuItems: PropTypes.arrayOf(
     PropTypes.shape({

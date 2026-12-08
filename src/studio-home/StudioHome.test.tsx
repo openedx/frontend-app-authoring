@@ -303,6 +303,21 @@ describe('<StudioHome />', () => {
       expect(coursesRequest?.url).toEqual(`${getStudioHomeCoursesV2ApiUrl()}?org=edX`);
     });
 
+    it('shows the course list filters of the URL, and lets them be changed', async () => {
+      render(<StudioHome />, { path: '/home', routerProps: { initialEntries: ['/home?archived_only=true'] } });
+      await screen.findByText(generateGetStudioCoursesApiResponseV2().results.courses[0].displayName);
+      const coursesRequests = () => axiosMock.history.get.filter((req) => req.url === getStudioHomeCoursesV2ApiUrl());
+      expect(coursesRequests()[0].params).toEqual(expect.objectContaining({ archived_only: true }));
+
+      const typeMenu = screen.getByTestId('dropdown-toggle-course-type-menu');
+      expect(typeMenu).toHaveTextContent('Archived');
+      fireEvent.click(typeMenu);
+      fireEvent.click(screen.getByTestId('item-menu-all-courses'));
+
+      expect(typeMenu).toHaveTextContent('All courses');
+      await waitFor(() => expect(coursesRequests().at(-1).params.archived_only).toBeUndefined());
+    });
+
     describe('contact administrator card', () => {
       const adminCardTitleText = 'Are you staff on an existing Studio course?';
       const emptyCourseList = () => {

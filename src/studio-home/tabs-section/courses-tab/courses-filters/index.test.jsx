@@ -12,8 +12,8 @@ import CoursesFilters from '.';
 
 /** Shows the current course list parameters, so the tests can check them */
 const ParamsProbe = () => {
-  const { params } = useCourseListParams();
-  return <pre data-testid="params">{JSON.stringify(params)}</pre>;
+  const { params, isFiltered } = useCourseListParams();
+  return <pre data-testid="params">{JSON.stringify({ ...params, isFiltered })}</pre>;
 };
 
 const currentParams = () => JSON.parse(screen.getByTestId('params').textContent);
@@ -77,18 +77,28 @@ describe('CoursesFilters', () => {
       order: 'display_name',
       isFiltered: true,
       activeOnly: true,
-      cleanFilters: false,
     });
+    expect(courseTypeMenuFilter).toHaveTextContent('Active');
 
     fireEvent.click(courseTypeMenuFilter);
     fireEvent.click(screen.getByTestId('item-menu-archived-courses'));
     expect(currentParams()).toMatchObject({ archivedOnly: true });
     expect(currentParams().activeOnly).toBeUndefined();
+    expect(courseTypeMenuFilter).toHaveTextContent('Archived');
 
     fireEvent.click(courseTypeMenuFilter);
     fireEvent.click(screen.getByTestId('item-menu-all-courses'));
     expect(currentParams().activeOnly).toBeUndefined();
     expect(currentParams().archivedOnly).toBeUndefined();
+    expect(currentParams().isFiltered).toBe(false);
+    expect(courseTypeMenuFilter).toHaveTextContent('All courses');
+  });
+
+  it('should go back to the first page when a menu item is selected', () => {
+    renderComponent({}, { currentPage: 3 });
+    fireEvent.click(screen.getByTestId('dropdown-toggle-course-type-menu'));
+    fireEvent.click(screen.getByTestId('item-menu-active-courses'));
+    expect(currentParams()).toMatchObject({ currentPage: 1 });
   });
 
   it('should set the order when a menu item of course order menu is selected', () => {
@@ -104,13 +114,15 @@ describe('CoursesFilters', () => {
 
     fireEvent.click(courseOrderMenuFilter);
     fireEvent.click(screen.getByTestId('item-menu-az-courses'));
-    expect(currentParams()).toMatchObject({ order: 'display_name' });
+    expect(currentParams()).toMatchObject({ order: 'display_name', isFiltered: false });
+    expect(courseOrderMenuFilter).toHaveTextContent('Name A-Z');
   });
 
-  it('should clear the search input when cleanFilters is true', () => {
-    renderComponent({}, { cleanFilters: true });
-    const searchInput = screen.getByRole('searchbox');
-    expect(searchInput.value).toBe('');
+  it('should show the filters the list starts with', () => {
+    renderComponent({}, { search: 'risk', order: '-created', archivedOnly: true });
+    expect(screen.getByRole('searchbox')).toHaveValue('risk');
+    expect(screen.getByTestId('dropdown-toggle-course-type-menu')).toHaveTextContent('Archived');
+    expect(screen.getByTestId('dropdown-toggle-courses-order-menu')).toHaveTextContent('Newest');
   });
 
   it('should handle search input submission', async () => {

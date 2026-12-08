@@ -43,7 +43,7 @@ const useStudioHome = () => {
   const mutationsStatus = useStudioHomeMutationsStatus();
   const [showNewCourseContainer, setShowNewCourseContainer] = useState(false);
 
-  // Close the "new course" form when the URL filters (such as `?org=`) change.
+  // Close the "new course" form when the organization filter (`?org=`) changes.
   const courseListUrlQuery = useCourseListUrlQuery();
   useEffect(() => {
     setShowNewCourseContainer(false);

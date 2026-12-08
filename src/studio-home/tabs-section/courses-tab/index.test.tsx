@@ -1,3 +1,5 @@
+import { Link, useLocation } from 'react-router-dom';
+
 import {
   initializeMocks,
   render,
@@ -269,5 +271,126 @@ describe('<CoursesTab />', () => {
     );
     renderComponent();
     expect(await screen.findByText(/HarvardX \//)).toBeInTheDocument();
+  });
+
+  describe('with the parameters in the page URL', () => {
+    const LocationDisplay = () => {
+      const location = useLocation();
+      return <div data-testid="location">{`${location.pathname}${location.search}`}</div>;
+    };
+
+    const renderAt = (url: string) =>
+      render(
+        <CourseListProvider paramsInUrl>
+          <CoursesList />
+          <LocationDisplay />
+          <Link to="/home?active_only=true">Active courses link</Link>
+        </CourseListProvider>,
+        { routerProps: { initialEntries: [url] } },
+      );
+
+    const currentUrl = () => screen.getByTestId('location').textContent;
+    const typeMenu = () => screen.getByTestId('dropdown-toggle-course-type-menu');
+    const orderMenu = () => screen.getByTestId('dropdown-toggle-courses-order-menu');
+
+    it('should ask for the filters in the URL, and show them', async () => {
+      renderAt('/home?search=risk&order=-created&archived_only=true&page=2');
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+
+      expect(coursesRequestParams()[0]).toEqual({
+        page: 2,
+        page_size: 10,
+        search: 'risk',
+        order: '-created',
+        archived_only: true,
+      });
+      expect(screen.getByRole('searchbox')).toHaveValue('risk');
+      expect(typeMenu()).toHaveTextContent('Archived');
+      expect(orderMenu()).toHaveTextContent('Newest');
+    });
+
+    it('should go back to all the courses from a URL that asks for the archived ones', async () => {
+      const user = userEvent.setup();
+      renderAt('/home?archived_only=true');
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+      expect(typeMenu()).toHaveTextContent('Archived');
+
+      await user.click(typeMenu());
+      await user.click(screen.getByTestId('item-menu-all-courses'));
+
+      expect(currentUrl()).toBe('/home');
+      expect(typeMenu()).toHaveTextContent('All courses');
+      await waitFor(() => expect(coursesRequestParams().at(-1).archived_only).toBeUndefined());
+    });
+
+    it('should write the filters to the URL, next to its other parameters', async () => {
+      const user = userEvent.setup();
+      axiosMock.onGet(`${coursesUrl}?org=edX`).reply(200, { ...coursesResponse(), num_pages: 3 });
+      renderAt('/home?org=edX&unrelated=1');
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+
+      await user.click(typeMenu());
+      await user.click(screen.getByTestId('item-menu-active-courses'));
+      expect(currentUrl()).toBe('/home?org=edX&unrelated=1&active_only=true');
+
+      await user.click(orderMenu());
+      await user.click(screen.getByTestId('item-menu-newest-courses'));
+      expect(currentUrl()).toBe('/home?org=edX&unrelated=1&active_only=true&order=-created');
+
+      await user.click(screen.getByRole('button', { name: /next/i }));
+      expect(currentUrl()).toBe('/home?org=edX&unrelated=1&active_only=true&order=-created&page=2');
+
+      // A search starts again at the first page.
+      await user.type(screen.getByRole('searchbox'), 'risk');
+      await waitFor(() => {
+        expect(currentUrl()).toBe('/home?org=edX&unrelated=1&active_only=true&order=-created&search=risk');
+      });
+    });
+
+    it('should remove the filters from the URL when they are cleared', async () => {
+      const user = userEvent.setup();
+      axiosMock.onGet(`${coursesUrl}?org=edX`).reply((config) => [
+        200,
+        config.params.search ? coursesResponse([]) : coursesResponse(),
+      ]);
+      renderAt('/home?org=edX&search=nothing&order=created&active_only=true');
+      await screen.findByTestId('courses-not-found-alert');
+
+      await user.click(screen.getByRole('button', { name: /clear filters/i }));
+
+      expect(currentUrl()).toBe('/home?org=edX');
+      expect(await screen.findByText(studioHomeMock.courses[0].displayName)).toBeInTheDocument();
+      expect(screen.getByRole('searchbox')).toHaveValue('');
+      expect(typeMenu()).toHaveTextContent('All courses');
+      expect(orderMenu()).toHaveTextContent('Name A-Z');
+    });
+
+    it('should follow the URL when something else changes it', async () => {
+      const user = userEvent.setup();
+      renderAt('/home?search=risk');
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+
+      await user.click(screen.getByRole('link', { name: 'Active courses link' }));
+
+      expect(typeMenu()).toHaveTextContent('Active');
+      expect(screen.getByRole('searchbox')).toHaveValue('');
+      await waitFor(() => {
+        expect(coursesRequestParams().at(-1)).toEqual(expect.objectContaining({ active_only: true, search: '' }));
+      });
+    });
+
+    it('should ignore the values in the URL that it cannot use', async () => {
+      renderAt('/home?order=nonsense&page=-3&archived_only=maybe');
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+
+      expect(coursesRequestParams()[0]).toEqual({
+        page: 1,
+        page_size: 10,
+        search: '',
+        order: 'display_name',
+      });
+      expect(typeMenu()).toHaveTextContent('All courses');
+      expect(orderMenu()).toHaveTextContent('Name A-Z');
+    });
   });
 });

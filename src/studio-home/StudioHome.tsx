@@ -220,9 +220,9 @@ const StudioHomePage = () => {
   );
 };
 
-/** Studio Home, with the course list parameters (filters, page) that last while the page is open. */
+/** Studio Home, with the course list parameters (filters, page) kept in its URL. */
 const StudioHome = () => (
-  <CourseListProvider>
+  <CourseListProvider paramsInUrl>
     <StudioHomePage />
   </CourseListProvider>
 );
