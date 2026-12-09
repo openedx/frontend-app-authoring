@@ -72,7 +72,7 @@ const withProviders = (ui: React.ReactNode) => (
   </AppProvider>
 );
 
-const renderComponent = () =>
+const renderComponent = (props?: object) =>
   render(withProviders(
     <ConfigureModal
       isOpen
@@ -80,6 +80,7 @@ const renderComponent = () =>
       onConfigureSubmit={onConfigureSubmitMock}
       currentItemData={currentSectionMock as unknown as AccessManagedXBlockDataTypes}
       isSelfPaced={false}
+      {...props}
     />,
   ));
 
@@ -107,6 +108,13 @@ describe('<ConfigureModal /> for Section', () => {
     await user.click(visibilityTab);
     expect(getByText('Section visibility')).toBeInTheDocument();
     expect(getByText(messages.hideFromLearners.defaultMessage)).toBeInTheDocument();
+  });
+
+  it('hides the empty Basic tab in self-paced courses', () => {
+    const { queryByRole, getByText, queryByText } = renderComponent({ isSelfPaced: true });
+    expect(queryByRole('tab', { name: messages.basicTabTitle.defaultMessage })).not.toBeInTheDocument();
+    expect(queryByText(messages.releaseDate.defaultMessage)).not.toBeInTheDocument();
+    expect(getByText('Section visibility')).toBeInTheDocument();
   });
 });
 
