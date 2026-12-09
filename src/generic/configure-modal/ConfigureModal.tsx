@@ -183,17 +183,8 @@ const ConfigureModal = ({
           startDatetime: data.releaseDate || null,
         });
       },
-      renderBody: (values, setFieldValue) => (
-        <Tabs>
-          <Tab eventKey="basic" title={intl.formatMessage(messages.basicTabTitle)}>
-            <BasicTab
-              values={values}
-              setFieldValue={setFieldValue}
-              isSubsection={false}
-              courseGraders={courseGraders || []}
-              isSelfPaced={!!isSelfPaced}
-            />
-          </Tab>
+      renderBody: (values, setFieldValue) => {
+        const visibilityTab = (
           <Tab eventKey="visibility" title={intl.formatMessage(messages.visibilityTabTitle)}>
             <VisibilityTab
               values={values}
@@ -203,8 +194,26 @@ const ConfigureModal = ({
               showWarning={isVisibleToStaffOnly}
             />
           </Tab>
-        </Tabs>
-      ),
+        );
+        // A section's Basic tab only holds the release date, which self-paced courses don't use.
+        if (isSelfPaced) {
+          return <Tabs>{visibilityTab}</Tabs>;
+        }
+        return (
+          <Tabs>
+            <Tab eventKey="basic" title={intl.formatMessage(messages.basicTabTitle)}>
+              <BasicTab
+                values={values}
+                setFieldValue={setFieldValue}
+                isSubsection={false}
+                courseGraders={courseGraders || []}
+                isSelfPaced={false}
+              />
+            </Tab>
+            {visibilityTab}
+          </Tabs>
+        );
+      },
     },
     [COURSE_BLOCK_NAMES.sequential.id]: {
       handleSave: (data) => {
