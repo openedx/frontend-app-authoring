@@ -30,6 +30,7 @@ import {
   BlockTypeLabel,
   Highlight,
   SearchSortWidget,
+  searchFilter,
 } from '../search-manager';
 import { getItemIcon } from '../generic/block-type-utils';
 import type { ContentHit } from '../search-manager/data/api';
@@ -372,7 +373,7 @@ const ReviewTabContent = ({ courseId }: Props) => {
   return (
     <SearchContextProvider
       indexType="course"
-      extraFilter={[`context_key = "${courseId}"`, `usage_key IN ["${downstreamKeys?.join('","')}"]`]}
+      extraFilter={searchFilter().eq('context_key', courseId).anyOf('usage_key', downstreamKeys ?? []).build()}
       skipUrlUpdate
       skipBlockTypeFetch
     >

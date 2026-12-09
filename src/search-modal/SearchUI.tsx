@@ -13,6 +13,7 @@ import {
   FilterByTags,
   SearchContextProvider,
   SearchKeywordsField,
+  searchFilter,
   Stats,
 } from '../search-manager';
 import EmptyStates from './EmptyStates';
@@ -33,10 +34,10 @@ const SearchUI: React.FC<{
   return (
     <SearchContextProvider
       indexType="course"
-      extraFilter={[
-        'type = "course_block"',
-        ...(searchThisCourse ? [`context_key = "${props.courseId}"`] : []),
-      ]}
+      extraFilter={searchFilter()
+        .eq('type', 'course_block')
+        .when(searchThisCourse, (b) => b.eq('context_key', props.courseId!))
+        .build()}
       closeSearchModal={props.closeSearchModal}
       skipUrlUpdate
     >

@@ -582,7 +582,7 @@ describe('<LibraryAuthoringPage />', () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining(`content.problem_types = ${problemTypes[submenuText]}`),
+        body: expect.stringContaining(`content.problem_types = \\"${problemTypes[submenuText]}\\"`),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -591,7 +591,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(submenu);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining(`content.problem_types = ${problemTypes[submenuText]}`),
+        body: expect.not.stringContaining(`content.problem_types = \\"${problemTypes[submenuText]}\\"`),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -614,7 +614,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(problemMenu);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('block_type = problem'),
+        body: expect.stringContaining('block_type = \\"problem\\"'),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -623,7 +623,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(problemMenu);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining('block_type = problem'),
+        body: expect.not.stringContaining('block_type = \\"problem\\"'),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -636,7 +636,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(clearFitlersButton);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining('block_type = problem'),
+        body: expect.not.stringContaining('block_type = \\"problem\\"'),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -996,7 +996,7 @@ describe('<LibraryAuthoringPage />', () => {
     await waitFor(() => {
       // Check that the API was called with the correct filter
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('"publish_status = published"'),
+        body: expect.stringContaining('publish_status = \\"published\\"'),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -1012,7 +1012,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(modifiedCheckbox);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('"publish_status = modified"'),
+        body: expect.stringContaining('publish_status = \\"modified\\"'),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -1022,7 +1022,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(neverPublishedCheckbox);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('"publish_status = never"'),
+        body: expect.stringContaining('publish_status = \\"never\\"'),
         method: 'POST',
         headers: expect.anything(),
       });
@@ -1033,7 +1033,7 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(clearFiltersButton);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('"filter":[[],'), // Empty filter array
+        body: expect.not.stringContaining('publish_status = '), // No publish status filter
         method: 'POST',
         headers: expect.anything(),
       });

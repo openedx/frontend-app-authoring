@@ -5,7 +5,9 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { type Filter, MeiliSearch } from 'meilisearch';
+import { MeiliSearch } from 'meilisearch';
+
+import type { SearchFilter } from '../core/filters';
 
 import {
   SearchSortOption,
@@ -63,7 +65,7 @@ export const buildSearchQueryKey = ({
 }: {
   client?: MeiliSearch;
   indexName?: string;
-  extraFilter?: Filter;
+  extraFilter?: SearchFilter;
   searchKeywords: string;
   blockTypesFilter: string[];
   problemTypesFilter: string[];
@@ -107,7 +109,7 @@ export const useContentSearchResults = ({
   /** Which search index contains the content data */
   indexName?: string;
   /** Other filters to apply to the search, e.g. course ID */
-  extraFilter?: Filter;
+  extraFilter?: SearchFilter;
   /** The keywords that the user is searching for, if any */
   searchKeywords: string;
   /** Only search for these block types (e.g. `["html", "problem"]`) */
@@ -214,7 +216,7 @@ export const useTagFilterOptions = (args: {
   /** Filter to only include these block types e.g. `["problem", "html"]` */
   blockTypesFilter?: string[];
   /** Any other filters to apply to the overall search. */
-  extraFilter?: Filter;
+  extraFilter?: SearchFilter;
   /** Only show taxonomies/tags that match these keywords */
   tagSearchKeywords?: string;
   /** Only fetch tags below this parent tag/taxonomy e.g. `"Places > North America"` */
@@ -296,7 +298,7 @@ export const useTagFilterOptions = (args: {
   return { ...mainQuery, data };
 };
 
-export const useGetBlockTypes = (extraFilters: Filter, indexType: SearchIndexType, enabled: boolean = true) => {
+export const useGetBlockTypes = (extraFilters: SearchFilter, indexType: SearchIndexType, enabled: boolean = true) => {
   const { client, indexName } = useContentSearchConnection(indexType);
   return useQuery({
     enabled: client !== undefined && indexName !== undefined,
@@ -314,7 +316,7 @@ export const useGetBlockTypes = (extraFilters: Filter, indexType: SearchIndexTyp
 };
 
 export const useGetContentHits = (
-  extraFilters: Filter,
+  extraFilters: SearchFilter,
   indexType: SearchIndexType,
   enabled: boolean = true,
   attributesToRetrieve?: string[],

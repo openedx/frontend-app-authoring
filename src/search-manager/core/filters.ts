@@ -35,6 +35,30 @@ const term = (field: string, value: string) => `${field}:${escapeValue(value)}`;
 
 const negatedTerm = (field: string, value: string) => `${field}:-${value}`;
 
+/**
+ * Values come from the backend or the UI, so a `null`/`undefined` can slip through at runtime despite the
+ * types. Such a value never widens the results: it is ignored in a list, and a single condition with it
+ * matches nothing. A warning is logged outside production so the bug is still visible.
+ */
+const isMissing = (value: string | null | undefined): value is null | undefined =>
+  value === null || value === undefined;
+
+const warnMissing = (field: string) => {
+  if (process.env.NODE_ENV !== 'production') {
+    // eslint-disable-next-line no-console
+    console.warn(`searchFilter: null or undefined value for "${field}"; it cannot match anything.`);
+  }
+};
+
+/** Removes the missing values of a list, warning if there were any. */
+const presentValues = (field: string, values: readonly string[]): string[] => {
+  const present = values.filter((value) => !isMissing(value));
+  if (present.length < values.length) {
+    warnMissing(field);
+  }
+  return present;
+};
+
 /** Returns true if the filter can never match anything, so no search request needs to be sent. */
 export const matchesNothing = (filter?: SearchFilter): boolean => (
   !!filter?.some((entry) => typeof entry === 'string' && entry.startsWith(MATCH_NOTHING_PREFIX))
@@ -48,27 +72,37 @@ abstract class ConditionBuilder {
   /** Adds the conditions of `anyOf(field, values)`, which may be empty. */
   protected abstract addAnyOf(field: string, conditions: string[]): void;
 
-  /** `field` is equal to (or, for list fields, contains) `value`. */
+  /** `field` is equal to (or, for list fields, contains) `value`. A missing value matches nothing. */
   eq(field: string, value: string): this {
     checkField(field);
-    this.addCondition(term(field, value));
+    if (isMissing(value)) {
+      warnMissing(field);
+      this.addAnyOf(field, []);
+    } else {
+      this.addCondition(term(field, value));
+    }
     return this;
   }
 
-  /** `field` is not equal to (or, for list fields, does not contain) `value`. */
+  /** `field` is not equal to (or, for list fields, does not contain) `value`. A missing value matches nothing. */
   not(field: string, value: string): this {
     checkField(field);
-    this.addCondition(negatedTerm(field, value));
+    if (isMissing(value)) {
+      warnMissing(field);
+      this.addAnyOf(field, []);
+    } else {
+      this.addCondition(negatedTerm(field, value));
+    }
     return this;
   }
 
   /**
-   * `field` matches at least one of `values`. An empty list matches nothing in `SearchFilterBuilder`, and
-   * adds nothing inside `or()`.
+   * `field` matches at least one of `values`; missing values are ignored. An empty list matches nothing in
+   * `SearchFilterBuilder`, and adds nothing inside `or()`.
    */
   anyOf(field: string, values: readonly string[]): this {
     checkField(field);
-    this.addAnyOf(field, values.map((value) => term(field, value)));
+    this.addAnyOf(field, presentValues(field, values).map((value) => term(field, value)));
     return this;
   }
 }
@@ -118,10 +152,10 @@ export class SearchFilterBuilder extends ConditionBuilder {
     this.entries.push(conditions.length > 0 ? conditions : `${MATCH_NOTHING_PREFIX}${field}`);
   }
 
-  /** `field` matches none of `values`. An empty list adds no condition. */
+  /** `field` matches none of `values`; missing values are ignored. An empty list adds no condition. */
   noneOf(field: string, values: readonly string[]): this {
     checkField(field);
-    values.forEach((value) => this.not(field, value));
+    presentValues(field, values).forEach((value) => this.not(field, value));
     return this;
   }
 

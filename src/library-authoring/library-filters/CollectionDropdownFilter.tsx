@@ -11,7 +11,7 @@ import {
 import { Folder } from '@openedx/paragon/icons';
 import Loading from '@src/generic/Loading';
 import { useMultiLibraryContext } from '@src/library-authoring/common/context/MultiLibraryContext';
-import { useGetContentHits } from '@src/search-manager';
+import { searchFilter, useGetContentHits } from '@src/search-manager';
 import { truncate } from 'lodash';
 import { useEffect, useMemo, useState } from 'react';
 import messages from './messages';
@@ -65,11 +65,12 @@ export const CollectionDropdownFilter = () => {
   const { selectedLibraries, selectedCollections, setSelectedCollections } = useMultiLibraryContext();
   const [label, setLabel] = useState(intl.formatMessage(messages.librariesFilterBtnText));
   const { data: baseData, isPending } = useGetContentHits(
-    [
-      'type = "collection"',
-      `context_key = "${selectedLibraries[0]}"`,
-      'last_published IS NOT NULL',
-    ],
+    searchFilter()
+      .eq('type', 'collection')
+      .eq('context_key', selectedLibraries[0] ?? '')
+      // Collections have no publish status, so this matches all of them.
+      .not('publish_status', 'never')
+      .build(),
     'library',
     selectedLibraries.length === 1,
     ['block_id', 'display_name'],

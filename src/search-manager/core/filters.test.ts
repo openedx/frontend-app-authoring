@@ -74,6 +74,37 @@ describe('filter builder', () => {
     expect(() => searchFilter().or((any) => any.anyOf('', []))).toThrow('Invalid filter field');
   });
 
+  describe('missing values (null/undefined at runtime)', () => {
+    const missing = undefined as unknown as string;
+    let warn: jest.SpyInstance;
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => warn.mockRestore());
+
+    it('makes eq() and not() match nothing, so they never widen the results', () => {
+      expect(matchesNothing(searchFilter().eq('context_key', missing).build())).toBe(true);
+      expect(matchesNothing(searchFilter().not('block_type', missing).build())).toBe(true);
+      expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('ignores them in anyOf() and noneOf()', () => {
+      const values = ['a', null, undefined] as unknown as string[];
+      expect(searchFilter().anyOf('usage_key', values).noneOf('block_type', values).build()).toEqual([
+        ['usage_key:a'],
+        'block_type:-a',
+      ]);
+      expect(matchesNothing(searchFilter().anyOf('usage_key', [missing]).build())).toBe(true);
+      expect(warn).toHaveBeenCalled();
+    });
+
+    it('adds nothing for them inside or()', () => {
+      expect(searchFilter().or((any) => any.eq('block_type', 'html').eq('type', missing)).build()).toEqual([
+        ['block_type:html'],
+      ]);
+    });
+  });
+
   it('only adds the conditions inside when() if the condition is true', () => {
     const libraryId: string | undefined = 'lib:Org:lib1';
     const built = searchFilter()
