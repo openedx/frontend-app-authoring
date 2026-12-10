@@ -560,7 +560,7 @@ const uploadAssetRequest = async ({
 
 /**
  * Uploads a file to the course's files, or to the library block's static assets (`uploadAsset`). Resolves to the
- * camel-cased asset: what `setSelection()` got in the image modal, and whose `url` the video handout uses.
+ * camel-cased asset: what `setSelection()` got in the image modal, and whose `portableUrl` the video handout stores.
  *
  * Not for new blocks: while creating a block, keep the picked files in editor state and pass them to
  * `useBatchUploadAssets()` once the block exists.

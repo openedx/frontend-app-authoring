@@ -172,6 +172,29 @@ describe('cms url methods', () => {
       expect(downloadVideoHandoutUrl({ handout }))
         .toEqual(`${studio}${handout}`);
     });
+    it('keeps a course-specific handout url as it is', () => {
+      const assetHandout = '/asset-v1:org+course+run+type@asset+block@handout.pdf';
+      expect(downloadVideoHandoutUrl({ handout: assetHandout, learningContextId: 'course-v1:org+course+run' }))
+        .toEqual(`${studio}${assetHandout}`);
+    });
+    it('keeps a /static/ handout outside a course', () => {
+      const staticHandout = '/static/handout.pdf';
+      expect(downloadVideoHandoutUrl({ handout: staticHandout, learningContextId: 'lib:org:lib' }))
+        .toEqual(`${studio}${staticHandout}`);
+      expect(downloadVideoHandoutUrl({ handout: staticHandout }))
+        .toEqual(`${studio}${staticHandout}`);
+    });
+    it.each([
+      ['W5S1_Handout.pdf', 'W5S1_Handout.pdf'],
+      ['week1/handout.pdf', 'week1_handout.pdf'],
+      ['My Handout (1).pdf', 'My_Handout__1_.pdf'],
+      ['résumé%20v2.pdf', 'résumé%20v2.pdf'],
+      ['a-b.pdf', 'a-b.pdf'],
+      ['handout.pdf?v=2', 'handout.pdf'],
+    ])('resolves the /static/ handout %s to the stored course asset', (name, storedName) => {
+      expect(downloadVideoHandoutUrl({ handout: `/static/${name}`, learningContextId: 'course-v1:org+course+run' }))
+        .toEqual(`${studio}/asset-v1:org+course+run+type@asset+block@${storedName}`);
+    });
   });
   describe('courseDetailsUrl', () => {
     it('returns url with studio and courseKey', () => {

@@ -91,7 +91,14 @@ describe('download urls', () => {
   });
 
   it('builds the handout download url', () => {
-    expect(getHandoutDownloadUrl({ handout: '/asset-v1:x+type@asset+block@h.pdf' }))
+    expect(
+      getHandoutDownloadUrl({ handout: '/asset-v1:x+type@asset+block@h.pdf', learningContextId: 'course-v1:o+c+r' }),
+    )
       .toEqual(`${studioBaseUrl()}/asset-v1:x+type@asset+block@h.pdf`);
+  });
+
+  it('resolves a /static/ handout against the current course', () => {
+    expect(getHandoutDownloadUrl({ handout: '/static/h.pdf', learningContextId: 'course-v1:o+c+r' }))
+      .toEqual(`${studioBaseUrl()}/asset-v1:o+c+r+type@asset+block@h.pdf`);
   });
 });
