@@ -9,6 +9,7 @@ import {
   useGetBlockTypes,
   useGetContentHits,
 } from './apiHooks';
+import { searchFilter } from '../core/filters';
 
 mockContentSearchConfig.applyMock();
 
@@ -37,6 +38,8 @@ const mockSplitIndexes = () => {
   });
 };
 
+const testFilter = searchFilter().eq('type', 'course_block').build();
+
 describe('search manager api hooks', () => {
   beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -49,7 +52,7 @@ describe('search manager api hooks', () => {
 
   it('should return block types facet', async () => {
     fetchMockResponse();
-    const { result } = renderHook(() => useGetBlockTypes('filter', 'course'), { wrapper });
+    const { result } = renderHook(() => useGetBlockTypes(testFilter, 'course'), { wrapper });
     await waitFor(() => {
       expect(result.current.isPending).toBeFalsy();
     });
@@ -66,7 +69,7 @@ describe('search manager api hooks', () => {
 
   it('useGetContentHits should return hits', async () => {
     mockGetContentHits('someHits');
-    const { result } = renderHook(() => useGetContentHits('filter', 'course'), { wrapper });
+    const { result } = renderHook(() => useGetContentHits(testFilter, 'course'), { wrapper });
     await waitFor(() => {
       expect(result.current.isPending).toBeFalsy();
     });
@@ -85,7 +88,7 @@ describe('search manager api hooks', () => {
   )('useGetBlockTypes searches the %s index', async (indexType, expectedIndex) => {
     mockSplitIndexes();
     fetchMockResponse();
-    const { result } = renderHook(() => useGetBlockTypes('filter', indexType), { wrapper });
+    const { result } = renderHook(() => useGetBlockTypes(testFilter, indexType), { wrapper });
     await waitFor(() => {
       expect(result.current.isPending).toBeFalsy();
     });
@@ -104,7 +107,7 @@ describe('search manager api hooks', () => {
       hits: [],
       estimatedTotalHits: 0,
     });
-    const { result } = renderHook(() => useGetContentHits('filter', indexType), { wrapper });
+    const { result } = renderHook(() => useGetContentHits(testFilter, indexType), { wrapper });
     await waitFor(() => {
       expect(result.current.isSuccess).toBeTruthy();
     });

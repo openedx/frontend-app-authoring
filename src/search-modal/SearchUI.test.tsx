@@ -203,8 +203,8 @@ describe('<SearchUI />', () => {
     expect(fetchMock).toHaveLastFetched((_url, req) => {
       const requestData = JSON.parse((req.body ?? '') as string);
       const requestedFilter = requestData?.queries[0].filter;
-      return requestedFilter?.[1] === 'type = "course_block"'
-        && requestedFilter?.[2] === 'context_key = "course-v1:org+test+123"';
+      return requestedFilter?.[0] === 'type = "course_block"'
+        && requestedFilter?.[1] === 'context_key = "course-v1:org+test+123"';
     });
     // Now we should see the results:
     expect(queryByText('Enter a keyword')).toBeNull();
@@ -413,8 +413,8 @@ describe('<SearchUI />', () => {
       expect(fetchMock).toHaveLastFetched((_url, req) => {
         const requestData = JSON.parse((req.body ?? '') as string);
         const requestedFilter = requestData?.queries[0].filter;
-        // the filter is: ['', 'type = "course_block"', 'context_key = "course-v1:org+test+123"']
-        return (requestedFilter?.length === 3);
+        // the filter is: ['type = "course_block"', 'context_key = "course-v1:org+test+123"']
+        return (requestedFilter?.length === 2);
       });
       // Now we should see the results:
       expect(getByText('6 results found')).toBeInTheDocument();
@@ -454,12 +454,12 @@ describe('<SearchUI />', () => {
         const requestedFilter = requestData?.queries[0].filter;
         return JSON.stringify(requestedFilter) === JSON.stringify([
           [
-            'block_type = problem',
-            'content.problem_types = choiceresponse',
-            'content.problem_types = multiplechoiceresponse',
-            'content.problem_types = numericalresponse',
-            'content.problem_types = optionresponse',
-            'content.problem_types = stringresponse',
+            'block_type = "problem"',
+            'content.problem_types = "choiceresponse"',
+            'content.problem_types = "multiplechoiceresponse"',
+            'content.problem_types = "numericalresponse"',
+            'content.problem_types = "optionresponse"',
+            'content.problem_types = "stringresponse"',
           ],
           'type = "course_block"',
           'context_key = "course-v1:org+test+123"',
@@ -503,7 +503,7 @@ describe('<SearchUI />', () => {
           const requestData = JSON.parse((req.body ?? '') as string);
           const filter = requestData?.queries[0]?.filter;
           return Array.isArray(filter) && filter.some(
-            (f: unknown) => Array.isArray(f) && f.includes('block_type = problem'),
+            (f: unknown) => Array.isArray(f) && f.includes('block_type = "problem"'),
           );
         });
       });
@@ -532,7 +532,6 @@ describe('<SearchUI />', () => {
         const requestData = JSON.parse((req.body ?? '') as string);
         const requestedFilter = requestData?.queries?.[0]?.filter;
         return JSON.stringify(requestedFilter) === JSON.stringify([
-          [],
           'type = "course_block"',
           'context_key = "course-v1:org+test+123"',
           'tags.taxonomy = "ESDC Skills and Competencies"', // <-- the newly added filter, sent with the request
@@ -573,7 +572,6 @@ describe('<SearchUI />', () => {
         const requestData = JSON.parse((req.body ?? '') as string);
         const requestedFilter = requestData?.queries?.[0]?.filter;
         return JSON.stringify(requestedFilter) === JSON.stringify([
-          [],
           'type = "course_block"',
           'context_key = "course-v1:org+test+123"',
           'tags.level0 = "ESDC Skills and Competencies > Abilities"',

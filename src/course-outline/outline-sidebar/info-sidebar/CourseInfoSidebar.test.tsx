@@ -12,6 +12,7 @@ jest.mock('@src/course-outline/data/apiHooks', () => ({
 }));
 
 jest.mock('@src/search-manager', () => ({
+  ...jest.requireActual('@src/search-manager'),
   useGetBlockTypes: () => ({ data: [] }),
 }));
 

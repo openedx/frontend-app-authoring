@@ -5,19 +5,19 @@
  * https://github.com/algolia/instantsearch/issues/1658
  */
 import React from 'react';
-import { MeiliSearch, type Filter } from 'meilisearch';
+import { MeiliSearch } from 'meilisearch';
 import { union } from 'lodash';
 
 import {
   type HitType,
   SearchSortOption,
-  forceArray,
   PublishStatus,
   type SearchIndexType,
 } from './data/api';
 import { TypesFilterData, useStateOrUrlSearchParam } from './hooks';
 import { useContentSearchConnection, useContentSearchResults } from './data/apiHooks';
 import { getBlockType } from '../generic/key-utils';
+import { searchFilter, type SearchFilter } from './core/filters';
 
 export interface SearchContextData {
   client?: MeiliSearch;
@@ -33,7 +33,7 @@ export interface SearchContextData {
   blockTypes: Record<string, number>;
   problemTypes: Record<string, number>;
   publishStatus: Record<string, number>;
-  extraFilter?: Filter;
+  extraFilter?: SearchFilter;
   canClearFilters: boolean;
   clearFilters: () => void;
   isFiltered: boolean;
@@ -55,7 +55,7 @@ const SearchContext = React.createContext<SearchContextData | undefined>(undefin
 
 export const SearchContextProvider: React.FC<{
   indexType: SearchIndexType;
-  extraFilter?: Filter;
+  extraFilter?: SearchFilter;
   overrideTypesFilter?: TypesFilterData;
   overrideSearchSortOrder?: SearchSortOption;
   children: React.ReactNode;
@@ -134,10 +134,10 @@ export const SearchContextProvider: React.FC<{
     skipUrlUpdate,
   );
 
-  let extraFilter: string[] = forceArray(props.extraFilter);
-  if (usageKey) {
-    extraFilter = union(extraFilter, [`usage_key = "${usageKey}"`]);
-  }
+  const extraFilter = searchFilter()
+    .and(props.extraFilter)
+    .when(!!usageKey, (b) => b.eq('usage_key', usageKey))
+    .build();
 
   // Default sort by Most Relevant if there's search keyword(s), else by Recently Modified.
   const defaultSearchSortOrder = searchKeywords ? SearchSortOption.RELEVANCE : SearchSortOption.RECENTLY_MODIFIED;

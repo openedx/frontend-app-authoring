@@ -20,6 +20,7 @@ import {
   useContentSearchConnection,
   useContentSearchResults,
   buildSearchQueryKey,
+  searchFilter,
   type SearchIndexType,
 } from '../../search-manager';
 
@@ -35,7 +36,7 @@ export const libraryQueryPredicate = (query: Query, libraryId: string): boolean 
     return false;
   }
 
-  return query.queryKey[0] === 'content_search' && extraFilter?.includes(`context_key = "${libraryId}"`);
+  return query.queryKey[0] === 'content_search' && extraFilter?.includes(`context_key:${libraryId}`);
 };
 
 export const libraryAuthoringQueryKeys = {
@@ -862,7 +863,7 @@ const getSearchQueryKeyFromContent = (
   buildSearchQueryKey({
     client,
     indexName,
-    extraFilter: [`usage_key IN ["${contentIds.join('","')}"]`],
+    extraFilter: searchFilter().anyOf('usage_key', contentIds).build(),
     searchKeywords: '',
     blockTypesFilter: [],
     problemTypesFilter: [],
@@ -1012,17 +1013,17 @@ export const usePublishContainer = (containerId: string) => {
  * Use this mutations to get a list of objects from the search index
  */
 export const useContentFromSearchIndex = (contentIds: string[], indexType: SearchIndexType = 'library') => {
-  const extraFilter = [`usage_key IN ["${contentIds.join('","')}"]`];
+  const filter = searchFilter().anyOf('usage_key', contentIds);
   // NOTE: assuming that all contentIds are part of a single libraryId as we don't have a usecase
   // of passing multiple contentIds from different libraries.
   if (contentIds.length > 0) {
     try {
-      const libraryId = getLibraryId(contentIds?.[0]);
-      extraFilter.push(`context_key = "${libraryId}"`);
+      filter.eq('context_key', getLibraryId(contentIds?.[0]));
     } catch {
       // Ignore as the contentIds could be part of course instead of a library.
     }
   }
+  const extraFilter = filter.build();
   const { client, indexName } = useContentSearchConnection(indexType);
   return useContentSearchResults({
     client,

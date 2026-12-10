@@ -22,7 +22,12 @@ import {
   mockGetContainerChildren,
   mockLibraryBlockMetadata,
 } from '../data/api.mocks';
-import { mockContentSearchConfig, mockGetBlockTypes, mockSearchResult } from '../../search-manager/data/api.mock';
+import {
+  getFilterValues,
+  mockContentSearchConfig,
+  mockGetBlockTypes,
+  mockSearchResult,
+} from '../../search-manager/data/api.mock';
 import { mockClipboardEmpty } from '../../generic/data/api.mock';
 import LibraryLayout from '../LibraryLayout';
 import { ToastActionData } from '../../generic/toast-context';
@@ -45,8 +50,7 @@ mockContentLibrary.applyMock();
 mockXBlockFields.applyMock();
 mockLibraryBlockMetadata.applyMock();
 const searchFilterfn = (requestData: any) => {
-  const queryFilter = requestData?.queries[0]?.filter?.[1];
-  const subsectionId = queryFilter?.split('usage_key IN ["')[1].split('"]')[0];
+  const subsectionId = getFilterValues(requestData?.queries[0], 'usage_key')[0];
   switch (subsectionId) {
     case mockGetContainerMetadata.subsectionIdLoading:
       return new Promise<any>(() => {});

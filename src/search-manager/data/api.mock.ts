@@ -31,6 +31,18 @@ mockContentSearchConfig.applyMock = () => (
  * For a given test suite, this mock will stay in effect until you call it with
  * a different mock response, or you call `fetchMock.mockReset()`
  */
+/**
+ * Returns the values that a Meilisearch query filters `field` by (e.g. `usage_key`), wherever they are in the
+ * filter, so search mocks don't depend on the position or format of each condition.
+ */
+export function getFilterValues(query: { filter?: unknown; } | undefined, field: string): string[] {
+  const conditions = [query?.filter ?? []].flat(2);
+  const prefix = `${field} = `;
+  return conditions
+    .filter((condition): condition is string => typeof condition === 'string' && condition.startsWith(prefix))
+    .map((condition) => JSON.parse(condition.slice(prefix.length)));
+}
+
 export function mockSearchResult(
   mockResponse: MultiSearchResponse,
   filterFn?: (requestData: any) => MultiSearchResponse,

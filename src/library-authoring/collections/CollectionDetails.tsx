@@ -5,7 +5,7 @@ import classNames from 'classnames';
 
 import { getItemIcon } from '../../generic/block-type-utils';
 import { ToastContext } from '../../generic/toast-context';
-import { BlockTypeLabel, useGetBlockTypes } from '../../search-manager';
+import { BlockTypeLabel, searchFilter, useGetBlockTypes } from '../../search-manager';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { useCollection, useUpdateCollection } from '../data/apiHooks';
@@ -42,10 +42,10 @@ const CollectionStatsWidget = () => {
   const { sidebarItemInfo } = useSidebarContext();
   const collectionId = sidebarItemInfo?.id;
 
-  const blockQuery = [`collections.key = "${collectionId}"`];
-  if (libraryId) {
-    blockQuery.splice(0, 0, `context_key = "${libraryId}"`);
-  }
+  const blockQuery = searchFilter()
+    .when(!!libraryId, (b) => b.eq('context_key', libraryId!))
+    .eq('collections.key', `${collectionId}`)
+    .build();
   const { data: blockTypes } = useGetBlockTypes(blockQuery, 'library');
 
   if (!blockTypes) {

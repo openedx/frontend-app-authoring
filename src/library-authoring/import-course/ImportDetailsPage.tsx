@@ -24,7 +24,7 @@ import Loading from '@src/generic/Loading';
 import { ToastContext } from '@src/generic/toast-context';
 import { Paragraph } from '@src/utils';
 import { useBulkModulestoreMigrate, useModulestoreMigrationStatus } from '@src/data/apiHooks';
-import { useGetContentHits } from '@src/search-manager';
+import { searchFilter, useGetContentHits } from '@src/search-manager';
 import { ContainerType, getBlockType } from '@src/generic/key-utils';
 
 import messages from './messages';
@@ -157,9 +157,7 @@ const ImportDetailsContent = () => {
 
   // Fetch unsupported blocks usage_key information from meilisearch index.
   const { data: unsupportedBlocksData } = useGetContentHits(
-    [
-      `usage_key IN [${unsupportedBlockIds.map(k => `"${k}"`).join(',')}]`,
-    ],
+    searchFilter().anyOf('usage_key', unsupportedBlockIds).build(),
     'course',
     (unsupportedBlockIds.length || 0) > 0,
     ['usage_key', 'block_type', 'display_name'],

@@ -26,6 +26,7 @@ import {
   SearchContextProvider,
   SearchKeywordsField,
   SearchSortWidget,
+  searchFilter,
 } from '../../search-manager';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { useCollection, useContentLibrary } from '../data/apiHooks';
@@ -181,17 +182,13 @@ const LibraryCollectionPage = () => {
       />
     );
 
-  const extraFilter = [`collections.key = "${collectionId}"`];
-  if (libraryId) {
-    extraFilter.splice(0, 0, `context_key = "${libraryId}"`);
-  }
-  if (showOnlyPublished) {
-    extraFilter.push('last_published IS NOT NULL');
-  }
-
-  if (contextExtraFilter) {
-    extraFilter.push(...contextExtraFilter);
-  }
+  const extraFilter = searchFilter()
+    .when(!!libraryId, (b) => b.eq('context_key', libraryId!))
+    .eq('collections.key', collectionId)
+    // Collections have no publish status, so they are kept.
+    .when(!!showOnlyPublished, (b) => b.not('publish_status', 'never'))
+    .and(contextExtraFilter)
+    .build();
 
   return (
     <div className="d-flex">

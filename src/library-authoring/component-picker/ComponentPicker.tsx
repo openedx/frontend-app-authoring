@@ -17,6 +17,7 @@ import LibraryCollectionPage from '../collections/LibraryCollectionPage';
 import SelectLibrary from './SelectLibrary';
 import messages from './messages';
 import { ContentType, allLibraryPageTabs } from '../routes';
+import type { SearchFilter } from '@src/search-manager';
 
 interface LibraryComponentPickerProps {
   returnToLibrarySelection?: () => void;
@@ -55,7 +56,7 @@ const defaultSelectionChangedCallback: ComponentSelectionChangedEvent = (selecti
 
 type PickerProps = {
   showOnlyPublished?: boolean;
-  extraFilter?: string[];
+  extraFilter?: SearchFilter;
   visibleTabs?: ContentType[];
   componentPickerMode?: 'single' | 'multiple';
   onComponentSelected?: ComponentSelectedEvent;

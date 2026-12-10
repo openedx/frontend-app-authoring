@@ -17,7 +17,7 @@ import {
   mockGetCollectionMetadata,
   mockGetContainerMetadata,
 } from '../data/api.mocks';
-import { mockContentSearchConfig, mockGetBlockTypes } from '../../search-manager/data/api.mock';
+import { getFilterValues, mockContentSearchConfig, mockGetBlockTypes } from '../../search-manager/data/api.mock';
 import { mockClipboardEmpty } from '../../generic/data/api.mock';
 import { LibraryLayout } from '..';
 import { ContentTagsDrawer } from '../../content-tags-drawer';
@@ -71,7 +71,7 @@ describe('<LibraryCollectionPage />', () => {
       mockResultCopy.results[0]?.hits.forEach((hit) => {
         hit._formatted = { ...hit };
       });
-      const collectionQueryId = requestData?.queries[0]?.filter?.[2]?.split('collections.key = "')[1].split('"')[0];
+      const collectionQueryId = getFilterValues(requestData?.queries[0], 'collections.key')[0];
       switch (collectionQueryId) {
         case mockCollection.collectionNeverLoads:
           return new Promise<any>(() => {});

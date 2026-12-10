@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { LoadingSpinner } from '@src/generic/Loading';
-import { useGetContentHits, useSearchContext } from '@src/search-manager';
+import { searchFilter, useGetContentHits, useSearchContext } from '@src/search-manager';
 import { useLoadOnScroll } from '@src/hooks';
 import { NoComponents, NoSearchResults } from './EmptyStates';
 import { useOptionalLibraryContext } from './common/context/LibraryContext';
@@ -61,9 +61,7 @@ const LibraryContent = ({ contentType = ContentType.home }: LibraryContentProps)
   );
   // Fetch unsupported blocks usage_key information from meilisearch index.
   const { data: placeholderData } = useGetContentHits(
-    [
-      `usage_key IN [${placeholderBlocks?.map((block) => `"${block.sourceKey}"`).join(',')}]`,
-    ],
+    searchFilter().anyOf('usage_key', placeholderBlocks?.map((block) => block.sourceKey) ?? []).build(),
     // The placeholders' source blocks come from courses (legacy library blocks aren't indexed).
     'course',
     (placeholderBlocks?.length || 0) > 0,
