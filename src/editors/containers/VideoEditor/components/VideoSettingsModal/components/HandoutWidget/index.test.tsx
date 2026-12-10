@@ -51,10 +51,15 @@ describe('HandoutWidget', () => {
   });
 
   it('uploads a picked file and shows it as the handout', async () => {
-    axiosMock.onPost(assetsUrl).reply(200, { asset: { url: '/asset-v1:x+type@asset+block@new.pdf' } });
+    axiosMock.onPost(assetsUrl).reply(200, {
+      asset: { url: '/asset-v1:Org+TS100+24+type@asset+block@new.pdf', portable_url: '/static/new.pdf' },
+    });
     const { container } = renderWithVideoEditor(<HandoutWidget />);
     await pickFile(container, new File(['x'], 'new.pdf'));
     expect(await screen.findByText('new.pdf')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions dropdown' }));
+    expect(screen.getByRole('link', { name: 'Download' }))
+      .toHaveAttribute('href', `${studioBaseUrl()}/asset-v1:Org+TS100+24+type@asset+block@new.pdf`);
   });
 
   it('shows an error when the upload fails', async () => {

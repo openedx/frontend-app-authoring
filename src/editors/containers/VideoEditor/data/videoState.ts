@@ -146,6 +146,7 @@ export const buildTranscriptUrl = ({ transcriptUrl }: {
   transcriptUrl: string;
 }): string => mediaTranscriptURL({ transcriptUrl });
 
-export const getHandoutDownloadUrl = ({ handout }: {
+export const getHandoutDownloadUrl = ({ handout, learningContextId }: {
   handout?: string | null;
-}): string => downloadVideoHandoutUrl({ handout: handout as string });
+  learningContextId: string;
+}): string => downloadVideoHandoutUrl({ handout: handout as string, learningContextId });

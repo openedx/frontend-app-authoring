@@ -2,8 +2,10 @@ import React from 'react';
 
 export const parseHandoutName = ({ handout }) => {
   if (handout) {
-    const handoutName = handout.slice(handout.lastIndexOf('@') + 1);
-    return handoutName;
+    if (handout.startsWith('/static/')) {
+      return handout.slice('/static/'.length).split(/[?#]/)[0];
+    }
+    return handout.slice(handout.lastIndexOf('@') + 1);
   }
   return 'None';
 };

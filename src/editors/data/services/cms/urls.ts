@@ -98,9 +98,17 @@ export const mediaTranscriptURL = (({ transcriptUrl }) => (
   `${studioBaseUrl()}${transcriptUrl}`
 )) satisfies UrlFunction;
 
-export const downloadVideoHandoutUrl = (({ handout }) => (
-  `${studioBaseUrl()}${handout}`
-)) satisfies UrlFunction;
+export const downloadVideoHandoutUrl = (({ handout, learningContextId }) => {
+  // Studio cannot serve course-agnostic /static/ paths, so resolve them to this course's asset URL.
+  if (handout?.startsWith('/static/') && learningContextId?.startsWith('course-v1:')) {
+    // Match the stored asset name: Studio turns '/' and other characters outside [\w.%-] into '_'
+    // (opaque_keys AssetLocator.clean_keeping_underscores). A query string is not part of the name.
+    const displayName = handout.slice('/static/'.length).split(/[?#]/)[0].replace(/[^\p{L}\p{N}_.%-]/gu, '_');
+    const assetKeyPrefix = learningContextId.replace('course-v1:', 'asset-v1:');
+    return `${studioBaseUrl()}/${assetKeyPrefix}+type@asset+block@${displayName}`;
+  }
+  return `${studioBaseUrl()}${handout}`;
+}) satisfies UrlFunction;
 
 export const courseDetailsUrl = (({ learningContextId }) => (
   `${studioBaseUrl()}/settings/details/${learningContextId}`

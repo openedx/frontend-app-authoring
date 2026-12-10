@@ -165,7 +165,8 @@ export const VideoEditorProvider: React.FC<ProviderProps> = ({ initialState, sta
 
     uploadHandout: ({ file }) => {
       uploadAssetMutation.mutateAsync(file).then((asset) => {
-        updateField({ handout: asset.url });
+        // Store the course-agnostic /static/ path so the handout keeps working after a course rerun.
+        updateField({ handout: asset.portableUrl });
       }).catch(() => {/* shown through isHandoutUploadError */});
     },
     isHandoutUploadError: uploadAssetMutation.isError,
