@@ -141,18 +141,21 @@ describe('<CriteriaAssociationsSection />', () => {
     const group10With70And80PercentRuleBoxesResponse: CompetencyCriteriaGroupsResponse = {
       groups: hierarchy,
       criteria: [defaultRuleCriterion, eightyPercentCriterion],
+      archivedCourseKeys: [],
       criteriaCount: 2,
       totalCriteriaCount: 2,
     };
     const group10With70PercentRuleBoxResponse: CompetencyCriteriaGroupsResponse = {
       groups: hierarchy,
       criteria: [defaultRuleCriterion],
+      archivedCourseKeys: [],
       criteriaCount: 1,
       totalCriteriaCount: 1,
     };
     const noGroupsOrCriteriaResponse: CompetencyCriteriaGroupsResponse = {
       groups: [],
       criteria: [],
+      archivedCourseKeys: [],
       criteriaCount: 0,
       totalCriteriaCount: 0,
     };

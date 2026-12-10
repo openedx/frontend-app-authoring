@@ -28,12 +28,14 @@ describe('competency-management api calls', () => {
     axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, {
       groups: [],
       criteria: [],
+      archived_course_keys: [],
       criteria_count: 2,
       total_criteria_count: 5,
     });
     const expected: CompetencyCriteriaGroupsResponse = {
       groups: [],
       criteria: [],
+      archivedCourseKeys: [],
       criteriaCount: 2,
       totalCriteriaCount: 5,
     };

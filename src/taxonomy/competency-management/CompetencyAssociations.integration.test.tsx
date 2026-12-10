@@ -661,12 +661,14 @@ describe('competency associations over the real provider', () => {
         criterion(901, 'x-2', 10, { ruleProfileId: null, ruleTypeOverride: 'grade', rulePayloadOverride: eqRule }),
         criterion(902, 'a-sub-1', 11),
       ],
+      archivedCourseKeys: [],
       criteriaCount: 3,
       totalCriteriaCount: 3,
     };
     const withoutGroup11: CompetencyCriteriaGroupsResponse = {
       groups: twoGroupsResponse.groups.filter((item) => item.id !== 11),
       criteria: withTwoGroups.criteria.filter((item) => item.groupId !== 11),
+      archivedCourseKeys: [],
       criteriaCount: 2,
       totalCriteriaCount: 2,
     };
@@ -746,6 +748,7 @@ describe('competency associations over the real provider', () => {
       const onlyGroup: CompetencyCriteriaGroupsResponse = {
         groups: singleGroupResponse.groups,
         criteria: [criterion(902, 'a-sub-1', 10)],
+        archivedCourseKeys: [],
         criteriaCount: 1,
         totalCriteriaCount: 1,
       };

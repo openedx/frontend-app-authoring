@@ -24,11 +24,13 @@ import {
 } from '../__mocks__';
 import type { MockCompetencyAssociationsOverrides } from '@src/taxonomy/competency-management/__mocks__';
 import { apiUrls as competencyManagementApiUrls } from '../data/api';
+import { competencyQueryKeys } from '../data/apiHooks';
 import type { CompetencyTreeNode } from '../CompetencyTree';
 import CourseRow from './CourseRow';
 import CourseSearchBrowse from './CourseSearchBrowse';
 
 let axiosMock;
+let queryClient: ReturnType<typeof initializeMocks>['queryClient'];
 
 const coursesApiUrl = `${getApiBaseUrl()}/api/contentstore/v2/home/courses`;
 
@@ -124,7 +126,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
   });
 
   beforeEach(() => {
-    ({ axiosMock } = initializeMocks());
+    ({ axiosMock, queryClient } = initializeMocks());
     // Registered before any test's own course-list handler, so it alone
     // answers the accessible-course-count request (handlers match in order).
     axiosMock.onGet(coursesApiUrl, { params: accessibleCoursesCountParams })
@@ -1668,17 +1670,19 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
 
       expect(await screen.findByText('Course A')).toBeInTheDocument();
       await waitFor(() => expect(groupsRequests()).toHaveLength(1));
-      // The course row's own chevron, then its outline's section once that has loaded.
+      // The course row's own chevron. Its outline waits for the groups, which say whether the course run is archived.
       await user.click(screen.getByRole('button', { name: 'Expand' }));
-      await user.click(await screen.findByRole('button', { name: 'Expand' }));
-
-      expect(await screen.findByText('Subsection 1A')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Subsection 1A/ })).not.toBeInTheDocument();
+      const courseRow = screen.getByText('Course A').closest<HTMLElement>('.course-search-browse__group--course')!;
+      expect(within(courseRow).getByText('Loading...')).toBeInTheDocument();
+      expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
 
       await act(async () => {
         groupsReply.settle([200, { groups: [], criteria: [], criteria_count: 0, total_criteria_count: 0 }]);
       });
+      // Now the outline's section chevron is the only one still named "Expand".
+      await user.click(await screen.findByRole('button', { name: 'Expand' }));
       expect(await screen.findByRole('button', { name: /Subsection 1A/ })).toBeEnabled();
+      expect(within(courseRow).queryByText('Loading...')).not.toBeInTheDocument();
       expect(within(associationsSection()).getByText(byTextContent(emptyMessage))).toBeInTheDocument();
       expect(screen.getByText(/^Showing/)).toHaveTextContent(/, and 0 of 0 Competency Criteria Associations$/);
 
@@ -1887,6 +1891,81 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       );
       expect(within(coursesContainer).getByRole('button', { name: 'Associate this competency with Subsection 1A' }))
         .toBeEnabled();
+    });
+  });
+
+  describe('archived courses', () => {
+    it('swaps an expanded course\'s outline for the archived message when a refetch archives it', async () => {
+      const courseA = buildCourse();
+      const courseB = buildCourse({
+        courseKey: 'course-v1:OrgX+CS102+2024',
+        displayName: 'Advanced Testing',
+        url: '/course/course-v1:OrgX+CS102+2024',
+      });
+      const archivedMessage = /This course's rules for this competency were archived/;
+      const groupsUrl = competencyManagementApiUrls.competencyCriteriaGroups(Number(activeCompetency.id));
+      let groupsRequests = 0;
+      let releaseRefetch = () => {};
+      axiosMock.onGet(groupsUrl).reply(() => {
+        groupsRequests += 1;
+        if (groupsRequests === 1) {
+          return [200, {
+            groups: [],
+            criteria: [],
+            criteria_count: 0,
+            total_criteria_count: 0,
+            archived_course_keys: [courseB.courseKey],
+          }];
+        }
+        return new Promise((resolve) => {
+          releaseRefetch = () =>
+            resolve([200, {
+              groups: [],
+              criteria: [],
+              criteria_count: 0,
+              total_criteria_count: 0,
+              archived_course_keys: [courseA.courseKey, courseB.courseKey],
+            }]);
+        });
+      });
+      axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([courseA, courseB]));
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA.courseKey)).reply(
+        200,
+        buildOutlineIndex({
+          sections: [{
+            id: 'section-1',
+            displayName: 'Section 1',
+            children: [{ id: 'sub-1a', displayName: 'Subsection 1A', overrides: { graded: true } }],
+          }],
+        }),
+      );
+      renderCourseSearchBrowse();
+      await screen.findByText(byTextContent('No content associated with Test Competency yet.'));
+
+      // Course B first: once course A's outline renders, its own section toggle is also named "Expand".
+      fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[1]);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Expand' })[0]);
+      expect(await screen.findByText('Section 1')).toBeInTheDocument();
+      expect(screen.getAllByText(archivedMessage)).toHaveLength(1);
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+
+      act(() => {
+        void queryClient.invalidateQueries({
+          queryKey: competencyQueryKeys.competencyCriteriaGroups(Number(activeCompetency.id)),
+        });
+      });
+      await waitFor(() => expect(groupsRequests).toBe(2));
+      expect(screen.getByText('Section 1')).toBeInTheDocument();
+      expect(screen.getAllByText(archivedMessage)).toHaveLength(1);
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+
+      await act(async () => {
+        releaseRefetch();
+      });
+
+      await waitFor(() => expect(screen.getAllByText(archivedMessage)).toHaveLength(2));
+      expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
     });
   });
 
