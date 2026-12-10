@@ -180,6 +180,15 @@ describe('buildInitialVideoState', () => {
     });
   });
 
+  it('keeps the handout url Studio resolved', () => {
+    const state = buildInitialVideoState({
+      block: { ...block, handout_url: '/asset-v1:o+c+r+type@asset+block/handout.pdf' },
+      studioView,
+      blockId: courseBlockId,
+    });
+    expect(state.handoutUrl).toEqual('/asset-v1:o+c+r+type@asset+block/handout.pdf');
+  });
+
   it('reads the studio view content of a library block', () => {
     const state = buildInitialVideoState({
       block,

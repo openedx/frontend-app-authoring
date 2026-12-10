@@ -53,6 +53,8 @@ export interface VideoState {
   duration: VideoDuration;
   showTranscriptByDefault?: boolean;
   handout?: string | null;
+  /** Where to download the handout from, as Studio resolved it. Not saved. */
+  handoutUrl?: string | null;
   licenseType: string | null;
   licenseDetails: LicenseDetails;
   /** Set once a YouTube transcript check says one can be imported. It is never unset. */
@@ -73,6 +75,7 @@ export const initialVideoState: VideoState = {
   duration: { startTime: 0, stopTime: 0, total: 0 },
   showTranscriptByDefault: false,
   handout: null,
+  handoutUrl: null,
   licenseType: null,
   licenseDetails: {
     attribution: true,
@@ -146,6 +149,7 @@ export const buildTranscriptUrl = ({ transcriptUrl }: {
   transcriptUrl: string;
 }): string => mediaTranscriptURL({ transcriptUrl });
 
-export const getHandoutDownloadUrl = ({ handout }: {
+export const getHandoutDownloadUrl = ({ handout, handoutUrl }: {
   handout?: string | null;
-}): string => downloadVideoHandoutUrl({ handout: handout as string });
+  handoutUrl?: string | null;
+}): string => downloadVideoHandoutUrl({ handout: (handoutUrl ?? handout) as string });

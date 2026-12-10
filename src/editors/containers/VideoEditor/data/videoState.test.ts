@@ -94,4 +94,9 @@ describe('download urls', () => {
     expect(getHandoutDownloadUrl({ handout: '/asset-v1:x+type@asset+block@h.pdf' }))
       .toEqual(`${studioBaseUrl()}/asset-v1:x+type@asset+block@h.pdf`);
   });
+
+  it('uses the handout url Studio resolved', () => {
+    expect(getHandoutDownloadUrl({ handout: '/static/h.pdf', handoutUrl: '/asset-v1:x+type@asset+block/h.pdf' }))
+      .toEqual(`${studioBaseUrl()}/asset-v1:x+type@asset+block/h.pdf`);
+  });
 });

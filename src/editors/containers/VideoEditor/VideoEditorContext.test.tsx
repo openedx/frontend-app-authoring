@@ -72,11 +72,13 @@ describe('VideoEditorProvider', () => {
   describe('uploadHandout', () => {
     const assetsUrl = urls.courseAssets({ learningContextId: courseId });
 
-    it('uploads the handout and sets it', async () => {
-      axiosMock.onPost(assetsUrl).reply(200, { asset: { url: '/asset-v1:x+type@asset+block@h.pdf' } });
+    it('uploads the handout and stores its portable /static/ path', async () => {
+      axiosMock.onPost(assetsUrl).reply(200, {
+        asset: { url: '/asset-v1:x+type@asset+block@h.pdf', portable_url: '/static/h.pdf' },
+      });
       const { result } = renderVideoEditorHook();
       act(() => result.current.uploadHandout({ file: file('h.pdf') }));
-      await waitFor(() => expect(result.current.state.handout).toEqual('/asset-v1:x+type@asset+block@h.pdf'));
+      await waitFor(() => expect(result.current.state.handout).toEqual('/static/h.pdf'));
       expect(result.current.isHandoutUploadError).toBe(false);
     });
 
