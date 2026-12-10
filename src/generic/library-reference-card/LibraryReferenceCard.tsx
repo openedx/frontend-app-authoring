@@ -6,6 +6,7 @@ import {
   Stack,
 } from '@openedx/paragon';
 import { Cached, LinkOff, Newsstand } from '@openedx/paragon/icons';
+import { useLibraryUpdatesAccess } from '@src/authz/hooks';
 import { useCourseItemData } from '@src/course-outline/data/apiHooks';
 import { PreviewLibraryXBlockChanges } from '@src/course-unit/preview-changes';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -34,8 +35,15 @@ const HasTopParentTextAndButton = ({
   sectionId,
 }: HasTopParentSubProps) => {
   const { upstreamInfo } = blockData;
-  const { openUnlinkModal } = useCourseAuthoringContext();
+  const { courseId, openUnlinkModal } = useCourseAuthoringContext();
   const { data: parentData, isPending } = useCourseItemData(upstreamInfo?.topLevelParentKey);
+  const {
+    isLoading: isLoadingReviewPermission,
+    canReview,
+  } = useLibraryUpdatesAccess(
+    courseId,
+    parentData?.upstreamInfo?.readyToSync ? parentData.upstreamInfo.upstreamRef : undefined,
+  );
 
   const handleUnlinkClick = () => {
     // istanbul ignore if
@@ -100,6 +108,21 @@ const HasTopParentTextAndButton = ({
   }
 
   if (parentData?.upstreamInfo?.readyToSync) {
+    if (isLoadingReviewPermission) {
+      return null;
+    }
+    if (!canReview) {
+      return (
+        <Stack direction="vertical" gap={2}>
+          <span>
+            <FormattedMessage {...messages.hasTopParentReadyToSyncText} values={messageValues} />
+          </span>
+          <span>
+            <FormattedMessage {...messages.noReviewAccessText} />
+          </span>
+        </Stack>
+      );
+    }
     return (
       <Stack direction="vertical" gap={2}>
         <FormattedMessage {...messages.hasTopParentReadyToSyncText} values={messageValues} />
@@ -134,7 +157,11 @@ const TopLevelTextAndButton = ({
   sectionId,
 }: SubProps) => {
   const { upstreamInfo } = blockData;
-  const { openUnlinkModal } = useCourseAuthoringContext();
+  const { courseId, openUnlinkModal } = useCourseAuthoringContext();
+  const {
+    isLoading: isLoadingReviewPermission,
+    canReview,
+  } = useLibraryUpdatesAccess(courseId, upstreamInfo?.readyToSync ? upstreamInfo.upstreamRef : undefined);
   const messageValues = {
     name: displayName,
   };
@@ -167,6 +194,21 @@ const TopLevelTextAndButton = ({
   }
 
   if (upstreamInfo?.readyToSync) {
+    if (isLoadingReviewPermission) {
+      return null;
+    }
+    if (!canReview) {
+      return (
+        <Stack direction="vertical" gap={2}>
+          <span>
+            <FormattedMessage {...messages.topParentReadyToSyncText} values={messageValues} />
+          </span>
+          <span>
+            <FormattedMessage {...messages.noReviewAccessText} />
+          </span>
+        </Stack>
+      );
+    }
     return (
       <Stack direction="vertical" gap={2}>
         <FormattedMessage {...messages.topParentReadyToSyncText} values={messageValues} />

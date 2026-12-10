@@ -1,9 +1,14 @@
 import { getXBlockApiUrl } from '@src/course-outline/data/api';
 import { render, screen, initializeMocks } from '@src/testUtils';
 import { userEvent } from '@testing-library/user-event';
+import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { LibraryReferenceCard } from './LibraryReferenceCard';
 
 let axiosMock;
+let validateUserPermissionsMock;
+const libraryKey = 'lib:UNIX:CIT1';
+const noReviewAccessText =
+  'Current content will remain unchanged until a member with review permissions accepts updates.';
 const upstreamData = {
   id: 'lct:UNIX:CIT1:subsection:99d7e14e2d6f4ab7989dc0d948f917df',
   name: 'upstream subsection',
@@ -56,6 +61,9 @@ describe('LibraryReferenceCard', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
+    validateUserPermissionsMock = mocks.validateUserPermissionsMock;
+    mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    validateUserPermissionsMock.mockResolvedValue({ [libraryKey]: true, canViewLibraryUpdates: true });
     axiosMock
       .onGet(getXBlockApiUrl(sectionData.id))
       .reply(200, sectionData);
@@ -136,6 +144,92 @@ describe('LibraryReferenceCard', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Review Updates' }));
     expect(mockOpenSyncModal).toHaveBeenCalled();
+  });
+
+  it('replaces Review Updates with an explanation when user cannot view the source library', async () => {
+    validateUserPermissionsMock.mockResolvedValue({ [libraryKey]: false, canViewLibraryUpdates: true });
+    axiosMock
+      .onGet(getXBlockApiUrl(itemData.id))
+      .reply(200, {
+        ...itemData,
+        upstreamInfo: {
+          ...itemData.upstreamInfo,
+          readyToSync: true,
+        },
+      });
+    render(
+      <LibraryReferenceCard
+        itemId={itemData.id}
+        sectionId={sectionData.id}
+        postChange={mockPostChange}
+        goToParent={mockOpenContainerInfoSidebar}
+      />,
+    );
+    expect(await screen.findByText(noReviewAccessText)).toBeInTheDocument();
+    expect(screen.getByText(`${itemData.displayName} has available updates`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review Updates' })).not.toBeInTheDocument();
+    expect(validateUserPermissionsMock).toHaveBeenCalledWith({
+      [libraryKey]: { action: 'content_libraries.view_library', scope: libraryKey },
+    });
+  });
+
+  it('replaces the parent Review Updates with an explanation when user cannot view the source library', async () => {
+    validateUserPermissionsMock.mockResolvedValue({ [libraryKey]: false, canViewLibraryUpdates: true });
+    axiosMock
+      .onGet(getXBlockApiUrl(itemData.id))
+      .reply(200, {
+        ...itemData,
+        upstreamInfo: {
+          ...itemData.upstreamInfo,
+          topLevelParentKey: sectionData.upstreamInfo.downstreamKey,
+        },
+      });
+    axiosMock
+      .onGet(getXBlockApiUrl(sectionData.id))
+      .reply(200, {
+        ...sectionData,
+        upstreamInfo: {
+          ...sectionData.upstreamInfo,
+          readyToSync: true,
+        },
+      });
+    render(
+      <LibraryReferenceCard
+        itemId={itemData.id}
+        sectionId={sectionData.id}
+        postChange={mockPostChange}
+        goToParent={mockOpenContainerInfoSidebar}
+      />,
+    );
+    expect(await screen.findByText(noReviewAccessText)).toBeInTheDocument();
+    expect(
+      screen.getByText(`${itemData.displayName} was reused as part of a section which has updates available.`),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review Updates' })).not.toBeInTheDocument();
+  });
+
+  it('replaces Review Updates with an explanation when user cannot view library updates', async () => {
+    validateUserPermissionsMock.mockResolvedValue({ [libraryKey]: true, canViewLibraryUpdates: false });
+    axiosMock
+      .onGet(getXBlockApiUrl(itemData.id))
+      .reply(200, {
+        ...itemData,
+        upstreamInfo: {
+          ...itemData.upstreamInfo,
+          readyToSync: true,
+        },
+      });
+    render(
+      <LibraryReferenceCard
+        itemId={itemData.id}
+        sectionId={sectionData.id}
+        postChange={mockPostChange}
+        goToParent={mockOpenContainerInfoSidebar}
+      />,
+    );
+    expect(await screen.findByText(noReviewAccessText)).toBeInTheDocument();
+    expect(screen.getByText(`${itemData.displayName} has available updates`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Review Updates' })).not.toBeInTheDocument();
   });
 
   it('renders the LibraryReferenceCard customized text', async () => {

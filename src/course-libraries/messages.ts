@@ -61,6 +61,16 @@ const messages = defineMessages({
     defaultMessage: '{outOfSyncCount, plural, one {# library component is} other {# library components are}} out of sync. Review updates to accept or ignore changes',
     description: 'Alert message shown when library components are out of sync',
   },
+  outOfSyncCountAlertTitleReadOnly: {
+    id: 'course-authoring.course-libraries.libcard.out-of-sync.alert.title.read-only',
+    defaultMessage: '{outOfSyncCount, plural, one {# library component is} other {# library components are}} out of sync. Review updates to see what changed',
+    description: 'Alert message shown when library components are out of sync and the user can only view, not manage, library updates',
+  },
+  outOfSyncCountAlertTitleNoLibraryAccess: {
+    id: 'course-authoring.course-libraries.libcard.out-of-sync.alert.title.no-library-access',
+    defaultMessage: '{outOfSyncCount, plural, one {# library component is} other {# library components are}} out of sync. Current content will remain unchanged until a member with review permissions accepts updates.',
+    description: 'Alert message shown when library components are out of sync and the user cannot view their source libraries, so they cannot review the updates',
+  },
   reviewUpdatesBtn: {
     id: 'course-authoring.course-libraries.libcard.review-updates.btn.text',
     defaultMessage: 'Review Updates',

@@ -17,6 +17,8 @@ interface Props {
   oldUsageKey?: string;
   sideBySide?: boolean;
   showTitle?: boolean;
+  /** Rendered in place of the new version, e.g. when the user cannot view the source library. */
+  newVersionPlaceholder?: React.ReactNode;
 }
 
 /**
@@ -37,6 +39,7 @@ const CompareChangesWidget = ({
   hasLocalChanges = false,
   sideBySide = false,
   showTitle = false,
+  newVersionPlaceholder,
 }: Props) => {
   const intl = useIntl();
 
@@ -89,15 +92,17 @@ const CompareChangesWidget = ({
             {newTabMessage}
           </h3>
         )}
-        <IframeProvider>
-          <LibraryBlock
-            usageKey={usageKey}
-            version={newVersion}
-            showTitle={showNewTitle || showTitle}
-            minHeight="45vh"
-            addHeight={70}
-          />
-        </IframeProvider>
+        {newVersionPlaceholder ?? (
+          <IframeProvider>
+            <LibraryBlock
+              usageKey={usageKey}
+              version={newVersion}
+              showTitle={showNewTitle || showTitle}
+              minHeight="45vh"
+              addHeight={70}
+            />
+          </IframeProvider>
+        )}
       </Card.Body>
     </Card>
   );

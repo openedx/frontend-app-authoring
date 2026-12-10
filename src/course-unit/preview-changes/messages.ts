@@ -91,6 +91,16 @@ const messages = defineMessages({
     defaultMessage: 'This will keep the locally edited course content. If the component is published again in its library, you can choose to update to published library content',
     description: 'Body of the modal to keep the content of a course component',
   },
+  libraryPermissionNotice: {
+    id: 'course-authoring.review-tab.library-permission-notice',
+    defaultMessage: 'You do not have permission to review updates for this library. The course content will remain on its current version until a member with review permissions accepts the changes.',
+    description: 'Notice shown instead of library update previews and actions when the user cannot view the source library.',
+  },
+  readOnlyTooltip: {
+    id: 'authoring.course-unit.preview-changes.read-only-tooltip',
+    defaultMessage: 'Your role doesn\'t include permission to do this. Contact your org admin to request access',
+    description: 'Tooltip message shown on actions a user cannot perform because their role is read-only.',
+  },
 });
 
 export default messages;
