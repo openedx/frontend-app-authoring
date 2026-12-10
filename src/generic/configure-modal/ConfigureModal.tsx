@@ -168,6 +168,10 @@ const ConfigureModal = ({
     discussionEnabled: Yup.boolean(),
   });
 
+  // A component's only setting here is group access. With no groups to restrict by,
+  // there is nothing to change, so saving would be a no-op.
+  const hasNothingToSave = isXBlockComponent && !userPartitionInfo?.selectablePartitions?.length;
+
   const dialogTitle = isXBlockComponent
     ? intl.formatMessage(messages.componentTitle, { title: displayName })
     : intl.formatMessage(messages.title, { title: displayName });
@@ -362,6 +366,7 @@ const ConfigureModal = ({
                     </ModalDialog.CloseButton>
                     <Button
                       data-testid="configure-save-button"
+                      disabled={hasNothingToSave}
                       type="submit"
                     >
                       {intl.formatMessage(messages.saveButton)}
