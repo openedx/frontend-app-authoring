@@ -643,32 +643,45 @@ describe('subsectionNamesFromOutline', () => {
   });
 });
 
+// The tree the summaries below read (see `fixtureResponse`), with the quiz each criterion points to:
+//
+//   course group 1 ("Intro to CS")
+//   |-- rule group 10
+//   |   |-- rule box "70% or more":  criterion 101 (Quiz A), criterion 102 (Quiz B)
+//   |   `-- rule box "90% or less":  criterion 104 (Quiz D)
+//   `-- rule group 11
+//       `-- rule box "50% or less":  criterion 103 (no name: its subsection is not in the outline)
 describe('summarizeRemoval', () => {
   const courseKey = 'course-v1:OrgX+CS101+2024';
   const courseNames = new Map([[courseKey, 'Intro to CS']]);
   const subsectionNames = { 'block-a': 'Quiz A', 'block-b': 'Quiz B', 'block-d': 'Quiz D' };
-  const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
-  const summarize = (target: RemovalTarget, names = subsectionNames) => (
-    summarizeRemoval(target, index, systemDefaultProfile, courseNames, names)
+  const indexOfFullTree = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
+  const summarizeRemovalInFullTree = (target: RemovalTarget, names = subsectionNames) => (
+    summarizeRemoval(target, indexOfFullTree, systemDefaultProfile, courseNames, names)
   );
   // Group 11 and its criterion are gone, so the course holds only group 10's three criteria (101, 102, 104).
-  const onlyGroupIndex = buildCompetencyCriteriaGroupsIndex({
+  const indexWithOnlyRuleGroup10 = buildCompetencyCriteriaGroupsIndex({
     groups: fixtureResponse.groups.filter((group) => group.id !== 11),
     criteria: fixtureResponse.criteria.filter((criterion) => criterion.groupId !== 11),
   });
   // Group 10's criteria are gone, so the course holds only criterion 103, in group 11.
-  const onlyCriterion103Index = buildCompetencyCriteriaGroupsIndex({
+  const indexWithOnlyCriterion103 = buildCompetencyCriteriaGroupsIndex({
     groups: fixtureResponse.groups,
     criteria: fixtureResponse.criteria.filter((criterion) => criterion.groupId === 11),
   });
-  const summarizeIn = (target: RemovalTarget, from: typeof index) => (
+  // Criteria 103 and 104 are gone, so the course holds only group 10's one rule box (101, 102).
+  const indexWithOnlyRuleBox101And102 = buildCompetencyCriteriaGroupsIndex({
+    groups: fixtureResponse.groups,
+    criteria: fixtureResponse.criteria.filter((criterion) => [101, 102].includes(criterion.id)),
+  });
+  const summarizeRemovalInTree = (target: RemovalTarget, from: typeof indexOfFullTree) => (
     summarizeRemoval(target, from, systemDefaultProfile, courseNames, subsectionNames)
   );
 
   it('falls back to the course key for a course group when the outline gave no name', () => {
     expect(summarizeRemoval(
       { kind: RemovalTargetKind.CourseGroup, groupId: 1 },
-      index,
+      indexOfFullTree,
       systemDefaultProfile,
       new Map(),
       subsectionNames,
@@ -677,39 +690,45 @@ describe('summarizeRemoval', () => {
 
   describe('association', () => {
     it('names the content from the subsection names', () => {
-      expect(summarize({ kind: RemovalTargetKind.Association, criterionId: 101, returnFocusTo: 'group' }))
+      expect(
+        summarizeRemovalInFullTree({ kind: RemovalTargetKind.Criterion, criterionId: 101, returnFocusTo: 'group' }),
+      )
         .toEqual({
-          kind: RemovalTargetKind.Association,
+          kind: RemovalTargetKind.Criterion,
           contentName: 'Quiz A',
           leavesCourseWithoutAssociations: false,
         });
     });
 
-    it('has a null name for a subsection the outline no longer lists', () => {
-      expect(summarize({ kind: RemovalTargetKind.Association, criterionId: 103, returnFocusTo: 'subsection' }))
-        .toEqual({ kind: RemovalTargetKind.Association, contentName: null, leavesCourseWithoutAssociations: false });
+    it('has a null name for a subsection the outline no longer lists, and keeps the course\'s associations', () => {
+      // Criterion 103 is not the course's only one: group 10 holds three more.
+      expect(
+        summarizeRemovalInFullTree({
+          kind: RemovalTargetKind.Criterion,
+          criterionId: 103,
+          returnFocusTo: 'subsection',
+        }),
+      )
+        .toEqual({ kind: RemovalTargetKind.Criterion, contentName: null, leavesCourseWithoutAssociations: false });
     });
 
     it('leaves the course without associations when it is the course\'s only criterion', () => {
-      expect(summarizeIn(
-        { kind: RemovalTargetKind.Association, criterionId: 103, returnFocusTo: 'group' },
-        onlyCriterion103Index,
+      expect(summarizeRemovalInTree(
+        { kind: RemovalTargetKind.Criterion, criterionId: 103, returnFocusTo: 'group' },
+        indexWithOnlyCriterion103,
       )).toMatchObject({ leavesCourseWithoutAssociations: true });
     });
 
-    it('keeps the course\'s associations when another group in the course holds some', () => {
-      expect(summarize({ kind: RemovalTargetKind.Association, criterionId: 103, returnFocusTo: 'group' }))
-        .toMatchObject({ leavesCourseWithoutAssociations: false });
-    });
-
     it('is null for a criterion the data does not have', () => {
-      expect(summarize({ kind: RemovalTargetKind.Association, criterionId: 999, returnFocusTo: 'group' })).toBeNull();
+      expect(
+        summarizeRemovalInFullTree({ kind: RemovalTargetKind.Criterion, criterionId: 999, returnFocusTo: 'group' }),
+      ).toBeNull();
     });
   });
 
   describe('ruleGroup', () => {
     it('counts the group\'s associations', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleGroup, groupId: 10 })).toEqual({
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleGroup, groupId: 10 })).toEqual({
         kind: RemovalTargetKind.RuleGroup,
         associationCount: 3,
         leavesCourseWithoutAssociations: false,
@@ -717,22 +736,23 @@ describe('summarizeRemoval', () => {
     });
 
     it('leaves the course without associations when the group holds all of them', () => {
-      expect(summarizeIn({ kind: RemovalTargetKind.RuleGroup, groupId: 10 }, onlyGroupIndex)).toEqual({
-        kind: RemovalTargetKind.RuleGroup,
-        associationCount: 3,
-        leavesCourseWithoutAssociations: true,
-      });
+      expect(summarizeRemovalInTree({ kind: RemovalTargetKind.RuleGroup, groupId: 10 }, indexWithOnlyRuleGroup10))
+        .toEqual({
+          kind: RemovalTargetKind.RuleGroup,
+          associationCount: 3,
+          leavesCourseWithoutAssociations: true,
+        });
     });
 
     it('is null for a missing group and for a course-level group', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleGroup, groupId: 999 })).toBeNull();
-      expect(summarize({ kind: RemovalTargetKind.RuleGroup, groupId: 1 })).toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleGroup, groupId: 999 })).toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleGroup, groupId: 1 })).toBeNull();
     });
   });
 
   describe('courseGroup', () => {
     it('sums the associations of every leaf group under the course', () => {
-      expect(summarize({ kind: RemovalTargetKind.CourseGroup, groupId: 1 })).toEqual({
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.CourseGroup, groupId: 1 })).toEqual({
         kind: RemovalTargetKind.CourseGroup,
         associationCount: 4,
         courseName: 'Intro to CS',
@@ -740,66 +760,81 @@ describe('summarizeRemoval', () => {
     });
 
     it('is null for a leaf group and for a missing group', () => {
-      expect(summarize({ kind: RemovalTargetKind.CourseGroup, groupId: 10 })).toBeNull();
-      expect(summarize({ kind: RemovalTargetKind.CourseGroup, groupId: 999 })).toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.CourseGroup, groupId: 10 })).toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.CourseGroup, groupId: 999 })).toBeNull();
     });
   });
 
   describe('ruleBox', () => {
     it('lists the names of the given criteria in criterion order and counts the other rules', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102] })).toEqual({
-        kind: RemovalTargetKind.RuleBox,
-        contentNames: ['Quiz A', 'Quiz B'],
-        otherRuleCount: 1,
-        leavesCourseWithoutAssociations: false,
-      });
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102] }))
+        .toEqual({
+          kind: RemovalTargetKind.RuleBox,
+          contentNames: ['Quiz A', 'Quiz B'],
+          otherRuleCount: 1,
+          leavesCourseWithoutAssociations: false,
+        });
     });
 
     it('counts every box the ids span as removed', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102, 104] })).toMatchObject({
+      // The page never builds this: a rule box's ids come from one box. It checks that the summary
+      // counts the boxes of whatever ids it is given.
+      expect(
+        summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102, 104] }),
+      ).toMatchObject({
         contentNames: ['Quiz A', 'Quiz B', 'Quiz D'],
         otherRuleCount: 0,
       });
     });
 
     it('skips an id the group no longer has', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 999] })).toMatchObject({
-        contentNames: ['Quiz A'],
-        otherRuleCount: 1,
-      });
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 999] }))
+        .toMatchObject({
+          contentNames: ['Quiz A'],
+          otherRuleCount: 1,
+        });
     });
 
     it('has a null entry for a subsection the outline no longer lists', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 11, criterionIds: [103] })).toMatchObject({
-        contentNames: [null],
-        otherRuleCount: 0,
-      });
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 11, criterionIds: [103] }))
+        .toMatchObject({
+          contentNames: [null],
+          otherRuleCount: 0,
+        });
     });
 
     it('leaves the course without associations when the box holds all of them', () => {
-      expect(summarizeIn(
-        { kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102, 104] },
-        onlyGroupIndex,
+      expect(summarizeRemovalInTree(
+        { kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102] },
+        indexWithOnlyRuleBox101And102,
       )).toMatchObject({ otherRuleCount: 0, leavesCourseWithoutAssociations: true });
     });
 
     it('keeps the course\'s associations when the box holds only some of them', () => {
-      expect(summarizeIn({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [104] }, onlyGroupIndex))
+      expect(
+        summarizeRemovalInTree(
+          { kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [104] },
+          indexWithOnlyRuleGroup10,
+        ),
+      )
         .toMatchObject({ otherRuleCount: 1, leavesCourseWithoutAssociations: false });
     });
 
     it('counts associations in the course\'s other groups as kept', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102, 104] }))
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [101, 102] }))
         .toMatchObject({ leavesCourseWithoutAssociations: false });
     });
 
     it('is null when none of the ids is left in the group', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [999] })).toBeNull();
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [103] })).toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [999] }))
+        .toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [103] }))
+        .toBeNull();
     });
 
     it('is null for a missing group', () => {
-      expect(summarize({ kind: RemovalTargetKind.RuleBox, groupId: 999, criterionIds: [101] })).toBeNull();
+      expect(summarizeRemovalInFullTree({ kind: RemovalTargetKind.RuleBox, groupId: 999, criterionIds: [101] }))
+        .toBeNull();
     });
   });
 });

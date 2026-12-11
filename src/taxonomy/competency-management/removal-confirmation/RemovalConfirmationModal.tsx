@@ -9,22 +9,22 @@ import { RemovalFailure } from '@src/taxonomy/competency-management/constants';
 import messages from './messages';
 import { describeRemoval } from './utils';
 
-/** Confirms removals on the Competency Management page, driven by the provider's `pendingRemoval`.
+/** Confirms removals on the Competency Management page, driven by the provider's `removalDialogState`.
  * While the request runs, Cancel and Escape do nothing. A failed request keeps the dialog open with an alert, and
- * Remove retries. The wording does not say whether a removal deletes or archives, because the page ignores the delete
- * endpoints' `archived` flag.
+ * Remove retries. The ticket says the author is not told whether a removal deletes or archives, and the page does that
+ * by ignoring the delete endpoints' `archived` flag.
  */
 const RemovalConfirmationModal = () => {
   const intl = useIntl();
   const {
-    pendingRemoval,
+    removalDialogState,
     confirmRemoval,
     cancelRemoval,
     competencyName,
   } = useCompetencyAssociations();
   const [isRemoving, setIsRemoving] = useState(false);
 
-  if (!pendingRemoval) {
+  if (!removalDialogState) {
     return null;
   }
 
@@ -37,7 +37,7 @@ const RemovalConfirmationModal = () => {
     }
   };
 
-  const { summary, failure } = pendingRemoval;
+  const { summary, failure } = removalDialogState;
   const { title, failedTitle, details } = describeRemoval(intl, summary, competencyName);
 
   return (

@@ -376,7 +376,7 @@ describe('<CourseOutlineSubtree />', () => {
       );
 
       expect(requestRemoval).toHaveBeenCalledWith({
-        kind: RemovalTargetKind.Association,
+        kind: RemovalTargetKind.Criterion,
         criterionId: 77,
         returnFocusTo: 'subsection',
       });
@@ -581,7 +581,7 @@ describe('<CourseOutlineSubtree />', () => {
       await userEvent.setup().click(removeButton);
 
       expect(requestRemoval).toHaveBeenCalledWith({
-        kind: RemovalTargetKind.Association,
+        kind: RemovalTargetKind.Criterion,
         criterionId: 77,
         returnFocusTo: 'subsection',
       });

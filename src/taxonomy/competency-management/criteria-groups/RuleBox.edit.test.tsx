@@ -504,7 +504,7 @@ describe('<RuleBox /> editing', () => {
     await user.click(screen.getByRole('button', { name: 'Remove the association with Subsection A' }));
 
     expect(requestRemoval).toHaveBeenCalledWith({
-      kind: RemovalTargetKind.Association,
+      kind: RemovalTargetKind.Criterion,
       criterionId: 1,
       returnFocusTo: 'group',
     });

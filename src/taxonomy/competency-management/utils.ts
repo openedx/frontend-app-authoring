@@ -219,27 +219,34 @@ export function subsectionNamesFromOutline(courseStructure: CourseStructure): Re
   return names;
 }
 
-/** One removal the author asked for, before confirmation. It holds ids only, and `summarizeRemoval`
- * resolves them to names.
+/** One removal the author asked for, before confirmation.
+ *
+ * `criterionIds` is fixed when the dialog opens, so a retry deletes exactly those criteria. `returnFocusTo` says where
+ * focus goes after the removal: to the group or to the subsection that held the criterion.
  */
 export type RemovalTarget =
-  | { kind: RemovalTargetKind.Association; criterionId: number; returnFocusTo: 'group' | 'subsection'; }
+  | { kind: RemovalTargetKind.Criterion; criterionId: number; returnFocusTo: 'group' | 'subsection'; }
   | { kind: RemovalTargetKind.RuleGroup; groupId: number; }
   | { kind: RemovalTargetKind.CourseGroup; groupId: number; }
   | { kind: RemovalTargetKind.RuleBox; groupId: number; criterionIds: number[]; };
 
-/** What the confirmation dialog says about a removal. A `null` name is a subsection that its course outline no longer
- * lists. The association dialog then asks about "this unavailable content" in its title, and the rule box dialog lists
- * it under a fallback label. Where present, `leavesCourseWithoutAssociations` is true when the removal leaves the
- * course with no saved association for the competency. A `CourseGroup` removal always does, so that kind has no
- * such field.
+/** What the confirmation dialog says about a removal.
+ *
+ * `leavesCourseWithoutAssociations` is true when the removal leaves the course with no saved association for the
+ * competency. A `CourseGroup` removal always does, so that kind has no such field.
  */
 export type RemovalSummary =
-  | { kind: RemovalTargetKind.Association; contentName: string | null; leavesCourseWithoutAssociations: boolean; }
+  | {
+    kind: RemovalTargetKind.Criterion;
+    // `null` when the subsection is no longer in its course outline.
+    contentName: string | null;
+    leavesCourseWithoutAssociations: boolean;
+  }
   | { kind: RemovalTargetKind.RuleGroup; associationCount: number; leavesCourseWithoutAssociations: boolean; }
   | { kind: RemovalTargetKind.CourseGroup; associationCount: number; courseName: string; }
   | {
     kind: RemovalTargetKind.RuleBox;
+    // A `null` name is a subsection that is no longer in its course outline.
     contentNames: (string | null)[];
     otherRuleCount: number;
     leavesCourseWithoutAssociations: boolean;
@@ -269,12 +276,12 @@ export function summarizeRemoval(
   };
 
   switch (target.kind) {
-    case RemovalTargetKind.Association: {
+    case RemovalTargetKind.Criterion: {
       const criterion = Array.from(index.criteriaByGroupId.values()).flat()
         .find((candidate) => candidate.id === target.criterionId);
       return criterion
         ? {
-          kind: RemovalTargetKind.Association,
+          kind: RemovalTargetKind.Criterion,
           contentName: subsectionNamesByUsageKey[criterion.objectId] ?? null,
           leavesCourseWithoutAssociations: wouldEmptyCourse(criterion.groupId, 1),
         }
@@ -302,17 +309,20 @@ export function summarizeRemoval(
       };
     }
     case RemovalTargetKind.RuleBox: {
-      const removedIds = new Set(target.criterionIds);
-      const removed = (index.criteriaByGroupId.get(target.groupId) ?? []).filter((criterion) =>
-        removedIds.has(criterion.id)
+      const criterionIdsToRemove = new Set(target.criterionIds);
+      const criteriaToRemoveStillInGroup = (index.criteriaByGroupId.get(target.groupId) ?? []).filter((criterion) =>
+        criterionIdsToRemove.has(criterion.id)
       );
-      const boxes = ruleBoxesForGroup(target.groupId, index, systemDefaultProfile);
-      return removed.length > 0 && courseKeyOf(target.groupId) !== null
+      const ruleBoxesInGroup = ruleBoxesForGroup(target.groupId, index, systemDefaultProfile);
+      return criteriaToRemoveStillInGroup.length > 0 && courseKeyOf(target.groupId) !== null
         ? {
           kind: RemovalTargetKind.RuleBox,
-          contentNames: removed.map((criterion) => subsectionNamesByUsageKey[criterion.objectId] ?? null),
-          otherRuleCount: boxes.filter((box) => !box.criteria.some((criterion) => removedIds.has(criterion.id))).length,
-          leavesCourseWithoutAssociations: wouldEmptyCourse(target.groupId, removed.length),
+          contentNames: criteriaToRemoveStillInGroup.map((criterion) =>
+            subsectionNamesByUsageKey[criterion.objectId] ?? null
+          ),
+          otherRuleCount: ruleBoxesInGroup
+            .filter((box) => !box.criteria.some((criterion) => criterionIdsToRemove.has(criterion.id))).length,
+          leavesCourseWithoutAssociations: wouldEmptyCourse(target.groupId, criteriaToRemoveStillInGroup.length),
         }
         : null;
     }
@@ -442,4 +452,16 @@ export function selectionTargetAfterRemoval(
       ?? lastGroupOfCourseAbove(snapshot, position, survives)
       ?? firstGroupOfCourseBelow(snapshot, position, survives);
   return inKnownCourse ?? firstGroupOfNewCourse(snapshot, freshIndex, accessibleCourseKeys) ?? null;
+}
+
+/**
+ * Moves focus to a control after the removal dialog closes.
+ *
+ * When the dialog closes, `react-focus-lock` (used by Paragon's modal) moves focus back to the control that opened it,
+ * in a microtask. Calling `.focus()` directly would be overridden by that. `queueMicrotask` puts this focus behind it.
+ *
+ * @param focus - Focuses the control, for example `() => ref.current?.focus()`.
+ */
+export function focusAfterDialogCloses(focus: () => void): void {
+  queueMicrotask(focus);
 }

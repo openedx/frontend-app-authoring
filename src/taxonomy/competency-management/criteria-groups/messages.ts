@@ -99,7 +99,8 @@ const messages = defineMessages({
   unknownSubsectionLabel: {
     id: 'course-authoring.competency-management.criteria-groups.unknown-subsection-label',
     defaultMessage: 'Content unavailable',
-    description: 'Chip text for a criterion whose subsection isn\'t found in its course\'s outline.',
+    description: 'Label for a criterion whose subsection isn\'t found in its course\'s outline. It is the chip text, '
+      + 'and the name of that content in the list of content names in the rule box removal dialog.',
   },
   unavailableCriterionAccessibleLabel: {
     id: 'course-authoring.competency-management.criteria-groups.unavailable-criterion-accessible-label',
@@ -129,8 +130,13 @@ const messages = defineMessages({
     id: 'course-authoring.competency-management.criteria-groups.course-group-list-error-message',
     defaultMessage: 'There was a problem loading this competency\'s associations. Please try again.',
     description: 'Inline error message shown when loading a competency\'s existing criteria groups, or the '
-      + 'system default rule profile, fails, and above the groups still listed when refreshing them after a '
-      + 'change fails.',
+      + 'system default rule profile, fails.',
+  },
+  courseGroupListRefreshErrorMessage: {
+    id: 'course-authoring.competency-management.criteria-groups.course-group-list-refresh-error-message',
+    defaultMessage: 'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.',
+    description: 'Inline error message shown above the groups still listed when refreshing them after a change '
+      + 'fails. The change may have been saved, so the list may not show it.',
   },
   noAssociationsMessage: {
     id: 'course-authoring.competency-management.criteria-groups.no-associations-message',

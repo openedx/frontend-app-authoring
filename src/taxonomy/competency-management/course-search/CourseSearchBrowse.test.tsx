@@ -1839,7 +1839,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       totalCriteriaCount: 1,
     };
     const withNoAssociations = { groups: [], criteria: [], criteriaCount: 0, totalCriteriaCount: 0 };
-    const run = mockHeldGroupsRefetch(axiosMock, tagId, withOneAssociation, withNoAssociations);
+    const heldGroupsRefetch = mockHeldGroupsRefetch(axiosMock, tagId, withOneAssociation, withNoAssociations);
     axiosMock.onDelete(competencyManagementApiUrls.deleteCompetencyCriterion(tagId, 901))
       .reply(200, { id: 901, archived: false });
     axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([course]));
@@ -1862,14 +1862,14 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
     ) as HTMLElement;
     await user.click(await within(coursesContainer).findByRole('button', { name: 'Expand' }));
     await user.click(await within(coursesContainer).findByRole('button', { name: 'Expand' }));
-    return { user, coursesContainer, run, groupsUrl };
+    return { user, coursesContainer, heldGroupsRefetch, groupsUrl };
   };
 
-  describe('removing an association', () => {
+  describe('removing a criterion', () => {
     mockScrollIntoView();
 
     it('asks for confirmation before removing from the courses panel, and sends nothing until Remove', async () => {
-      const { user, coursesContainer, run, groupsUrl } = await renderWithAssociatedSubsection1A();
+      const { user, coursesContainer, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
 
       await user.click(
         await within(coursesContainer).findByRole('button', { name: 'Remove the association with Subsection 1A' }),
@@ -1882,13 +1882,13 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
       expect(axiosMock.history.delete).toHaveLength(1);
       await act(async () => {
-        run.release();
+        heldGroupsRefetch.release();
       });
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
     it('returns keyboard focus to the subsection\'s row once the dialog closes', async () => {
-      const { user, coursesContainer, run, groupsUrl } = await renderWithAssociatedSubsection1A();
+      const { user, coursesContainer, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
       await user.click(
         await within(coursesContainer).findByRole('button', { name: 'Remove the association with Subsection 1A' }),
       );
@@ -1897,7 +1897,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
       await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
       await act(async () => {
-        run.release();
+        heldGroupsRefetch.release();
       });
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -1907,9 +1907,10 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       );
     });
 
-    // The courses panel gives the dialog's focus return a nearby target, which the empty state must win against.
+    // The rule box that opened the dialog is gone when the dialog closes, so focus would land on a Collapse button in
+    // the courses panel. The empty state must take focus instead.
     it('moves keyboard focus to the empty state once the dialog closes on the last rule', async () => {
-      const { user, run, groupsUrl } = await renderWithAssociatedSubsection1A();
+      const { user, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
       await user.click(
         await screen.findByRole('button', {
           name: 'More actions for the rule with a score of 70% or higher in rule group 1 in Test Course',
@@ -1921,7 +1922,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
       await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
       await act(async () => {
-        run.release();
+        heldGroupsRefetch.release();
       });
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -1936,7 +1937,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
     mockScrollIntoView();
 
     it('disables a subsection\'s select button, in the courses panel, until the refetch lands', async () => {
-      const { user, coursesContainer, run, groupsUrl } = await renderWithAssociatedSubsection1A();
+      const { user, coursesContainer, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
       const selectButton = await within(coursesContainer).findByRole('button', { name: /Subsection 1B/ });
       expect(selectButton).toBeEnabled();
       expect(within(coursesContainer).queryByRole('button', { name: 'Associate this competency with Subsection 1A' }))
@@ -1957,7 +1958,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       expect(within(coursesContainer).getByRole('button', { name: /Subsection 1B/, hidden: true })).toBeDisabled();
 
       await act(async () => {
-        run.release();
+        heldGroupsRefetch.release();
       });
       await waitFor(() =>
         expect(within(coursesContainer).getByRole('button', { name: /Subsection 1B/ })).toBeEnabled()

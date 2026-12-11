@@ -4,7 +4,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import classNames from 'classnames';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
 import type { BottomTierCompetencyCriteriaGroup, CompetencyGroupLogicOperator } from '../data/types';
-import { ruleBoxesForGroup } from '../utils';
+import { focusAfterDialogCloses, ruleBoxesForGroup } from '../utils';
 import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import AddControl from './AddControl';
 import type { AddControlProps } from './AddControl';
@@ -105,8 +105,7 @@ const CriteriaGroupBox = (
     if (takesKeyboardFocus && selectButtonRef.current) {
       // Moving focus off a text field would interrupt the author's typing.
       if (!isInputOrEditableElement(document.activeElement)) {
-        // The dialog's own focus return runs in a microtask when it unmounts, so this one is queued to land after it.
-        queueMicrotask(() => selectButtonRef.current?.focus({ preventScroll: selectionMoved }));
+        focusAfterDialogCloses(() => selectButtonRef.current?.focus({ preventScroll: selectionMoved }));
       }
       consumeKeyboardFocusRequest();
     }

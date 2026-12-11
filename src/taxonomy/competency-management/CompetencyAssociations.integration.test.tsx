@@ -700,7 +700,6 @@ describe('competency associations over the real provider', () => {
       await user.click(screen.getByRole('button', { name: `More actions for rule group ${position} in Course A` }));
     };
 
-    /** Every removal opens its confirmation first; nothing is sent until its Remove button is clicked. */
     const confirmRemoval = async () => {
       const dialog = await screen.findByRole('dialog');
       expect(axiosMock.history.delete).toHaveLength(0);
@@ -825,10 +824,11 @@ describe('competency associations over the real provider', () => {
       expect(screen.getByRole('button', { name: 'Collapse Course A' })).toBeInTheDocument();
     });
 
-    it('keeps focus on a collapsed course group\'s expand button after the dialog closes on another course\'s group', async () => {
+    it('moves focus to a collapsed course group\'s expand button after the dialog closes on another course\'s group', async () => {
       axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(200, outlineOf('Course A', {}));
       axiosMock.onGet(getCourseOutlineIndexApiUrl(courseB)).reply(200, outlineOf('Course B', {}));
-      // Course A's group holds a criterion, so selecting it is not a placeholder that collapsing its course discards.
+      // Course A's group needs a criterion because selecting an empty group selects its placeholder rule box, and
+      // collapsing the course discards that selection.
       const withCriterionInCourseA: CompetencyCriteriaGroupsResponse = {
         ...courseBGroupsResponse,
         criteria: [criterion(900, 'a-sub-1', 10), ...courseBGroupsResponse.criteria],

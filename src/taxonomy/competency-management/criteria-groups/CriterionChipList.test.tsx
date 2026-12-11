@@ -63,7 +63,7 @@ describe('<CriterionChipList />', () => {
 
     expect(requestRemoval).toHaveBeenCalledTimes(1);
     expect(requestRemoval).toHaveBeenCalledWith({
-      kind: RemovalTargetKind.Association,
+      kind: RemovalTargetKind.Criterion,
       criterionId: 2,
       returnFocusTo: 'group',
     });

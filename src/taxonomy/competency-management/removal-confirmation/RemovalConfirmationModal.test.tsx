@@ -8,7 +8,7 @@ import {
 } from '@src/testUtils';
 import type {
   CompetencyAssociationsContextValue,
-  PendingRemoval,
+  RemovalDialogState,
 } from '@src/taxonomy/competency-management/CompetencyAssociationsContext';
 import { MockCompetencyAssociationsProvider } from '@src/taxonomy/competency-management/__mocks__';
 import { RemovalFailure, RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
@@ -17,11 +17,11 @@ import RemovalConfirmationModal from './RemovalConfirmationModal';
 const closingLine = 'This can\'t be undone from this screen. Learners keep any mastery status they already have.';
 
 const renderModal = (
-  pendingRemoval: PendingRemoval | null,
+  removalDialogState: RemovalDialogState | null,
   overrides: Partial<CompetencyAssociationsContextValue> = {},
 ) =>
   render(
-    <MockCompetencyAssociationsProvider value={{ competencyName: 'Inference', pendingRemoval, ...overrides }}>
+    <MockCompetencyAssociationsProvider value={{ competencyName: 'Inference', removalDialogState, ...overrides }}>
       <RemovalConfirmationModal />
     </MockCompetencyAssociationsProvider>,
   );
@@ -31,30 +31,34 @@ const warningLine = 'After this removal, no content in this course is associated
   + 'course again.';
 
 const associationRemoval = (
-  contentName: string | null = '5 Whys + Fishbone Deep Dive',
-  leavesCourseWithoutAssociations = false,
-): PendingRemoval => ({
-  target: { kind: RemovalTargetKind.Association, criterionId: 1, returnFocusTo: 'group' },
-  summary: { kind: RemovalTargetKind.Association, contentName, leavesCourseWithoutAssociations },
+  { contentName = '5 Whys + Fishbone Deep Dive', leavesCourseWithoutAssociations = false }: {
+    contentName?: string | null;
+    leavesCourseWithoutAssociations?: boolean;
+  } = {},
+): RemovalDialogState => ({
+  target: { kind: RemovalTargetKind.Criterion, criterionId: 1, returnFocusTo: 'group' },
+  summary: { kind: RemovalTargetKind.Criterion, contentName, leavesCourseWithoutAssociations },
   failure: null,
 });
 
-const ruleGroupRemoval = (leavesCourseWithoutAssociations: boolean): PendingRemoval => ({
+const ruleGroupRemoval = (
+  { leavesCourseWithoutAssociations = false }: { leavesCourseWithoutAssociations?: boolean; } = {},
+): RemovalDialogState => ({
   target: { kind: RemovalTargetKind.RuleGroup, groupId: 10 },
   summary: { kind: RemovalTargetKind.RuleGroup, associationCount: 2, leavesCourseWithoutAssociations },
   failure: null,
 });
 
-const courseGroupRemoval = (): PendingRemoval => ({
+const courseGroupRemoval = (): RemovalDialogState => ({
   target: { kind: RemovalTargetKind.CourseGroup, groupId: 1 },
   summary: { kind: RemovalTargetKind.CourseGroup, associationCount: 3, courseName: 'Demo Course' },
   failure: null,
 });
 
 const ruleBoxRemoval = (
-  overrides: Partial<Extract<PendingRemoval['summary'], { kind: RemovalTargetKind.RuleBox; }>> = {},
-  failure: PendingRemoval['failure'] = null,
-): PendingRemoval => ({
+  overrides: Partial<Extract<RemovalDialogState['summary'], { kind: RemovalTargetKind.RuleBox; }>> = {},
+  failure: RemovalDialogState['failure'] = null,
+): RemovalDialogState => ({
   target: { kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [1, 2] },
   summary: {
     kind: RemovalTargetKind.RuleBox,
@@ -97,49 +101,49 @@ describe('RemovalConfirmationModal', () => {
     });
 
     it.each(['5 Whys + Fishbone Deep Dive', 'Final Project'])('has the same body for %s', (contentName) => {
-      renderModal(associationRemoval(contentName));
+      renderModal(associationRemoval({ contentName }));
 
       expect(bodyOf().textContent).toBe(closingLine);
     });
 
-    it('changes the title for content its course outline no longer lists', () => {
-      renderModal(associationRemoval(null));
+    it('names content its course outline no longer lists with the "Content unavailable" label', () => {
+      renderModal(associationRemoval({ contentName: null }));
 
-      expect(screen.getByRole('dialog', { name: 'Remove this unavailable content from Inference?' }))
+      expect(screen.getByRole('dialog', { name: 'Remove Content unavailable from Inference?' }))
         .toBeInTheDocument();
     });
 
     it('makes the warning its body when the removal leaves the course without associations', () => {
-      renderModal(associationRemoval('Final Project', true));
+      renderModal(associationRemoval({ contentName: 'Final Project', leavesCourseWithoutAssociations: true }));
 
       const dialog = screen.getByRole('dialog', { name: 'Remove Final Project from Inference?' });
       expect(within(dialog).getByText(warningLine).tagName).toBe('P');
       expect(within(dialog).getAllByRole('paragraph')).toHaveLength(2);
-      expect(within(dialog).queryByRole('strong')).not.toBeInTheDocument();
+      expect(dialog.querySelector('.font-weight-bold')).not.toBeInTheDocument();
       expect(bodyOf().textContent).toBe(`${warningLine}${closingLine}`);
     });
   });
 
   describe('rule group', () => {
     it('shows its association count in bold', () => {
-      renderModal(ruleGroupRemoval(false));
+      renderModal(ruleGroupRemoval());
 
       const dialog = screen.getByRole('dialog', { name: 'Remove this group?' });
-      expect(within(dialog).getByText('2 content associations').tagName).toBe('STRONG');
+      expect(within(dialog).getByText('2 content associations', { selector: '.font-weight-bold' })).toBeInTheDocument();
       expect(bodyOf()).toHaveTextContent('This also removes its 2 content associations.');
       expect(bodyOf()).not.toHaveTextContent('only group');
     });
 
     it('adds the warning after the body and before the closing line when the course is left without associations', () => {
-      renderModal(ruleGroupRemoval(true));
+      renderModal(ruleGroupRemoval({ leavesCourseWithoutAssociations: true }));
 
       expect(bodyOf().textContent).toBe(`This also removes its 2 content associations. ${warningLine}${closingLine}`);
     });
 
     it('shows no warning while the course keeps other associations', () => {
-      renderModal(ruleGroupRemoval(false));
+      renderModal(ruleGroupRemoval());
 
-      expect(screen.queryByText(/no content in this course is associated/)).not.toBeInTheDocument();
+      expect(bodyOf()).not.toHaveTextContent(warningLine);
     });
   });
 
@@ -147,7 +151,7 @@ describe('RemovalConfirmationModal', () => {
     renderModal(courseGroupRemoval());
 
     const dialog = screen.getByRole('dialog', { name: 'Remove Demo Course from Inference?' });
-    expect(within(dialog).getByText('3 content associations').tagName).toBe('STRONG');
+    expect(within(dialog).getByText('3 content associations', { selector: '.font-weight-bold' })).toBeInTheDocument();
     expect(bodyOf().textContent).toBe(`This also removes its 3 content associations. ${warningLine}${closingLine}`);
   });
 
@@ -190,7 +194,7 @@ describe('RemovalConfirmationModal', () => {
     it('shows no warning while the course keeps other associations', () => {
       renderModal(ruleBoxRemoval());
 
-      expect(screen.queryByText(/no content in this course is associated/)).not.toBeInTheDocument();
+      expect(bodyOf()).not.toHaveTextContent(warningLine);
     });
 
     it('uses the singular for a rule holding one content association', () => {
@@ -276,7 +280,7 @@ describe('RemovalConfirmationModal', () => {
       ],
       [
         'rule group',
-        { ...ruleGroupRemoval(false), failure: RemovalFailure.NothingRemoved },
+        { ...ruleGroupRemoval(), failure: RemovalFailure.NothingRemoved },
         'Couldn\'t remove this group',
       ],
       [
@@ -285,8 +289,8 @@ describe('RemovalConfirmationModal', () => {
         'Couldn\'t remove this course',
       ],
       ['rule box', ruleBoxRemoval({}, RemovalFailure.NothingRemoved), 'Couldn\'t remove this rule'],
-    ])('shows the %s title and the nothing-removed text above the body', (_kind, pending, failedTitle) => {
-      renderModal(pending);
+    ])('shows the %s title and the nothing-removed text above the body', (_kind, removalDialogState, failedTitle) => {
+      renderModal(removalDialogState);
 
       const alert = within(screen.getByRole('dialog')).getByRole('alert');
       expect(alert).toHaveClass('alert-danger');

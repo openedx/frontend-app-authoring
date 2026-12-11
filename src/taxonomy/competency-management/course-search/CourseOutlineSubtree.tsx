@@ -30,6 +30,7 @@ import { LoadingSpinner } from '@src/generic/Loading';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
 import rootMessages from '../messages';
 import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
+import { focusAfterDialogCloses } from '@src/taxonomy/competency-management/utils';
 import messages from './messages';
 
 export interface CourseOutlineSubtreeProps {
@@ -176,8 +177,7 @@ const SubsectionRow = ({ subsection, courseId }: SubsectionRowProps) => {
   useEffect(() => {
     const target = isAssociated ? removeButtonRef.current : associateButtonRef.current;
     if (takesKeyboardFocus && target) {
-      // The dialog's own focus return runs in a microtask when it unmounts, so this one is queued to land after it.
-      queueMicrotask(() => target.focus());
+      focusAfterDialogCloses(() => target.focus());
       consumeKeyboardFocusRequest();
     }
   }, [takesKeyboardFocus, consumeKeyboardFocusRequest, isAssociated, canAssociate]);
@@ -222,7 +222,7 @@ const SubsectionRow = ({ subsection, courseId }: SubsectionRowProps) => {
                   .find((candidate) => candidate.objectId === subsection.id);
                 if (criterion) {
                   requestRemoval({
-                    kind: RemovalTargetKind.Association,
+                    kind: RemovalTargetKind.Criterion,
                     criterionId: criterion.id,
                     returnFocusTo: 'subsection',
                   });

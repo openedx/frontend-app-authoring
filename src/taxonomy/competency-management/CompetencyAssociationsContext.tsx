@@ -166,8 +166,10 @@ const focusRequestAfterAssociationRemoval = (
   return isGroupStillPresent ? { kind: 'group', groupId, selectionMoved: false } : null;
 };
 
-/** A removal awaiting confirmation. */
-export interface PendingRemoval {
+/** What the removal dialog is drawn from: the removal's target, the summary of what it removes, and the failure of its
+ * last attempt, if any. It stays in place after a failure, so the dialog shows the failure and Remove retries.
+ */
+export interface RemovalDialogState {
   target: RemovalTarget;
   summary: RemovalSummary;
   failure: RemovalFailure | null;
@@ -204,16 +206,15 @@ export interface CompetencyAssociationsContextBase {
    * It disables every delete control, the "+ Rule" and "+ Rule Group" controls, and the content panel's subsection pills.
    */
   isDeletingGroupOrRuleBoxOrCriterion: boolean;
-  /** The removal awaiting confirmation, or `null` while no dialog is open. */
-  pendingRemoval: PendingRemoval | null;
+  /** What the removal dialog is drawn from, or `null` while no dialog is open. */
+  removalDialogState: RemovalDialogState | null;
   /** Opens the confirmation for one removal without sending a request. Ignored while a delete is in flight or an
    * association is being created, or when the loaded data no longer has the target.
    */
   requestRemoval: (target: RemovalTarget) => void;
-  /** Runs the pending removal. Closes the dialog on success, and also when the refetch after a failure shows the target
-   * is already gone. Any other failure, while the dialog still belongs to this competency, leaves it open with
-   * `failure` set so a second call retries. A failure after the dialog closed shows nothing. Ignored while a delete is
-   * in flight or an association is being created.
+  /** Runs the removal the dialog shows. It closes the dialog when the removal succeeds. When it fails, the dialog stays
+   * open with `failure` set, and calling it again retries. Ignored while a delete is in flight or an association is
+   * being created.
    */
   confirmRemoval: () => Promise<void>;
   /** Closes the confirmation without a request. */
@@ -738,7 +739,7 @@ export const CompetencyAssociationsProvider = ({
     initialSelectionDone,
     settled,
   } = state;
-  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const [removalDialogState, setRemovalDialogState] = useState<RemovalDialogState | null>(null);
   const [expandedCourseIds, setExpandedCourseIds] = useState<Set<string>>(new Set());
   const [expansionCountByCourseId, setExpansionCountByCourseId] = useState<Record<string, number>>({});
 
@@ -793,13 +794,13 @@ export const CompetencyAssociationsProvider = ({
   const competencyChanged = tagId !== state.tagId;
   if (competencyChanged) {
     dispatch({ type: 'competencyChanged', tagId });
-    setPendingRemoval(null);
+    setRemovalDialogState(null);
   }
   const scopeChanged = listedCourseKeys !== undefined && !isEqual(listedCourseKeys, state.scopeCourseKeys);
   if (scopeChanged) {
     dispatch({ type: 'scopeChanged', courseKeys: listedCourseKeys });
     // The dialog names a target from the previous groups, which may not be loaded in the new scope.
-    setPendingRemoval(null);
+    setRemovalDialogState(null);
   }
   // The rest of this render reads state that is about to be replaced, so the effects-in-render below skip it; the
   // immediate re-render runs them.
@@ -830,7 +831,7 @@ export const CompetencyAssociationsProvider = ({
   const isDeletingGroupOrRuleBoxOrCriterion = (isGroupDeletePending && groupDeleteVariables?.tagId === tagId)
     || (isCriterionDeletePending && criterionDeleteVariables?.tagId === tagId)
     || (isRuleBoxDeletePending && ruleBoxDeleteVariables?.tagId === tagId);
-  // The latest generation, so a rule box delete that settles after a competency switch can tell it is stale.
+  // The latest generation, so a removal that settles after a competency switch can tell it is stale.
   const generationRef = useRef(generation);
   useLayoutEffect(() => {
     generationRef.current = generation;
@@ -1347,8 +1348,8 @@ export const CompetencyAssociationsProvider = ({
     index: groupsIndex,
     systemDefaultProfile,
     courseIdsWithGroups,
-    pendingRemoval,
-    setPendingRemoval,
+    removalDialogState,
+    setRemovalDialogState,
     isDeletingGroupOrRuleBoxOrCriterion,
     isAssociating,
     generationRef,
@@ -1377,7 +1378,7 @@ export const CompetencyAssociationsProvider = ({
       updateGroupOperator,
       updateRuleScore,
       isDeletingGroupOrRuleBoxOrCriterion,
-      pendingRemoval,
+      removalDialogState,
       requestRemoval,
       confirmRemoval,
       cancelRemoval,
@@ -1428,7 +1429,7 @@ export const CompetencyAssociationsProvider = ({
     updateGroupOperator,
     updateRuleScore,
     isDeletingGroupOrRuleBoxOrCriterion,
-    pendingRemoval,
+    removalDialogState,
     requestRemoval,
     confirmRemoval,
     cancelRemoval,

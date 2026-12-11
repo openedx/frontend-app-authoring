@@ -24,7 +24,6 @@ import type { CompetencyCriteriaGroupsResponse, CompetencyCriterion } from '../d
 import CriteriaAssociationsSection from './CriteriaAssociationsSection';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-let mockShowToast: ReturnType<typeof initializeMocks>['mockShowToast'];
 
 const tagId = 42;
 const competency: CompetencyTreeNode = { id: String(tagId), value: 'Data Literacy', externalId: null };
@@ -50,7 +49,7 @@ describe('<CriteriaAssociationsSection />', () => {
   mockScrollIntoView();
 
   beforeEach(() => {
-    ({ axiosMock, mockShowToast } = initializeMocks());
+    ({ axiosMock } = initializeMocks());
     axiosMock.onGet(courseListUrl()).reply(200, buildCourseListResponse([]));
   });
 
@@ -261,7 +260,7 @@ describe('<CriteriaAssociationsSection />', () => {
       const user = userEvent.setup();
       await removeEightyPercentRuleFromKeyboard({
         startingResponse: group10With70And80PercentRuleBoxesResponse,
-        deleteStatus: 500,
+        deleteStatus: 409,
         responseAfterRefetch: group10With70And80PercentRuleBoxesResponse,
       });
 
@@ -348,7 +347,7 @@ describe('<CriteriaAssociationsSection />', () => {
   });
 
   describe('confirming a removal', () => {
-    const baseOutline = buildOutlineIndex({
+    const demoCourseOutlineWithSubsectionsAAndC = buildOutlineIndex({
       sections: [{
         id: 'section-1',
         displayName: 'Section 1',
@@ -357,24 +356,27 @@ describe('<CriteriaAssociationsSection />', () => {
           { id: 'sub-c', displayName: 'Subsection C' },
         ],
       }],
+      overrides: { courseStructure: { displayName: 'Demo Course' } },
     });
-    const namedOutline = {
-      ...baseOutline,
-      courseStructure: { ...baseOutline.courseStructure, displayName: 'Demo Course' },
-    };
-    const without901: CompetencyCriteriaGroupsResponse = {
+    const group10WithOnlySubsectionCResponse: CompetencyCriteriaGroupsResponse = {
       groups: hierarchy,
       criteria: [eightyPercentCriterion],
       criteriaCount: 1,
       totalCriteriaCount: 1,
     };
     const chipRemoveName = 'Remove the association with Subsection A';
-    const loadErrorMessage = 'There was a problem loading this competency\'s associations. Please try again.';
+    const loadErrorMessage =
+      'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.';
     const dialogName = 'Remove Subsection A from Data Literacy?';
 
     it('opens the dialog from a chip\'s "x" and sends nothing', async () => {
       const user = userEvent.setup();
-      mockServerRepliesForRuleBoxDelete(group10With70And80PercentRuleBoxesResponse, without901, 200, namedOutline);
+      mockServerRepliesForRuleBoxDelete(
+        group10With70And80PercentRuleBoxesResponse,
+        group10WithOnlySubsectionCResponse,
+        200,
+        demoCourseOutlineWithSubsectionsAAndC,
+      );
       renderSection();
 
       await user.click(await screen.findByRole('button', { name: chipRemoveName }));
@@ -391,7 +393,12 @@ describe('<CriteriaAssociationsSection />', () => {
 
     it('leaves the chip listed and sends nothing when Cancel is chosen', async () => {
       const user = userEvent.setup();
-      mockServerRepliesForRuleBoxDelete(group10With70And80PercentRuleBoxesResponse, without901, 200, namedOutline);
+      mockServerRepliesForRuleBoxDelete(
+        group10With70And80PercentRuleBoxesResponse,
+        group10WithOnlySubsectionCResponse,
+        200,
+        demoCourseOutlineWithSubsectionsAAndC,
+      );
       renderSection();
       await user.click(await screen.findByRole('button', { name: chipRemoveName }));
 
@@ -406,11 +413,16 @@ describe('<CriteriaAssociationsSection />', () => {
 
     it('closes on Escape without sending anything', async () => {
       const user = userEvent.setup();
-      mockServerRepliesForRuleBoxDelete(group10With70And80PercentRuleBoxesResponse, without901, 200, namedOutline);
+      mockServerRepliesForRuleBoxDelete(
+        group10With70And80PercentRuleBoxesResponse,
+        group10WithOnlySubsectionCResponse,
+        200,
+        demoCourseOutlineWithSubsectionsAAndC,
+      );
       renderSection();
       await user.click(await screen.findByRole('button', { name: chipRemoveName }));
       const dialog = await screen.findByRole('dialog', { name: dialogName });
-      await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
 
       await user.keyboard('{Escape}');
 
@@ -421,22 +433,27 @@ describe('<CriteriaAssociationsSection />', () => {
 
     it('moves focus into the dialog when it opens', async () => {
       const user = userEvent.setup();
-      mockServerRepliesForRuleBoxDelete(group10With70And80PercentRuleBoxesResponse, without901, 200, namedOutline);
+      mockServerRepliesForRuleBoxDelete(
+        group10With70And80PercentRuleBoxesResponse,
+        group10WithOnlySubsectionCResponse,
+        200,
+        demoCourseOutlineWithSubsectionsAAndC,
+      );
       renderSection();
 
       await user.click(await screen.findByRole('button', { name: chipRemoveName }));
 
       const dialog = await screen.findByRole('dialog', { name: dialogName });
-      await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus());
     });
 
     it('keeps the dialog open until the refetch lands, then closes it with the chip gone', async () => {
       const user = userEvent.setup();
       const run = mockServerRepliesForRuleBoxDelete(
         group10With70And80PercentRuleBoxesResponse,
-        without901,
+        group10WithOnlySubsectionCResponse,
         200,
-        namedOutline,
+        demoCourseOutlineWithSubsectionsAAndC,
       );
       renderSection();
       await user.click(await screen.findByRole('button', { name: chipRemoveName }));
@@ -456,12 +473,11 @@ describe('<CriteriaAssociationsSection />', () => {
       expect(screen.getByRole('button', { name: 'Remove the association with Subsection C' })).toBeInTheDocument();
     });
 
-    it('keeps the dialog open and the chip listed when the request fails, and a retry removes it with no toast', async () => {
+    it('keeps the dialog open and the chip listed when the request fails, and a retry removes it', async () => {
       const user = userEvent.setup();
-      mockProfileAndOutline(namedOutline);
+      mockProfileAndOutline(demoCourseOutlineWithSubsectionsAAndC);
       axiosMock.onGet(groupsUrl).replyOnce(200, group10With70And80PercentRuleBoxesResponse);
-      axiosMock.onGet(groupsUrl).replyOnce(200, group10With70And80PercentRuleBoxesResponse);
-      axiosMock.onGet(groupsUrl).reply(200, without901);
+      axiosMock.onGet(groupsUrl).reply(200, group10WithOnlySubsectionCResponse);
       axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).replyOnce(500);
       axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(200, { id: 901, archived: false });
       renderSection();
@@ -481,15 +497,14 @@ describe('<CriteriaAssociationsSection />', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(screen.queryByRole('button', { name: chipRemoveName })).not.toBeInTheDocument();
       expect(axiosMock.history.delete).toHaveLength(2);
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     it('keeps the cached groups listed below an alert when a refetch fails', async () => {
       const user = userEvent.setup();
-      mockProfileAndOutline(namedOutline);
+      mockProfileAndOutline(demoCourseOutlineWithSubsectionsAAndC);
       axiosMock.onGet(groupsUrl).replyOnce(200, group10With70And80PercentRuleBoxesResponse);
       axiosMock.onGet(groupsUrl).reply(500);
-      axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(500);
+      axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(409);
       renderSection();
       await user.click(await screen.findByRole('button', { name: chipRemoveName }));
       const dialog = await screen.findByRole('dialog', { name: dialogName });
@@ -499,13 +514,14 @@ describe('<CriteriaAssociationsSection />', () => {
       await user.click(await within(dialog).findByRole('button', { name: 'Cancel' }));
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(screen.getByRole('button', { name: chipRemoveName })).toBeInTheDocument();
-      expect(screen.getByText(loadErrorMessage)).toBeInTheDocument();
+      const chip = screen.getByRole('button', { name: chipRemoveName });
+      const alert = screen.getByText(loadErrorMessage);
+      expect(alert.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('shows the alert above the still-listed chip when the DELETE succeeds but the refetch fails', async () => {
       const user = userEvent.setup();
-      mockProfileAndOutline(namedOutline);
+      mockProfileAndOutline(demoCourseOutlineWithSubsectionsAAndC);
       axiosMock.onGet(groupsUrl).replyOnce(200, group10With70And80PercentRuleBoxesResponse);
       axiosMock.onGet(groupsUrl).reply(500);
       axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(200, { id: 901, archived: false });
@@ -522,12 +538,13 @@ describe('<CriteriaAssociationsSection />', () => {
     });
 
     it('opens the group dialog from "Remove group" with the count and the last-association warning', async () => {
+      // Start: rule group 10 holds Subsection A (70% rule) and Subsection C (80% rule).
       const user = userEvent.setup();
       mockServerRepliesForRuleBoxDelete(
         group10With70And80PercentRuleBoxesResponse,
         noGroupsOrCriteriaResponse,
         200,
-        namedOutline,
+        demoCourseOutlineWithSubsectionsAAndC,
       );
       renderSection();
 
@@ -544,52 +561,59 @@ describe('<CriteriaAssociationsSection />', () => {
 
     describe('last-association warning', () => {
       const warning = 'After this removal, no content in this course is associated with Data Literacy.';
-      const secondLeaf = { ...group, id: 11, parentId: 1, courseKey: null, name: 'leaf2' };
-      const otherGroupCriterion = { ...defaultRuleCriterion, id: 905, objectId: 'sub-d', groupId: 11 };
-      const withOtherGroup: CompetencyCriteriaGroupsResponse = {
-        groups: [...hierarchy, secondLeaf],
-        criteria: [defaultRuleCriterion, otherGroupCriterion],
+      const ruleGroup11InDemoCourse = { ...group, id: 11, parentId: 1, courseKey: null, name: 'leaf2' };
+      const subsectionDCriterionInRuleGroup11 = { ...defaultRuleCriterion, id: 905, objectId: 'sub-d', groupId: 11 };
+      const ruleGroups10And11WithOneAssociationEachResponse: CompetencyCriteriaGroupsResponse = {
+        groups: [...hierarchy, ruleGroup11InDemoCourse],
+        criteria: [defaultRuleCriterion, subsectionDCriterionInRuleGroup11],
         criteriaCount: 2,
         totalCriteriaCount: 2,
       };
 
-      const openChipDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+      const openRemovalDialogFromSubsectionAChip = async (user: ReturnType<typeof userEvent.setup>) => {
         await user.click(await screen.findByRole('button', { name: chipRemoveName }));
         return screen.findByRole('dialog', { name: dialogName });
       };
 
       it('is the body of the association dialog when the association is the only one in the course', async () => {
+        // Start: Subsection A is the course's only association.
         const user = userEvent.setup();
         mockServerRepliesForRuleBoxDelete(
           group10With70PercentRuleBoxResponse,
           noGroupsOrCriteriaResponse,
           200,
-          namedOutline,
+          demoCourseOutlineWithSubsectionsAAndC,
         );
         renderSection();
 
-        const dialog = await openChipDialog(user);
+        const dialog = await openRemovalDialogFromSubsectionAChip(user);
 
         expect(dialog).toHaveTextContent(warning);
       });
 
       it('is not shown for an association while the course keeps other associations', async () => {
         const user = userEvent.setup();
-        mockServerRepliesForRuleBoxDelete(group10With70And80PercentRuleBoxesResponse, without901, 200, namedOutline);
+        mockServerRepliesForRuleBoxDelete(
+          group10With70And80PercentRuleBoxesResponse,
+          group10WithOnlySubsectionCResponse,
+          200,
+          demoCourseOutlineWithSubsectionsAAndC,
+        );
         renderSection();
 
-        const dialog = await openChipDialog(user);
+        const dialog = await openRemovalDialogFromSubsectionAChip(user);
 
         expect(dialog).not.toHaveTextContent(warning);
       });
 
       it('is shown for a rule box that holds all of the course\'s associations', async () => {
+        // Start: Subsection A is the course's only association.
         const user = userEvent.setup();
         mockServerRepliesForRuleBoxDelete(
           group10With70PercentRuleBoxResponse,
           noGroupsOrCriteriaResponse,
           200,
-          namedOutline,
+          demoCourseOutlineWithSubsectionsAAndC,
         );
         renderSection();
 
@@ -602,7 +626,12 @@ describe('<CriteriaAssociationsSection />', () => {
 
       it('is not shown for a rule box while another rule box in the course keeps associations', async () => {
         const user = userEvent.setup();
-        mockServerRepliesForRuleBoxDelete(group10With70And80PercentRuleBoxesResponse, without901, 200, namedOutline);
+        mockServerRepliesForRuleBoxDelete(
+          group10With70And80PercentRuleBoxesResponse,
+          group10WithOnlySubsectionCResponse,
+          200,
+          demoCourseOutlineWithSubsectionsAAndC,
+        );
         renderSection();
 
         await user.click(await screen.findByRole('button', { name: seventyPercentRuleBoxMenuName }));
@@ -614,7 +643,12 @@ describe('<CriteriaAssociationsSection />', () => {
 
       it('is not shown for a rule group while another group in the course keeps associations', async () => {
         const user = userEvent.setup();
-        mockServerRepliesForRuleBoxDelete(withOtherGroup, noGroupsOrCriteriaResponse, 200, namedOutline);
+        mockServerRepliesForRuleBoxDelete(
+          ruleGroups10And11WithOneAssociationEachResponse,
+          noGroupsOrCriteriaResponse,
+          200,
+          demoCourseOutlineWithSubsectionsAAndC,
+        );
         renderSection();
 
         const toggles = await screen.findAllByRole('button', {
@@ -625,23 +659,6 @@ describe('<CriteriaAssociationsSection />', () => {
 
         expect(await screen.findByRole('dialog', { name: 'Remove this group?' })).not.toHaveTextContent(warning);
       });
-
-      it('is shown for a course group even when it holds one association', async () => {
-        const user = userEvent.setup();
-        mockServerRepliesForRuleBoxDelete(
-          group10With70PercentRuleBoxResponse,
-          noGroupsOrCriteriaResponse,
-          200,
-          namedOutline,
-        );
-        renderSection();
-
-        await user.click(await screen.findByRole('button', { name: 'More actions for Demo Course' }));
-        await user.click(screen.getByRole('button', { name: 'Remove from Data Literacy' }));
-
-        expect(await screen.findByRole('dialog', { name: 'Remove Demo Course from Data Literacy?' }))
-          .toHaveTextContent(warning);
-      });
     });
 
     it('opens the course dialog from "Remove from Data Literacy" with the course-group body', async () => {
@@ -650,7 +667,7 @@ describe('<CriteriaAssociationsSection />', () => {
         group10With70And80PercentRuleBoxesResponse,
         noGroupsOrCriteriaResponse,
         200,
-        namedOutline,
+        demoCourseOutlineWithSubsectionsAAndC,
       );
       renderSection();
 

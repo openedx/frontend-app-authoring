@@ -6,6 +6,7 @@ import { Stack } from '@openedx/paragon';
 import AlertMessage from '@src/generic/alert-message';
 import CenteredSpinner from '../CenteredSpinner';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
+import { focusAfterDialogCloses } from '../utils';
 import CourseGroupSection from './CourseGroupSection';
 import messages from './messages';
 import './criteria-groups.scss';
@@ -49,7 +50,7 @@ const CourseGroupList = () => {
   // state it names.
   useEffect(() => {
     if (takesKeyboardFocus && emptyStateRef.current) {
-      queueMicrotask(() => emptyStateRef.current?.focus({ preventScroll: true }));
+      focusAfterDialogCloses(() => emptyStateRef.current?.focus({ preventScroll: true }));
       consumeKeyboardFocusRequest();
     }
   }, [takesKeyboardFocus, accessibleCourseGroups.length, consumeKeyboardFocusRequest]);
@@ -110,7 +111,12 @@ const CourseGroupList = () => {
 
   return (
     <Stack gap={3} className="course-group-list">
-      {hasGroupsRefreshError && loadError}
+      {hasGroupsRefreshError && (
+        <AlertMessage
+          variant="danger"
+          description={intl.formatMessage(messages.courseGroupListRefreshErrorMessage)}
+        />
+      )}
       {accessibleCourseGroups.map((courseGroup) => (
         <CourseGroupSection
           key={courseGroup.id}

@@ -78,11 +78,12 @@ describe('<LoadingButton />', () => {
     expect(container.getElementsByClassName('icon-spin').length).toBe(0);
   });
 
-  it('clears the spinner after the click settles under StrictMode', async () => {
+  it('under StrictMode, shows its spinner while the click handler runs and clears it when the handler finishes', async () => {
     const { container, getByRole } = render(<StrictMode>{RootWrapper(() => Promise.resolve())}</StrictMode>);
     const buttonElement = getByRole('button');
 
     fireEvent.click(buttonElement);
+    expect(container.getElementsByClassName('icon-spin').length).toBe(1);
     await act(async () => {});
 
     expect(buttonElement).not.toHaveAttribute('aria-disabled', 'true');

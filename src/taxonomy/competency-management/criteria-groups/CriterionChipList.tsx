@@ -44,7 +44,7 @@ const CriterionChipList = ({
             onRemove={canEdit && !unavailable
               ? () =>
                 requestRemoval({
-                  kind: RemovalTargetKind.Association,
+                  kind: RemovalTargetKind.Criterion,
                   criterionId: criterion.id,
                   returnFocusTo: 'group',
                 })

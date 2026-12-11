@@ -55,7 +55,8 @@ describe('<CourseGroupList />', () => {
   });
 
   describe('when the groups refresh failed', () => {
-    const loadErrorMessage = 'There was a problem loading this competency\'s associations. Please try again.';
+    const loadErrorMessage =
+      'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.';
 
     it('lists the loaded groups below an alert', async () => {
       axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(
@@ -94,7 +95,9 @@ describe('<CourseGroupList />', () => {
       renderList({ accessibleCourseGroups: [], criteriaCounts: undefined, hasGroupsRefreshError: true });
 
       expect(screen.getAllByRole('alert')).toHaveLength(1);
-      expect(screen.getByRole('alert')).toHaveTextContent(loadErrorMessage);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'There was a problem loading this competency\'s associations. Please try again.',
+      );
       expect(screen.queryByText(noAssociationsPromptMessage)).not.toBeInTheDocument();
     });
   });

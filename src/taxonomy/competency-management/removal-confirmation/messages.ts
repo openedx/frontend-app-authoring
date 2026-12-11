@@ -21,11 +21,6 @@ const messages = defineMessages({
     defaultMessage: 'Remove {contentName} from {competencyName}?',
     description: 'Title of the confirmation dialog for removing one content association. {contentName} is the name of the course content, and {competencyName} is the name of the active competency.',
   },
-  removeUnavailableAssociationDialogTitle: {
-    id: 'course-authoring.competency-management.removal-confirmation.remove-unavailable-association-dialog-title',
-    defaultMessage: 'Remove this unavailable content from {competencyName}?',
-    description: 'Title of the confirmation dialog for removing one content association whose course content is no longer in the course outline. {competencyName} is the name of the active competency.',
-  },
   removeRuleGroupDialogTitle: {
     id: 'course-authoring.competency-management.removal-confirmation.remove-rule-group-dialog-title',
     defaultMessage: 'Remove this group?',
@@ -41,7 +36,7 @@ const messages = defineMessages({
     defaultMessage: 'Remove this rule from {competencyName}?',
     description: 'Title of the confirmation dialog for removing a rule box. {competencyName} is the name of the active competency.',
   },
-  removeRuleGroupDialogBody: {
+  removeGroupDialogBody: {
     id: 'course-authoring.competency-management.removal-confirmation.remove-rule-group-dialog-body',
     defaultMessage: 'This also removes its <b>{count, plural, one {# content association} other {# content associations}}</b>.',
     description: 'Body of the dialog for removing a rule group or a whole course from a competency. {count} is how many content associations the group or course holds. <b> marks the part shown in bold.',

@@ -6,11 +6,11 @@ import type { CourseOutline } from '@src/course-outline/data';
 // The `data` barrel does not export the query keys. This is the key the provider's outline fetches are cached under.
 import { courseOutlineQueryKeys } from '@src/course-outline/data/queryKeys';
 
-import type { PendingRemoval } from './CompetencyAssociationsContext';
+import type { RemovalDialogState } from './CompetencyAssociationsContext';
 import { RemovalFailure, RemovalTargetKind } from './constants';
 import { competencyQueryKeys, RuleBoxDeleteError } from './data/apiHooks';
 import type { CompetencyCriteriaGroupsResponse, CompetencyRuleProfile } from './data/types';
-import type { CompetencyCriteriaGroupsIndex, RemovalSummary, RemovalTarget } from './utils';
+import type { CompetencyCriteriaGroupsIndex, RemovalTarget } from './utils';
 import {
   buildCompetencyCriteriaGroupsIndex,
   subsectionNamesFromOutline,
@@ -25,52 +25,48 @@ interface OutlineNames {
 /** Rebuilds a failed removal's dialog, so a retry describes and sends only what is left.
  *
  * A rule box's deletes stop at the first failure, and `removedCount` is how many of its criteria were removed before
- * it. The refetched data cannot say, because it is the pre-delete data when the refetch fails too. Those criteria are
- * dropped from the data before the summary is built, so the last-association warning counts only what the course
- * still holds.
+ * it. The cached data cannot say, because it is the pre-delete data when no refetch ran or the refetch failed too.
+ * Those criteria are dropped from the data before the summary is built, so the last-association warning counts only
+ * what the course still holds.
  *
- * Returns `null` when the target is gone from the refetched data, which is the outcome the author asked for.
- * `summary` is `null` when there is no fresh data to rebuild it from, and the dialog keeps the one it shows.
+ * Returns `null` when the target is gone from the data, which is the outcome the author asked for.
  */
-const pendingRemovalAfterFailure = (
+const buildRemovalDialogStateAfterFailure = (
   target: RemovalTarget,
   removedCount: number,
-  freshData: CompetencyCriteriaGroupsResponse | undefined,
-  systemDefaultProfile: CompetencyRuleProfile | undefined,
+  freshData: CompetencyCriteriaGroupsResponse,
+  systemDefaultProfile: CompetencyRuleProfile,
   { courseNamesByKey, subsectionNamesByUsageKey }: OutlineNames,
-): Omit<PendingRemoval, 'summary'> & { summary: RemovalSummary | null; } | null => {
+): RemovalDialogState | null => {
   let retryTarget: RemovalTarget = target;
   let dataAfterRemoval = freshData;
   if (target.kind === RemovalTargetKind.RuleBox) {
-    const removedIds = target.criterionIds.slice(0, removedCount);
-    const unsentIds = target.criterionIds.slice(removedCount);
-    const remainingData = freshData && {
+    const criterionIdsRemoved = target.criterionIds.slice(0, removedCount);
+    const criterionIdsNotYetRemoved = target.criterionIds.slice(removedCount);
+    dataAfterRemoval = {
       ...freshData,
-      criteria: freshData.criteria.filter((criterion) => !removedIds.includes(criterion.id)),
+      criteria: freshData.criteria.filter((criterion) => !criterionIdsRemoved.includes(criterion.id)),
     };
-    dataAfterRemoval = remainingData;
     retryTarget = {
       ...target,
-      criterionIds: remainingData
-        ? unsentIds.filter((id) => remainingData.criteria.some((criterion) => criterion.id === id))
-        : unsentIds,
+      criterionIds: criterionIdsNotYetRemoved.filter((id) =>
+        dataAfterRemoval.criteria.some((criterion) => criterion.id === id)
+      ),
     };
   }
-  const freshSummary = dataAfterRemoval && systemDefaultProfile
-    ? summarizeRemoval(
-      retryTarget,
-      buildCompetencyCriteriaGroupsIndex(dataAfterRemoval),
-      systemDefaultProfile,
-      courseNamesByKey,
-      subsectionNamesByUsageKey,
-    )
-    : null;
-  if (dataAfterRemoval && systemDefaultProfile && freshSummary === null) {
+  const summary = summarizeRemoval(
+    retryTarget,
+    buildCompetencyCriteriaGroupsIndex(dataAfterRemoval),
+    systemDefaultProfile,
+    courseNamesByKey,
+    subsectionNamesByUsageKey,
+  );
+  if (summary === null) {
     return null;
   }
   return {
     target: retryTarget,
-    summary: freshSummary,
+    summary,
     failure: removedCount > 0 ? RemovalFailure.PartlyRemoved : RemovalFailure.NothingRemoved,
   };
 };
@@ -85,8 +81,8 @@ interface UseRemovalConfirmationArgs {
   courseIdsWithGroups: string[];
   /** Held by the provider because its `tagId` reset clears it during render, before the delete callbacks below are
    * created. */
-  pendingRemoval: PendingRemoval | null;
-  setPendingRemoval: Dispatch<SetStateAction<PendingRemoval | null>>;
+  removalDialogState: RemovalDialogState | null;
+  setRemovalDialogState: Dispatch<SetStateAction<RemovalDialogState | null>>;
   isDeletingGroupOrRuleBoxOrCriterion: boolean;
   /** True while an association is being created. Removal requests and confirmations are ignored then. */
   isAssociating: boolean;
@@ -106,8 +102,8 @@ export function useRemovalConfirmation({
   index,
   systemDefaultProfile,
   courseIdsWithGroups,
-  pendingRemoval,
-  setPendingRemoval,
+  removalDialogState,
+  setRemovalDialogState,
   isDeletingGroupOrRuleBoxOrCriterion,
   isAssociating,
   generationRef,
@@ -117,11 +113,12 @@ export function useRemovalConfirmation({
 }: UseRemovalConfirmationArgs) {
   const queryClient = useQueryClient();
 
-  // The latest `pendingRemoval`, read after the delete settles to detect a cancel made while it ran.
-  const pendingRemovalRef = useRef(pendingRemoval);
+  // The latest `removalDialogState`, so `confirmRemoval` acts on the dialog as last rendered, not as it was when the
+  // callback was created.
+  const removalDialogStateRef = useRef(removalDialogState);
   useLayoutEffect(() => {
-    pendingRemovalRef.current = pendingRemoval;
-  }, [pendingRemoval]);
+    removalDialogStateRef.current = removalDialogState;
+  }, [removalDialogState]);
   // Closes the gap between a confirm click and the render that disables the dialog's button. Without it, a second call
   // in the same tick could start another delete, or close the dialog as if its own delete had succeeded. It holds the
   // generation that started the confirm, so a confirm still pending for the previous competency does not block one
@@ -152,7 +149,7 @@ export function useRemovalConfirmation({
     const { courseNamesByKey, subsectionNamesByUsageKey } = outlineNames();
     const summary = summarizeRemoval(target, index, systemDefaultProfile, courseNamesByKey, subsectionNamesByUsageKey);
     if (summary) {
-      setPendingRemoval({ target, summary, failure: null });
+      setRemovalDialogState({ target, summary, failure: null });
     }
   }, [
     isDeletingGroupOrRuleBoxOrCriterion,
@@ -160,23 +157,23 @@ export function useRemovalConfirmation({
     index,
     systemDefaultProfile,
     outlineNames,
-    setPendingRemoval,
+    setRemovalDialogState,
   ]);
 
-  const cancelRemoval = useCallback(() => setPendingRemoval(null), [setPendingRemoval]);
+  const cancelRemoval = useCallback(() => setRemovalDialogState(null), [setRemovalDialogState]);
 
   const confirmRemoval = useCallback(async () => {
-    const pending = pendingRemovalRef.current;
+    const dialogState = removalDialogStateRef.current;
     const startGeneration = generationRef.current;
-    if (!pending || confirmingGenerationRef.current === startGeneration || isAssociating) {
+    if (!dialogState || confirmingGenerationRef.current === startGeneration || isAssociating) {
       return;
     }
     confirmingGenerationRef.current = startGeneration;
-    const { target } = pending;
-    setPendingRemoval({ ...pending, failure: null });
+    const { target } = dialogState;
+    setRemovalDialogState({ ...dialogState, failure: null });
     try {
       switch (target.kind) {
-        case RemovalTargetKind.Association:
+        case RemovalTargetKind.Criterion:
           await removeCriterion(target.criterionId, target.returnFocusTo);
           break;
         case RemovalTargetKind.RuleBox:
@@ -189,16 +186,11 @@ export function useRemovalConfirmation({
       }
       if (generationRef.current === startGeneration) {
         // Closes only a dialog from this competency. After a competency switch, an open dialog belongs to the new one.
-        setPendingRemoval(null);
+        setRemovalDialogState(null);
       }
     } catch (error) {
       if (generationRef.current !== startGeneration) {
         // A competency switch cleared the dialog, and the failure belongs to the competency the author left.
-        return;
-      }
-      if (pendingRemovalRef.current === null) {
-        // The dialog closed while the request ran, because the listed courses changed. The item is still listed, so
-        // the page already shows that it wasn't removed.
         return;
       }
       // The error's count says how far a rule box delete got. The refetch cannot: when it fails too, React Query keeps
@@ -206,22 +198,29 @@ export function useRemovalConfirmation({
       const removedCount = target.kind === RemovalTargetKind.RuleBox && error instanceof RuleBoxDeleteError
         ? error.removedCount
         : 0;
-      // The refetch has landed, so the dialog is rebuilt from it.
-      const afterFailure = pendingRemovalAfterFailure(
+      const cachedGroups = queryClient.getQueryData<CompetencyCriteriaGroupsResponse>(
+        competencyQueryKeys.competencyCriteriaGroups(tagId, listedCourseKeys),
+      );
+      if (!cachedGroups || !systemDefaultProfile) {
+        // The listed courses changed while the delete ran, which closed the dialog. A refetch after the delete may have
+        // removed the old list's cached groups.
+        return;
+      }
+      // After a 4xx the groups were refetched. After a 5xx or no response they were not, and the dialog is rebuilt from
+      // the cached data.
+      const removalDialogStateAfterFailure = buildRemovalDialogStateAfterFailure(
         target,
         removedCount,
-        queryClient.getQueryData<CompetencyCriteriaGroupsResponse>(
-          competencyQueryKeys.competencyCriteriaGroups(tagId, listedCourseKeys),
-        ),
+        cachedGroups,
         systemDefaultProfile,
         outlineNames(),
       );
-      if (!afterFailure) {
-        // The target is gone from the refetched data, which is the outcome the author asked for.
-        setPendingRemoval(null);
+      if (!removalDialogStateAfterFailure) {
+        // The target is gone from the data, which is the outcome the author asked for.
+        setRemovalDialogState(null);
         return;
       }
-      setPendingRemoval((prev) => prev && { ...afterFailure, summary: afterFailure.summary ?? prev.summary });
+      setRemovalDialogState((prev) => prev && removalDialogStateAfterFailure);
     } finally {
       if (confirmingGenerationRef.current === startGeneration) {
         confirmingGenerationRef.current = null;
@@ -230,7 +229,7 @@ export function useRemovalConfirmation({
   }, [
     isAssociating,
     generationRef,
-    setPendingRemoval,
+    setRemovalDialogState,
     removeCriterion,
     deleteRuleBox,
     deleteGroup,

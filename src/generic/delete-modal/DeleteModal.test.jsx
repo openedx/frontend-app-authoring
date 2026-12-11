@@ -97,6 +97,15 @@ describe('<DeleteModal />', () => {
     expect(getByRole('button', { name: messages.deleteButton.defaultMessage })).toBeInTheDocument();
   });
 
+  it('describes both buttons with the description text', () => {
+    const { getByRole } = renderComponent({ description: 'This also removes its rules.' });
+
+    expect(getByRole('button', { name: messages.cancelButton.defaultMessage }))
+      .toHaveAccessibleDescription('This also removes its rules.');
+    expect(getByRole('button', { name: messages.deleteButton.defaultMessage }))
+      .toHaveAccessibleDescription('This also removes its rules.');
+  });
+
   it('disables Cancel and ignores Escape while isPending', async () => {
     const user = userEvent.setup();
     closeMock.mockClear();

@@ -18,7 +18,7 @@ export const describeRemoval = (
   summary: RemovalSummary,
   competencyName: string,
 ): DescribeRemovalResult => {
-  const bold = { b: (chunks: ReactNode) => <strong>{chunks}</strong> };
+  const bold = { b: (chunks: ReactNode) => <span className="font-weight-bold">{chunks}</span> };
   const nameOf = (name: string | null) => name ?? intl.formatMessage(criteriaGroupsMessages.unknownSubsectionLabel);
 
   const warning = (leavesCourseWithoutAssociations: boolean) => (
@@ -32,14 +32,12 @@ export const describeRemoval = (
   );
 
   switch (summary.kind) {
-    case RemovalTargetKind.Association:
+    case RemovalTargetKind.Criterion:
       return {
-        title: summary.contentName === null
-          ? intl.formatMessage(messages.removeUnavailableAssociationDialogTitle, { competencyName })
-          : intl.formatMessage(messages.removeAssociationDialogTitle, {
-            contentName: summary.contentName,
-            competencyName,
-          }),
+        title: intl.formatMessage(messages.removeAssociationDialogTitle, {
+          contentName: nameOf(summary.contentName),
+          competencyName,
+        }),
         failedTitle: intl.formatMessage(messages.removeAssociationFailedTitle),
         details: warning(summary.leavesCourseWithoutAssociations),
       };
@@ -48,7 +46,7 @@ export const describeRemoval = (
         title: intl.formatMessage(messages.removeRuleGroupDialogTitle),
         failedTitle: intl.formatMessage(messages.removeRuleGroupFailedTitle),
         details: withWarning(
-          intl.formatMessage(messages.removeRuleGroupDialogBody, { ...bold, count: summary.associationCount }),
+          intl.formatMessage(messages.removeGroupDialogBody, { ...bold, count: summary.associationCount }),
           summary.leavesCourseWithoutAssociations,
         ),
       };
@@ -61,7 +59,7 @@ export const describeRemoval = (
         failedTitle: intl.formatMessage(messages.removeCourseGroupFailedTitle),
         // A course group removal deletes every association the course has for this competency, so the warning applies.
         details: withWarning(
-          intl.formatMessage(messages.removeRuleGroupDialogBody, { ...bold, count: summary.associationCount }),
+          intl.formatMessage(messages.removeGroupDialogBody, { ...bold, count: summary.associationCount }),
           true,
         ),
       };

@@ -13,7 +13,11 @@ import { useCompetencyAssociations } from '@src/taxonomy/competency-management/C
 import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import { courseKeyOfSelection } from '@src/taxonomy/competency-management/criterionTarget';
 import type { CourseCompetencyCriteriaGroup } from '@src/taxonomy/competency-management/data/types';
-import { bottomTierGroupsForCourse, subsectionNamesFromOutline } from '@src/taxonomy/competency-management/utils';
+import {
+  bottomTierGroupsForCourse,
+  focusAfterDialogCloses,
+  subsectionNamesFromOutline,
+} from '@src/taxonomy/competency-management/utils';
 import AddControl from './AddControl';
 import type { AddControlProps } from './AddControl';
 import CriteriaGroupBox from './CriteriaGroupBox';
@@ -79,8 +83,7 @@ const CourseGroupSection = ({ courseGroup }: CourseGroupSectionProps) => {
   const requestMovesSelection = request !== null && request.selectionMoved;
   useEffect(() => {
     if (holdsFocusRequestTarget && isCollapsed && !requestMovesSelection) {
-      // The dialog's own focus return runs in a microtask when it unmounts, so this one is queued to land after it.
-      queueMicrotask(() => sectionToggleRef.current?.focus());
+      focusAfterDialogCloses(() => sectionToggleRef.current?.focus());
       consumeKeyboardFocusRequest();
     }
   }, [holdsFocusRequestTarget, requestMovesSelection, isCollapsed, consumeKeyboardFocusRequest]);

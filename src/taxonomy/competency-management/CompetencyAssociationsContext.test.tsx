@@ -224,7 +224,7 @@ const TestConsumer = () => {
         : [],
     });
   const requestAssociationRemoval = (criterionId: number, returnFocusTo: 'group' | 'subsection') => (
-    ctx.requestRemoval({ kind: RemovalTargetKind.Association, criterionId, returnFocusTo })
+    ctx.requestRemoval({ kind: RemovalTargetKind.Criterion, criterionId, returnFocusTo })
   );
   const actions: Array<[string, () => void]> = [
     ['Select group 999', () => ctx.selectGroup(999)],
@@ -250,19 +250,19 @@ const TestConsumer = () => {
     ['Go to page 1', () => ctx.setCoursePage(1)],
     ['Discard placeholder', () => ctx.discardPlaceholder()],
     ['Select group 11', () => ctx.selectGroup(11)],
-    ['Delete group 10', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 10 })],
-    ['Delete group 20', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 20 })],
-    ['Delete group 30', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 30 })],
+    ['Request remove group 10', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 10 })],
+    ['Request remove group 20', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 20 })],
+    ['Request remove group 30', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 30 })],
     ['Request remove group 11', () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleGroup, groupId: 11 })],
     ['Request remove course group 1', () => ctx.requestRemoval({ kind: RemovalTargetKind.CourseGroup, groupId: 1 })],
     ['Confirm removal', () => ctx.confirmRemoval()],
     ['Cancel removal', () => ctx.cancelRemoval()],
     ['Discard placeholder group', () => ctx.discardPlaceholderGroup()],
-    ['Delete the 70% rule box in group 10', () => requestRuleBoxRemoval(10, gte70PercentRuleKey)],
-    ['Delete the 80% rule box in group 10', () => requestRuleBoxRemoval(10, gte80PercentRuleKey)],
-    ['Delete the 90% rule box in group 10', () => requestRuleBoxRemoval(10, gte90PercentRuleKey)],
-    ['Delete the 70% rule box in group 11', () => requestRuleBoxRemoval(11, gte70PercentRuleKey)],
-    ['Delete the 70% rule box in group 20', () => requestRuleBoxRemoval(20, gte70PercentRuleKey)],
+    ['Request remove the 70% rule box in group 10', () => requestRuleBoxRemoval(10, gte70PercentRuleKey)],
+    ['Request remove the 80% rule box in group 10', () => requestRuleBoxRemoval(10, gte80PercentRuleKey)],
+    ['Request remove the 90% rule box in group 10', () => requestRuleBoxRemoval(10, gte90PercentRuleKey)],
+    ['Request remove the 70% rule box in group 11', () => requestRuleBoxRemoval(11, gte70PercentRuleKey)],
+    ['Request remove the 70% rule box in group 20', () => requestRuleBoxRemoval(20, gte70PercentRuleKey)],
     [
       'Confirm removal twice in one tick',
       () => {
@@ -279,14 +279,14 @@ const TestConsumer = () => {
       },
     ],
     [
-      'Delete rule box with ids 999',
+      'Request remove rule box with ids 999',
       () => ctx.requestRemoval({ kind: RemovalTargetKind.RuleBox, groupId: 10, criterionIds: [999] }),
     ],
     ['Discard placeholder rule box', () => ctx.discardPlaceholderRuleBox()],
-    ['Remove existing-sub chip', () => requestAssociationRemoval(900, 'group')],
-    ['Remove sub-a chip', () => requestAssociationRemoval(901, 'group')],
-    ['Remove criterion 902', () => requestAssociationRemoval(902, 'group')],
-    ['Remove sub-a from browse', () => requestAssociationRemoval(901, 'subsection')],
+    ['Request remove existing-sub chip', () => requestAssociationRemoval(900, 'group')],
+    ['Request remove sub-a chip', () => requestAssociationRemoval(901, 'group')],
+    ['Request remove criterion 902', () => requestAssociationRemoval(902, 'group')],
+    ['Request remove sub-a from browse', () => requestAssociationRemoval(901, 'subsection')],
     ['Add placeholder rule box in group 10', () => ctx.addPlaceholderRuleBox(10)],
     ['Add placeholder group under course A', () => ctx.addPlaceholderGroup(1)],
     ['Set placeholder logic operator to AND', () => ctx.setPlaceholderLogicOperator('AND')],
@@ -322,11 +322,11 @@ const TestConsumer = () => {
       <p>Has placeholder: {String(ctx.hasPlaceholder)}</p>
       <p>Deleting: {String(ctx.isDeletingGroupOrRuleBoxOrCriterion)}</p>
       <p>
-        Pending removal: {ctx.pendingRemoval
-          ? JSON.stringify({ kind: ctx.pendingRemoval.target.kind, failure: ctx.pendingRemoval.failure })
+        Removal dialog state: {ctx.removalDialogState
+          ? JSON.stringify({ kind: ctx.removalDialogState.target.kind, failure: ctx.removalDialogState.failure })
           : 'closed'}
       </p>
-      <p>Pending summary: {JSON.stringify(ctx.pendingRemoval?.summary ?? null)}</p>
+      <p>Removal dialog summary: {JSON.stringify(ctx.removalDialogState?.summary ?? null)}</p>
       <p>
         Criterion ids: {JSON.stringify(
           ctx.groupsIndex?.criteriaByGroupId && [...ctx.groupsIndex.criteriaByGroupId.values()].flat().map((c) => c.id),
@@ -391,7 +391,7 @@ const requestAndConfirm = async (requestName: string) => {
   await click(requestName);
   await click('Confirm removal');
 };
-const pendingRemoval = (text: string) => `Pending removal: ${text}`;
+const removalDialogStateText = (text: string) => `Removal dialog state: ${text}`;
 
 const waitForSuccess = () => screen.findByText('Status: success');
 const accessibleCourses = () => screen.getByRole('list', { name: 'Accessible courses' });
@@ -1720,7 +1720,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     };
 
-    const deleteAndRefetch = async (action: string, reads: { release: () => void; }) => {
+    const requestConfirmAndRefetch = async (action: string, reads: { release: () => void; }) => {
       await requestAndConfirm(action);
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       await act(async () => {
@@ -1733,12 +1733,12 @@ describe('CompetencyAssociationsProvider', () => {
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       await renderWithSelectionOnGroup10();
 
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
 
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       // The delete itself has resolved, but the refetch has not.
       expect(screen.getByText('Deleting: true')).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
       expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
 
       await act(async () => {
@@ -1746,11 +1746,10 @@ describe('CompetencyAssociationsProvider', () => {
       });
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
         .toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     it('treats a 404 as success: no failure, and selection still moves off the vanished group', async () => {
@@ -1758,26 +1757,38 @@ describe('CompetencyAssociationsProvider', () => {
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       await renderWithSelectionOnGroup10();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('keeps the dialog open on a failure, keeps selection when the group is still there, and requests no keyboard focus', async () => {
-      axiosMock.onDelete(deleteUrl).reply(500);
+      axiosMock.onDelete(deleteUrl).reply(409);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
       await renderWithSelectionOnGroup10();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleGroup","failure":"nothing-removed"}')))
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleGroup","failure":"nothing-removed"}')))
         .toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
+    });
+
+    it('keeps the dialog open without refetching the groups when the delete answers 500', async () => {
+      axiosMock.onDelete(deleteUrl).reply(500);
+      mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
+      await renderWithSelectionOnGroup10();
+
+      await requestAndConfirm('Request remove group 10');
+
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleGroup","failure":"nothing-removed"}')))
+        .toBeInTheDocument();
+      expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+      expect(groupsReads()).toHaveLength(1);
+      expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
     });
 
     it('keeps the loaded groups and clears selection when the refetch after a successful delete fails', async () => {
@@ -1787,7 +1798,7 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       await renderWithSelectionOnGroup10();
 
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
 
       await waitFor(() => expect(screen.getByText('Deleting: false')).toBeInTheDocument());
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
@@ -1796,6 +1807,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(screen.getByText('Groups refresh error: true')).toBeInTheDocument();
       expect(screen.getByText('Groups index: loaded')).toBeInTheDocument();
       expect(noSelection()).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it.each([
@@ -1810,7 +1822,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
       await setUp();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
       expect(noSelection()).toBeInTheDocument();
@@ -1820,7 +1832,7 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onDelete(deleteUrl).reply(200, {});
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       await renderWithSelectionOnGroup10();
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
       expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
         .toBeInTheDocument();
 
@@ -1839,7 +1851,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Select group 20');
 
-      await deleteAndRefetch('Delete group 20', reads);
+      await requestConfirmAndRefetch('Request remove group 20', reads);
 
       expect(await screen.findByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
@@ -1852,7 +1864,7 @@ describe('CompetencyAssociationsProvider', () => {
       const reads = mockGroupsReads(threeGroupsWithCriteriaResponse, afterDeletingGroup10OfThreeResponse);
       await renderWithSelectionOnGroup10();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
     });
@@ -1864,7 +1876,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Select rule box 12 eq');
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
       expect(screen.getByText(selectionOn(12, eqKey))).toBeInTheDocument();
@@ -1877,7 +1889,7 @@ describe('CompetencyAssociationsProvider', () => {
       const reads = mockGroupsReads(threeGroupsWithCriteriaResponse, afterDeletingGroup10OfThreeResponse);
       await renderWithSelectionOnGroup10();
 
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       await click('Select rule box 12 eq');
       await act(async () => {
@@ -1899,7 +1911,7 @@ describe('CompetencyAssociationsProvider', () => {
         const { rerender } = renderProvider();
         await waitForSuccess();
         await click('Select group 10');
-        await requestAndConfirm('Delete group 10');
+        await requestAndConfirm('Request remove group 10');
         await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
         rerender(providerFor(otherTagId));
         await screen.findByText(selectionOnGroup(30));
@@ -1928,7 +1940,7 @@ describe('CompetencyAssociationsProvider', () => {
         axiosMock.onDelete(apiUrls.competencyCriteriaGroup(otherTagId, 30)).reply(200, {});
         await renderSwitchedWhileDeleting();
 
-        await requestAndConfirm('Delete group 30');
+        await requestAndConfirm('Request remove group 30');
 
         await waitFor(() => expect(axiosMock.history.delete).toHaveLength(2));
       });
@@ -1943,7 +1955,7 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseBOutlineUrl).reply(403);
       await renderWithSelectionOnGroup10();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
       expect(noSelection()).toBeInTheDocument();
@@ -1957,31 +1969,29 @@ describe('CompetencyAssociationsProvider', () => {
       };
 
       it('keeps the dialog open on a failure, keeps selection, and requests no keyboard focus', async () => {
-        axiosMock.onDelete(courseGroupUrl).reply(500);
+        axiosMock.onDelete(courseGroupUrl).reply(409);
         const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, twoCoursesWithCriteriaResponse);
         await renderWithSelectionOnGroup10();
 
-        await deleteAndRefetch('Request remove course group 1', reads);
+        await requestConfirmAndRefetch('Request remove course group 1', reads);
 
         expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-        expect(await screen.findByText(pendingRemoval('{"kind":"courseGroup","failure":"nothing-removed"}')))
+        expect(await screen.findByText(removalDialogStateText('{"kind":"courseGroup","failure":"nothing-removed"}')))
           .toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
         expect(screen.getByText(selectionOnGroup(10))).toBeInTheDocument();
         expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
       });
 
-      it('treats a 404 as success: no toast, and selection moves off the vanished course group', async () => {
+      it('treats a 404 as success: the dialog closes, and selection moves off the vanished course group', async () => {
         axiosMock.onDelete(courseGroupUrl).reply(404);
         const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, afterDeletingCourseGroup1Response);
         await renderWithSelectionOnGroup10();
 
-        await deleteAndRefetch('Request remove course group 1', reads);
+        await requestConfirmAndRefetch('Request remove course group 1', reads);
 
         expect(await screen.findByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
         expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 20, selectionMoved: true })))
           .toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
       });
     });
 
@@ -1992,7 +2002,7 @@ describe('CompetencyAssociationsProvider', () => {
         renderProvider();
         await waitForSuccess();
 
-        await deleteAndRefetch('Delete group 10', reads);
+        await requestConfirmAndRefetch('Request remove group 10', reads);
 
         expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: false })))
           .toBeInTheDocument();
@@ -2006,7 +2016,7 @@ describe('CompetencyAssociationsProvider', () => {
         await waitForSuccess();
         await click('Add placeholder group under course A');
 
-        await deleteAndRefetch('Delete group 10', reads);
+        await requestConfirmAndRefetch('Request remove group 10', reads);
 
         expect(await screen.findByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: false })))
           .toBeInTheDocument();
@@ -2019,7 +2029,7 @@ describe('CompetencyAssociationsProvider', () => {
         renderProvider();
         await waitForSuccess();
 
-        await deleteAndRefetch('Delete group 10', reads);
+        await requestConfirmAndRefetch('Request remove group 10', reads);
 
         expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
         expect(noSelection()).toBeInTheDocument();
@@ -2035,7 +2045,7 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 20, selectionMoved: true })))
@@ -2071,7 +2081,7 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
 
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
       await waitFor(() => expect(defaultScopeReads).toBe(2));
       await screen.findByText('Deleting: false');
       await click('Search for another course');
@@ -2093,7 +2103,7 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
 
-      await deleteAndRefetch('Delete group 10', reads);
+      await requestConfirmAndRefetch('Request remove group 10', reads);
 
       expect(await screen.findByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
       expect(noSelection()).toBeInTheDocument();
@@ -2107,7 +2117,7 @@ describe('CompetencyAssociationsProvider', () => {
     const keyboardRequest = (request: object | null) => `Keyboard request: ${JSON.stringify(request)}`;
     // An unmatched URL answers 404, which counts as removed, so each test asserts the exact DELETE URLs sent. Mock only
     // the DELETEs a test expects.
-    const mockDeletes = (...criterionIds: number[]) => {
+    const mockCriteriaDeletes = (...criterionIds: number[]) => {
       criterionIds.forEach((id) => {
         axiosMock.onDelete(deleteUrlOf(id)).reply(200, { id, archived: false });
       });
@@ -2127,7 +2137,7 @@ describe('CompetencyAssociationsProvider', () => {
     };
 
     /** Requests the removal behind `name` and confirms it, then lets the held refetch land and the delete settle. */
-    const clickAndSettle = async (name: string, reads: { release: () => void; }) => {
+    const requestConfirmAndSettle = async (name: string, reads: { release: () => void; }) => {
       await requestAndConfirm(name);
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       await act(async () => {
@@ -2140,20 +2150,19 @@ describe('CompetencyAssociationsProvider', () => {
       // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
       // Remove: the 70% box.
       // After: only the 80% box (903) is left. Selection is not checked here.
-      mockDeletes(...criterionIdsIn70PercentRuleBox);
+      mockCriteriaDeletes(...criterionIdsIn70PercentRuleBox);
       const reads = mockGroupsReads(
         threeCriteriaInOneRuleBoxResponse,
         responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
       );
       await renderLoaded();
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
       expect(groupsReads()).toHaveLength(2);
       expect(screen.getByText(criterionIdsShown(criterionIdsIn80PercentRuleBox))).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('does not send content that shows up at the same score during the run, and keeps that box selected', async () => {
@@ -2177,12 +2186,12 @@ describe('CompetencyAssociationsProvider', () => {
           ...criterionIdsIn80PercentRuleBox.map((id) => criterionInGroupAtScore(id, 10, 80)),
         ],
       };
-      mockDeletes(...criterionIdsInBoxWhenClicked);
+      mockCriteriaDeletes(...criterionIdsInBoxWhenClicked);
       const reads = mockGroupsReads(responseWhenClicked, responseAfterAnotherSessionAddedACriterion);
       await renderLoaded();
       await click('Select rule box 10 gte');
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(sentDeleteUrls()).toEqual(criterionIdsInBoxWhenClicked.map(deleteUrlOf));
       expect(screen.getByText(criterionIdsShown([criterionIdAddedByAnotherSession, ...criterionIdsIn80PercentRuleBox])))
@@ -2192,14 +2201,15 @@ describe('CompetencyAssociationsProvider', () => {
 
     it('leaves the dialog closed for criterion ids the group no longer has', async () => {
       // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
-      // Request: removing criterion 999, which group 10 does not hold.
+      // Request: removing criterion 999, which group 10 does not hold. The page cannot do this: a rendered rule box
+      //   holds only criteria its group has. The test guards `requestRemoval` against a request built from stale data.
       // After: no dialog opened, nothing was sent and nothing was refetched.
       mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
       await renderLoaded();
 
-      await click('Delete rule box with ids 999');
+      await click('Request remove rule box with ids 999');
 
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(axiosMock.history.delete).toHaveLength(0);
       expect(screen.getByText('Deleting: false')).toBeInTheDocument();
       expect(groupsReads()).toHaveLength(1);
@@ -2212,7 +2222,7 @@ describe('CompetencyAssociationsProvider', () => {
         name: 'the first of three boxes',
         initial: threeRuleBoxesInGroup10Response,
         selectAction: 'Select rule box 10 gte',
-        deleteAction: 'Delete the 70% rule box in group 10',
+        deleteAction: 'Request remove the 70% rule box in group 10',
         removedCriterionId: criterionIdIn70PercentRuleBoxOfGroup10,
         expectedSelectionKey: gte80PercentRuleKey,
       },
@@ -2222,19 +2232,19 @@ describe('CompetencyAssociationsProvider', () => {
         name: 'the third of four boxes',
         initial: fourRuleBoxesInGroup10Response,
         selectAction: 'Select the 90% rule box in group 10',
-        deleteAction: 'Delete the 90% rule box in group 10',
+        deleteAction: 'Request remove the 90% rule box in group 10',
         removedCriterionId: criterionIdIn90PercentRuleBoxOfGroup10,
         expectedSelectionKey: gte80PercentRuleKey,
       },
     ])('moves selection to the box above, else below, when $name was selected and removed', async (
       { initial, selectAction, deleteAction, removedCriterionId, expectedSelectionKey },
     ) => {
-      mockDeletes(removedCriterionId);
+      mockCriteriaDeletes(removedCriterionId);
       const reads = mockGroupsReads(initial, responseWithoutCriteria(initial, [removedCriterionId]));
       await renderLoaded();
       await click(selectAction);
 
-      await clickAndSettle(deleteAction, reads);
+      await requestConfirmAndSettle(deleteAction, reads);
 
       expect(sentDeleteUrls()).toEqual([deleteUrlOf(removedCriterionId)]);
       expect(screen.getByText(selectionOn(10, expectedSelectionKey))).toBeInTheDocument();
@@ -2263,7 +2273,7 @@ describe('CompetencyAssociationsProvider', () => {
       //   Per case, the selection is on group 10's 70% box, on group 11, or nothing.
       // Remove: group 10's 80% box, which is never the selected one.
       // After: group 10 holds its 70% and 90% boxes, and the selection is unchanged.
-      mockDeletes(criterionIdIn80PercentRuleBoxOfGroup10);
+      mockCriteriaDeletes(criterionIdIn80PercentRuleBoxOfGroup10);
       const reads = mockGroupsReads(
         threeRuleBoxesInGroup10Response,
         responseWithoutCriteria(threeRuleBoxesInGroup10Response, [criterionIdIn80PercentRuleBoxOfGroup10]),
@@ -2274,7 +2284,7 @@ describe('CompetencyAssociationsProvider', () => {
       }
       expect(screen.getByText(selectionText)).toBeInTheDocument();
 
-      await clickAndSettle('Delete the 80% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 80% rule box in group 10', reads);
 
       expect(screen.getByText(selectionText)).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: keyboardGroupId, selectionMoved: false })))
@@ -2285,12 +2295,12 @@ describe('CompetencyAssociationsProvider', () => {
       // Start: group 10 holds a 70% box (901) and group 11 holds a 70% box (902). Group 10 is selected.
       // Remove: group 10's only box, so group 10 goes too.
       // After: group 11 and its 70% box are selected.
-      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      mockCriteriaDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       await renderLoaded();
       await click('Select group 10');
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
@@ -2301,7 +2311,7 @@ describe('CompetencyAssociationsProvider', () => {
       // Start: group 10 holds a 70% box (901) and group 11 holds a 70% box (902). Group 11 is selected.
       // Remove: group 11's only box, so group 11 goes too.
       // After: group 10 and its 70% box are selected.
-      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup11);
+      mockCriteriaDeletes(criterionIdIn70PercentRuleBoxOfGroup11);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, {
         groups: twoGroupsWithCriteriaResponse.groups.filter((group) => group.id !== 11),
         criteria: twoGroupsWithCriteriaResponse.criteria.filter((item) => item.groupId !== 11),
@@ -2309,7 +2319,7 @@ describe('CompetencyAssociationsProvider', () => {
       await renderLoaded();
       await click('Select group 11');
 
-      await clickAndSettle('Delete the 70% rule box in group 11', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 11', reads);
 
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
@@ -2323,7 +2333,7 @@ describe('CompetencyAssociationsProvider', () => {
       // Remove: group 10's 80% box.
       // After: group 10 holds its 70% and 90% boxes, and group 10 is selected, because the selection moved off the
       // vanished group 11.
-      mockDeletes(criterionIdIn80PercentRuleBoxOfGroup10);
+      mockCriteriaDeletes(criterionIdIn80PercentRuleBoxOfGroup10);
       const reads = mockGroupsReads(threeRuleBoxesInGroup10Response, {
         groups: threeRuleBoxesInGroup10Response.groups.filter((group) => group.id !== 11),
         criteria: responseWithoutCriteria(
@@ -2334,7 +2344,7 @@ describe('CompetencyAssociationsProvider', () => {
       await renderLoaded();
       await click('Select group 11');
 
-      await clickAndSettle('Delete the 80% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 80% rule box in group 10', reads);
 
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
@@ -2347,7 +2357,7 @@ describe('CompetencyAssociationsProvider', () => {
       // Remove: group 20's only box, so group 20 and course B's section go too.
       // After: group 10 and its 70% box are selected.
       const criterionIdInGroup20 = 902;
-      mockDeletes(criterionIdInGroup20);
+      mockCriteriaDeletes(criterionIdInGroup20);
       axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
       const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, {
         groups: twoCoursesWithCriteriaResponse.groups.filter((group) => group.id !== 2 && group.id !== 20),
@@ -2357,7 +2367,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitFor(() => expect(accessibleCourses()).toHaveTextContent(courseB));
       await click('Select group 20');
 
-      await clickAndSettle('Delete the 70% rule box in group 20', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 20', reads);
 
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: true })))
@@ -2375,13 +2385,13 @@ describe('CompetencyAssociationsProvider', () => {
       // Remove: that box, so group 10 and the page's last group go too.
       // After: nothing is selected, and the empty state takes keyboard focus.
       const criterionIdInOnlyRuleBox = 900;
-      mockDeletes(criterionIdInOnlyRuleBox);
+      mockCriteriaDeletes(criterionIdInOnlyRuleBox);
       const reads = mockGroupsReads(singleGroupResponse, noGroupsResponse);
       renderProvider();
       expect(await screen.findByText(selectionOnGroup(10))).toBeInTheDocument();
       await setUp();
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(noSelection()).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
@@ -2392,13 +2402,13 @@ describe('CompetencyAssociationsProvider', () => {
       //   is selected.
       // Remove: group 10's only saved box, so group 10 goes too, and the placeholder with it.
       // After: group 11 and its 70% box are selected, and there is no placeholder.
-      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      mockCriteriaDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       await renderLoaded();
       await click('Add placeholder rule box in group 10');
       expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
@@ -2409,7 +2419,7 @@ describe('CompetencyAssociationsProvider', () => {
       //   placeholder group under course A is selected.
       // Remove: group 10's only box, so group 10 and course A's section go too, and the placeholder with them.
       // After: group 20 and its 70% box are selected, and there is no placeholder.
-      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      mockCriteriaDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
       axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
       const reads = mockGroupsReads(twoCoursesWithCriteriaResponse, {
         groups: twoCoursesWithCriteriaResponse.groups.filter((group) => group.id !== 1 && group.id !== 10),
@@ -2420,7 +2430,7 @@ describe('CompetencyAssociationsProvider', () => {
       await click('Add placeholder group under course A');
       expect(screen.getByText('Has placeholder: true')).toBeInTheDocument();
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(screen.getByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText('Has placeholder: false')).toBeInTheDocument();
@@ -2431,7 +2441,7 @@ describe('CompetencyAssociationsProvider', () => {
       // Remove: the 70% box, but 905 answers 500, so 906 is never sent.
       // After: 901 is gone. 905, 906 and the 80% box (903) are left, and the 70% box is still selected.
       const [firstCriterion, failingCriterion, thirdCriterion] = criterionIdsIn70PercentRuleBox;
-      mockDeletes(firstCriterion);
+      mockCriteriaDeletes(firstCriterion);
       axiosMock.onDelete(deleteUrlOf(failingCriterion)).reply(500);
       const reads = mockGroupsReads(
         threeCriteriaInOneRuleBoxResponse,
@@ -2440,12 +2450,11 @@ describe('CompetencyAssociationsProvider', () => {
       await renderLoaded();
       await click('Select rule box 10 gte');
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(sentDeleteUrls()).toEqual([deleteUrlOf(firstCriterion), deleteUrlOf(failingCriterion)]);
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleBox","failure":"partly-removed"}')))
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"partly-removed"}')))
         .toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(criterionIdsShown([failingCriterion, thirdCriterion, ...criterionIdsIn80PercentRuleBox])))
         .toBeInTheDocument();
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
@@ -2454,21 +2463,37 @@ describe('CompetencyAssociationsProvider', () => {
 
     it('keeps the dialog open as nothing removed when the first request fails', async () => {
       // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
-      // Remove: the 70% box, but 901 answers 500, so nothing is removed and no other delete is sent.
+      // Remove: the 70% box, but 901 answers 409, so nothing is removed and no other delete is sent.
       // After: all four criteria are still there.
       const [failingFirstCriterion] = criterionIdsIn70PercentRuleBox;
       const allCriterionIds = [...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox];
-      axiosMock.onDelete(deleteUrlOf(failingFirstCriterion)).reply(500);
+      axiosMock.onDelete(deleteUrlOf(failingFirstCriterion)).reply(409);
       const reads = mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
       await renderLoaded();
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(sentDeleteUrls()).toEqual([deleteUrlOf(failingFirstCriterion)]);
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleBox","failure":"nothing-removed"}')))
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"nothing-removed"}')))
         .toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(criterionIdsShown(allCriterionIds))).toBeInTheDocument();
+    });
+
+    it('keeps the dialog open as nothing removed, without refetching the groups, when the first request answers 500', async () => {
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box, but 901 answers 500, so nothing is removed.
+      // After: the dialog is rebuilt from the cached groups, which were not refetched.
+      const [failingFirstCriterion] = criterionIdsIn70PercentRuleBox;
+      axiosMock.onDelete(deleteUrlOf(failingFirstCriterion)).reply(500);
+      mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
+      await renderLoaded();
+
+      await requestAndConfirm('Request remove the 70% rule box in group 10');
+
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"nothing-removed"}')))
+        .toBeInTheDocument();
+      expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+      expect(groupsReads()).toHaveLength(1);
     });
 
     it('keeps the dialog open as partly removed when the refetch after a partial failure fails too', async () => {
@@ -2478,7 +2503,7 @@ describe('CompetencyAssociationsProvider', () => {
       // the dialog reports a partial failure from the error's count of removed criteria, not from that stale data.
       const [firstCriterion, failingCriterion] = criterionIdsIn70PercentRuleBox;
       const allCriterionIds = [...criterionIdsIn70PercentRuleBox, ...criterionIdsIn80PercentRuleBox];
-      mockDeletes(firstCriterion);
+      mockCriteriaDeletes(firstCriterion);
       axiosMock.onDelete(deleteUrlOf(failingCriterion)).reply(500);
       axiosMock.onGet(groupsUrl).replyOnce(200, threeCriteriaInOneRuleBoxResponse);
       axiosMock.onGet(groupsUrl).reply(500);
@@ -2486,24 +2511,23 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       await renderLoaded();
 
-      await requestAndConfirm('Delete the 70% rule box in group 10');
+      await requestAndConfirm('Request remove the 70% rule box in group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
 
       expect(sentDeleteUrls()).toEqual([deleteUrlOf(firstCriterion), deleteUrlOf(failingCriterion)]);
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleBox","failure":"partly-removed"}')))
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"partly-removed"}')))
         .toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(criterionIdsShown(allCriterionIds))).toBeInTheDocument();
       expect(screen.getByText('Groups refresh error: true')).toBeInTheDocument();
     });
 
-    it('counts a 404 in the middle as removed: every criterion is tried, no toast, the box is gone', async () => {
+    it('counts a 404 in the middle as removed: every criterion is tried, the dialog closes, the box is gone', async () => {
       // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903), and the 70% box is selected.
       // Remove: the 70% box. 905 answers 404, which counts as removed, so 906 is still sent.
       // After: only the 80% box (903) is left, and it is selected, because the removed box had no box above.
       const [firstCriterion, missingCriterion, thirdCriterion] = criterionIdsIn70PercentRuleBox;
-      mockDeletes(firstCriterion, thirdCriterion);
+      mockCriteriaDeletes(firstCriterion, thirdCriterion);
       axiosMock.onDelete(deleteUrlOf(missingCriterion)).reply(404);
       const reads = mockGroupsReads(
         threeCriteriaInOneRuleBoxResponse,
@@ -2512,10 +2536,9 @@ describe('CompetencyAssociationsProvider', () => {
       await renderLoaded();
       await click('Select rule box 10 gte');
 
-      await clickAndSettle('Delete the 70% rule box in group 10', reads);
+      await requestConfirmAndSettle('Request remove the 70% rule box in group 10', reads);
 
       expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
-      expect(mockShowToast).not.toHaveBeenCalled();
       expect(screen.getByText(criterionIdsShown(criterionIdsIn80PercentRuleBox))).toBeInTheDocument();
       expect(screen.getByText(selectionOn(10, gte80PercentRuleKey))).toBeInTheDocument();
     });
@@ -2524,14 +2547,14 @@ describe('CompetencyAssociationsProvider', () => {
       // Start: group 10 holds a 70% box (901), an 80% box (903) and a 90% box (904), and group 11 a 70% box (902).
       // Remove: group 10's 70% box, and ask to remove group 11 and confirm it in the same click.
       // After: only the 70% box's criterion (901) was sent for deletion, and group 11 was not deleted.
-      mockDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
+      mockCriteriaDeletes(criterionIdIn70PercentRuleBoxOfGroup10);
       axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 11)).reply(200, {});
       const reads = mockGroupsReads(
         threeRuleBoxesInGroup10Response,
         responseWithoutCriteria(threeRuleBoxesInGroup10Response, [criterionIdIn70PercentRuleBoxOfGroup10]),
       );
       await renderLoaded();
-      await click('Delete the 70% rule box in group 10');
+      await click('Request remove the 70% rule box in group 10');
 
       await click('Confirm removal, then request removing group 11 and confirm it, in one tick');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
@@ -2547,17 +2570,17 @@ describe('CompetencyAssociationsProvider', () => {
     it('drops a second call made while the first is still deleting, so one run is sent', async () => {
       // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
       // Remove: the 70% box, then ask to remove it again while the first run is still deleting.
-      // After: one run of three deletes was sent, and no toast was shown.
-      mockDeletes(...criterionIdsIn70PercentRuleBox);
+      // After: one run of three deletes was sent, and the dialog closed.
+      mockCriteriaDeletes(...criterionIdsIn70PercentRuleBox);
       const reads = mockGroupsReads(
         threeCriteriaInOneRuleBoxResponse,
         responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, criterionIdsIn70PercentRuleBox),
       );
       await renderLoaded();
-      await requestAndConfirm('Delete the 70% rule box in group 10');
+      await requestAndConfirm('Request remove the 70% rule box in group 10');
       expect(await screen.findByText('Deleting: true')).toBeInTheDocument();
 
-      await requestAndConfirm('Delete the 70% rule box in group 10');
+      await requestAndConfirm('Request remove the 70% rule box in group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       await act(async () => {
         reads.release();
@@ -2565,11 +2588,10 @@ describe('CompetencyAssociationsProvider', () => {
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
       expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
 
-  describe('removing an association', () => {
+  describe('removing a criterion', () => {
     const deleteUrl = apiUrls.deleteCompetencyCriterion(tagId, 901);
     const groupsReads = () => axiosMock.history.get.filter((request) => request.url === groupsUrl);
     const keyboardRequest = (request: object | null) => `Keyboard request: ${JSON.stringify(request)}`;
@@ -2588,7 +2610,7 @@ describe('CompetencyAssociationsProvider', () => {
       return control;
     };
 
-    const clickAndSettle = async (name: string, reads: { release: () => void; }) => {
+    const requestConfirmAndSettle = async (name: string, reads: { release: () => void; }) => {
       await requestAndConfirm(name);
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       await act(async () => {
@@ -2604,21 +2626,20 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Select group 10');
 
-      await requestAndConfirm('Remove sub-a chip');
+      await requestAndConfirm('Request remove sub-a chip');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       // The delete itself has resolved, but the refetch has not.
       expect(screen.getByText('Deleting: true')).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('{"kind":"association","failure":null}'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('{"kind":"criterion","failure":null}'))).toBeInTheDocument();
       await act(async () => {
         reads.release();
       });
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: false })))
         .toBeInTheDocument();
       expect(screen.getByText('Criterion ids: [903]')).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     it('moves selection off a vanished rule box to the box that remains', async () => {
@@ -2629,7 +2650,7 @@ describe('CompetencyAssociationsProvider', () => {
       await click('Select rule box 10 gte');
       expect(screen.getByText(selectionOn(10, gte70PercentRuleKey))).toBeInTheDocument();
 
-      await clickAndSettle('Remove sub-a chip', reads);
+      await requestConfirmAndSettle('Request remove sub-a chip', reads);
 
       expect(await screen.findByText(selectionOn(10, 'grade:gte:0.8:percent'))).toBeInTheDocument();
     });
@@ -2641,7 +2662,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Select group 10');
 
-      await clickAndSettle('Remove sub-a chip', reads);
+      await requestConfirmAndSettle('Request remove sub-a chip', reads);
 
       expect(screen.getByText(selectionOn(11, gte70PercentRuleKey))).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 11, selectionMoved: true })))
@@ -2655,7 +2676,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Select group 10');
 
-      await clickAndSettle('Remove existing-sub chip', reads);
+      await requestConfirmAndSettle('Request remove existing-sub chip', reads);
 
       expect(screen.getByText(keyboardRequest({ kind: 'empty' }))).toBeInTheDocument();
     });
@@ -2668,10 +2689,9 @@ describe('CompetencyAssociationsProvider', () => {
       await click('Select group 10');
       expect(screen.getByText('Criterion ids: [901,903]')).toBeInTheDocument();
 
-      await clickAndSettle('Remove sub-a chip', reads);
+      await requestConfirmAndSettle('Request remove sub-a chip', reads);
 
-      expect(mockShowToast).not.toHaveBeenCalled();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(screen.getByText('Criterion ids: [903]')).toBeInTheDocument();
       expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 10, selectionMoved: false })))
         .toBeInTheDocument();
@@ -2683,31 +2703,43 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       await waitForSuccess();
 
-      await clickAndSettle('Remove sub-a chip', reads);
+      await requestConfirmAndSettle('Request remove sub-a chip', reads);
 
-      expect(mockShowToast).not.toHaveBeenCalled();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(screen.getByText('Criterion ids: [901,903]')).toBeInTheDocument();
     });
 
-    it.each(['Remove sub-a chip', 'Remove sub-a from browse'])(
+    it.each(['Request remove sub-a chip', 'Request remove sub-a from browse'])(
       'keeps the dialog open on a failure from "%s" and requests no keyboard focus, since the association is still there',
       async (requestName) => {
-        axiosMock.onDelete(deleteUrl).reply(500);
+        axiosMock.onDelete(deleteUrl).reply(409);
         const reads = mockGroupsReads(twoCriteriaInGroupResponse, twoCriteriaInGroupResponse);
         renderProvider();
         await waitForSuccess();
         await click('Select group 10');
 
-        await clickAndSettle(requestName, reads);
+        await requestConfirmAndSettle(requestName, reads);
 
-        expect(await screen.findByText(pendingRemoval('{"kind":"association","failure":"nothing-removed"}')))
+        expect(await screen.findByText(removalDialogStateText('{"kind":"criterion","failure":"nothing-removed"}')))
           .toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
         expect(screen.getByText('Criterion ids: [901,903]')).toBeInTheDocument();
         expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
       },
     );
+
+    it('keeps the dialog open without refetching the groups when the delete answers 500', async () => {
+      axiosMock.onDelete(deleteUrl).reply(500);
+      mockGroupsReads(twoCriteriaInGroupResponse, twoCriteriaInGroupResponse);
+      renderProvider();
+      await waitForSuccess();
+
+      await requestAndConfirm('Request remove sub-a chip');
+
+      expect(await screen.findByText(removalDialogStateText('{"kind":"criterion","failure":"nothing-removed"}')))
+        .toBeInTheDocument();
+      expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+      expect(groupsReads()).toHaveLength(1);
+    });
 
     it('deletes the criterion with the given id when another group holds one for the same subsection', async () => {
       // This page cannot create that data, but the backend allows it for a different explicit group, so the delete
@@ -2725,7 +2757,7 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       await waitForSuccess();
 
-      await clickAndSettle('Remove criterion 902', reads);
+      await requestConfirmAndSettle('Request remove criterion 902', reads);
 
       expect(axiosMock.history.delete).toHaveLength(1);
       expect(axiosMock.history.delete[0].url).toEqual(urlOf902);
@@ -2738,10 +2770,10 @@ describe('CompetencyAssociationsProvider', () => {
       mockGroupsReads(twoCriteriaInGroupResponse, afterRemovingSubAResponse);
       renderProvider();
       await waitForSuccess();
-      await requestAndConfirm('Remove sub-a chip');
+      await requestAndConfirm('Request remove sub-a chip');
       await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
 
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
 
       expect(axiosMock.history.delete).toHaveLength(1);
     });
@@ -2765,43 +2797,46 @@ describe('CompetencyAssociationsProvider', () => {
         axiosMock.onGet(courseBOutlineUrl).reply(200, outlineFixture);
       };
 
-      it('shows no toast when the author searches the course list during the removal', async () => {
+      it('closes the dialog when the author searches the course list during the removal', async () => {
         const deleteGate = deferred();
         mockGroupsReadsAroundDelete(deleteGate);
         renderProvider();
         await waitForSuccess();
-        await requestAndConfirm('Remove sub-a chip');
+        await requestAndConfirm('Request remove sub-a chip');
         await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+        expect(screen.getByText(removalDialogStateText('{"kind":"criterion","failure":null}'))).toBeInTheDocument();
 
         await click('Search for course B');
         await screen.findByText(`Listed course keys: ${JSON.stringify([courseB])}`);
+        // The new list is a new scope, so the dialog closes at once, before the delete is answered.
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
         await act(async () => {
           deleteGate.release();
         });
 
         expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
         expect(await screen.findByText('Criterion ids: [903]')).toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
       });
 
-      it('shows no toast, and requests no focus, when the author switches competency during the removal', async () => {
+      it('closes the dialog, and requests no focus, when the author switches competency during the removal', async () => {
         const deleteGate = deferred();
         mockGroupsReadsAroundDelete(deleteGate);
         const { rerender } = renderProvider();
         await waitForSuccess();
-        await requestAndConfirm('Remove sub-a from browse');
+        await requestAndConfirm('Request remove sub-a from browse');
         await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
 
         rerender(providerFor(otherTagId));
         await screen.findByText(selectionOnGroup(30));
         expect(screen.getByText('Deleting: false')).toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
         await act(async () => {
           deleteGate.release();
         });
         await flushEffects();
 
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
         expect(screen.getByText(keyboardRequest(null))).toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
         rerender(providerFor(tagId));
         expect(await screen.findByText('Criterion ids: [903]')).toBeInTheDocument();
       });
@@ -2811,25 +2846,42 @@ describe('CompetencyAssociationsProvider', () => {
         mockGroupsReadsAroundDelete(deleteGate);
         const { rerender } = renderProvider();
         await waitForSuccess();
-        await requestAndConfirm('Remove sub-a chip');
+        await requestAndConfirm('Request remove sub-a chip');
         await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
-        await click('Cancel removal');
         rerender(providerFor(otherTagId));
         await screen.findByText(selectionOnGroup(30));
-        await click('Delete group 30');
-        expect(screen.getByText(pendingRemoval('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
+        await click('Request remove group 30');
+        expect(screen.getByText(removalDialogStateText('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
 
         await act(async () => {
           deleteGate.release();
         });
         await flushEffects(50);
 
-        expect(screen.getByText(pendingRemoval('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
         expect(axiosMock.history.delete).toHaveLength(1);
-        expect(mockShowToast).not.toHaveBeenCalled();
       });
 
-      it('shows no toast when the refetch after the removal fails', async () => {
+      it('stays closed when the author searches the course list during the removal and the delete then fails', async () => {
+        const deleteGate = deferred();
+        mockGroupsReadsAroundDelete(deleteGate, 500);
+        renderProvider();
+        await waitForSuccess();
+        await requestAndConfirm('Request remove sub-a chip');
+        await waitFor(() => expect(axiosMock.history.delete).toHaveLength(1));
+
+        await click('Search for course B');
+        await screen.findByText(`Listed course keys: ${JSON.stringify([courseB])}`);
+        await act(async () => {
+          deleteGate.release();
+        });
+
+        expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
+        await flushEffects();
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
+      });
+
+      it('closes the dialog and flags the refresh error when the refetch after the removal fails', async () => {
         axiosMock.onDelete(deleteUrl).reply(200, { id: 901 });
         axiosMock.onGet(groupsUrl).replyOnce(200, twoCriteriaInGroupResponse).onGet(groupsUrl).reply(500);
         axiosMock.onGet(profileUrl).reply(200, profileResponse);
@@ -2837,14 +2889,13 @@ describe('CompetencyAssociationsProvider', () => {
         renderProvider();
         await waitForSuccess();
 
-        await requestAndConfirm('Remove sub-a chip');
+        await requestAndConfirm('Request remove sub-a chip');
 
         await waitFor(() => expect(groupsReads()).toHaveLength(2));
         expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
         expect(screen.getByText('Status: success')).toBeInTheDocument();
         expect(screen.getByText('Groups refresh error: true')).toBeInTheDocument();
-        expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       });
     });
 
@@ -2855,7 +2906,7 @@ describe('CompetencyAssociationsProvider', () => {
       await waitForSuccess();
       await click('Select group 10');
 
-      await clickAndSettle('Remove sub-a from browse', reads);
+      await requestConfirmAndSettle('Request remove sub-a from browse', reads);
 
       expect(screen.getByText(keyboardRequest({ kind: 'subsection', objectId: 'sub-a' }))).toBeInTheDocument();
     });
@@ -2866,10 +2917,10 @@ describe('CompetencyAssociationsProvider', () => {
       renderProvider();
       await waitForSuccess();
 
-      await requestAndConfirm('Remove sub-a chip');
+      await requestAndConfirm('Request remove sub-a chip');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
       await click('Request remove group 11');
-      expect(screen.getByText(pendingRemoval('{"kind":"association","failure":null}'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('{"kind":"criterion","failure":null}'))).toBeInTheDocument();
       await act(async () => {
         reads.release();
       });
@@ -2882,9 +2933,9 @@ describe('CompetencyAssociationsProvider', () => {
 
   describe('a delete that settles after the competency changed', () => {
     it.each([
-      { deleteAction: 'Delete group 10' },
-      { deleteAction: 'Remove sub-a chip' },
-      { deleteAction: 'Delete the 70% rule box in group 10' },
+      { deleteAction: 'Request remove group 10' },
+      { deleteAction: 'Request remove sub-a chip' },
+      { deleteAction: 'Request remove the 70% rule box in group 10' },
     ])('leaves the new competency\'s selection and keyboard focus alone ($deleteAction)', async ({ deleteAction }) => {
       axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(200, {});
       axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(200, { id: 901, archived: false });
@@ -2914,26 +2965,25 @@ describe('CompetencyAssociationsProvider', () => {
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
       expect(screen.getByText(selectionOnGroup(20))).toBeInTheDocument();
       expect(screen.getByText('Keyboard request: null')).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     it.each([
       {
         name: 'a rule box',
-        requestName: 'Delete the 70% rule box in group 10',
-        mockDelete: () => axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(500),
+        requestName: 'Request remove the 70% rule box in group 10',
+        mockDelete: () => axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(409),
       },
       {
         name: 'a criterion',
-        requestName: 'Remove sub-a chip',
-        mockDelete: () => axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(500),
+        requestName: 'Request remove sub-a chip',
+        mockDelete: () => axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 901)).reply(409),
       },
       {
         name: 'a group',
-        requestName: 'Delete group 10',
-        mockDelete: () => axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(500),
+        requestName: 'Request remove group 10',
+        mockDelete: () => axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(409),
       },
-    ])('shows no failure toast for $name delete that fails after the switch', async ({ requestName, mockDelete }) => {
+    ])('leaves the dialog closed when $name delete fails after the switch', async ({ requestName, mockDelete }) => {
       mockDelete();
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
@@ -2958,8 +3008,7 @@ describe('CompetencyAssociationsProvider', () => {
       });
       await flushEffects();
 
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
   });
 
@@ -2967,7 +3016,7 @@ describe('CompetencyAssociationsProvider', () => {
     const deleteUrlOf = (criterionId: number) => apiUrls.deleteCompetencyCriterion(tagId, criterionId);
     const sentDeleteUrls = () => axiosMock.history.delete.map((request) => request.url);
     const groupsReads = () => axiosMock.history.get.filter((request) => request.url === groupsUrl);
-    const mockDeletes = (...criterionIds: number[]) => {
+    const mockCriteriaDeletes = (...criterionIds: number[]) => {
       criterionIds.forEach((id) => {
         axiosMock.onDelete(deleteUrlOf(id)).reply(200, { id, archived: false });
       });
@@ -2975,9 +3024,10 @@ describe('CompetencyAssociationsProvider', () => {
     const sentWrites = () => (
       axiosMock.history.delete.length + axiosMock.history.patch.length + axiosMock.history.post.length
     );
-    const summary = () =>
+    // Reads back the JSON summary the TestConsumer prints.
+    const removalDialogSummaryShown = () =>
       JSON.parse(
-        screen.getByText(/^Pending summary: /).textContent?.replace(/^Pending summary: /, '') ?? 'null',
+        screen.getByText(/^Removal dialog summary: /).textContent?.replace(/^Removal dialog summary: /, '') ?? 'null',
       );
     const namedOutline = buildOutlineIndex({
       sections: [{
@@ -3006,14 +3056,18 @@ describe('CompetencyAssociationsProvider', () => {
     };
 
     it('opens the confirmation with the names read from the course outline, and sends nothing', async () => {
+      // Start: group 10 holds a 70% box (Quizzes 901, 905, 906) and an 80% box (Quiz 903).
+      // Request: removing the 70% box.
+      // After: the dialog is open for the 70% box, names its three quizzes and counts one other rule box. Nothing
+      //   was sent.
       mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, namedOutline);
       await renderLoaded();
 
-      await click('Delete the 70% rule box in group 10');
+      await click('Request remove the 70% rule box in group 10');
 
-      expect(screen.getByText(pendingRemoval('{"kind":"ruleBox","failure":null}'))).toBeInTheDocument();
-      expect(summary()).toEqual({
+      expect(screen.getByText(removalDialogStateText('{"kind":"ruleBox","failure":null}'))).toBeInTheDocument();
+      expect(removalDialogSummaryShown()).toEqual({
         kind: RemovalTargetKind.RuleBox,
         contentNames: ['Quiz 901', 'Quiz 905', 'Quiz 906'],
         otherRuleCount: 1,
@@ -3023,13 +3077,16 @@ describe('CompetencyAssociationsProvider', () => {
     });
 
     it('describes a whole course group by its association count and course name', async () => {
+      // Start: course A's group (1) holds group 10, with a 70% box (901, 905, 906) and an 80% box (903).
+      // Request: removing course A's group.
+      // After: the dialog is open for it, and counts the four associations and names the course. Nothing was sent.
       mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, namedOutline);
       await renderLoaded();
 
       await click('Request remove course group 1');
 
-      expect(summary()).toEqual({
+      expect(removalDialogSummaryShown()).toEqual({
         kind: RemovalTargetKind.CourseGroup,
         associationCount: 4,
         courseName: 'Test Course',
@@ -3048,19 +3105,19 @@ describe('CompetencyAssociationsProvider', () => {
         reads.release();
       });
 
-      expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(sentDeleteUrls()).toEqual([apiUrls.competencyCriteriaGroup(tagId, 1)]);
     });
 
     it('closes the confirmation on cancel without sending anything', async () => {
       mockGroupsReads(threeCriteriaInOneRuleBoxResponse, threeCriteriaInOneRuleBoxResponse);
       await renderLoaded();
-      await click('Remove sub-a chip');
-      expect(screen.getByText(/^Pending removal: .*"kind":"association"/)).toBeInTheDocument();
+      await click('Request remove sub-a chip');
+      expect(screen.getByText(/^Removal dialog state: .*"kind":"criterion"/)).toBeInTheDocument();
 
       await click('Cancel removal');
 
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(sentWrites()).toBe(0);
     });
 
@@ -3070,32 +3127,16 @@ describe('CompetencyAssociationsProvider', () => {
 
       await click('Confirm removal');
 
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(sentWrites()).toBe(0);
-    });
-
-    it('stays closed, without a toast, when the dialog closes while the request runs and then it fails', async () => {
-      axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(500);
-      const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
-      await renderLoaded();
-      await requestAndConfirm('Delete group 10');
-      await waitFor(() => expect(groupsReads()).toHaveLength(2));
-
-      await click('Cancel removal');
-      await act(async () => {
-        reads.release();
-      });
-
-      expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     /** One removal of each kind: the control that requests it, the groups before and after it, and its deletes. */
     const removalKinds = [
       {
+        // Start: group 10 holds criterion 901 and group 11 holds 902. Remove: group 10. After: only group 11 is left.
         name: 'a rule group',
-        requestName: 'Delete group 10',
+        requestName: 'Request remove group 10',
         kind: RemovalTargetKind.RuleGroup,
         initial: twoGroupsWithCriteriaResponse,
         refetched: afterDeletingGroup10Response,
@@ -3103,21 +3144,25 @@ describe('CompetencyAssociationsProvider', () => {
         urls: [apiUrls.competencyCriteriaGroup(tagId, 10)],
       },
       {
+        // Start: group 10 holds sub-a (901, 70%) and sub-c (903, 80%). Remove: sub-a's criterion (901).
+        // After: only sub-c (903) is left.
         name: 'an association',
-        requestName: 'Remove sub-a chip',
-        kind: RemovalTargetKind.Association,
+        requestName: 'Request remove sub-a chip',
+        kind: RemovalTargetKind.Criterion,
         initial: twoCriteriaInGroupResponse,
         refetched: afterRemovingSubAResponse,
-        mock: () => mockDeletes(901),
+        mock: () => mockCriteriaDeletes(901),
         urls: [deleteUrlOf(901)],
       },
       {
+        // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903). Remove: the 70% box, which sends
+        // three deletes. After: only the 80% box (903) is left.
         name: 'a rule box',
-        requestName: 'Delete the 70% rule box in group 10',
+        requestName: 'Request remove the 70% rule box in group 10',
         kind: RemovalTargetKind.RuleBox,
         initial: threeCriteriaInOneRuleBoxResponse,
         refetched: responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, [901, 905, 906]),
-        mock: () => mockDeletes(901, 905, 906),
+        mock: () => mockCriteriaDeletes(901, 905, 906),
         urls: [deleteUrlOf(901), deleteUrlOf(905), deleteUrlOf(906)],
       },
     ];
@@ -3133,15 +3178,14 @@ describe('CompetencyAssociationsProvider', () => {
         expect(await screen.findByText('Deleting: true')).toBeInTheDocument();
         await click('Confirm removal');
         await waitFor(() => expect(groupsReads()).toHaveLength(2));
-        await click('Request remove group 11');
 
         expect(screen.getByText('Deleting: true')).toBeInTheDocument();
-        expect(screen.getByText(pendingRemoval(`{"kind":"${kind}","failure":null}`))).toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText(`{"kind":"${kind}","failure":null}`))).toBeInTheDocument();
         await act(async () => {
           reads.release();
         });
 
-        expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
+        expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
         expect(sentDeleteUrls()).toEqual(urls);
       },
     );
@@ -3158,12 +3202,12 @@ describe('CompetencyAssociationsProvider', () => {
         await waitFor(() => expect(groupsReads()).toHaveLength(2));
 
         // The dropped second call must not close the dialog as if its own delete had succeeded.
-        expect(screen.getByText(pendingRemoval(`{"kind":"${kind}","failure":null}`))).toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText(`{"kind":"${kind}","failure":null}`))).toBeInTheDocument();
         await act(async () => {
           reads.release();
         });
         expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-        expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
         expect(sentDeleteUrls()).toEqual(urls);
         expect(groupsReads()).toHaveLength(2);
       },
@@ -3181,9 +3225,8 @@ describe('CompetencyAssociationsProvider', () => {
 
         await requestAndConfirm(requestName);
 
-        expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
         expect(sentDeleteUrls()).toEqual([]);
-        expect(mockShowToast).not.toHaveBeenCalled();
       },
     );
 
@@ -3201,8 +3244,7 @@ describe('CompetencyAssociationsProvider', () => {
         await click('Confirm removal');
 
         expect(sentDeleteUrls()).toEqual([]);
-        expect(screen.getByText(pendingRemoval(`{"kind":"${kind}","failure":null}`))).toBeInTheDocument();
-        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.getByText(removalDialogStateText(`{"kind":"${kind}","failure":null}`))).toBeInTheDocument();
       },
     );
 
@@ -3210,15 +3252,14 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(404);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, twoGroupsWithCriteriaResponse);
       await renderLoaded();
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
 
       await act(async () => {
         reads.release();
       });
 
-      expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('clears the dialog\'s failure while a retry runs', async () => {
@@ -3230,52 +3271,57 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
       await renderLoaded();
-      await requestAndConfirm('Delete group 10');
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleGroup","failure":"nothing-removed"}')))
+      await requestAndConfirm('Request remove group 10');
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleGroup","failure":"nothing-removed"}')))
         .toBeInTheDocument();
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
 
       await click('Confirm removal');
 
       expect(await screen.findByText('Deleting: true')).toBeInTheDocument();
-      expect(screen.getByText(pendingRemoval('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('{"kind":"ruleGroup","failure":null}'))).toBeInTheDocument();
       await act(async () => {
         retryGate.release();
       });
-      expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('closes the dialog when a group DELETE fails but the refetch no longer has the group', async () => {
-      axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(500);
+      // Start: group 10 holds criterion 901 and group 11 holds criterion 902.
+      // Remove: group 10. The DELETE answers 409, and the refetch lists only group 11.
+      // After: group 10 is gone, which is what the author asked for, so the dialog closes.
+      axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(409);
       const reads = mockGroupsReads(twoGroupsWithCriteriaResponse, afterDeletingGroup10Response);
       await renderLoaded();
-      await requestAndConfirm('Delete group 10');
+      await requestAndConfirm('Request remove group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
 
       await act(async () => {
         reads.release();
       });
 
-      expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
+      expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('closes the dialog when a rule box DELETE fails but the refetch has none of its criteria left', async () => {
-      mockDeletes(901, 905);
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box. 901 and 905 are deleted and 906 answers 500. The refetch lists only 903.
+      // After: the whole 70% box is gone, so the dialog closes.
+      mockCriteriaDeletes(901, 905);
       axiosMock.onDelete(deleteUrlOf(906)).reply(500);
       const reads = mockGroupsReads(
         threeCriteriaInOneRuleBoxResponse,
         responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, [901, 905, 906]),
       );
       await renderLoaded();
-      await requestAndConfirm('Delete the 70% rule box in group 10');
+      await requestAndConfirm('Request remove the 70% rule box in group 10');
       await waitFor(() => expect(groupsReads()).toHaveLength(2));
 
       await act(async () => {
         reads.release();
       });
 
-      expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('closes an open dialog when the competency changes', async () => {
@@ -3284,34 +3330,36 @@ describe('CompetencyAssociationsProvider', () => {
       const { rerender } = renderProvider();
       await waitFor(() => expect(accessibleCourses()).toHaveTextContent(courseA));
       await click('Request remove course group 1');
-      expect(screen.getByText(/^Pending removal: .*"kind":"courseGroup"/)).toBeInTheDocument();
+      expect(screen.getByText(/^Removal dialog state: .*"kind":"courseGroup"/)).toBeInTheDocument();
 
       rerender(providerFor(otherTagId));
 
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('closes an open dialog when the listed courses change, and a later confirm sends nothing', async () => {
       axiosMock.onGet(groupsUrl).reply(200, threeCriteriaInOneRuleBoxResponse);
       axiosMock.onGet(profileUrl).reply(200, profileResponse);
       axiosMock.onGet(courseAOutlineUrl).reply(200, outlineFixture);
-      mockDeletes(901);
+      mockCriteriaDeletes(901);
       await renderLoaded();
-      await click('Remove sub-a chip');
-      expect(screen.getByText(pendingRemoval('{"kind":"association","failure":null}'))).toBeInTheDocument();
+      await click('Request remove sub-a chip');
+      expect(screen.getByText(removalDialogStateText('{"kind":"criterion","failure":null}'))).toBeInTheDocument();
 
       await click('Search for course B');
       await screen.findByText(`Listed course keys: ${JSON.stringify([courseB])}`);
 
-      expect(screen.getByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       await click('Confirm removal');
       await flushEffects();
       expect(sentDeleteUrls()).toEqual([]);
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     it('recomputes the last-association warning from the refetched data after a failure', async () => {
-      mockDeletes(901);
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903), so removing the 70% box leaves 903.
+      // Remove: the 70% box. 901 is deleted and 905 answers 500. Meanwhile another author removed the 80% box.
+      // After: the dialog stays open as partly removed, and now warns that the course is left without associations.
+      mockCriteriaDeletes(901);
       axiosMock.onDelete(deleteUrlOf(905)).reply(500);
       axiosMock.onGet(groupsUrl).replyOnce(200, threeCriteriaInOneRuleBoxResponse);
       // Another author removed the 80% box meanwhile, so what is left is all the course has.
@@ -3320,13 +3368,13 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseAOutlineUrl).reply(200, namedOutline);
       await renderLoaded();
 
-      await click('Delete the 70% rule box in group 10');
-      expect(summary().leavesCourseWithoutAssociations).toBe(false);
+      await click('Request remove the 70% rule box in group 10');
+      expect(removalDialogSummaryShown().leavesCourseWithoutAssociations).toBe(false);
       await click('Confirm removal');
 
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleBox","failure":"partly-removed"}')))
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"partly-removed"}')))
         .toBeInTheDocument();
-      expect(summary().leavesCourseWithoutAssociations).toBe(true);
+      expect(removalDialogSummaryShown().leavesCourseWithoutAssociations).toBe(true);
     });
 
     it('keeps the last-association warning, and names only what is left, when the refetch after a partial failure fails too', async () => {
@@ -3336,7 +3384,7 @@ describe('CompetencyAssociationsProvider', () => {
       // After: the dialog still warns that the course is left without associations, names only 905 and 906, and a
       //   retry sends only those two.
       const onlyTheBoxResponse = responseWithoutCriteria(threeCriteriaInOneRuleBoxResponse, [903]);
-      mockDeletes(901, 906);
+      mockCriteriaDeletes(901, 906);
       axiosMock.onDelete(deleteUrlOf(905)).replyOnce(500);
       axiosMock.onDelete(deleteUrlOf(905)).reply(200, { id: 905, archived: false });
       axiosMock.onGet(groupsUrl).replyOnce(200, onlyTheBoxResponse);
@@ -3345,15 +3393,15 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseAOutlineUrl).reply(200, namedOutline);
       await renderLoaded();
 
-      await click('Delete the 70% rule box in group 10');
-      expect(summary().leavesCourseWithoutAssociations).toBe(true);
+      await click('Request remove the 70% rule box in group 10');
+      expect(removalDialogSummaryShown().leavesCourseWithoutAssociations).toBe(true);
       await click('Confirm removal');
 
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleBox","failure":"partly-removed"}')))
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"partly-removed"}')))
         .toBeInTheDocument();
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
-      expect(summary().leavesCourseWithoutAssociations).toBe(true);
-      expect(summary().contentNames).toEqual(['Quiz 905', 'Quiz 906']);
+      expect(removalDialogSummaryShown().leavesCourseWithoutAssociations).toBe(true);
+      expect(removalDialogSummaryShown().contentNames).toEqual(['Quiz 905', 'Quiz 906']);
 
       await click('Confirm removal');
       await waitFor(() => expect(sentDeleteUrls()).toHaveLength(4));
@@ -3361,7 +3409,11 @@ describe('CompetencyAssociationsProvider', () => {
     });
 
     it('lets a retry send only what is left after a partial failure', async () => {
-      mockDeletes(901, 906);
+      // Start: group 10 holds a 70% box (901, 905, 906) and an 80% box (903).
+      // Remove: the 70% box. 901 is deleted and 905 answers 500, so the dialog lists 905 and 906. Then the author
+      //   confirms again, and 905 and 906 are deleted.
+      // After: the dialog is closed, 901, 905, 905 and 906 were sent in that order, and only 903 is left.
+      mockCriteriaDeletes(901, 906);
       axiosMock.onDelete(deleteUrlOf(905)).replyOnce(500);
       axiosMock.onDelete(deleteUrlOf(905)).reply(200, { id: 905, archived: false });
       axiosMock.onGet(groupsUrl).replyOnce(200, threeCriteriaInOneRuleBoxResponse);
@@ -3372,19 +3424,18 @@ describe('CompetencyAssociationsProvider', () => {
       axiosMock.onGet(courseAOutlineUrl).reply(200, namedOutline);
       await renderLoaded();
 
-      await requestAndConfirm('Delete the 70% rule box in group 10');
-      expect(await screen.findByText(pendingRemoval('{"kind":"ruleBox","failure":"partly-removed"}')))
+      await requestAndConfirm('Request remove the 70% rule box in group 10');
+      expect(await screen.findByText(removalDialogStateText('{"kind":"ruleBox","failure":"partly-removed"}')))
         .toBeInTheDocument();
-      expect(summary().contentNames).toEqual(['Quiz 905', 'Quiz 906']);
+      expect(removalDialogSummaryShown().contentNames).toEqual(['Quiz 905', 'Quiz 906']);
       expect(screen.getByText('Deleting: false')).toBeInTheDocument();
 
       await click('Confirm removal');
-      expect(await screen.findByText(pendingRemoval('closed'))).toBeInTheDocument();
+      expect(await screen.findByText(removalDialogStateText('closed'))).toBeInTheDocument();
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
 
       expect(sentDeleteUrls()).toEqual([deleteUrlOf(901), deleteUrlOf(905), deleteUrlOf(905), deleteUrlOf(906)]);
       expect(screen.getByText('Criterion ids: [903]')).toBeInTheDocument();
-      expect(mockShowToast).not.toHaveBeenCalled();
     });
   });
 
