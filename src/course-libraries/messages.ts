@@ -68,7 +68,7 @@ const messages = defineMessages({
   },
   outOfSyncCountAlertTitleNoLibraryAccess: {
     id: 'course-authoring.course-libraries.libcard.out-of-sync.alert.title.no-library-access',
-    defaultMessage: '{outOfSyncCount, plural, one {# library component is} other {# library components are}} out of sync. Current content will remain unchanged until a member with review permissions accepts updates.',
+    defaultMessage: '{outOfSyncCount, plural, one {# library component is} other {# library components are}} out of sync. The course will keep its current content until someone authorized accepts the updates.',
     description: 'Alert message shown when library components are out of sync and the user cannot view their source libraries, so they cannot review the updates',
   },
   reviewUpdatesBtn: {

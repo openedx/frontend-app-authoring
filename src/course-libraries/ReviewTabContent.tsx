@@ -333,7 +333,10 @@ const ItemReviewList = ({
           libraryName={outOfSyncItemsByKey[info.usageKey]?.upstreamContextTitle}
           actions={canViewSourceLibrary(info.usageKey) ? renderActions(info) : undefined}
           notice={!isLoadingLibraryPermissions && !canViewSourceLibrary(info.usageKey) && (
-            <LibraryPermissionNotice className="small my-2.5 py-2.5 px-3" />
+            <LibraryPermissionNotice
+              className="small my-2.5 py-2.5 px-3"
+              message={previewChangesMessages.reviewItemLibraryPermissionNotice}
+            />
           )}
         />
       ))}

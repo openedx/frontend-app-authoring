@@ -93,8 +93,18 @@ const messages = defineMessages({
   },
   libraryPermissionNotice: {
     id: 'course-authoring.review-tab.library-permission-notice',
-    defaultMessage: 'You do not have permission to review updates for this library. The course content will remain on its current version until a member with review permissions accepts the changes.',
-    description: 'Notice shown instead of library update previews and actions when the user cannot view the source library.',
+    defaultMessage: 'You do not have access to {libraryName} library, so the new version cannot be shown.',
+    description: 'Notice shown instead of the new version in the library updates preview when the user cannot view the source library. {libraryName} is the library title.',
+  },
+  libraryPermissionNoticeUnknownLibrary: {
+    id: 'course-authoring.review-tab.library-permission-notice.unknown-library',
+    defaultMessage: 'You do not have access to the source library, so the new version cannot be shown.',
+    description: 'Notice shown instead of the new version in the library updates preview when the user cannot view the source library and its title is not available.',
+  },
+  reviewItemLibraryPermissionNotice: {
+    id: 'authoring.course-libraries.review-tab.item.library-permission-notice',
+    defaultMessage: 'You don\'t have permission to view this library. The course will keep its current content until someone authorized accepts the updates.',
+    description: 'Notice shown on an out-of-sync item in the course libraries review tab, in place of its actions, when the user cannot view the source library.',
   },
   readOnlyTooltip: {
     id: 'authoring.course-unit.preview-changes.read-only-tooltip',

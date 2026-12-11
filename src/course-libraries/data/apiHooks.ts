@@ -100,6 +100,19 @@ export const useEntityLinksSummaryByDownstreamContext = (courseId?: string) => (
 );
 
 /**
+ * Title of a library linked to a course, read from the course's (cached) libraries summary,
+ * which also covers libraries the user cannot view.
+ *
+ * @param courseId - Course key whose linked libraries are summarized.
+ * @param libraryKey - Library key to look up; nothing is fetched while it is undefined.
+ * @returns The library title, or undefined while loading or when the library is not linked.
+ */
+export const useCourseLibraryTitle = (courseId?: string, libraryKey?: string) => {
+  const { data } = useEntityLinksSummaryByDownstreamContext(libraryKey ? courseId : undefined);
+  return data?.find((library) => library.upstreamContextKey === libraryKey)?.upstreamContextTitle;
+};
+
+/**
  * Ivalidates the downstream links query for a course
  */
 export const invalidateLinksQuery = (queryClient: QueryClient, courseId: string) => {

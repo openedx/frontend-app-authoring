@@ -361,8 +361,8 @@ describe('<PageAlerts />', () => {
     renderComponent();
     expect(
       await screen.findByText(
-        '7 library components are out of sync. Current content will remain unchanged until a member with '
-          + 'review permissions accepts updates.',
+        '7 library components are out of sync. The course will keep its current content until someone '
+          + 'authorized accepts the updates.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
@@ -400,8 +400,8 @@ describe('<PageAlerts />', () => {
     renderComponent();
     expect(
       await screen.findByText(
-        '1 library component is out of sync. Current content will remain unchanged until a member with '
-          + 'review permissions accepts updates.',
+        '1 library component is out of sync. The course will keep its current content until someone '
+          + 'authorized accepts the updates.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();

@@ -237,8 +237,8 @@ describe('<CourseLibraries />', () => {
     const alert = await screen.findByRole('alert');
     expect(
       await within(alert).findByText(
-        '7 library components are out of sync. Current content will remain unchanged until a member with '
-          + 'review permissions accepts updates.',
+        '7 library components are out of sync. The course will keep its current content until someone '
+          + 'authorized accepts the updates.',
       ),
     ).toBeInTheDocument();
     expect(within(alert).queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
@@ -351,8 +351,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     await renderCourseLibrariesReviewPage();
 
     const notices = await screen.findAllByText(
-      'You do not have permission to review updates for this library. The course content will remain on its '
-        + 'current version until a member with review permissions accepts the changes.',
+      'You don\'t have permission to view this library. The course will keep its current content until someone authorized accepts the updates.',
     );
     expect(notices.length).toEqual(7);
     expect(screen.queryAllByRole('button', { name: 'Review Updates' }).length).toEqual(0);

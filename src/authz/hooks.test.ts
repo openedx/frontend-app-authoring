@@ -125,6 +125,7 @@ describe('useLibraryUpdatesAccess', () => {
     const { result } = renderHook(() => useLibraryUpdatesAccess(courseId, upstreamUsageKey));
 
     expect(result.current).toEqual({
+      libraryKey,
       isLoading: false,
       canViewLibrary: true,
       canReview: true,

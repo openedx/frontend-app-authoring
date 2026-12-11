@@ -102,7 +102,8 @@ export const useLibraryViewPermissions = (libraryKeys: string | string[]) => {
  * Library updates can only be previewed, accepted or ignored with this permission.
  *
  * @param upstreamUsageKey - Upstream usage key of the library item, e.g. `lb:org:lib:html:1`.
- * @returns `canViewLibrary` (false while loading or for keys without a library) and `isLoading`.
+ * @returns `libraryKey` (undefined for keys without a library), `canViewLibrary` (false while loading
+ * or for keys without a library) and `isLoading`.
  */
 export const useSourceLibraryViewPermission = (upstreamUsageKey?: string) => {
   const libraryKey = useMemo(() => {
@@ -117,6 +118,7 @@ export const useSourceLibraryViewPermission = (upstreamUsageKey?: string) => {
   }, [upstreamUsageKey]);
   const { data, isLoading } = useLibraryViewPermissions(libraryKey ? [libraryKey] : []);
   return {
+    libraryKey,
     isLoading: !!libraryKey && isLoading,
     canViewLibrary: !!libraryKey && !!data?.[libraryKey],
   };
@@ -137,8 +139,13 @@ export const useLibraryUpdatesAccess = (courseId: string, upstreamUsageKey?: str
     canViewLibraryUpdates,
     canManageLibraryUpdates,
   } = useCourseUserPermissions(courseId, getLibraryUpdatesPermissions(courseId));
-  const { isLoading: isLoadingLibraryPermission, canViewLibrary } = useSourceLibraryViewPermission(upstreamUsageKey);
+  const {
+    libraryKey,
+    isLoading: isLoadingLibraryPermission,
+    canViewLibrary,
+  } = useSourceLibraryViewPermission(upstreamUsageKey);
   return {
+    libraryKey,
     isLoading: isLoadingCoursePermissions || isLoadingLibraryPermission,
     canViewLibrary,
     canReview: canViewLibraryUpdates && canViewLibrary,
