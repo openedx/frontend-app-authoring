@@ -15,6 +15,7 @@ import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import IframePreviewLibraryXBlockChanges, { PreviewLibraryXBlockChanges, LibraryChangesMessageData } from '.';
 import { messageTypes } from '../constants';
 import { libraryBlockChangesUrl } from '../data/api';
+import * as courseLibrariesApi from '@src/course-libraries/data/api';
 
 const usageKey = 'block-v1:UNIX+UX1+2025_T3+type@unit+block@1';
 const libraryKey = 'lib:org:lib1';
@@ -65,6 +66,9 @@ const mockPermissions = (overrides = {}) =>
     ...overrides,
   });
 
+const mockLibrariesSummary = (summary: courseLibrariesApi.PublishableEntityLinkSummary[]) =>
+  jest.spyOn(courseLibrariesApi, 'getEntityLinksSummaryByDownstreamContext').mockResolvedValue(summary);
+
 describe('<IframePreviewLibraryXBlockChanges />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
@@ -73,6 +77,13 @@ describe('<IframePreviewLibraryXBlockChanges />', () => {
     validateUserPermissionsMock = mocks.validateUserPermissionsMock;
     mockWaffleFlags({ enableAuthzCourseAuthoring: true });
     mockPermissions();
+    mockLibrariesSummary([{
+      upstreamContextKey: libraryKey,
+      upstreamContextTitle: 'Library One',
+      readyToSyncCount: 1,
+      totalCount: 1,
+      lastPublishedAt: '2025-05-02T20:20:44.989042Z',
+    }]);
   });
 
   it('renders modal', async () => {
@@ -126,10 +137,10 @@ describe('<IframePreviewLibraryXBlockChanges />', () => {
 
     expect(
       await screen.findByText(
-        'You do not have permission to review updates for this library. The course content will remain on its '
-          + 'current version until a member with review permissions accepts the changes.',
+        'You do not have access to Library One library, so the new version cannot be shown.',
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Contact your org admin to request access\./)).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'New version' })).toBeInTheDocument();
     const acceptBtn = screen.getByRole('button', { name: 'Accept changes' });
     expect(acceptBtn).toHaveAttribute('aria-disabled', 'true');
@@ -158,10 +169,32 @@ describe('<IframePreviewLibraryXBlockChanges />', () => {
       />,
     );
 
-    expect(await screen.findByText(/You do not have permission to review updates for this library/))
+    expect(
+      await screen.findByText(
+        'You do not have access to Library One library, so the new version cannot be shown.',
+      ),
+    )
       .toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Accept changes' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: 'Ignore changes' })).toBeDisabled();
+  });
+
+  it('names the source library generically when its title is not available', async () => {
+    mockPermissions({ [libraryKey]: false });
+    mockLibrariesSummary([]);
+
+    baseRender(
+      <PreviewLibraryXBlockChanges
+        blockData={defaultEventData}
+        isModalOpen
+        closeModal={jest.fn()}
+        postChange={jest.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText('You do not have access to the source library, so the new version cannot be shown.'),
+    ).toBeInTheDocument();
   });
 
   it('renders default displayName for units with no displayName', async () => {

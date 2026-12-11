@@ -7,8 +7,8 @@ import { LibraryReferenceCard } from './LibraryReferenceCard';
 let axiosMock;
 let validateUserPermissionsMock;
 const libraryKey = 'lib:UNIX:CIT1';
-const noReviewAccessText =
-  'Current content will remain unchanged until a member with review permissions accepts updates.';
+const noReviewAccessText = 'You do not have access to the source library, so the course will keep its current content '
+  + 'until someone authorized accepts the updates.';
 const upstreamData = {
   id: 'lct:UNIX:CIT1:subsection:99d7e14e2d6f4ab7989dc0d948f917df',
   name: 'upstream subsection',

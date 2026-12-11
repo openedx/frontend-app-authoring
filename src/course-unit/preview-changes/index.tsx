@@ -15,6 +15,7 @@ import {
 } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
 import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import type { MessageDescriptor } from 'react-intl';
 
 import { ToastContext } from '@src/generic/toast-context';
 import Loading from '@src/generic/Loading';
@@ -28,6 +29,7 @@ import { getItemIcon } from '@src/generic/block-type-utils';
 import { CompareContainersWidget } from '@src/container-comparison/CompareContainersWidget';
 import { getCourseKey } from '@src/generic/key-utils';
 import { useLibraryUpdatesAccess } from '@src/authz/hooks';
+import { useCourseLibraryTitle } from '@src/course-libraries/data/apiHooks';
 import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 
 import { messageTypes } from '../constants';
@@ -121,11 +123,26 @@ export interface LibraryChangesMessageData {
 }
 
 /** Explains why library update previews and actions are hidden when the user cannot view the source library. */
-export const LibraryPermissionNotice = ({ className }: { className?: string; }) => (
-  <ViewOnlyPermissionsAlert className={className}>
-    <FormattedMessage {...messages.libraryPermissionNotice} />
-  </ViewOnlyPermissionsAlert>
-);
+export const LibraryPermissionNotice = ({
+  className,
+  message,
+  libraryName,
+}: {
+  className?: string;
+  /** Overrides the notice text for places that need different copy. */
+  message?: MessageDescriptor;
+  /** Title of the source library; the default notice names it when available. */
+  libraryName?: string;
+}) => {
+  const defaultMessage = libraryName
+    ? messages.libraryPermissionNotice
+    : messages.libraryPermissionNoticeUnknownLibrary;
+  return (
+    <ViewOnlyPermissionsAlert className={className}>
+      <FormattedMessage {...(message ?? defaultMessage)} values={{ libraryName }} />
+    </ViewOnlyPermissionsAlert>
+  );
+};
 
 export interface PreviewLibraryXBlockChangesProps {
   blockData: LibraryChangesMessageData;
@@ -149,10 +166,15 @@ export const PreviewLibraryXBlockChanges = ({
 
   const courseId = getCourseKey(blockData.downstreamBlockId);
   const {
+    libraryKey,
     isLoading: isLoadingPermissions,
     canViewLibrary,
     canManage,
   } = useLibraryUpdatesAccess(courseId, blockData.upstreamBlockId);
+  const libraryName = useCourseLibraryTitle(
+    courseId,
+    !isLoadingPermissions && !canViewLibrary ? libraryKey : undefined,
+  );
   const readOnly = !canManage;
 
   const [confirmationModalType, setConfirmationModalType] = useState<ConfirmationModalType>();
@@ -166,7 +188,7 @@ export const PreviewLibraryXBlockChanges = ({
     if (!blockData || isLoadingPermissions) {
       return <Loading />;
     }
-    const permissionNotice = !canViewLibrary && <LibraryPermissionNotice />;
+    const permissionNotice = !canViewLibrary && <LibraryPermissionNotice libraryName={libraryName} />;
     if (blockData.isContainer) {
       if (permissionNotice) {
         return permissionNotice;
@@ -192,7 +214,7 @@ export const PreviewLibraryXBlockChanges = ({
         newVersionPlaceholder={permissionNotice || undefined}
       />
     );
-  }, [blockData, isTextWithLocalChanges, isLoadingPermissions, canViewLibrary]);
+  }, [blockData, isTextWithLocalChanges, isLoadingPermissions, canViewLibrary, libraryName]);
 
   const updateAndRefresh = useCallback(async (accept: boolean, overrideCustomizations: boolean) => {
     // istanbul ignore if: this should never happen

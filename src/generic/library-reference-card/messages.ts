@@ -63,7 +63,7 @@ const messages = defineMessages({
   },
   noReviewAccessText: {
     id: 'course-authoring.course-outline.sidebar.library.reference.card.no-review-access-text',
-    defaultMessage: 'Current content will remain unchanged until a member with review permissions accepts updates.',
+    defaultMessage: 'You do not have access to the source library, so the course will keep its current content until someone authorized accepts the updates.',
     description: 'Text displayed in sidebar library reference card instead of the review button when updates are available but the user cannot review them.',
   },
 });
