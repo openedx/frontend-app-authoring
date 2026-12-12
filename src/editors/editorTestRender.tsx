@@ -7,6 +7,11 @@ import {
 } from '../testUtils';
 import { EditorContextProvider, type EditorContextInit } from './EditorContext';
 
+export type EditorRenderState =
+  & Omit<WrapperOptions, 'extraWrapper'>
+  & RouteOptions
+  & { learningContextId?: string; };
+
 /**
  * Options for the editor test wrappers.
  *

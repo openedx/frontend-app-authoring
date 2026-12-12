@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEditorContext } from '@src/editors/EditorContext';
 import { camelizeKeys } from '@src/editors/utils';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
@@ -42,6 +42,25 @@ export const useBlockHandlerData = <T>({
         }),
         { cancelSource: signal },
       ).then((res: AxiosResponse<unknown>) => camelizeKeys(res.data) as T);
+    },
+  });
+};
+
+// Instructs the backend to convert a given document URL to PDF. Returns the resulting PDF URL.
+export const usePdfConversion = (blockId: string) => {
+  const { isLibrary } = useEditorContext();
+  const client = getAuthenticatedHttpClient();
+  return useMutation({
+    mutationFn: async (url: string) => {
+      const result = await client.post(
+        await resolveHandlerUrl({
+          blockId,
+          handlerName: 'convert_pdf',
+          isLibrary,
+        }),
+        { url },
+      );
+      return result.data.url as string;
     },
   });
 };

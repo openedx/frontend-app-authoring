@@ -68,6 +68,8 @@ interface Props extends EditorComponent {
   children: React.ReactNode;
   getContent: Function;
   isDirty: () => boolean;
+  /** Used to indicate that the XBlock is currently modifying its own state and shouldn't allow saving. */
+  isBusy?: boolean;
   validateEntry?: Function | null;
   /**
    * Replaces this app's built-in save. Use it when the editor persists its own
@@ -87,6 +89,7 @@ const EditorContainer: React.FC<Props> = ({
   children,
   getContent,
   isDirty,
+  isBusy = false,
   onClose = null,
   validateEntry = null,
   returnFunction = null,
@@ -124,7 +127,7 @@ const EditorContainer: React.FC<Props> = ({
     validateEntry,
     returnFunction,
   });
-  const disableSave = !isInitialized || overrideSaving || isCreating;
+  const disableSave = !isInitialized || overrideSaving || isCreating || isBusy;
 
   const onSave = async () => {
     // Safari, and Firefox on macOS, leave focus in a field when a button is
