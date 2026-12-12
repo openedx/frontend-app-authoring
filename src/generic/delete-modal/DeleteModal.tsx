@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   ActionRow,
   Button,
@@ -38,6 +39,7 @@ const DeleteModal = ({
   isPending,
 }: DeleteModalProps) => {
   const intl = useIntl();
+  const descriptionId = useId();
 
   const modalTitle = title || intl.formatMessage(messages.title, { category });
   const modalDescription = description || intl.formatMessage(messages.description, { category });
@@ -56,6 +58,7 @@ const DeleteModal = ({
           <Button
             variant={cancelButtonVariant}
             disabled={isPending}
+            aria-describedby={descriptionId}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -73,11 +76,12 @@ const DeleteModal = ({
             variant={buttonVariant}
             label={defaultBtnLabel}
             isLoading={isPending}
+            aria-describedby={descriptionId}
           />
         </ActionRow>
       }
     >
-      <div>{modalDescription}</div>
+      <div id={descriptionId}>{modalDescription}</div>
     </AlertModal>
   );
 };

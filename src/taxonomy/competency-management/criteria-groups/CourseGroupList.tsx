@@ -6,6 +6,7 @@ import { Stack } from '@openedx/paragon';
 import AlertMessage from '@src/generic/alert-message';
 import CenteredSpinner from '../CenteredSpinner';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
+import { focusAfterDialogCloses } from '../utils';
 import CourseGroupSection from './CourseGroupSection';
 import messages from './messages';
 import './criteria-groups.scss';
@@ -25,6 +26,10 @@ import './criteria-groups.scss';
  *
  * While the course list reloads, the previous groups stay on screen and the
  * empty states give way to a spinner: both would describe the previous list.
+ *
+ * A groups refetch that fails while groups are loaded, as after a write, keeps
+ * them listed and shows the load error above them, since they may not reflect
+ * the write.
  */
 const CourseGroupList = () => {
   const intl = useIntl();
@@ -36,6 +41,7 @@ const CourseGroupList = () => {
     competencyName,
     keyboardFocusRequest,
     consumeKeyboardFocusRequest,
+    hasGroupsRefreshError,
   } = useCompetencyAssociations();
   const emptyStateRef = useRef<HTMLDivElement>(null);
   const takesKeyboardFocus = keyboardFocusRequest?.kind === 'empty';
@@ -44,7 +50,7 @@ const CourseGroupList = () => {
   // state it names.
   useEffect(() => {
     if (takesKeyboardFocus && emptyStateRef.current) {
-      emptyStateRef.current.focus({ preventScroll: true });
+      focusAfterDialogCloses(() => emptyStateRef.current?.focus({ preventScroll: true }));
       consumeKeyboardFocusRequest();
     }
   }, [takesKeyboardFocus, accessibleCourseGroups.length, consumeKeyboardFocusRequest]);
@@ -53,16 +59,22 @@ const CourseGroupList = () => {
     return <CenteredSpinner />;
   }
 
-  if (status === 'error' || !criteriaCounts) {
-    return (
-      <AlertMessage
-        variant="danger"
-        description={intl.formatMessage(messages.courseGroupListErrorMessage)}
-      />
-    );
+  const loadError = (
+    <AlertMessage
+      variant="danger"
+      description={intl.formatMessage(messages.courseGroupListErrorMessage)}
+    />
+  );
+
+  if (status === 'error') {
+    return loadError;
   }
 
   if (accessibleCourseGroups.length === 0) {
+    // A failed groups refetch drops the counts, and each empty state below needs them, so the load error shows instead.
+    if (!criteriaCounts) {
+      return loadError;
+    }
     if (courseList.isPlaceholderData) {
       return <CenteredSpinner />;
     }
@@ -99,6 +111,12 @@ const CourseGroupList = () => {
 
   return (
     <Stack gap={3} className="course-group-list">
+      {hasGroupsRefreshError && (
+        <AlertMessage
+          variant="danger"
+          description={intl.formatMessage(messages.courseGroupListRefreshErrorMessage)}
+        />
+      )}
       {accessibleCourseGroups.map((courseGroup) => (
         <CourseGroupSection
           key={courseGroup.id}

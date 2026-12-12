@@ -17,7 +17,8 @@ const messages = defineMessages({
   removeRuleGroupMenuItem: {
     id: 'course-authoring.competency-management.criteria-groups.remove-rule-group-menu-item',
     defaultMessage: 'Remove group',
-    description: 'Menu item that removes a rule group, or discards the unsaved one, with its rule boxes.',
+    description: 'Menu item that opens the confirmation for removing a rule group with its rule boxes, or discards '
+      + 'the unsaved one.',
   },
   ruleBoxMoreActionsLabel: {
     id: 'course-authoring.competency-management.criteria-groups.rule-box-more-actions-label',
@@ -35,7 +36,8 @@ const messages = defineMessages({
   removeRuleBoxMenuItem: {
     id: 'course-authoring.competency-management.criteria-groups.remove-rule-box-menu-item',
     defaultMessage: 'Remove rule',
-    description: 'Menu item that removes a rule box and all of its content, or discards the unsaved one.',
+    description: 'Menu item that opens the confirmation for removing a rule box and all of its content, or discards '
+      + 'the unsaved one.',
   },
   courseGroupMoreActionsLabel: {
     id: 'course-authoring.competency-management.criteria-groups.course-group-more-actions-label',
@@ -46,7 +48,8 @@ const messages = defineMessages({
   removeFromCompetencyMenuItem: {
     id: 'course-authoring.competency-management.criteria-groups.remove-from-competency-menu-item',
     defaultMessage: 'Remove from {competencyName}',
-    description: 'Menu item that removes a course group, with all its rule groups, from the active competency. '
+    description: 'Menu item that opens the confirmation for removing a course group, with all its rule groups, from '
+      + 'the active competency. '
       + '{competencyName} is the name of that competency.',
   },
   logicOperatorAnyLabel: {
@@ -96,7 +99,8 @@ const messages = defineMessages({
   unknownSubsectionLabel: {
     id: 'course-authoring.competency-management.criteria-groups.unknown-subsection-label',
     defaultMessage: 'Content unavailable',
-    description: 'Chip text for a criterion whose subsection isn\'t found in its course\'s outline.',
+    description: 'Label for a criterion whose subsection isn\'t found in its course\'s outline. It is the chip text, '
+      + 'and the name of that content in the list of content names in the rule box removal dialog.',
   },
   unavailableCriterionAccessibleLabel: {
     id: 'course-authoring.competency-management.criteria-groups.unavailable-criterion-accessible-label',
@@ -127,6 +131,12 @@ const messages = defineMessages({
     defaultMessage: 'There was a problem loading this competency\'s associations. Please try again.',
     description: 'Inline error message shown when loading a competency\'s existing criteria groups, or the '
       + 'system default rule profile, fails.',
+  },
+  courseGroupListRefreshErrorMessage: {
+    id: 'course-authoring.competency-management.criteria-groups.course-group-list-refresh-error-message',
+    defaultMessage: 'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.',
+    description: 'Inline error message shown above the groups still listed when refreshing them after a change '
+      + 'fails. The change may have been saved, so the list may not show it.',
   },
   noAssociationsMessage: {
     id: 'course-authoring.competency-management.criteria-groups.no-associations-message',

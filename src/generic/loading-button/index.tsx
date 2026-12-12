@@ -42,9 +42,14 @@ const LoadingButton: React.FC<LoadingButtonProps> = ({
 
   const componentMounted = useRef(true);
 
-  // This is used to prevent setting the isLoading state after the component has been unmounted.
-  useEffect(() => () => {
-    componentMounted.current = false;
+  // Guards against setting state after unmount. Without the line that sets the ref to true, the button stays pending
+  // forever after its first click in development. React StrictMode runs the cleanup once right after the first mount,
+  // which sets the ref to false, and the click handler only leaves the pending state while the ref is true.
+  useEffect(() => {
+    componentMounted.current = true;
+    return () => {
+      componentMounted.current = false;
+    };
   }, []);
 
   const loadingOnClick = useCallback(async (e: any) => {

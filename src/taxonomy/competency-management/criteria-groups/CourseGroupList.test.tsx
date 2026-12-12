@@ -1,9 +1,11 @@
 import { buildOutlineIndex } from '@src/course-outline/__mocks__';
 import { getCourseOutlineIndexApiUrl } from '@src/course-outline/data';
 import {
+  act,
   initializeMocks,
   render,
   screen,
+  waitFor,
   within,
 } from '@src/testUtils';
 import {
@@ -50,6 +52,54 @@ describe('<CourseGroupList />', () => {
     expect(screen.getByText('There was a problem loading this competency\'s associations. Please try again.'))
       .toBeInTheDocument();
     expect(screen.queryByText(byTextContent(noAssociationsMessage))).not.toBeInTheDocument();
+  });
+
+  describe('when the groups refresh failed', () => {
+    const loadErrorMessage =
+      'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.';
+
+    it('lists the loaded groups below an alert', async () => {
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(
+        200,
+        buildOutlineIndex({ overrides: { courseStructure: { displayName: 'Course A' } } }),
+      );
+      const groupsIndex = buildCompetencyCriteriaGroupsIndex(twoCoursesResponse);
+      renderList({
+        groupsIndex,
+        accessibleCourseGroups: groupsIndex.courseGroups.filter((courseGroup) => courseGroup.courseKey === courseA),
+        hasGroupsRefreshError: true,
+      });
+
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(loadErrorMessage);
+      const heading = await screen.findByRole('heading', { name: 'From within Course A ...' });
+      expect(alert.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('shows no alert while the groups are fresh', async () => {
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA)).reply(
+        200,
+        buildOutlineIndex({ overrides: { courseStructure: { displayName: 'Course A' } } }),
+      );
+      const groupsIndex = buildCompetencyCriteriaGroupsIndex(twoCoursesResponse);
+      renderList({
+        groupsIndex,
+        accessibleCourseGroups: groupsIndex.courseGroups.filter((courseGroup) => courseGroup.courseKey === courseA),
+      });
+
+      await screen.findByRole('heading', { name: 'From within Course A ...' });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows a single alert, and no empty state, when no group is listed', () => {
+      renderList({ accessibleCourseGroups: [], criteriaCounts: undefined, hasGroupsRefreshError: true });
+
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'There was a problem loading this competency\'s associations. Please try again.',
+      );
+      expect(screen.queryByText(noAssociationsPromptMessage)).not.toBeInTheDocument();
+    });
   });
 
   it('renders the empty state when no course group is accessible, whatever the groups index holds', () => {
@@ -233,7 +283,7 @@ describe('<CourseGroupList />', () => {
     expect(courseASection.getByRole('button', { name: 'With a score of 70% or higher' })).toBeInTheDocument();
   });
 
-  it('takes keyboard focus on the empty state when a request asks for it, then consumes the request', () => {
+  it('takes keyboard focus on the empty state when a request asks for it, then consumes the request', async () => {
     const consumeKeyboardFocusRequest = jest.fn();
     renderList({
       accessibleCourseGroups: [],
@@ -241,13 +291,14 @@ describe('<CourseGroupList />', () => {
       consumeKeyboardFocusRequest,
     });
 
-    expect(screen.getByText(byTextContent(noAssociationsMessage)).parentElement).toHaveFocus();
+    await waitFor(() => expect(screen.getByText(byTextContent(noAssociationsMessage)).parentElement).toHaveFocus());
     expect(consumeKeyboardFocusRequest).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves the empty state unfocused without a request', () => {
+  it('leaves the empty state unfocused without a request', async () => {
     renderList({ accessibleCourseGroups: [] });
 
+    await act(async () => {});
     expect(screen.getByText(byTextContent(noAssociationsMessage)).parentElement).not.toHaveFocus();
   });
 });

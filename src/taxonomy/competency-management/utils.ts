@@ -1,3 +1,5 @@
+import type { CourseStructure } from '@src/course-outline/data';
+import { RemovalTargetKind } from './constants';
 import type {
   BottomTierCompetencyCriteriaGroup,
   CompetencyCriteriaGroup,
@@ -204,6 +206,129 @@ export function associatedObjectIds(response: CompetencyCriteriaTree): Set<strin
   return new Set(response.criteria.map((criterion) => criterion.objectId));
 }
 
+/** Maps subsection usage keys to display names for one course's outline. The keys come from `.id` because the real
+ * `course_index` response never populates `.usageKey` (see `CourseOutlineSubtree`'s `SubsectionRow`).
+ */
+export function subsectionNamesFromOutline(courseStructure: CourseStructure): Record<string, string> {
+  const names: Record<string, string> = {};
+  (courseStructure.childInfo?.children ?? []).forEach((section) => {
+    (section.childInfo?.children ?? []).forEach((subsection) => {
+      names[subsection.id] = subsection.displayName;
+    });
+  });
+  return names;
+}
+
+/** One removal the author asked for, before confirmation.
+ *
+ * `criterionIds` is fixed when the dialog opens, so a retry deletes exactly those criteria. `returnFocusTo` says where
+ * focus goes after the removal: to the group or to the subsection that held the criterion.
+ */
+export type RemovalTarget =
+  | { kind: RemovalTargetKind.Criterion; criterionId: number; returnFocusTo: 'group' | 'subsection'; }
+  | { kind: RemovalTargetKind.RuleGroup; groupId: number; }
+  | { kind: RemovalTargetKind.CourseGroup; groupId: number; }
+  | { kind: RemovalTargetKind.RuleBox; groupId: number; criterionIds: number[]; };
+
+/** What the confirmation dialog says about a removal.
+ *
+ * `leavesCourseWithoutAssociations` is true when the removal leaves the course with no saved association for the
+ * competency. A `CourseGroup` removal always does, so that kind has no such field.
+ */
+export type RemovalSummary =
+  | {
+    kind: RemovalTargetKind.Criterion;
+    // `null` when the subsection is no longer in its course outline.
+    contentName: string | null;
+    leavesCourseWithoutAssociations: boolean;
+  }
+  | { kind: RemovalTargetKind.RuleGroup; associationCount: number; leavesCourseWithoutAssociations: boolean; }
+  | { kind: RemovalTargetKind.CourseGroup; associationCount: number; courseName: string; }
+  | {
+    kind: RemovalTargetKind.RuleBox;
+    // A `null` name is a subsection that is no longer in its course outline.
+    contentNames: (string | null)[];
+    otherRuleCount: number;
+    leavesCourseWithoutAssociations: boolean;
+  };
+
+/** Describes `target` for the confirmation dialog from the loaded data, or returns `null` when the data no longer has
+ * it. A course whose outline gave no name falls back to its key.
+ */
+export function summarizeRemoval(
+  target: RemovalTarget,
+  index: CompetencyCriteriaGroupsIndex,
+  systemDefaultProfile: CompetencyRuleProfile,
+  courseNamesByKey: Map<string, string>,
+  subsectionNamesByUsageKey: Record<string, string>,
+): RemovalSummary | null {
+  const courseKeyOf = (groupId: number): string | null => {
+    const parentId = index.groupsById.get(groupId)?.parentId;
+    return (parentId == null ? null : index.groupsById.get(parentId)?.courseKey) ?? null;
+  };
+  // Counts saved criteria only, because a placeholder group has no criteria.
+  const associationCountInCourse = (courseKey: string) =>
+    bottomTierGroupsForCourse(index, courseKey)
+      .reduce((total, group) => total + (index.criteriaByGroupId.get(group.id) ?? []).length, 0);
+  const wouldEmptyCourse = (groupId: number, removedCount: number) => {
+    const courseKey = courseKeyOf(groupId);
+    return courseKey !== null && associationCountInCourse(courseKey) === removedCount;
+  };
+
+  switch (target.kind) {
+    case RemovalTargetKind.Criterion: {
+      const criterion = Array.from(index.criteriaByGroupId.values()).flat()
+        .find((candidate) => candidate.id === target.criterionId);
+      return criterion
+        ? {
+          kind: RemovalTargetKind.Criterion,
+          contentName: subsectionNamesByUsageKey[criterion.objectId] ?? null,
+          leavesCourseWithoutAssociations: wouldEmptyCourse(criterion.groupId, 1),
+        }
+        : null;
+    }
+    case RemovalTargetKind.RuleGroup: {
+      const associationCount = (index.criteriaByGroupId.get(target.groupId) ?? []).length;
+      return courseKeyOf(target.groupId) !== null
+        ? {
+          kind: RemovalTargetKind.RuleGroup,
+          associationCount,
+          leavesCourseWithoutAssociations: wouldEmptyCourse(target.groupId, associationCount),
+        }
+        : null;
+    }
+    case RemovalTargetKind.CourseGroup: {
+      const courseKey = index.groupsById.get(target.groupId)?.courseKey;
+      if (!courseKey) {
+        return null;
+      }
+      return {
+        kind: RemovalTargetKind.CourseGroup,
+        associationCount: associationCountInCourse(courseKey),
+        courseName: courseNamesByKey.get(courseKey) ?? courseKey,
+      };
+    }
+    case RemovalTargetKind.RuleBox: {
+      const criterionIdsToRemove = new Set(target.criterionIds);
+      const criteriaToRemoveStillInGroup = (index.criteriaByGroupId.get(target.groupId) ?? []).filter((criterion) =>
+        criterionIdsToRemove.has(criterion.id)
+      );
+      const ruleBoxesInGroup = ruleBoxesForGroup(target.groupId, index, systemDefaultProfile);
+      return criteriaToRemoveStillInGroup.length > 0 && courseKeyOf(target.groupId) !== null
+        ? {
+          kind: RemovalTargetKind.RuleBox,
+          contentNames: criteriaToRemoveStillInGroup.map((criterion) =>
+            subsectionNamesByUsageKey[criterion.objectId] ?? null
+          ),
+          otherRuleCount: ruleBoxesInGroup
+            .filter((box) => !box.criteria.some((criterion) => criterionIdsToRemove.has(criterion.id))).length,
+          leavesCourseWithoutAssociations: wouldEmptyCourse(target.groupId, criteriaToRemoveStillInGroup.length),
+        }
+        : null;
+    }
+  }
+}
+
 /** One course-level group and its bottom-tier groups, as rendered. */
 export interface PageOrderEntry {
   courseGroupId: number;
@@ -327,4 +452,16 @@ export function selectionTargetAfterRemoval(
       ?? lastGroupOfCourseAbove(snapshot, position, survives)
       ?? firstGroupOfCourseBelow(snapshot, position, survives);
   return inKnownCourse ?? firstGroupOfNewCourse(snapshot, freshIndex, accessibleCourseKeys) ?? null;
+}
+
+/**
+ * Moves focus to a control after the removal dialog closes.
+ *
+ * When the dialog closes, `react-focus-lock` (used by Paragon's modal) moves focus back to the control that opened it,
+ * in a microtask. Calling `.focus()` directly would be overridden by that. `queueMicrotask` puts this focus behind it.
+ *
+ * @param focus - Focuses the control, for example `() => ref.current?.focus()`.
+ */
+export function focusAfterDialogCloses(focus: () => void): void {
+  queueMicrotask(focus);
 }

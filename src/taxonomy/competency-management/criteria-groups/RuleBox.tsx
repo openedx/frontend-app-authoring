@@ -11,6 +11,7 @@ import { Stack } from '@openedx/paragon';
 import classNames from 'classnames';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
 import type { CompetencyCriterion, EffectiveRule, GradeRulePayload } from '../data/types';
+import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import CriterionChipList from './CriterionChipList';
 import EditConfirmationModal from './EditConfirmationModal';
 import { formatScoreSummary } from './formatScoreSummary';
@@ -57,8 +58,8 @@ export interface RuleBoxProps {
 /**
  * One rule box: its score threshold, whose score settings button opens the box's settings popover, and its
  * criterion chips, or a hint when it is the placeholder.
- * In a saved group, each box has a ⋮ menu whose Remove rule item deletes the box, or discards the placeholder.
- * Without `canEdit`, there is no menu.
+ * In a saved group, each box has a ⋮ menu whose Remove rule item discards the placeholder and asks for
+ * confirmation before deleting a saved box. Without `canEdit`, there is no menu.
  *
  * A score edit of a saved box asks for confirmation before it is saved. The placeholder keeps its score in the
  * context without one, since nothing has been evaluated against it.
@@ -86,7 +87,7 @@ const RuleBox = ({
     setPlaceholderRulePayload,
     placeholderDuplicateRejected,
     placeholderDuplicateRejectionCount,
-    deleteRuleBox,
+    requestRemoval,
     discardPlaceholderRuleBox,
     isDeletingGroupOrRuleBoxOrCriterion,
     isAssociating,
@@ -190,7 +191,11 @@ const RuleBox = ({
     if (ruleKey === null) {
       discardPlaceholderRuleBox();
     } else {
-      deleteRuleBox(groupId, ruleKey);
+      requestRemoval({
+        kind: RemovalTargetKind.RuleBox,
+        groupId,
+        criterionIds: criteria.map((criterion) => criterion.id),
+      });
     }
   };
 
