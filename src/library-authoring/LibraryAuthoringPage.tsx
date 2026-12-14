@@ -30,6 +30,7 @@ import Header from '@src/header';
 import NotFoundAlert from '@src/generic/NotFoundAlert';
 import { useStudioHome } from '@src/studio-home/hooks';
 import {
+  onlyPublishedFilter,
   SearchContextProvider,
   TypesFilterData,
 } from '@src/search-manager';
@@ -306,7 +307,7 @@ const LibraryAuthoringPage = ({
     extraFilter.push(`collections.key IN ["${selectedCollections.join('","')}"]`);
   }
   if (showOnlyPublished) {
-    extraFilter.push('last_published IS NOT NULL');
+    extraFilter.push(onlyPublishedFilter);
   }
 
   if (contextExtraFilter) {

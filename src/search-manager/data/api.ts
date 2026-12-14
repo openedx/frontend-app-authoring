@@ -39,6 +39,14 @@ export enum PublishStatus {
 export const allPublishFilters: PublishStatus[] = Object.values(PublishStatus);
 
 /**
+ * Only published content: blocks and containers that are published or modified, plus collections, which have no
+ * publish status. A never-published document may have no `last_published` field at all (openedx-search omits empty
+ * fields), so filtering on `last_published IS NOT NULL` would let it through.
+ */
+export const onlyPublishedFilter = `(publish_status IN ["${PublishStatus.Published}", "${PublishStatus.Modified}"]`
+  + ' OR type = "collection")';
+
+/**
  * Course blocks and library content (components, containers, collections) live in separate indexes.
  */
 export type SearchIndexType = 'course' | 'library';
