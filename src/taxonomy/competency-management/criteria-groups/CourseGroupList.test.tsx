@@ -55,7 +55,7 @@ describe('<CourseGroupList />', () => {
   });
 
   describe('when the groups refresh failed', () => {
-    const loadErrorMessage =
+    const refreshErrorMessage =
       'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.';
 
     it('lists the loaded groups below an alert', async () => {
@@ -71,7 +71,7 @@ describe('<CourseGroupList />', () => {
       });
 
       const alert = screen.getByRole('alert');
-      expect(alert).toHaveTextContent(loadErrorMessage);
+      expect(alert).toHaveTextContent(refreshErrorMessage);
       const heading = await screen.findByRole('heading', { name: 'From within Course A ...' });
       expect(alert.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

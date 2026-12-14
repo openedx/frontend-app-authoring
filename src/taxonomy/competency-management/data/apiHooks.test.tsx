@@ -672,7 +672,7 @@ describe('useDeleteCompetencyRuleBox', () => {
   it.each([
     ['answers 500', 500],
     ['gets no response', undefined],
-  ])('does not refetch the groups when the first delete %s, so nothing was removed', async (_name, status) => {
+  ])('does not refetch the groups when the first delete %s', async (_name, status) => {
     const { axiosMock } = initializeMocks();
     axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
     const deleteRequest = axiosMock.onDelete(deleteUrl(101));
@@ -693,7 +693,7 @@ describe('useDeleteCompetencyRuleBox', () => {
   it.each([
     ['answers 500', 500],
     ['gets no response', undefined],
-  ])('refetches the groups when a later delete %s, because part of the box was removed', async (_name, status) => {
+  ])('refetches the groups when a later delete %s, after the first criterion was removed', async (_name, status) => {
     const { axiosMock } = initializeMocks();
     axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
     axiosMock.onDelete(deleteUrl(101)).reply(200, { id: 101, archived: false });

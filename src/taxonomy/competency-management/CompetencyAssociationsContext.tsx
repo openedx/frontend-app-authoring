@@ -166,8 +166,8 @@ const focusRequestAfterAssociationRemoval = (
   return isGroupStillPresent ? { kind: 'group', groupId, selectionMoved: false } : null;
 };
 
-/** What the removal dialog is drawn from: the removal's target, the summary of what it removes, and the failure of its
- * last attempt, if any. It stays in place after a failure, so the dialog shows the failure and Remove retries.
+/** The state of the removal dialog. It stays in place after a failure, so the dialog shows the failure and Remove
+ * retries.
  */
 export interface RemovalDialogState {
   target: RemovalTarget;

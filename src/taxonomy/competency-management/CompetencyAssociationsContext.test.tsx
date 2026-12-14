@@ -1992,6 +1992,7 @@ describe('CompetencyAssociationsProvider', () => {
         expect(await screen.findByText(selectionOn(20, gte70PercentRuleKey))).toBeInTheDocument();
         expect(screen.getByText(keyboardRequest({ kind: 'group', groupId: 20, selectionMoved: true })))
           .toBeInTheDocument();
+        expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
       });
     });
 
@@ -2541,6 +2542,7 @@ describe('CompetencyAssociationsProvider', () => {
       expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
       expect(screen.getByText(criterionIdsShown(criterionIdsIn80PercentRuleBox))).toBeInTheDocument();
       expect(screen.getByText(selectionOn(10, gte80PercentRuleKey))).toBeInTheDocument();
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
 
     it('drops a group delete made in the same tick as a rule box delete, so only the rule box is deleted', async () => {
@@ -2588,6 +2590,7 @@ describe('CompetencyAssociationsProvider', () => {
 
       expect(await screen.findByText('Deleting: false')).toBeInTheDocument();
       expect(sentDeleteUrls()).toEqual(criterionIdsIn70PercentRuleBox.map(deleteUrlOf));
+      expect(screen.getByText(removalDialogStateText('closed'))).toBeInTheDocument();
     });
   });
 
@@ -2862,9 +2865,17 @@ describe('CompetencyAssociationsProvider', () => {
         expect(axiosMock.history.delete).toHaveLength(1);
       });
 
-      it('stays closed when the author searches the course list during the removal and the delete then fails', async () => {
+      // A 409 refetches the groups after the failure, so that row reaches the case where the old list's groups are no
+      // longer cached. A 500 does not refetch.
+      it.each([
+        ['answers 500', 500],
+        ['answers 409', 409],
+      ])('stays closed when the author searches the course list during the removal and the delete then %s', async (
+        _name,
+        status,
+      ) => {
         const deleteGate = deferred();
-        mockGroupsReadsAroundDelete(deleteGate, 500);
+        mockGroupsReadsAroundDelete(deleteGate, status);
         renderProvider();
         await waitForSuccess();
         await requestAndConfirm('Request remove sub-a chip');

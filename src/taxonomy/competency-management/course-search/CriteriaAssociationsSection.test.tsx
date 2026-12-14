@@ -365,7 +365,7 @@ describe('<CriteriaAssociationsSection />', () => {
       totalCriteriaCount: 1,
     };
     const chipRemoveName = 'Remove the association with Subsection A';
-    const loadErrorMessage =
+    const refreshErrorMessage =
       'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.';
     const dialogName = 'Remove Subsection A from Data Literacy?';
 
@@ -515,7 +515,7 @@ describe('<CriteriaAssociationsSection />', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       const chip = screen.getByRole('button', { name: chipRemoveName });
-      const alert = screen.getByText(loadErrorMessage);
+      const alert = screen.getByText(refreshErrorMessage);
       expect(alert.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
@@ -532,7 +532,7 @@ describe('<CriteriaAssociationsSection />', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      const alert = await screen.findByText(loadErrorMessage);
+      const alert = await screen.findByText(refreshErrorMessage);
       const chip = screen.getByRole('button', { name: chipRemoveName });
       expect(alert.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

@@ -34,18 +34,18 @@ interface OutlineNames {
 const buildRemovalDialogStateAfterFailure = (
   target: RemovalTarget,
   removedCount: number,
-  freshData: CompetencyCriteriaGroupsResponse,
+  cachedGroupsData: CompetencyCriteriaGroupsResponse,
   systemDefaultProfile: CompetencyRuleProfile,
   { courseNamesByKey, subsectionNamesByUsageKey }: OutlineNames,
 ): RemovalDialogState | null => {
   let retryTarget: RemovalTarget = target;
-  let dataAfterRemoval = freshData;
+  let dataAfterRemoval = cachedGroupsData;
   if (target.kind === RemovalTargetKind.RuleBox) {
     const criterionIdsRemoved = target.criterionIds.slice(0, removedCount);
     const criterionIdsNotYetRemoved = target.criterionIds.slice(removedCount);
     dataAfterRemoval = {
-      ...freshData,
-      criteria: freshData.criteria.filter((criterion) => !criterionIdsRemoved.includes(criterion.id)),
+      ...cachedGroupsData,
+      criteria: cachedGroupsData.criteria.filter((criterion) => !criterionIdsRemoved.includes(criterion.id)),
     };
     retryTarget = {
       ...target,

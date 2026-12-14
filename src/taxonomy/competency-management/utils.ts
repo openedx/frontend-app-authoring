@@ -221,8 +221,8 @@ export function subsectionNamesFromOutline(courseStructure: CourseStructure): Re
 
 /** One removal the author asked for, before confirmation.
  *
- * `criterionIds` is fixed when the dialog opens, so a retry deletes exactly those criteria. `returnFocusTo` says where
- * focus goes after the removal: to the group or to the subsection that held the criterion.
+ * For a rule box, `criterionIds` is fixed when the dialog opens, so a retry deletes exactly those criteria.
+ * `returnFocusTo` says where focus goes after the removal: to the group or to the subsection that held the criterion.
  */
 export type RemovalTarget =
   | { kind: RemovalTargetKind.Criterion; criterionId: number; returnFocusTo: 'group' | 'subsection'; }
