@@ -53,12 +53,9 @@
 }
 
 .resizable-split__bar {
-  --pgn-size-icon-xs: 14px;
+  --pgn-size-icon-xs: .875rem;
 
-  flex: 0 0 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: 0 0 .875rem;
   cursor: row-resize;
   touch-action: none;
   user-select: none;

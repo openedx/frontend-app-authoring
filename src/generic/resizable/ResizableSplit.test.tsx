@@ -15,9 +15,9 @@ class PointerEventPolyfill extends MouseEvent {
     this.pointerId = init.pointerId ?? 1;
   }
 }
-(window as any).PointerEvent = PointerEventPolyfill;
-Element.prototype.setPointerCapture = jest.fn();
-Element.prototype.releasePointerCapture = jest.fn();
+const originalPointerEvent = (window as any).PointerEvent;
+const originalSetPointerCapture = Element.prototype.setPointerCapture;
+const originalReleasePointerCapture = Element.prototype.releasePointerCapture;
 
 const resizeCallbacks = new Map<Element, ResizeObserverCallback>();
 const originalResizeObserver = window.ResizeObserver;
@@ -34,8 +34,13 @@ const drag = (bar: HTMLElement, startY: number, endY: number) => {
   fireEvent.pointerUp(bar, { pointerId: 1 });
 };
 
+const startDrag = (bar: HTMLElement, startY: number, endY: number) => {
+  fireEvent.pointerDown(bar, { clientY: startY, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(bar, { clientY: endY, pointerId: 1 });
+};
+
 const renderSplit = (props: Partial<ResizableSplitProps> = {}) => {
-  const { container } = render(
+  const { container, unmount } = render(
     <ResizableSplit
       top={<div>Top content</div>}
       bottom={<div>Bottom content</div>}
@@ -47,9 +52,10 @@ const renderSplit = (props: Partial<ResizableSplitProps> = {}) => {
   const panes = container.querySelectorAll<HTMLElement>('.resizable-split__pane');
   return {
     container,
+    unmount,
     topPane: panes[0],
     bottomPane: panes[1],
-    bar: screen.getByRole('separator', { name: 'Resize panels' }),
+    bar: screen.getByRole('slider', { name: 'Resize panels' }),
   };
 };
 
@@ -79,10 +85,21 @@ describe('clampShare', () => {
 });
 
 describe('<ResizableSplit />', () => {
+  beforeAll(() => {
+    (window as any).PointerEvent = PointerEventPolyfill;
+    Element.prototype.setPointerCapture = jest.fn();
+    Element.prototype.releasePointerCapture = jest.fn();
+  });
+
+  afterAll(() => {
+    (window as any).PointerEvent = originalPointerEvent;
+    Element.prototype.setPointerCapture = originalSetPointerCapture;
+    Element.prototype.releasePointerCapture = originalReleasePointerCapture;
+  });
+
   beforeEach(() => {
     initializeMocks();
     window.localStorage.clear();
-    (Element.prototype.setPointerCapture as jest.Mock).mockClear();
     resizeCallbacks.clear();
     window.ResizeObserver = class {
       private callback: ResizeObserverCallback;
@@ -107,17 +124,30 @@ describe('<ResizableSplit />', () => {
     window.ResizeObserver = originalResizeObserver;
   });
 
-  it('renders both slots around an accessible horizontal separator at an even split', () => {
+  it('renders both slots around an accessible vertical slider at an even split', () => {
     const { topPane, bottomPane, bar } = renderSplit();
     expect(topPane).toHaveTextContent('Top content');
     expect(bottomPane).toHaveTextContent('Bottom content');
-    expect(bar).toHaveAttribute('aria-orientation', 'horizontal');
-    expect(bar).toHaveAttribute('aria-valuemin', '0');
-    expect(bar).toHaveAttribute('aria-valuemax', '100');
+    expect(bar).toHaveAttribute('aria-orientation', 'vertical');
+    expect(bar).toHaveAttribute('aria-valuemin', '20');
+    expect(bar).toHaveAttribute('aria-valuemax', '80');
     expect(bar).toHaveAttribute('aria-valuenow', '50');
     expect(bar).toHaveAttribute('tabindex', '0');
+    expect(topPane.id).not.toBe('');
+    expect(bar).toHaveAttribute('aria-controls', topPane.id);
     expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.5);
     expect(Number(bottomPane.style.flexGrow)).toBeCloseTo(0.5);
+  });
+
+  it('reports the full range until measured, then the range the bar can move through', () => {
+    clientHeightSpy.mockReturnValue(0);
+    const { container, bar } = renderSplit();
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '100');
+    clientHeightSpy.mockReturnValue(600); // 120px minimum
+    measure(container);
+    expect(bar).toHaveAttribute('aria-valuemin', '20');
+    expect(bar).toHaveAttribute('aria-valuemax', '80');
   });
 
   it('shrinks the top pane on ArrowUp and grows it on ArrowDown by one step', async () => {
@@ -144,20 +174,30 @@ describe('<ResizableSplit />', () => {
   it('moves the split by the dragged distance over the measured height', () => {
     const { container, topPane, bar } = renderSplit();
     measure(container); // 600px available
-    drag(bar, 100, 160); // 60px down = +0.1
+    startDrag(bar, 100, 160); // 60px down = +0.1
+    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.6); // follows the pointer before release
+    fireEvent.pointerUp(bar, { pointerId: 1 });
     expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.6);
     expect(bar).toHaveAttribute('aria-valuenow', '60');
     drag(bar, 100, 40); // 60px up from 0.6
     expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.5);
   });
 
-  it('keeps the bar under the pointer while dragging, before release', () => {
+  it('follows only the pointer that started the drag', () => {
     const { container, topPane, bar } = renderSplit();
     measure(container);
     fireEvent.pointerDown(bar, { clientY: 100, pointerId: 1, button: 0 });
-    fireEvent.pointerMove(bar, { clientY: 130, pointerId: 1 });
-    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.55);
-    expect(Element.prototype.setPointerCapture).toHaveBeenCalledWith(1);
+    fireEvent.pointerDown(bar, { clientY: 300, pointerId: 2, button: 0 });
+    fireEvent.pointerMove(bar, { clientY: 400, pointerId: 2 });
+    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.5);
+    fireEvent.pointerMove(bar, { clientY: 160, pointerId: 1 });
+    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.6);
+    fireEvent.pointerUp(bar, { pointerId: 2 });
+    fireEvent.pointerMove(bar, { clientY: 220, pointerId: 1 });
+    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.7);
+    expect(window.localStorage.getItem('split-key')).toBe('0.5');
+    fireEvent.pointerUp(bar, { pointerId: 1 });
+    expect(window.localStorage.getItem('split-key')).toBe('0.7');
   });
 
   it('clamps a drag at each panel\'s minimum height', () => {
@@ -169,14 +209,36 @@ describe('<ResizableSplit />', () => {
     expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.8);
   });
 
-  it('clamps the arrow keys at the minimum height too', async () => {
+  it.each([
+    ['ArrowUp', -1000, 0.2],
+    ['ArrowDown', 2000, 0.8],
+  ])('clamps %s at the minimum height too', async (key, dragTo, limit) => {
     const user = userEvent.setup();
     const { container, topPane, bar } = renderSplit();
     measure(container);
-    drag(bar, 100, -1000); // at 0.2
+    drag(bar, 100, dragTo);
     bar.focus();
-    await user.keyboard('{ArrowUp}');
-    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.2);
+    await user.keyboard(`{${key}}`);
+    expect(Number(topPane.style.flexGrow)).toBeCloseTo(limit);
+  });
+
+  it('takes the minimum height in rem and follows the root font size when measured again', () => {
+    // `setupTest.js` replaces `getComputedStyle` with a mock that reports no font size.
+    const originalGetComputedStyle = window.getComputedStyle;
+    let fontSize = '16px';
+    window.getComputedStyle = () => ({ fontSize, getPropertyValue: () => '' }) as unknown as CSSStyleDeclaration;
+    try {
+      const { container, topPane, bar } = renderSplit({ minPanelHeightRem: 7.5 });
+      measure(container);
+      drag(bar, 100, -1000);
+      expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.2); // 7.5 * 16px / 600px
+      fontSize = '20px';
+      measure(container);
+      expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.25); // 7.5 * 20px / 600px
+      expect(bar).toHaveAttribute('aria-valuemin', '25');
+    } finally {
+      window.getComputedStyle = originalGetComputedStyle;
+    }
   });
 
   it('re-clamps the displayed share when the container shrinks and restores it when it grows', () => {
@@ -190,6 +252,16 @@ describe('<ResizableSplit />', () => {
     clientHeightSpy.mockReturnValue(600);
     measure(container);
     expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.8);
+  });
+
+  it('clamps a drag that starts from a stored share beyond the limit', () => {
+    window.localStorage.setItem('split-key', '0.9');
+    clientHeightSpy.mockReturnValue(400); // max becomes 0.7
+    const { container, bar } = renderSplit();
+    measure(container);
+    drag(bar, 100, 140); // would be 0.8 without the clamp
+    expect(bar).toHaveAttribute('aria-valuenow', '70');
+    expect(window.localStorage.getItem('split-key')).toBe('0.9'); // the clamped share equals the displayed one
   });
 
   it('ignores a secondary-button press', () => {
@@ -224,10 +296,48 @@ describe('<ResizableSplit />', () => {
     it('writes the share on release, not on every move', () => {
       const { container, bar } = renderSplit();
       measure(container);
-      fireEvent.pointerDown(bar, { clientY: 100, pointerId: 1, button: 0 });
-      fireEvent.pointerMove(bar, { clientY: 160, pointerId: 1 });
-      expect(window.localStorage.getItem('split-key')).toBe('0.5');
+      const before = window.localStorage.getItem('split-key');
+      startDrag(bar, 100, 160);
+      expect(window.localStorage.getItem('split-key')).toBe(before);
       fireEvent.pointerUp(bar, { pointerId: 1 });
+      expect(window.localStorage.getItem('split-key')).toBe('0.6');
+    });
+
+    it('writes the share when the pointer is cancelled mid-drag', () => {
+      const { container, bar } = renderSplit();
+      measure(container);
+      startDrag(bar, 100, 160);
+      fireEvent.pointerCancel(bar, { pointerId: 1 });
+      expect(window.localStorage.getItem('split-key')).toBe('0.6');
+      fireEvent.pointerMove(bar, { clientY: 220, pointerId: 1 });
+      expect(bar).toHaveAttribute('aria-valuenow', '60'); // the drag has ended
+    });
+
+    it('writes the share when the pointer capture is lost mid-drag', () => {
+      const { container, bar } = renderSplit();
+      measure(container);
+      startDrag(bar, 100, 160);
+      fireEvent.lostPointerCapture(bar, { pointerId: 1 });
+      expect(window.localStorage.getItem('split-key')).toBe('0.6');
+      fireEvent.pointerMove(bar, { clientY: 220, pointerId: 1 });
+      expect(bar).toHaveAttribute('aria-valuenow', '60');
+    });
+
+    it('writes a held arrow key\'s share when focus leaves the bar before the key is released', async () => {
+      const user = userEvent.setup();
+      const { bar } = renderSplit({ bottom: <button type="button">After</button> });
+      bar.focus();
+      await user.keyboard('{ArrowDown>}');
+      await user.tab();
+      expect(bar).not.toHaveFocus();
+      expect(window.localStorage.getItem('split-key')).toBe('0.55');
+    });
+
+    it('writes a pending share when unmounted mid-drag', () => {
+      const { container, bar, unmount } = renderSplit();
+      measure(container);
+      startDrag(bar, 100, 160);
+      unmount();
       expect(window.localStorage.getItem('split-key')).toBe('0.6');
     });
 
@@ -245,21 +355,17 @@ describe('<ResizableSplit />', () => {
         clientHeightSpy.mockReturnValue(400); // max becomes 0.7
       });
 
-      it('does not rewrite the stored share on a click without a drag', () => {
+      it.each([
+        ['on a click without a drag', 0, false],
+        ['when a secondary button is released', 2, true],
+      ])('does not rewrite the stored share %s', (_name, button, moves) => {
         const { container, topPane, bar } = renderSplit();
         measure(container);
         expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.7);
-        fireEvent.pointerDown(bar, { clientY: 100, pointerId: 1, button: 0 });
-        fireEvent.pointerUp(bar, { pointerId: 1 });
-        expect(window.localStorage.getItem('split-key')).toBe('0.9');
-      });
-
-      it('does not rewrite the stored share when a secondary button is released', () => {
-        const { container, topPane, bar } = renderSplit();
-        measure(container);
-        expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.7);
-        fireEvent.pointerDown(bar, { clientY: 100, pointerId: 1, button: 2 });
-        fireEvent.pointerMove(bar, { clientY: 160, pointerId: 1 });
+        fireEvent.pointerDown(bar, { clientY: 100, pointerId: 1, button });
+        if (moves) {
+          fireEvent.pointerMove(bar, { clientY: 160, pointerId: 1 });
+        }
         fireEvent.pointerUp(bar, { pointerId: 1 });
         expect(window.localStorage.getItem('split-key')).toBe('0.9');
       });

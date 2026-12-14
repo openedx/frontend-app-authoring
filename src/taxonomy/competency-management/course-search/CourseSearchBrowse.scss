@@ -91,11 +91,11 @@
   // fills its `ResizableSplit` pane and only `&__list` inside it scrolls; below `lg`
   // it takes its content height and the border is the divider.
   &__container {
+    border-top: 1px solid $line-color;
     display: flex;
     flex-direction: column;
     gap: 16px;
     padding: $container-padding-y $container-padding-x;
-    border-top: 1px solid $line-color;
 
     @media (--pgn-size-breakpoint-min-width-lg) {
       flex: 1 1 0;
