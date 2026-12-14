@@ -5,8 +5,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Icon } from '@openedx/paragon';
-import { DragHandle } from '@openedx/paragon/icons';
+import { Icon, IconButton } from '@openedx/paragon';
+import { DragHandle, KeyboardArrowDown, KeyboardArrowUp } from '@openedx/paragon/icons';
 import { useStickyState } from '@src/hooks';
 
 const DEFAULT_SHARE = 0.5;
@@ -39,13 +39,18 @@ export interface ResizableSplitProps {
   bottom: ReactNode;
   storageKey: string;
   ariaLabel: string;
+  /** Accessible name of the button that makes the top panel shorter. */
+  moveUpLabel: string;
+  /** Accessible name of the button that makes the top panel taller. */
+  moveDownLabel: string;
   /** Smallest height of either panel, in rem. */
   minPanelHeightRem?: number;
 }
 
 /**
  * Stacks `top` and `bottom` around a horizontal bar that the user drags, or moves
- * with ArrowUp and ArrowDown, to trade height between the two. The share is the fraction
+ * with ArrowUp and ArrowDown, to trade height between the two. Two buttons beside the bar
+ * move it one step per click, for users who cannot drag. The share is the fraction
  * of the height given to the top panel, from 0 to 1, and is remembered in localStorage
  * under `storageKey`.
  */
@@ -54,6 +59,8 @@ export const ResizableSplit = ({
   bottom,
   storageKey,
   ariaLabel,
+  moveUpLabel,
+  moveDownLabel,
   minPanelHeightRem = MIN_PANEL_HEIGHT_REM,
 }: ResizableSplitProps) => {
   const [storedShare, setStoredShare] = useStickyState<unknown>(DEFAULT_SHARE, storageKey);
@@ -110,7 +117,8 @@ export const ResizableSplit = ({
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || dragPointerIdRef.current !== null) {
+    // The move buttons sit inside the draggable bar, and a press on one must stay a click.
+    if (event.button !== 0 || dragPointerIdRef.current !== null || (event.target as Element).closest('button')) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -155,6 +163,22 @@ export const ResizableSplit = ({
     updateShare(clampShare((pendingShareRef.current ?? displayedShare) + delta, availableHeight, minPanelHeight));
   };
 
+  // Stored at once, since a click has no release event to commit on. A step that the clamp
+  // turns into no change must not overwrite the stored preference.
+  const moveByStep = (delta: number) => {
+    const next = clampShare(displayedShare + delta, availableHeight, minPanelHeight);
+    if (next === displayedShare) {
+      return;
+    }
+    pendingShareRef.current = null;
+    setShare(next);
+    setStoredShare(next);
+  };
+
+  const canMove = (delta: number) => (
+    availableHeight <= 0 || clampShare(displayedShare + delta, availableHeight, minPanelHeight) !== displayedShare
+  );
+
   const handleKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       commit();
@@ -169,26 +193,50 @@ export const ResizableSplit = ({
       <div
         ref={barRef}
         className="resizable-split__bar d-flex align-items-center justify-content-center"
-        // A focusable `separator` is the ARIA window-splitter role, but NVDA keeps the arrow keys
-        // in browse mode for it, so the bar is exposed as a slider.
-        role="slider"
-        aria-orientation="vertical"
-        aria-label={ariaLabel}
-        aria-controls={topPaneId}
-        aria-valuemin={Math.round(clampShare(0, availableHeight, minPanelHeight) * 100)}
-        aria-valuemax={Math.round(clampShare(1, availableHeight, minPanelHeight) * 100)}
-        aria-valuenow={Math.round(displayedShare * 100)}
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onKeyUp={handleKeyUp}
-        onBlur={commit}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
         onLostPointerCapture={handlePointerEnd}
       >
-        <Icon src={DragHandle} size="xs" />
+        <div className="resizable-split__cluster">
+          <IconButton
+            src={KeyboardArrowUp}
+            iconAs={Icon}
+            alt={moveUpLabel}
+            variant="dark"
+            size="inline"
+            disabled={!canMove(-KEYBOARD_STEP)}
+            onClick={() => moveByStep(-KEYBOARD_STEP)}
+          />
+          <div
+            className="resizable-split__handle d-flex align-items-center justify-content-center"
+            // A focusable `separator` is the ARIA window-splitter role, but NVDA keeps the arrow keys
+            // in browse mode for it, so the bar is exposed as a slider.
+            role="slider"
+            aria-orientation="vertical"
+            aria-label={ariaLabel}
+            aria-controls={topPaneId}
+            aria-valuemin={Math.round(clampShare(0, availableHeight, minPanelHeight) * 100)}
+            aria-valuemax={Math.round(clampShare(1, availableHeight, minPanelHeight) * 100)}
+            aria-valuenow={Math.round(displayedShare * 100)}
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onKeyUp={handleKeyUp}
+            onBlur={commit}
+          >
+            <Icon src={DragHandle} size="xs" />
+          </div>
+          <IconButton
+            src={KeyboardArrowDown}
+            iconAs={Icon}
+            alt={moveDownLabel}
+            variant="dark"
+            size="inline"
+            disabled={!canMove(KEYBOARD_STEP)}
+            onClick={() => moveByStep(KEYBOARD_STEP)}
+          />
+        </div>
       </div>
       <div className="resizable-split__pane" style={{ flexGrow: 1 - displayedShare }}>
         {bottom}

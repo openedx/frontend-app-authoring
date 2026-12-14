@@ -157,6 +157,18 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       renderCourseSearchBrowse();
       await screen.findByText('Courses & Content');
       expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Make the associations panel shorter' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Make the associations panel taller' })).not.toBeInTheDocument();
+    });
+
+    it('moves the split with the shorter and taller buttons on desktop', async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderDesktop();
+      const slider = await screen.findByRole('slider', { name: sliderName });
+      expect(screen.getByRole('button', { name: 'Make the associations panel shorter' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Make the associations panel taller' }));
+      expect(slider).toHaveAttribute('aria-valuenow', '55');
+      expect(localStorage.getItem('competency-associations-panel-split')).toBe('0.55');
     });
 
     it('keeps the chosen split when the competency changes', async () => {

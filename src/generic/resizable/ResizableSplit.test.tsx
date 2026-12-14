@@ -46,6 +46,8 @@ const renderSplit = (props: Partial<ResizableSplitProps> = {}) => {
       bottom={<div>Bottom content</div>}
       storageKey="split-key"
       ariaLabel="Resize panels"
+      moveUpLabel="Move up"
+      moveDownLabel="Move down"
       {...props}
     />,
   );
@@ -56,6 +58,8 @@ const renderSplit = (props: Partial<ResizableSplitProps> = {}) => {
     topPane: panes[0],
     bottomPane: panes[1],
     bar: screen.getByRole('slider', { name: 'Resize panels' }),
+    moveUp: screen.queryByRole('button', { name: 'Move up' }) as HTMLButtonElement,
+    moveDown: screen.queryByRole('button', { name: 'Move down' }) as HTMLButtonElement,
   };
 };
 
@@ -183,6 +187,16 @@ describe('<ResizableSplit />', () => {
     expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.5);
   });
 
+  it('moves the split when a drag starts on the bar outside the grip', () => {
+    const { container, topPane, bar } = renderSplit();
+    measure(container);
+    const row = bar.parentElement!; // the empty strip beside the grip has no role or text
+    drag(row, 100, 160);
+    expect(Number(topPane.style.flexGrow)).toBeCloseTo(0.6);
+    expect(bar).toHaveAttribute('aria-valuenow', '60');
+    expect(window.localStorage.getItem('split-key')).toBe('0.6');
+  });
+
   it('follows only the pointer that started the drag', () => {
     const { container, topPane, bar } = renderSplit();
     measure(container);
@@ -277,6 +291,86 @@ describe('<ResizableSplit />', () => {
     const { bar } = renderSplit();
     expect(fireEvent.keyDown(bar, { key: 'ArrowDown' })).toBe(false);
     expect(fireEvent.keyDown(bar, { key: 'Enter' })).toBe(true);
+  });
+
+  describe('move buttons', () => {
+    it('renders a button for each direction, outside the slider and around it in tab order', async () => {
+      const user = userEvent.setup();
+      const { bar, moveUp, moveDown } = renderSplit();
+      expect(moveUp).toBeInTheDocument();
+      expect(moveDown).toBeInTheDocument();
+      expect(bar).not.toContainElement(moveUp);
+      expect(bar).not.toContainElement(moveDown);
+      expect(moveUp.parentElement).toBe(bar.parentElement);
+      expect(moveDown.parentElement).toBe(bar.parentElement);
+      moveUp.focus();
+      await user.tab();
+      expect(bar).toHaveFocus();
+      await user.tab();
+      expect(moveDown).toHaveFocus();
+      expect(moveUp.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(bar.compareDocumentPosition(moveDown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('grows the top pane by one step and stores it at once on "move down", and shrinks it on "move up"', async () => {
+      const user = userEvent.setup();
+      const { bar, moveUp, moveDown } = renderSplit();
+      await user.click(moveDown);
+      expect(bar).toHaveAttribute('aria-valuenow', '55');
+      expect(window.localStorage.getItem('split-key')).toBe('0.55');
+      await user.click(moveUp);
+      await user.click(moveUp);
+      expect(bar).toHaveAttribute('aria-valuenow', '45');
+      expect(window.localStorage.getItem('split-key')).toBe('0.45');
+    });
+
+    it('disables a button at its limit, and leaves the stored share alone', async () => {
+      window.localStorage.setItem('split-key', '0.9');
+      clientHeightSpy.mockReturnValue(0);
+      const user = userEvent.setup();
+      const { container, bar, moveUp, moveDown } = renderSplit();
+      expect(moveDown).toBeEnabled(); // both are enabled until measured
+      clientHeightSpy.mockReturnValue(400); // max becomes 0.7
+      measure(container);
+      expect(bar).toHaveAttribute('aria-valuenow', '70');
+      expect(moveDown).toBeDisabled();
+      expect(moveUp).toBeEnabled();
+      await user.click(moveDown);
+      expect(bar).toHaveAttribute('aria-valuenow', '70');
+      expect(window.localStorage.getItem('split-key')).toBe('0.9');
+    });
+
+    it('leaves nothing pending, so a later click on the slider does not rewrite storage', async () => {
+      window.localStorage.setItem('split-key', '0.9');
+      clientHeightSpy.mockReturnValue(400); // 0.9 displays as 0.7
+      const user = userEvent.setup();
+      const { container, bar, moveUp } = renderSplit();
+      measure(container);
+      await user.click(moveUp); // 0.65, stored
+      expect(Number(window.localStorage.getItem('split-key'))).toBeCloseTo(0.65);
+      window.localStorage.setItem('split-key', '0.123');
+      fireEvent.pointerDown(bar, { clientY: 100, pointerId: 1, button: 0 });
+      fireEvent.pointerUp(bar, { pointerId: 1 });
+      expect(window.localStorage.getItem('split-key')).toBe('0.123');
+    });
+
+    it('steps a following ArrowDown from the displayed value', async () => {
+      const user = userEvent.setup();
+      const { bar, moveUp } = renderSplit();
+      await user.click(moveUp);
+      bar.focus();
+      await user.keyboard('{ArrowDown}');
+      expect(bar).toHaveAttribute('aria-valuenow', '50');
+    });
+
+    it('does not start a drag when a button is pressed', () => {
+      const { container, bar, moveDown } = renderSplit();
+      measure(container);
+      fireEvent.pointerDown(moveDown, { clientY: 100, pointerId: 1, button: 0 });
+      fireEvent.pointerMove(bar, { clientY: 160, pointerId: 1 });
+      fireEvent.pointerUp(moveDown, { pointerId: 1 });
+      expect(bar).toHaveAttribute('aria-valuenow', '50');
+    });
   });
 
   describe('remembering the split', () => {

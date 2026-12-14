@@ -296,6 +296,8 @@ const CourseSearchBrowse = ({ activeCompetency }: CourseSearchBrowseProps) => {
               bottom={content}
               storageKey="competency-associations-panel-split"
               ariaLabel={intl.formatMessage(messages.panelSplitLabel)}
+              moveUpLabel={intl.formatMessage(messages.panelMoveUpLabel)}
+              moveDownLabel={intl.formatMessage(messages.panelMoveDownLabel)}
               minPanelHeightRem={MIN_PANEL_HEIGHT_REM}
             />
           )
