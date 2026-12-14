@@ -60,7 +60,7 @@ describe('UploadWidget', () => {
       201,
       {
         asset: {
-          external_url: 'https://studio.local/asset-v1:course-v1:Org+COURSE+RUN+type@asset+block@my-saved-pdf.pdf',
+          portable_url: 'https://studio.local/asset-v1:course-v1:Org+COURSE+RUN+type@asset+block@my-saved-pdf.pdf',
         },
       },
     );
@@ -82,7 +82,7 @@ describe('UploadWidget', () => {
       .withDelayInMs(1000).reply(
         201,
         {
-          path: '/static/my-saved-pdf.pdf',
+          path: 'static/my-saved-pdf.pdf',
         },
       );
     const screen = renderWidget({ props: defaultProps({ isLibrary: true }), formikProps: defaultFormikProps() });

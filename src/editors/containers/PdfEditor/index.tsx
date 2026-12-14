@@ -9,7 +9,6 @@ import { PdfBlockContextProvider } from '@src/editors/containers/PdfEditor/conte
  */
 const PdfEditor: React.FC<EditorComponent> = (props) => {
   const { blockId } = useEditorContext();
-
   return (
     <PdfBlockContextProvider blockId={blockId}>
       <PdfEditorContainer {...props} />
