@@ -23,8 +23,9 @@ import {
 } from './api';
 
 /**
- * Load the Meilisearch connection details from the CMS: the URL to use, the name of the course or library index, and
- * an API key specific to the current user that allows it to search all content they have permission to view.
+ * Load the search credential of the course or library index from the CMS (the URL to use, the index name and an API
+ * key specific to the current user that allows it to search the content they have permission to view), and build a
+ * client from it.
  */
 export const useContentSearchConnection = (indexType: SearchIndexType): {
   client?: MeiliSearch;
@@ -41,13 +42,14 @@ export const useContentSearchConnection = (indexType: SearchIndexType): {
     refetchOnMount: false,
   });
 
-  const indexName = indexType === 'library' ? connectionDetails?.libraryIndexName : connectionDetails?.courseIndexName;
+  const credential = connectionDetails?.[indexType];
   const client = React.useMemo(() => {
-    if (connectionDetails?.apiKey === undefined || connectionDetails?.url === undefined) {
+    if (credential?.apiKey === undefined || credential?.url === undefined) {
       return undefined;
     }
-    return new MeiliSearch({ host: connectionDetails.url, apiKey: connectionDetails.apiKey });
-  }, [connectionDetails?.apiKey, connectionDetails?.url]);
+    return new MeiliSearch({ host: credential.url, apiKey: credential.apiKey });
+  }, [credential?.apiKey, credential?.url]);
+  const indexName = credential?.indexName;
 
   return { client, indexName, hasConnectionError };
 };

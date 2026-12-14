@@ -30,11 +30,10 @@ const fetchMockResponse = () => {
 };
 
 const mockSplitIndexes = () => {
+  const credential = { engine: 'meilisearch', url: 'http://mock.meilisearch.local' } as const;
   jest.spyOn(api, 'getContentSearchConfig').mockResolvedValue({
-    url: 'http://mock.meilisearch.local',
-    courseIndexName: 'studio_course',
-    libraryIndexName: 'studio_library',
-    apiKey: 'test-key',
+    course: { ...credential, indexName: 'studio_course', apiKey: 'course-key' },
+    library: { ...credential, indexName: 'studio_library', apiKey: 'library-key' },
   });
 };
 
@@ -112,5 +111,21 @@ describe('search manager api hooks', () => {
       expect(result.current.isSuccess).toBeTruthy();
     });
     expect(fetchMock.calls().length).toEqual(1);
+  });
+
+  it.each(
+    [
+      ['course', 'course-key'],
+      ['library', 'library-key'],
+    ] as const,
+  )('searches the %s index with its own key', async (indexType, expectedKey) => {
+    mockSplitIndexes();
+    fetchMockResponse();
+    const { result } = renderHook(() => useGetBlockTypes('filter', indexType), { wrapper });
+    await waitFor(() => {
+      expect(result.current.isPending).toBeFalsy();
+    });
+    const { headers } = fetchMock.lastCall()![1]!;
+    expect(new Headers(headers).get('Authorization')).toEqual(`Bearer ${expectedKey}`);
   });
 });
