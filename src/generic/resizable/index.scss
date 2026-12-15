@@ -53,92 +53,17 @@
 }
 
 .resizable-split__bar {
-  flex: 0 0 auto;
-  min-height: 1.75rem;
-  background-color: var(--pgn-color-light-300);
+  --pgn-size-icon-xs: .875rem;
+
+  flex: 0 0 .875rem;
   cursor: row-resize;
   touch-action: none;
   user-select: none;
+  background-color: var(--pgn-color-light-300);
+  color: var(--pgn-color-gray-500);
 
   &:hover {
     background-color: var(--pgn-color-light-500);
-  }
-}
-
-/* One pill of three segments (up, grip, down) separated by hairlines. */
-.resizable-split__cluster {
-  --resizable-split-border: 1px solid var(--pgn-color-light-700);
-  --resizable-split-segment-hover: var(--pgn-color-light-400);
-
-  display: flex;
-  align-items: stretch;
-  height: 1.625rem;
-  box-sizing: border-box;
-  border: var(--resizable-split-border);
-  border-radius: 999rem;
-  overflow: hidden;
-  background-color: var(--pgn-color-white);
-  color: var(--pgn-color-gray-700);
-  cursor: default;
-
-  /* Only the direct `.btn-icon` properties below lack a Paragon custom property:
-     size, shape, outer rounding, focus ring, pressed background and the disabled opacity. */
-  .btn-icon.btn-icon-inline {
-    --btn-icon-bg-color: transparent;
-    --btn-icon-color: var(--pgn-color-gray-700);
-    --btn-icon-hover-bg-color: var(--resizable-split-segment-hover);
-    --btn-icon-hover-color: var(--pgn-color-gray-700);
-    --btn-icon-focus-bg-color: transparent;
-    --btn-icon-focus-color: var(--pgn-color-gray-700);
-    --btn-icon-box-shadow: none;
-
-    flex: 0 0 1.75rem;
-    width: 1.75rem;
-    height: auto;
-    padding: 0;
-    border-radius: 0;
-    font-size: 1rem;
-    cursor: pointer;
-
-    /* Round the outer end so the focus ring follows the pill. */
-    &:first-child {
-      border-start-start-radius: 999rem;
-      border-end-start-radius: 999rem;
-    }
-
-    &:last-child {
-      border-start-end-radius: 999rem;
-      border-end-end-radius: 999rem;
-    }
-
-    &:active {
-      background-color: var(--pgn-color-light-600);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--pgn-color-info-600);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      --btn-icon-color: var(--pgn-color-gray-300);
-
-      opacity: 1;
-    }
-  }
-}
-
-.resizable-split__handle {
-  --pgn-size-icon-xs: 1.25rem;
-
-  flex: 0 0 2.5rem;
-  box-sizing: border-box;
-  border-inline: var(--resizable-split-border);
-  color: var(--pgn-color-gray-700);
-  cursor: row-resize;
-
-  &:hover {
-    background-color: var(--resizable-split-segment-hover);
   }
 
   &:focus-visible {

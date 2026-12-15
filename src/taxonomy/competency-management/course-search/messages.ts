@@ -198,18 +198,6 @@ const messages = defineMessages({
     description: 'Screen-reader-only text inside the pill on a subsection that is already associated with the '
       + 'active competency.',
   },
-  panelMoveUpLabel: {
-    id: 'course-authoring.competency-management.course-search.panel-move-up-label',
-    defaultMessage: 'Make the associations panel shorter',
-    description: 'Screen-reader name of the button beside the panel divider that moves the divider up one step, '
-      + 'making the associations panel shorter.',
-  },
-  panelMoveDownLabel: {
-    id: 'course-authoring.competency-management.course-search.panel-move-down-label',
-    defaultMessage: 'Make the associations panel taller',
-    description: 'Screen-reader name of the button beside the panel divider that moves the divider down one step, '
-      + 'making the associations panel taller.',
-  },
   panelSplitLabel: {
     id: 'course-authoring.competency-management.course-search.panel-split-label',
     defaultMessage: 'Resize the associations and content panels',

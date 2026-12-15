@@ -143,47 +143,35 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
   });
 
   describe('panel divider', () => {
-    const sliderName = 'Resize the associations and content panels';
+    const separatorName = 'Resize the associations and content panels';
 
-    it('renders a labelled slider between the two panels on desktop', async () => {
+    it('renders a labelled separator between the two panels on desktop', async () => {
       renderDesktop();
-      const slider = await screen.findByRole('slider', { name: sliderName });
-      expect(slider).toHaveAttribute('aria-orientation', 'vertical');
+      const separator = await screen.findByRole('separator', { name: separatorName });
+      expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
       expect(screen.getByText('Competency Criteria Associations')).toBeInTheDocument();
       expect(screen.getByText('Courses & Content')).toBeInTheDocument();
     });
 
-    it('renders no slider below the desktop breakpoint', async () => {
+    it('renders no separator below the desktop breakpoint', async () => {
       renderCourseSearchBrowse();
       await screen.findByText('Courses & Content');
-      expect(screen.queryByRole('slider')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Make the associations panel shorter' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Make the associations panel taller' })).not.toBeInTheDocument();
-    });
-
-    it('moves the split with the shorter and taller buttons on desktop', async () => {
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      renderDesktop();
-      const slider = await screen.findByRole('slider', { name: sliderName });
-      expect(screen.getByRole('button', { name: 'Make the associations panel shorter' })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Make the associations panel taller' }));
-      expect(slider).toHaveAttribute('aria-valuenow', '55');
-      expect(localStorage.getItem('competency-associations-panel-split')).toBe('0.55');
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     });
 
     it('keeps the chosen split when the competency changes', async () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { rerender } = renderDesktop();
-      const slider = await screen.findByRole('slider', { name: sliderName });
-      slider.focus();
+      const separator = await screen.findByRole('separator', { name: separatorName });
+      separator.focus();
       await user.keyboard('{ArrowDown}');
-      expect(slider).toHaveAttribute('aria-valuenow', '55');
+      expect(separator).toHaveAttribute('aria-valuenow', '55');
       rerender(
         <ResponsiveContext.Provider value={{ width: breakpoints.large.minWidth }}>
           {courseSearchBrowseTree({ id: 2, value: 'Other Competency' })}
         </ResponsiveContext.Provider>,
       );
-      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '55');
+      expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '55');
       expect(localStorage.getItem('competency-associations-panel-split')).toBe('0.55');
     });
 
@@ -196,10 +184,10 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
         ({ fontSize: '20px', getPropertyValue: () => '' }) as unknown as CSSStyleDeclaration;
       try {
         renderDesktop();
-        const slider = await screen.findByRole('slider', { name: sliderName });
-        slider.focus();
+        const separator = await screen.findByRole('separator', { name: separatorName });
+        separator.focus();
         await user.keyboard('{ArrowUp>10/}');
-        expect(slider).toHaveAttribute('aria-valuenow', '32'); // 16 * 20px / 1000px
+        expect(separator).toHaveAttribute('aria-valuenow', '32'); // 16 * 20px / 1000px
       } finally {
         window.getComputedStyle = originalGetComputedStyle;
         clientHeightSpy.mockRestore();
