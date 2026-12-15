@@ -714,7 +714,7 @@ describe('header utils', () => {
         isLoading: false,
         isAuthzEnabled: false,
         canViewCourse: true,
-        canManageLibraryUpdates: true,
+        canViewLibraryUpdates: true,
         canViewAdvancedSettings: true,
       } as ReturnType<typeof useCourseUserPermissions>);
     });
