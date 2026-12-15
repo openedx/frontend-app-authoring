@@ -176,26 +176,28 @@ export const useUpdateCompetencyCriteriaRule = () => {
 };
 
 /**
- * Build the mutation to delete a group (`#709`). It refetches the groups on success and failure alike,
- * and stays pending until that refetch lands.
+ * Build the mutation to delete a group (`#709`). It refetches the groups on success, and on failure only when the
+ * server answered with a 4xx. It stays pending until a refetch it started lands.
  */
 export const useDeleteCompetencyCriteriaGroup = () => {
   const queryClient = useQueryClient();
   return useMutation<void, AxiosError, { tagId: number; groupId: number; }>({
     mutationFn: ({ tagId, groupId }) => api.deleteCompetencyCriteriaGroup(tagId, groupId),
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
 /**
- * Build the mutation to delete one criterion (`#674`). It refetches the groups on success and failure alike,
- * and stays pending until that refetch lands.
+ * Build the mutation to delete one criterion (`#674`). It refetches the groups on success, and on failure only when
+ * the server answered with a 4xx. It stays pending until a refetch it started lands.
  */
 export const useDeleteCompetencyCriterion = () => {
   const queryClient = useQueryClient();
   return useMutation<void, AxiosError, { tagId: number; criterionId: number; }>({
     mutationFn: ({ tagId, criterionId }) => api.deleteCompetencyCriterion(tagId, criterionId),
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
@@ -220,8 +222,10 @@ export class RuleBoxDeleteError extends Error {
  * sequential, because a failed run has to stop at its first failure with a known number of criteria removed. It then
  * throws a `RuleBoxDeleteError` carrying that number. A 404 means the criterion is already gone, so it counts as
  * removed and the run goes on.
- * `onSettled` returns the refetch promise, so `isPending` stays true until the panel is fresh. Otherwise the stale
- * box would briefly show an enabled ⋮ whose next click re-sends ids that are already gone.
+ * It refetches the groups on success. On failure it refetches when part of the box was removed, or when the failed
+ * request got a 4xx, and not on a 5xx or no response. The refetch promise is returned, so `isPending` stays true
+ * until the panel is fresh. Otherwise the stale box would briefly show an enabled ⋮ whose next click re-sends ids
+ * that are already gone.
  */
 export const useDeleteCompetencyRuleBox = () => {
   const queryClient = useQueryClient();
@@ -239,7 +243,13 @@ export const useDeleteCompetencyRuleBox = () => {
         removedCount += 1;
       }
     },
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    // Part of the box is gone, so the groups changed even when the failure was a 5xx or no response.
+    onError: (error, { tagId }) => (
+      error.removedCount > 0
+        ? refreshCompetencyCriteriaGroups(queryClient, tagId)
+        : refreshGroupsAfterRejectedSave(queryClient, tagId, error.cause)
+    ),
   });
 };
 
