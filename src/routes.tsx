@@ -255,8 +255,8 @@ const lazyCourseUnitPage = async () => {
   return { Component: module.default };
 };
 
-// Pages that need the Pages & Resources permissions: they sit under its access guard.
-const pagesAndResourcesRoutes: RoleRouteObject[] = [
+// Pages that need the Pages & Resources permissions: they sit under its access guard. Exported for tests.
+export const pagesAndResourcesRoutes: RoleRouteObject[] = [
   {
     id: 'org.openedx.frontend.route.authoring.course.pagesAndResources',
     path: 'pages-and-resources',

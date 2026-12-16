@@ -12,9 +12,20 @@ import {
   initializeMocks,
 } from '@src/testUtils';
 import * as apiHooksModule from '@src/taxonomy/data/apiHooks';
-import * as treeTableModule from '@src/taxonomy/tree-table';
+import { TreeTableContext } from '@src/taxonomy/tree-table';
 import * as hooksModule from './hooks';
 import TagListTable from './TagListTable';
+
+// `TableView` is a re-export, which `jest.spyOn` cannot replace. A test that needs its own sets `mockTableView`.
+let mockTableView = null;
+jest.mock('@src/taxonomy/tree-table', () => {
+  const actual = jest.requireActual('@src/taxonomy/tree-table');
+  const { createElement } = jest.requireActual('react');
+  return {
+    ...actual,
+    TableView: (props) => createElement(mockTableView ?? actual.TableView, props),
+  };
+});
 
 let axiosMock;
 const adminUser = {
@@ -1336,14 +1347,15 @@ describe('<TagListTable /> pagination transition behavior', () => {
       startEditRow: jest.fn(),
       validate: jest.fn(() => true),
     });
-    jest.spyOn(treeTableModule, 'TableView').mockImplementation(() => {
-      tableViewProps = React.useContext(treeTableModule.TreeTableContext);
+    mockTableView = function MockTableView() {
+      tableViewProps = React.useContext(TreeTableContext);
       return <div data-testid="mock-table-view" />;
-    });
+    };
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+    mockTableView = null;
   });
 
   it('transitions from preview mode back to view mode on pagination changes', async () => {

@@ -97,7 +97,7 @@ export async function fetchVideoList(courseId: string): Promise<{ videos: ApiVid
   return camelCaseObject(data);
 }
 
-interface TranscriptRequest {
+export interface TranscriptRequest {
   videoId: string;
   language: string;
   apiUrl: string;

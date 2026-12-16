@@ -6,8 +6,9 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { IntlProvider, SiteProvider, initializeMockApp } from '@openedx/frontend-base';
+import { IntlProvider, initializeMockApp } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
+import { makeTestUser } from '@src/testUtils';
 import BrokenLinkTable from './BrokenLinkTable';
 import { Unit, Filters } from '../types';
 
@@ -68,7 +69,7 @@ const BrokenLinkTableWrapper: React.FC<BrokenLinkTableWrapperProps> = ({
   filters = { brokenLinks: true, lockedLinks: false, externalForbiddenLinks: false },
   ...props
 }) => (
-  <SiteProvider>
+  <MemoryRouter>
     <IntlProvider locale="en" messages={{}}>
       <BrokenLinkTable
         unit={unit || createMockUnit([createMockBlock()])}
@@ -77,7 +78,7 @@ const BrokenLinkTableWrapper: React.FC<BrokenLinkTableWrapperProps> = ({
         {...props}
       />
     </IntlProvider>
-  </SiteProvider>
+  </MemoryRouter>
 );
 
 const intlWrapper = (ui: React.ReactElement) =>
@@ -92,14 +93,7 @@ const intlWrapper = (ui: React.ReactElement) =>
 describe('BrokenLinkTable', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
+    initializeMockApp({ authenticatedUser: makeTestUser({ administrator: true }) });
   });
 
   const mockUnitWithPreviousRunLinks: Unit = {

@@ -1,8 +1,9 @@
-import React from 'react';
-import { IntlProvider, initializeMockApp, SiteProvider } from '@openedx/frontend-base';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  userEvent,
+} from '@src/testUtils';
 
 import { TaxonomyType } from '../data/constants';
 import { TaxonomyCard } from '.';
@@ -27,31 +28,17 @@ const data: TaxonomyCardData = {
   tagsCount: 0,
 };
 
-const queryClient = new QueryClient();
-
+// `render()` gives the card the router, intl, site and query client it gets in the site.
 const TaxonomyCardComponent = ({ original }: { original: TaxonomyCardData; }) => (
-  <SiteProvider>
-    <IntlProvider locale="en" messages={{}}>
-      <QueryClientProvider client={queryClient}>
-        <TaxonomyCard
-          original={original}
-        />
-      </QueryClientProvider>
-    </IntlProvider>
-  </SiteProvider>
+  <TaxonomyCard
+    original={original}
+  />
 );
 
 describe('<TaxonomyCard />', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
+    initializeMocks({ user: { administrator: true } });
   });
 
   it('should render title and description of the card', () => {

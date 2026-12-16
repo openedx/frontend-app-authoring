@@ -2,6 +2,8 @@ import 'file-saver';
 import MockAdapter from 'axios-mock-adapter';
 import { initializeMockApp, getAuthenticatedHttpClient, getHttpClient } from '@openedx/frontend-base';
 
+import { makeTestUser } from '@src/testUtils';
+
 import {
   getDownload,
   getVideosUrl,
@@ -18,14 +20,7 @@ let axiosUnauthenticatedMock: MockAdapter;
 
 describe('api.js', () => {
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
+    initializeMockApp({ authenticatedUser: makeTestUser({ administrator: true }) });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     axiosUnauthenticatedMock = new MockAdapter(getHttpClient());
   });

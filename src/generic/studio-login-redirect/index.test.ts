@@ -36,28 +36,37 @@ const initialStudio = {
 };
 const studio = { ...initialStudio };
 
+/*
+ * Where `Request` exists, as in a browser (and in this test environment), axios's `fetch` adapter calls
+ * `fetch(request, fetchOptions)`: the URL and the abort signal are on the `Request`, and the second argument carries
+ * the `fetchOptions` the caller gave (`mode`, `cache`, `redirect`).
+ */
+type FetchInput = string | Request;
+const urlOf = (input: FetchInput) => (typeof input === 'string' ? input : input.url);
+
 /** A request that never gets an answer, until it is aborted. */
-const stall = (init?: RequestInit) =>
+const stall = (input: FetchInput, init?: RequestInit) =>
   new Promise((_resolve, reject) => {
-    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    const signal = init?.signal ?? (typeof input === 'string' ? undefined : input.signal);
+    signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
   });
 
 /** A `fetch` response, as far as axios reads it. */
 const fetchResponse = (type: ResponseType, status: number) => ({ type, status, text: async () => '' });
 
 const mockStudioFetch = () => {
-  global.fetch = jest.fn(async (_url: string, init?: RequestInit) => {
+  global.fetch = jest.fn(async (input: FetchInput, init?: RequestInit) => {
     if (init?.mode === 'no-cors') {
       // The silent sign-in: Studio's login creates a session if the user is signed in to the LMS.
       if (studio.signInStalls) {
-        return stall(init);
+        return stall(input, init);
       }
       await studio.signInDone;
       studio.hasSession = studio.lmsSignedIn;
       return fetchResponse('opaque', 0);
     }
     if (studio.checkStalls) {
-      return stall(init);
+      return stall(input, init);
     }
     await studio.checkDone;
     if (studio.checkFails) {
@@ -68,7 +77,7 @@ const mockStudioFetch = () => {
     }
     return studio.checkAnswers401 ? fetchResponse('cors', 401) : fetchResponse('opaqueredirect', 0);
   }) as unknown as typeof fetch;
-  // axios found no `fetch` when it loaded (jsdom has none): its `fetch` adapter uses this one instead.
+  // axios's `fetch` adapter took the global `fetch` when it loaded: have it use this one instead.
   getHttpClient().defaults.env = { ...getHttpClient().defaults.env, fetch: global.fetch };
 };
 
@@ -153,7 +162,7 @@ describe('studio login redirect', () => {
       await expect(get('/course_info_update/course-v1:org+101+run/')).resolves.toMatchObject({ status: 200 });
 
       expect(signInRequests()).toHaveLength(1);
-      const loginUrl = new URL(signInRequests()[0][0]);
+      const loginUrl = new URL(urlOf(signInRequests()[0][0]));
       expect(loginUrl.pathname).toEqual('/login/');
       expect(loginUrl.searchParams.get('next')).toEqual('/xblock/');
       expect(assign).not.toHaveBeenCalled();

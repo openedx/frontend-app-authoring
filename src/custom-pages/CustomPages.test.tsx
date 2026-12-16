@@ -19,6 +19,7 @@ import {
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { getCourseDetailsUrl } from '@src/data/api';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { verticalSortableListCollisionDetection } from '@src/generic/DraggableList/verticalSortableList';
 import CustomPages from './CustomPages';
 import { getApiBaseUrl, getTabHandlerUrl } from './data/api';
 import { customPagesQueryKeys } from './data/apiHooks';
@@ -138,8 +139,6 @@ describe('CustomPages', () => {
   });
 
   it('should post reordered pages to /reorder endpoint', async () => {
-    // FB-TODO(custom-pages): use a relative path inside import(): tsc-alias does not rewrite @src there
-    const { verticalSortableListCollisionDetection } = await import('@src/generic/DraggableList/verticalSortableList');
     const twoPages = [
       { ...generateFetchPageApiResponse()[0], id: 'mOckID1', name: 'Page 1' },
       { ...generateFetchPageApiResponse()[0], id: 'mOckID2', name: 'Page 2', tab_id: 'static_tab_2' },

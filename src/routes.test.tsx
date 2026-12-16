@@ -2,7 +2,6 @@ import { readFileSync } from 'fs';
 import path from 'path';
 
 import {
-  getAppConfig,
   getSiteConfig,
   getUrlByRouteRole,
   initializeMockApp,
@@ -30,6 +29,7 @@ import { useCourseUserPermissions } from './authz/hooks';
 import app from './app';
 import * as constants from './constants';
 import routes from './routes';
+import { makeTestUser } from './testUtils';
 
 // Every page is mocked: these tests are about the tree, not the pages.
 jest.mock('./Main', () => ({ __esModule: true, default: jest.requireActual('react-router-dom').Outlet }));
@@ -285,8 +285,15 @@ describe('the route tree', () => {
   });
 });
 
+/**
+ * Puts the real app, and its route tree mounted at `/authoring`, in the site config in place of the test site's
+ * Authoring entry (whose root is `/`). In a `beforeEach`: the harness puts the test site config back before every test.
+ */
+const useRealApp = () => {
+  setSiteConfig({ ...getSiteConfig(), apps: [app] });
+};
+
 describe('role resolution', () => {
-  const originalSiteConfig = getSiteConfig();
   // The roles of other apps that Authoring links to.
   const otherAppsRoles = ['adminConsoleRole', 'learningRole', 'learningCourseRole', 'logoutRole'];
   const expectedPaths: Record<string, string> = {
@@ -301,13 +308,7 @@ describe('role resolution', () => {
     authoringEmbedRole: '/authoring/component-picker',
   };
 
-  beforeAll(() => {
-    setSiteConfig({ ...originalSiteConfig, apps: [app] });
-  });
-
-  afterAll(() => {
-    setSiteConfig(originalSiteConfig);
-  });
+  beforeEach(useRealApp);
 
   it('knows where each of the Authoring roles in src/constants.ts resolves to', () => {
     const authoringRoleNames = Object.keys(constants)
@@ -340,30 +341,8 @@ describe('loaders', () => {
     ['course.videos', 'ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN'],
     ['course.certificates', 'ENABLE_CERTIFICATE_PAGE'],
   ];
-  let originalAppConfig: Record<string, unknown>;
-  const originalSiteConfig = getSiteConfig();
-
   // The real tree, mounted at `/authoring`, whatever root the test site gives Authoring.
-  beforeAll(() => {
-    setSiteConfig({ ...originalSiteConfig, apps: [app] });
-  });
-
-  afterAll(() => {
-    setSiteConfig(originalSiteConfig);
-  });
-
-  beforeEach(() => {
-    originalAppConfig = getAppConfig(constants.appId);
-  });
-
-  afterEach(() => {
-    mergeAppConfig(
-      constants.appId,
-      Object.fromEntries(
-        flaggedRoutes.map(([, flag]) => [flag, originalAppConfig[flag] ?? null]),
-      ),
-    );
-  });
+  beforeEach(useRealApp);
 
   it.each(flaggedRoutes)('makes %s not found while %s is off', async (id, flag) => {
     mergeAppConfig(constants.appId, { [flag]: false });
@@ -399,12 +378,7 @@ describe('loaders', () => {
 
 describe('rendering the tree', () => {
   const allowAll = { isLoading: false, canViewPagesAndResources: true, canManagePagesAndResources: true };
-  const originalSiteConfig = getSiteConfig();
   let warn: jest.SpyInstance;
-
-  afterAll(() => {
-    setSiteConfig(originalSiteConfig);
-  });
 
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -420,11 +394,10 @@ describe('rendering the tree', () => {
   });
 
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: { userId: 3, username: 'abc123', administrator: true, roles: [], email: '', name: '' },
-    });
-    // The real tree, mounted at `/authoring`, whatever root the test site gives Authoring.
-    setSiteConfig({ ...getSiteConfig(), apps: [app] });
+    initializeMockApp({ authenticatedUser: makeTestUser({ administrator: true }) });
+    // The real tree, mounted at `/authoring`, whatever root the test site gives Authoring. After
+    // `initializeMockApp()`, which merges the test site's apps back in.
+    useRealApp();
     mockEditable = true;
     jest.mocked(useCourseUserPermissions).mockReturnValue(allowAll as never);
   });
