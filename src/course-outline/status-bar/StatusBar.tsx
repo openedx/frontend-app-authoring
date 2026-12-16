@@ -24,7 +24,6 @@ import { getVideoSharingOptionText } from '@src/course-outline/utils';
 import { useHelpUrls } from '@src/help-urls/hooks';
 
 import messages from './messages';
-import { NotificationStatusIcon } from './NotificationStatusIcon';
 import { getAuthoringPath } from '@src/paths';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
@@ -308,7 +307,6 @@ export const StatusBar = ({
           videoSharingOptions={videoSharingOptions}
         />
       )}
-      <NotificationStatusIcon />
     </Stack>
   );
 };
