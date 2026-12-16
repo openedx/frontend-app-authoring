@@ -21,19 +21,22 @@ const defaults: Record<string, unknown> = { ...defaultConfig };
 const flagKeys = Object.keys(defaults).filter(key => typeof defaults[key] === 'boolean');
 
 describe('normalizeAuthoringConfig', () => {
-  it.each([
-    [true, true],
-    [false, false],
-    ['true', true],
-    ['false', false],
-    ['TRUE', true],
-    ['False', false],
-  ])('reads the flag %p as %p', (value, expected) => {
-    expect(normalizeAuthoringConfig({ ENABLE_ACCESSIBILITY_PAGE: value }).ENABLE_ACCESSIBILITY_PAGE).toBe(expected);
-    expect(normalizeAuthoringConfig({ ENABLE_CERTIFICATE_PAGE: value }).ENABLE_CERTIFICATE_PAGE).toBe(expected);
+  it.each([true, 'true'])('reads the flag %p as on', (value) => {
+    // One flag that defaults to false and one that defaults to true.
+    expect(normalizeAuthoringConfig({ ENABLE_ACCESSIBILITY_PAGE: value }).ENABLE_ACCESSIBILITY_PAGE).toBe(true);
+    expect(normalizeAuthoringConfig({ ENABLE_CERTIFICATE_PAGE: value }).ENABLE_CERTIFICATE_PAGE).toBe(true);
   });
 
-  it.each([undefined, null, '', 'yes', 1])('gives the flag its default for %p', (value) => {
+  // As `master` read them (`=== 'true'`), whatever the flag's default.
+  it.each([false, 'false', 'TRUE', 'True', ' true', '', '0', '1', 'no', 'yes', 0, 1, {}, []])(
+    'reads the flag %p as off',
+    (value) => {
+      expect(normalizeAuthoringConfig({ ENABLE_ACCESSIBILITY_PAGE: value }).ENABLE_ACCESSIBILITY_PAGE).toBe(false);
+      expect(normalizeAuthoringConfig({ ENABLE_CERTIFICATE_PAGE: value }).ENABLE_CERTIFICATE_PAGE).toBe(false);
+    },
+  );
+
+  it.each([undefined, null])('gives the flag its default for %p', (value) => {
     // One flag that defaults to false and one that defaults to true.
     expect(normalizeAuthoringConfig({ ENABLE_ACCESSIBILITY_PAGE: value }).ENABLE_ACCESSIBILITY_PAGE).toBe(false);
     expect(normalizeAuthoringConfig({ ENABLE_CERTIFICATE_PAGE: value }).ENABLE_CERTIFICATE_PAGE).toBe(true);

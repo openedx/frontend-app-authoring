@@ -20,9 +20,9 @@ On a site that loads its runtime config from the LMS (`runtimeConfigJsonUrl` poi
 
 Values that arrive as strings are converted:
 
-- A flag (a `boolean` below) is `true` or `false`, or the strings `'true'` or `'false'` in any case.
-- `LIBRARY_UNSUPPORTED_BLOCKS` is an array of block types, or a comma-separated string of them. The empty string is the empty list. Prefer the string form: frontend-base deep-merges an array over the default one index by index, so an array shorter than the default keeps the default's tail.
-- Anything missing, `null`, or of another form gets the default.
+- A flag (a `boolean` below) is on when set to `true` or to the string `'true'`. Set to any other value (`false`, `'false'`, `'TRUE'`, `''`, `'0'`, `1`, ...), it is off, even where its default is `true`. A flag that is not set, or set to `null`, gets its default. As before the move to frontend-base, only `'true'` (and now the boolean `true` too) turns a flag on.
+- `LIBRARY_UNSUPPORTED_BLOCKS` is an array of block types, or a comma-separated string of them. The empty string is the empty list. Prefer the string form: frontend-base deep-merges an array over the default one index by index, so an array shorter than the default keeps the default's tail. A value of any other form gets the default.
+- Any other key that is not set, or set to `null`, gets its default.
 
 "Before" says where the value came from before Authoring moved to frontend-base: `.env` and the `mergeConfig()` block of the old `src/index.jsx` (build time, overridable by the LMS's MFE config API at runtime), `process.env` alone (build time only), `env.config.jsx`, or the MFE config API alone.
 

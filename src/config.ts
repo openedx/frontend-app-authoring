@@ -77,19 +77,10 @@ export const defaultConfig: AuthoringConfig = {
 };
 
 const toFlag = (value: unknown, fallback: boolean): boolean => {
-  if (typeof value === 'boolean') {
-    return value;
+  if (value === undefined || value === null) {
+    return fallback;
   }
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === 'true') {
-      return true;
-    }
-    if (normalized === 'false') {
-      return false;
-    }
-  }
-  return fallback;
+  return value === true || value === 'true';
 };
 
 const toList = (value: unknown, fallback: string[]): string[] => {
@@ -106,9 +97,12 @@ const toList = (value: unknown, fallback: string[]): string[] => {
  * Turns resolved app config into an `AuthoringConfig`. Operators and the LMS's site config API may deliver values as
  * strings, so:
  *
- * - a flag is a boolean, or the string `'true'` or `'false'` (any case);
- * - `LIBRARY_UNSUPPORTED_BLOCKS` is an array, or a comma-separated string (`''` is the empty list);
- * - anything missing, `null`, or not of the expected form gets the key's default.
+ * - a flag that is missing or `null` gets its default. Otherwise, as `master` read flags, it is on for `true` or the
+ *   string `'true'`, and off for any other value (`false`, `'false'`, `'TRUE'`, `''`, `'0'`, `1`, ...), whatever its
+ *   default;
+ * - `LIBRARY_UNSUPPORTED_BLOCKS` is an array, or a comma-separated string (`''` is the empty list). Anything else gets
+ *   its default;
+ * - any other key that is missing or `null` gets its default.
  *
  * Keys that are not in `AuthoringConfig` are left out.
  */
