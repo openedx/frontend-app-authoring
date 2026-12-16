@@ -18,7 +18,7 @@ export type UnitSidebarPages = {
 };
 
 const getUnitSidebarPages = (readOnly: boolean, disableAdd: boolean, canEditCourseContent: boolean) => {
-  const showAlignSidebar = getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true';
+  const showAlignSidebar = getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES;
 
   return {
     info: {

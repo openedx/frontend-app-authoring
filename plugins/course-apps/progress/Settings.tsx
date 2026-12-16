@@ -15,8 +15,7 @@ const ProgressSettings = ({ onClose }: { onClose: () => void; }) => {
   const settingsName = 'disableProgressGraph';
   const { value: disableProgressGraph, isLoading, isError } = useAppSetting(settingsName);
   const updateCourseAdvancedSettingsMutation = useUpdateCourseAdvancedSettings(courseId);
-  const showProgressGraphSetting =
-    getAuthoringConfig().ENABLE_PROGRESS_GRAPH_SETTINGS.toString().toLowerCase() === 'true';
+  const showProgressGraphSetting = getAuthoringConfig().ENABLE_PROGRESS_GRAPH_SETTINGS;
 
   const handleSettingsSave = async (values) => {
     if (showProgressGraphSetting) {

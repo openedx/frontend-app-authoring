@@ -77,7 +77,7 @@ const BbbSettings = ({
       </Form.Group>
 
       <Hyperlink
-        destination={getAuthoringConfig().BBB_LEARN_MORE_URL}
+        destination={getAuthoringConfig().BBB_LEARN_MORE_URL ?? ''}
         target="_blank"
         rel="noopener noreferrer"
         showLaunchIcon

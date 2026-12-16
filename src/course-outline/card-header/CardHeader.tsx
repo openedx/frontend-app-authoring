@@ -312,7 +312,7 @@ const CardHeader = ({
           {(isVertical || isSequential) && (
             <CardStatus status={status} showDiscussionsEnabledBadge={showDiscussionsEnabledBadge || false} />
           )}
-          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && canManageTags && !!contentTagCount && (
+          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && canManageTags && !!contentTagCount && (
             <TagCount count={contentTagCount} onClick={openManageTagsDrawer} />
           )}
           {extraActionsComponent}
@@ -369,7 +369,7 @@ const CardHeader = ({
                 >
                   <FormattedMessage {...messages.menuConfigure} />
                 </Dropdown.Item>
-                {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && canManageTags && (
+                {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && canManageTags && (
                   <Dropdown.Item
                     data-testid={`${namePrefix}-card-header__menu-manage-tags-button`}
                     disabled={editMutation.isPending}

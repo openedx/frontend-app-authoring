@@ -62,7 +62,7 @@ const PageAlerts = ({
   });
 
   const getAssetsUrl = () => {
-    if (getAuthoringConfig().ENABLE_ASSETS_PAGE === 'true') {
+    if (getAuthoringConfig().ENABLE_ASSETS_PAGE) {
       return `/course/${courseId}/assets/`;
     }
     return `${getSiteConfig().cmsBaseUrl}/assets/${courseId}`;

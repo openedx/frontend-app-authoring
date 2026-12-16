@@ -64,7 +64,7 @@ const LegacySidebar = ({
           <SidebarSection data-testid="course-unit-sidebar">
             <PublishControls blockId={blockId} />
           </SidebarSection>
-          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && (
+          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && (
             <SidebarSection className="tags-sidebar">
               <TagsSidebarControls readOnly={readOnly} canManageTags={canManageTags} />
             </SidebarSection>

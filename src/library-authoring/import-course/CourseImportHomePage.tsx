@@ -22,7 +22,7 @@ import messages from './messages';
 const ImportCourseButton = () => {
   const navigate = useNavigate();
 
-  if ([true, 'true'].includes(getAuthoringConfig().ENABLE_COURSE_IMPORT_IN_LIBRARY)) {
+  if (getAuthoringConfig().ENABLE_COURSE_IMPORT_IN_LIBRARY) {
     return (
       <Button iconBefore={Add} onClick={() => navigate('courses')}>
         <FormattedMessage {...messages.importCourseButton} />

@@ -34,7 +34,7 @@ describe('pluginConfig', () => {
     expect(quickbarsSelectionToolbar).toBe(false);
     expect(config.powerpaste_allow_local_images).toBe(true);
     expect(config.powerpaste_word_import).toBe('clean'); // operator override wins over the default
-    expect(config.a11ychecker_level).toBe('aaa');
+    expect(config).toHaveProperty('a11ychecker_level', 'aaa');
   });
 
   test('adds the accessibility checker button to the expandable editor quickbar', () => {

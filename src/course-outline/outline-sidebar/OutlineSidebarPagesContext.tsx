@@ -36,7 +36,7 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
       title: messages.sidebarButtonAdd,
     },
   }),
-  ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && {
+  ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && {
     align: {
       component: OutlineAlignSidebar,
       icon: Tag,

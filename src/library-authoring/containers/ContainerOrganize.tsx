@@ -73,7 +73,7 @@ const ContainerOrganize = () => {
 
   return (
     <Stack gap={3}>
-      {[true, 'true'].includes(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES)
+      {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES
         && (
           <Collapsible.Advanced
             open={tagsCollapseIsOpen}

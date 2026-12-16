@@ -1,5 +1,4 @@
 import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
-import { getConfig, setConfig } from '@edx/frontend-platform';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
@@ -650,24 +649,14 @@ describe('header utils', () => {
   });
 
   describe('useLibrarySettingsMenuItems', () => {
-    let originalConfig: any;
-
-    beforeEach(() => {
-      // FB-TODO(header): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
-      originalConfig = { ...getConfig() };
-    });
-
     afterEach(() => {
-      // FB-TODO(header): setConfig() is gone: use mergeSiteConfig() or mergeAppConfig(appId, ...)
-      setConfig(originalConfig);
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
     });
 
     it('should contain team access url', () => {
-      // FB-TODO(header): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
-      const configWithoutAdminConsole = { ...getConfig() };
-      delete configWithoutAdminConsole.ADMIN_CONSOLE_URL;
-      // FB-TODO(header): setConfig() is gone: use mergeSiteConfig() or mergeAppConfig(appId, ...)
-      setConfig(configWithoutAdminConsole);
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
 
       const items =
         renderHook(() => useLibrarySettingsMenuItems('library-123', false), { wrapper: createWrapper() }).result

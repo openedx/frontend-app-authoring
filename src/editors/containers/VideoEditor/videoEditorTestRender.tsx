@@ -9,7 +9,7 @@ import { initialVideoState, type VideoState } from './data/videoState';
 import { VideoEditorProvider } from './VideoEditorContext';
 
 /** The Studio the editors talk to in tests: the `STUDIO_BASE_URL` setting. */
-export const studioBaseUrl = (): string => getSiteConfig().cmsBaseUrl;
+export const studioBaseUrl = (): string => getSiteConfig().cmsBaseUrl ?? '';
 export const courseId = 'course-v1:Org+TS100+24';
 export const courseBlockId = 'block-v1:Org+TS100+24+type@video+block@123';
 export const libraryId = 'lib:Org:lib1';

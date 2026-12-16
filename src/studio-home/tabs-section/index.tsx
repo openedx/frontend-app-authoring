@@ -91,7 +91,7 @@ const TabsSection = ({
       );
     }
 
-    if (getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true') {
+    if (getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES) {
       tabs.push(
         <Tab
           key={TABS_LIST.taxonomies}

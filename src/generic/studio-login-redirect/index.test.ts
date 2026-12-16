@@ -732,7 +732,7 @@ describe('studio login redirect', () => {
     it('goes to Studio home after the login, not to a second copy of this page', () => {
       const loginUrl = new URL(getStudioLoginUrl());
 
-      expect(loginUrl.origin).toEqual(new URL(getSiteConfig().cmsBaseUrl).origin);
+      expect(loginUrl.origin).toEqual(new URL(getSiteConfig().cmsBaseUrl ?? '').origin);
       expect(loginUrl.pathname).toEqual('/login/');
       expect(loginUrl.searchParams.has('next')).toBe(false);
     });

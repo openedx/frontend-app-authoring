@@ -18,7 +18,7 @@ import { useCourseBestPractices, useCourseLaunch } from './data/apiHooks';
 const CourseChecklist = () => {
   const intl = useIntl();
   const { courseId, courseDetails } = useCourseAuthoringContext();
-  const enableQuality = getAuthoringConfig().ENABLE_CHECKLIST_QUALITY === 'true';
+  const enableQuality = getAuthoringConfig().ENABLE_CHECKLIST_QUALITY;
 
   const {
     data: bestPracticeData,

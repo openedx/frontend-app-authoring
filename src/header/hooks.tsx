@@ -65,7 +65,7 @@ export const useContentMenuItems = (courseId: string) => {
   ];
 
   if (
-    getAuthoringConfig().ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN === 'true' ||
+    getAuthoringConfig().ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN ||
     waffleFlags.useNewVideoUploadsPage
   ) {
     items.push({
@@ -143,7 +143,7 @@ export const useSettingMenuItems = (courseId: string) => {
       }] :
       []),
   ];
-  if (getAuthoringConfig().ENABLE_CERTIFICATE_PAGE === 'true' && perms.canViewCertificates) {
+  if (getAuthoringConfig().ENABLE_CERTIFICATE_PAGE && perms.canViewCertificates) {
     items.push({
       href: `/course/${courseId}/certificates`,
       title: intl.formatMessage(messages['header.links.certificates']),
@@ -175,7 +175,7 @@ export const useToolsMenuItems = (courseId: string) => {
         title: intl.formatMessage(messages['header.links.exportCourse']),
       }]
       : []),
-    ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && perms.canExportTags
+    ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && perms.canExportTags
       ? [{
         href: `${studioBaseUrl}/course/${courseId}#export-tags`,
         title: intl.formatMessage(messages['header.links.exportTags']),

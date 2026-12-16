@@ -9,7 +9,7 @@ import { getXBlockAssetsApiUrl } from '../../../../library-authoring/data/api';
 type UrlFunction = (args: Record<string, string>) => string;
 
 /** Read on every call, not at module load, so a config change made at runtime (or in a test) applies. */
-const studioBaseUrl = (): string => getSiteConfig().cmsBaseUrl;
+const studioBaseUrl = (): string => getSiteConfig().cmsBaseUrl ?? '';
 
 export const libraryV1 = ({ learningContextId }) => (
   `${studioBaseUrl()}/library/${learningContextId}`

@@ -87,7 +87,7 @@ const ComponentManagement = () => {
       <StatusWidget
         {...componentMetadata}
       />
-      {[true, 'true'].includes(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES)
+      {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES
         && (
           <Collapsible.Advanced
             open={tagsCollapseIsOpen}

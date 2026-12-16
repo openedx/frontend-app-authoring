@@ -219,7 +219,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
             data: contentData,
           };
 
-          const targetOrigin = getSiteConfig().cmsBaseUrl;
+          const targetOrigin = getSiteConfig().cmsBaseUrl ?? '';
 
           unitIframe?.postMessage(message, targetOrigin);
           window.top?.postMessage(message, targetOrigin);
@@ -235,7 +235,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
             data: contentData,
           };
 
-          const targetOrigin = getSiteConfig().cmsBaseUrl;
+          const targetOrigin = getSiteConfig().cmsBaseUrl ?? '';
 
           unitIframe?.postMessage(message, targetOrigin);
           window.top?.postMessage(message, targetOrigin);

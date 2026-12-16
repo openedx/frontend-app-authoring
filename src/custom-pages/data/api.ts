@@ -8,7 +8,7 @@ export interface CustomPage {
   [key: string]: unknown;
 }
 
-export const getApiBaseUrl = (): string => getSiteConfig().cmsBaseUrl;
+export const getApiBaseUrl = (): string => getSiteConfig().cmsBaseUrl ?? '';
 export const getTabHandlerUrl = (courseId: string): string => `${getApiBaseUrl()}/api/contentstore/v0/tabs/${courseId}`;
 
 /**

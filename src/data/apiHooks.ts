@@ -197,7 +197,7 @@ export function createGlobalState<T>(
 export const getGatingAgreementTypes = (gatingTypes: string[]): string[] => [
   ...new Set(
     gatingTypes
-      .flatMap(gatingType => getAuthoringConfig().AGREEMENT_GATING?.[gatingType])
+      .flatMap(gatingType => getAuthoringConfig().AGREEMENT_GATING?.[gatingType] ?? [])
       .filter(item => Boolean(item)),
   ),
 ];

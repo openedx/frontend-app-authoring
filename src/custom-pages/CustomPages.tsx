@@ -8,7 +8,6 @@ import {
   Navigate,
 } from 'react-router-dom';
 import { PageWrap, useIntl, FormattedMessage } from '@openedx/frontend-base';
-import { getConfig } from '@edx/frontend-platform';
 import {
   ActionRow,
   Breadcrumb,
@@ -32,6 +31,7 @@ import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 import { getPagePath } from '@src/utils';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
+import { getAuthoringConfig } from '@src/config';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import {
@@ -87,9 +87,8 @@ const CustomPages = () => {
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
   const isEditable = !isLoadingUserPermissions && canManagePagesAndResources;
 
-  // FB-TODO(custom-pages): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
-  const config = getConfig();
-  const learningCourseURL = `${config.LEARNING_BASE_URL}/course/${courseId}`;
+  // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
+  const learningCourseURL = `${getAuthoringConfig().LEARNING_BASE_URL}/course/${courseId}`;
 
   const { data: pages, isLoading, error, isError } = useCustomPages(courseId);
   const addPageMutation = useAddCustomPage(courseId);

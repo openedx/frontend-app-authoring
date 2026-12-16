@@ -46,6 +46,4 @@ export const subsectionFirstUnitEditUrl = (
   return url;
 };
 
-export const isUnitPageNewDesignEnabled = () => (
-  (getAuthoringConfig().ENABLE_UNIT_PAGE_NEW_DESIGN?.toString().toLowerCase() ?? 'true') === 'true'
-);
+export const isUnitPageNewDesignEnabled = () => getAuthoringConfig().ENABLE_UNIT_PAGE_NEW_DESIGN;
