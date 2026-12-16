@@ -11,6 +11,8 @@ ensureConfig([
 
 export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
 export const getAssetsUrl = (courseId: string) => `${getApiBaseUrl()}/assets/${courseId}/`;
+export const getFileUploadChecksUrl = (courseId: string) =>
+  `${getApiBaseUrl()}/api/authoring/v1/courses/${courseId}/file_upload_checks/`;
 
 /** The number of assets Studio returns per page. */
 export const ASSETS_PAGE_SIZE = 50;
@@ -43,19 +45,23 @@ export async function getAssets(courseId: string, page?: number): Promise<Assets
   return camelCaseObject(data);
 }
 
+/** What would happen if a file was uploaded to the course. */
+export interface FileUploadCheck {
+  fileName: string;
+  /** The key (ID) that the uploaded file will have. Different file names can have the same key. */
+  assetKey: string;
+  /** The display name of the file that the upload would replace, or null if it wouldn't replace any. */
+  existingDisplayName: string | null;
+}
+
 /**
- * Fetches the course's assets that have any of the given display names.
+ * Checks which of the course's files would be replaced by uploading files with the given names.
+ * @returns the results, in the same order as `fileNames`
  */
-export async function getAssetDetails({ courseId, filenames, fileCount }: {
-  courseId: string;
-  filenames: string[];
-  fileCount: number;
-}): Promise<AssetsResponse> {
-  const params = new URLSearchParams(filenames.map(filename => ['display_name', filename]));
-  params.append('page_size', String(fileCount));
+export async function checkFileUploads(courseId: string, fileNames: string[]): Promise<FileUploadCheck[]> {
   const { data } = await getAuthenticatedHttpClient()
-    .get(`${getAssetsUrl(courseId)}?${params}`);
-  return camelCaseObject(data);
+    .post(getFileUploadChecksUrl(courseId), { file_names: fileNames });
+  return camelCaseObject(data).files;
 }
 
 /**

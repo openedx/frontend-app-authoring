@@ -7,10 +7,12 @@ import {
   ModalDialog,
   useToggle,
 } from '@openedx/paragon';
-import { isEmpty } from 'lodash';
 
 import { useFilesPageContext } from './FilesPageContext';
 import messages from './messages';
+
+/** Whether the names look the same, even if they use different Unicode normalization forms. */
+const isSameName = (name1, name2) => name1.normalize('NFC') === name2.normalize('NFC');
 
 const FileValidationModal = ({
   handleFileOverwrite,
@@ -21,7 +23,7 @@ const FileValidationModal = ({
   const { duplicateFiles } = useFilesPageContext();
 
   useEffect(() => {
-    if (!isEmpty(duplicateFiles)) {
+    if (duplicateFiles.length > 0) {
       open();
     }
   }, [duplicateFiles]);
@@ -41,7 +43,16 @@ const FileValidationModal = ({
       <ModalDialog.Body>
         <FormattedMessage {...messages.overwriteConfirmMessage} />
         <ul className="mt-2">
-          {Object.keys(duplicateFiles).map(file => <li key={file}>{file}</li>)}
+          {duplicateFiles.map(({ file, existingDisplayName }) => (
+            <li key={file.name}>
+              {isSameName(file.name, existingDisplayName) ? file.name : (
+                <FormattedMessage
+                  {...messages.overwriteDifferentName}
+                  values={{ fileName: file.name, existingFileName: existingDisplayName }}
+                />
+              )}
+            </li>
+          ))}
         </ul>
       </ModalDialog.Body>
       <ModalDialog.Footer>
