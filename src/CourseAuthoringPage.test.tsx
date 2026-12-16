@@ -142,11 +142,8 @@ describe('Course authoring page header', () => {
       librariesV2Enabled: true,
       canAccessAdvancedSettings: true,
     });
-    const { container } = renderComponent(<CourseAuthoringPage />);
+    renderComponent(<CourseAuthoringPage />);
 
-    // The header only shows up once the course details are loaded. It reads the
-    // Studio Home data (for its content and settings menus) from the same query.
-    await waitFor(() => expect(container.querySelector('.studio-header')).toBeInTheDocument());
     await waitFor(() => {
       expect(queryClient.getQueryData(studioHomeQueryKeys.home())).toMatchObject({
         librariesV2Enabled: true,

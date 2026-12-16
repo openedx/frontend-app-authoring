@@ -11,7 +11,6 @@ import {
   DataTable,
 } from '@openedx/paragon';
 
-import Header from '@src/header';
 import { useCourseDetails } from '@src/course-outline/data/apiHooks';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import {
@@ -468,7 +467,7 @@ export interface MigrationSummary {
 
 export const ImportDetailsPage = () => {
   const intl = useIntl();
-  const { libraryId, libraryData, readOnly } = useLibraryContext();
+  const { libraryData } = useLibraryContext();
 
   return (
     <div className="d-flex">
@@ -476,17 +475,6 @@ export const ImportDetailsPage = () => {
         <title>{libraryData?.title || ''} | {getSiteConfig().siteName}</title>
       </Helmet>
       <div className="flex-grow-1">
-        <Header
-          number={libraryData?.slug}
-          title={libraryData?.title}
-          org={libraryData?.org}
-          contextId={libraryId}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="mt-4 mb-5">
           <div className="px-4 bg-light-200 border-bottom">
             <SubHeader

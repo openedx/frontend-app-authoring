@@ -3,9 +3,6 @@ import React from 'react';
 import {
   useLocation,
 } from 'react-router-dom';
-// FB-TODO(src): Studio header/footer is removed (F7)
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import Header from './header';
 import NotFoundAlert from './generic/NotFoundAlert';
 import { useStudioHomeData } from './studio-home/data/apiHooks';
 import { RequestStatus } from './data/constants';
@@ -21,12 +18,10 @@ const CourseAuthoringPage = ({ children }: Props) => {
   // flags) while the course details load. It is loaded again every time a course
   // is opened, so that those flags are current, and a failed load is tried again.
   // The other readers share this query, so they don't cause more requests.
+  // This call moves to the course context bar in stage 1 (chunk H3).
   useStudioHomeData({ reloadOnMount: true });
 
-  const { courseId, courseDetails, courseDetailStatus } = useCourseAuthoringContext();
-  const courseNumber = courseDetails?.number;
-  const courseOrg = courseDetails?.org;
-  const courseTitle = courseDetails?.name;
+  const { courseDetailStatus } = useCourseAuthoringContext();
   const inProgress = courseDetailStatus === RequestStatus.IN_PROGRESS || courseDetailStatus === RequestStatus.PENDING;
   const { pathname } = useLocation();
   const isEditor = pathname.includes('/editor');
@@ -39,24 +34,11 @@ const CourseAuthoringPage = ({ children }: Props) => {
       {
         /* While V2 Editors are temporarily served from their own pages
       using url pattern containing /editor/,
-      we shouldn't have the header and footer on these pages.
+      we shouldn't have the loading spinner on these pages.
       This functionality will be removed in TNL-9591 */
       }
-      {inProgress ?
-        !isEditor && <Loading />
-        : (!isEditor && (
-          <Header
-            number={courseNumber}
-            org={courseOrg}
-            title={courseTitle}
-            contextId={courseId}
-            containerProps={{
-              size: 'fluid',
-            }}
-          />
-        ))}
+      {inProgress && !isEditor && <Loading />}
       {children}
-      {!inProgress && !isEditor && <StudioFooterSlot />}
     </div>
   );
 };

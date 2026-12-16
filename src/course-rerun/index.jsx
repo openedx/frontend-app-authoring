@@ -6,12 +6,9 @@ import {
   ActionRow,
   Button,
 } from '@openedx/paragon';
-// FB-TODO(course-rerun): Studio header/footer is removed (F7)
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 
 import { useNavigate, useParams } from 'react-router-dom';
 
-import Header from '../header';
 import Loading from '../generic/Loading';
 import InternetConnectionAlert from '../generic/internet-connection-alert';
 import CourseRerunForm from './course-rerun-form';
@@ -42,7 +39,6 @@ const CourseRerun = () => {
 
   return (
     <>
-      <Header isHiddenMainMenu />
       <Container size="xl" className="small p-4 mt-3">
         <section className="mb-4">
           <article>
@@ -88,7 +84,6 @@ const CourseRerun = () => {
           isQueryPending={isSaving}
         />
       </div>
-      <StudioFooterSlot />
     </>
   );
 };

@@ -9,7 +9,6 @@ import Loading from '../../generic/Loading';
 import NotFoundAlert from '../../generic/NotFoundAlert';
 import ErrorAlert from '../../generic/alert-error';
 import { ContainerType } from '../../generic/key-utils';
-import Header from '../../header';
 import SubHeader from '../../generic/sub-header/SubHeader';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { messages, sectionMessages } from './messages';
@@ -20,7 +19,7 @@ import { ContainerEditableTitle, FooterActions, HeaderActions } from '../contain
 /** Full library section page */
 export const LibrarySectionPage = () => {
   const intl = useIntl();
-  const { libraryId, containerId, readOnly } = useLibraryContext();
+  const { libraryId, containerId } = useLibraryContext();
   const {
     sidebarItemInfo,
   } = useSidebarContext();
@@ -78,17 +77,6 @@ export const LibrarySectionPage = () => {
             {libraryData.title} | {sectionData.displayName} | {getSiteConfig().siteName}
           </title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryData.id}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
             <SubHeader

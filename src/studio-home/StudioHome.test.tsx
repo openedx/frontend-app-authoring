@@ -1,4 +1,4 @@
-import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
+import { mergeAppConfig } from '@openedx/frontend-base';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
 
@@ -347,12 +347,6 @@ describe('<StudioHome />', () => {
         fireEvent.click(addCourseButton);
         expect(screen.getByTestId('create-course-form')).toBeVisible();
       });
-    });
-
-    it('should show footer', async () => {
-      renderComponent();
-      expect(await screen.findByText('Looking for help with Studio?')).toBeInTheDocument();
-      expect(screen.getByText('LMS')).toHaveAttribute('href', getSiteConfig().lmsBaseUrl);
     });
   });
 });

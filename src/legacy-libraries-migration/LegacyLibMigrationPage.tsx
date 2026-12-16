@@ -18,7 +18,6 @@ import {
   Stepper,
   useToggle,
 } from '@openedx/paragon';
-import Header from '@src/header';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import type { ContentLibrary } from '@src/library-authoring/data/api';
 import type { LibraryV1Data } from '@src/studio-home/data/api';
@@ -172,7 +171,6 @@ export const LegacyLibMigrationPage = () => {
           {intl.formatMessage(messages.siteTitle)}
         </title>
       </Helmet>
-      <Header isHiddenMainMenu />
       <div className="legacy-library-migration-page">
         <Layout
           xs={[{ span: 9 }, { span: 3 }]}

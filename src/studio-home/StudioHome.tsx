@@ -10,8 +10,6 @@ import {
 } from '@openedx/paragon';
 import { Add as AddIcon, Error, ManageAccounts } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
-// FB-TODO(studio-home): Studio header/footer is removed (F7)
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useWaffleFlags } from '@src/data/apiHooks';
@@ -20,7 +18,6 @@ import { getViewTeamPermissions } from '@src/authz/permissionHelpers';
 import { getAdminConsoleUrl, isAdminConsoleEnabled } from '@src/authz/urls';
 import Loading from '../generic/Loading';
 import InternetConnectionAlert from '../generic/internet-connection-alert';
-import Header from '../header';
 import SubHeader from '../generic/sub-header/SubHeader';
 import HomeSidebar from './home-sidebar';
 import TabsSection from './tabs-section';
@@ -196,7 +193,6 @@ const StudioHomePage = () => {
 
   return (
     <>
-      <Header isHiddenMainMenu />
       <Container size="xl" className="p-4 mt-3">
         <section className="mb-4">
           <article className="studio-home-sub-header">
@@ -216,7 +212,6 @@ const StudioHomePage = () => {
           isQueryPending={anyQueryIsPending}
         />
       </div>
-      <StudioFooterSlot />
     </>
   );
 };

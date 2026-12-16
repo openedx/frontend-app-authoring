@@ -1,10 +1,7 @@
 import { useIntl, getExternalLinkUrl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Container } from '@openedx/paragon';
-// FB-TODO(accessibility-page): Studio header/footer is removed (F7)
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 
-import Header from '../header';
 import messages from './messages';
 import AccessibilityBody from './AccessibilityBody';
 import AccessibilityForm from './AccessibilityForm';
@@ -22,7 +19,6 @@ const AccessibilityPage = () => {
           })}
         </title>
       </Helmet>
-      <Header isHiddenMainMenu />
       <Container size="xl" className="px-4">
         <AccessibilityBody
           {...{
@@ -32,7 +28,6 @@ const AccessibilityPage = () => {
         />
         <AccessibilityForm accessibilityEmail={ACCESSIBILITY_EMAIL} />
       </Container>
-      <StudioFooterSlot />
     </>
   );
 };

@@ -11,7 +11,6 @@ import { Add } from '@openedx/paragon/icons';
 import { useIntl, FormattedMessage, getSiteConfig } from '@openedx/frontend-base';
 import Loading from '@src/generic/Loading';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
 import { useLibraryContext } from '../common/context/LibraryContext';
 
 import { useCourseImports } from '../data/apiHooks';
@@ -47,7 +46,7 @@ const EmptyState = () => (
 
 export const CourseImportHomePage = () => {
   const intl = useIntl();
-  const { libraryId, libraryData, readOnly } = useLibraryContext();
+  const { libraryId, libraryData } = useLibraryContext();
   const { data: courseImports } = useCourseImports(libraryId);
 
   if (!courseImports || !libraryData) {
@@ -59,17 +58,6 @@ export const CourseImportHomePage = () => {
       <Helmet>
         <title>{libraryData.title} | {getSiteConfig().siteName}</title>
       </Helmet>
-      <Header
-        number={libraryData.slug}
-        title={libraryData.title}
-        org={libraryData.org}
-        contextId={libraryId}
-        isLibrary
-        readOnly={readOnly}
-        containerProps={{
-          size: undefined,
-        }}
-      />
       <Container className="mt-4 d-flex flex-column flex-grow-1">
         <div className="px-4 bg-light-200 border-bottom">
           <SubHeader

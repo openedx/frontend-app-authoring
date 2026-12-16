@@ -1,5 +1,3 @@
-// FB-TODO(library-authoring): Studio header/footer is removed (F7)
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
@@ -18,7 +16,6 @@ import { useLibraryRoutes } from '../routes';
 import Loading from '../../generic/Loading';
 import ErrorAlert from '../../generic/alert-error';
 import SubHeader from '../../generic/sub-header/SubHeader';
-import Header from '../../header';
 import NotFoundAlert from '../../generic/NotFoundAlert';
 import {
   ClearFiltersButton,
@@ -109,7 +106,6 @@ const LibraryCollectionPage = () => {
     collectionId,
     extraFilter: contextExtraFilter,
     setCollectionId,
-    readOnly,
   } = useOptionalLibraryContext();
   const { sidebarItemInfo } = useSidebarContext();
 
@@ -200,19 +196,6 @@ const LibraryCollectionPage = () => {
         <Helmet>
           <title>{libraryData.title} | {getSiteConfig().siteName}</title>
         </Helmet>
-        {!componentPickerMode && (
-          <Header
-            number={libraryData.slug}
-            title={libraryData.title}
-            org={libraryData.org}
-            contextId={libraryId}
-            readOnly={readOnly}
-            isLibrary
-            containerProps={{
-              size: undefined,
-            }}
-          />
-        )}
         <Container className="px-4 mt-4 mb-5 library-authoring-page">
           <SearchContextProvider
             indexType="library"
@@ -236,7 +219,6 @@ const LibraryCollectionPage = () => {
             <LibraryCollectionComponents />
           </SearchContextProvider>
         </Container>
-        {!componentPickerMode && <StudioFooterSlot containerProps={{ size: undefined }} />}
       </div>
       {!!sidebarItemInfo?.type && (
         <div className="library-authoring-sidebar box-shadow-left-1 bg-white" data-testid="library-sidebar">

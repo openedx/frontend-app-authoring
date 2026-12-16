@@ -1,5 +1,3 @@
-// FB-TODO(library-authoring): Studio header/footer is removed (F7)
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
@@ -29,7 +27,6 @@ import { useOrganizationListData } from '@src/generic/data/apiHooks';
 import FormikControl from '@src/generic/FormikControl';
 import FormikErrorFeedback from '@src/generic/FormikErrorFeedback';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
 import { useStudioHome } from '@src/studio-home/hooks';
 
 import type { ContentLibrary } from '../data/api';
@@ -171,7 +168,6 @@ export const CreateLibrary = ({
 
   return (
     <>
-      {!showInModal && <Header isHiddenMainMenu />}
       <Container size="md" className="p-4 mt-3">
         {!showInModal && (
           <SubHeader
@@ -431,7 +427,6 @@ export const CreateLibrary = ({
           </Alert>
         )}
       </Container>
-      {!showInModal && <StudioFooterSlot />}
     </>
   );
 };
