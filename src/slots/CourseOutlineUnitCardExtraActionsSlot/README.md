@@ -1,61 +1,70 @@
-# CourseOutlineUnitCardExtraActionsSlot
+# Course Outline Unit Card Extra Actions Slot
 
-### Slot ID: `org.openedx.frontend.authoring.course_outline_unit_card_extra_actions.v1`
+### Slot ID: `org.openedx.frontend.slot.authoring.outlineUnitCardExtraActions.v1`
 
-### Slot ID Aliases
+### Slot Props
 
-- `course_outline_unit_card_extra_actions_slot`
+- `unit: XBlock` - the unit the card shows.
+- `subsection: XBlock` - the subsection the unit is in.
+- `section: XBlock` - the section the unit is in.
 
-### Plugin Props:
-
-- `unit` - object
-- `section` - object
-- `subsection` - object
-
-See the `PropTypes` definition in the slot for the attributes available in each of these objects.
+`XBlock` is the outline's block: `id`, `displayName`, `category`, `published`, `hasChanges`, `visibilityState`, `actions` and more.
 
 ## Description
 
-The slot is positioned right before the drop-down menu icon in the Unit cards of the Course Outline page.
-It is best suited for adding icon buttons.
+This slot renders in the header of each unit card on the Course Outline page, just before the card's menu, and is best suited for icon buttons. It has no default content: it renders nothing until a site adds a widget.
 
-The slot by default is empty.
+## Examples
 
-## Example
+### Added icon button
 
-Default view of the unit cards in the course outline page.
+The unit card by default:
 
-![Screenshot of the unit card](./images/default_view.png)
+![The unit card](./images/default_view.png)
 
-The unit card with a custom icon-button inserted in the slot.
+With custom icon buttons:
 
-![Screenshot of the unit card with extra icon button](./images/custom_buttons_added_to_slot.png)
+![The unit card with extra icon buttons](./images/custom_buttons_added_to_slot.png)
 
-```js
-import { DIRECT_PLUGIN, PLUGIN_OPERATIONS } from '@openedx/frontend-plugin-framework';
-import { IconButton } from '@openedx/paragon';
-import { Help } from '@openedx/paragon/icons';
+Add the following to your site config to show an icon button on each unit card. The diff below is against a site config that already includes `authoringApp`.
 
-const MyIconButton = () => <IconButton iconAs={Help} />;
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
++import { IconButton } from '@openedx/paragon';
++import { Help } from '@openedx/paragon/icons';
 
-const config = {
-  pluginSlots: {
-    'org.openedx.frontend.authoring.course_outline_unit_card_extra_actions.v1': {
-      keepDefault: true,
-      plugins: [
-        {
-          op: PLUGIN_OPERATIONS.Insert,
-          widget: {
-            id: 'my-extra-icon',
-            priority: 60,
-            type: DIRECT_PLUGIN,
-            RenderWidget: MyIconButton,
-          },
-        },
-      ],
-    },
-  },
-};
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import {
++  authoringApp,
++  courseOutlineUnitCardExtraActionsSlotId,
++  type CourseOutlineUnitCardExtraActionsSlotProps,
++} from '@openedx/frontend-app-authoring';
 
-export default config;
++const MyIconButton = ({ unit }: CourseOutlineUnitCardExtraActionsSlotProps) => (
++  <IconButton iconAs={Help} alt={`Help for ${unit.displayName}`} />
++);
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
++        {
++          slotId: courseOutlineUnitCardExtraActionsSlotId,
++          id: 'org.example.widget.myIconButton',
++          op: WidgetOperationTypes.APPEND,
++          component: MyIconButton,
++        },
++      ],
++    },
+   ],
+ };
 ```

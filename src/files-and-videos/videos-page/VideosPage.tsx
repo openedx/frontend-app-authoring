@@ -69,9 +69,9 @@ const VideosPageContent = () => {
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_VIDEOS]}
         />
-        <EditVideoAlertsSlot />
+        <EditVideoAlertsSlot courseId={courseId} />
         <h2>{intl.formatMessage(messages.heading)}</h2>
-        <CourseVideosSlot />
+        <CourseVideosSlot courseId={courseId} />
       </Container>
     </>
   );

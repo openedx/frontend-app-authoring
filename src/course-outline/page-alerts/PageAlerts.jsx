@@ -467,7 +467,7 @@ const PageAlerts = ({
       <AlertAgreementGatedFeature
         gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_VIDEOS, AgreementGated.UPLOAD_FILES]}
       />
-      <CourseOutlinePageAlertsSlot />
+      <CourseOutlinePageAlertsSlot courseId={courseId} />
     </>
   );
 };

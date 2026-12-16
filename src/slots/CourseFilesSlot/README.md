@@ -1,41 +1,73 @@
 # Course Files Slot
 
-### Slot ID: `org.openedx.frontend.authoring.files_upload_page_table.v1`
+### Slot ID: `org.openedx.frontend.slot.authoring.filesPageTable.v1`
+
+### Slot Props
+
+- `courseId: string` - the ID of the current course.
 
 ## Description
 
-This slot is used to replace/modify/hide the course file table UI.
+This slot holds the main body of the Files page, below its heading. Its default content is the course files table, with its upload area, filters and file cards.
 
-## Example
+## Examples
 
-### Wrapped with a div with dashed border
+### Wrapped with a dashed border (custom layout)
 
-![Red Border around Files UI](./screenshot_files_border_wrap.png)
+![The files table inside a dashed red border](./screenshot_files_border_wrap.png)
 
-The following `env.config.jsx` will wrap the files component with a div that has a large dashed
-red border.
+To keep the default content but wrap it in extra markup, replace the slot's layout (not its widget). The layout receives the list of widgets, which includes the default content. The diff below is against a site config that already includes `authoringApp`.
 
-```js
-import { PLUGIN_OPERATIONS } from '@openedx/frontend-plugin-framework';
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useWidgets,
++} from '@openedx/frontend-base';
 
-const config = {
-  pluginSlots: {
-    'org.openedx.frontend.authoring.files_upload_page_table.v1': {
-      keepDefault: true,
-      plugins: [
-        {
-          op: PLUGIN_OPERATIONS.Wrap,
-          widgetId: 'default_contents',
-          wrapper: ({ component }) => (
-            <div style={{ border: 'thick dashed red' }}>
-              {component}
-            </div>
-          ),
-        },
-      ],
-    },
-  },
-};
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import { authoringApp, courseFilesSlotId } from '@openedx/frontend-app-authoring';
 
-export default config;
++const DashedBorderLayout = () => {
++  const widgets = useWidgets();
++  return <div style={{ border: 'thick dashed red' }}>{widgets}</div>;
++};
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
++        {
++          slotId: courseFilesSlotId,
++          op: LayoutOperationTypes.REPLACE,
++          component: DashedBorderLayout,
++        },
++      ],
++    },
+   ],
+ };
+```
+
+### Replaced with a custom component
+
+To replace the files table, replace the default content with a component that reads the slot's props:
+
+```diff
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import { authoringApp, courseFilesSlotId, type CourseFilesSlotProps } from '@openedx/frontend-app-authoring';
+
++const MyFiles = ({ courseId }: CourseFilesSlotProps) => <p>Files for {courseId} are managed elsewhere.</p>;
++
++        {
++          slotId: courseFilesSlotId,
++          id: 'org.example.widget.myFiles',
++          op: WidgetOperationTypes.REPLACE,
++          relatedId: 'defaultContent',
++          component: MyFiles,
++        },
 ```

@@ -6,14 +6,14 @@ import {
   initializeMocks,
   render,
   userEvent,
+  addSlotOperations,
 } from '@src/testUtils';
 
-import { getSiteConfig } from '@openedx/frontend-base';
+import { getSiteConfig, WidgetOperationTypes } from '@openedx/frontend-base';
 
-import { getConfig, setConfig } from '@edx/frontend-platform';
-// FB-TODO(pages-and-resources): port to the Slot API (F8)
-import { PLUGIN_OPERATIONS, DIRECT_PLUGIN } from '@openedx/frontend-plugin-framework';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { additionalCoursePluginSlotId } from '@src/slots/AdditionalCoursePluginSlot';
+import { additionalCourseContentPluginSlotId } from '@src/slots/AdditionalCourseContentPluginSlot';
 import { getCourseAdvancedSettingsApiUrl, getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useCourseUserPermissions } from '@src/authz/hooks';
@@ -29,18 +29,11 @@ jest.mock('@src/authz/hooks', () => ({
   useCourseUserPermissions: jest.fn(),
 }));
 
-const mockPlugin = (identifier) => ({
-  plugins: [
-    {
-      op: PLUGIN_OPERATIONS.Insert,
-      widget: {
-        id: 'mock-plugin-1',
-        type: DIRECT_PLUGIN,
-        priority: 1,
-        RenderWidget: () => <div data-testid={identifier}>HELLO</div>,
-      },
-    },
-  ],
+const mockPlugin = (slotId: string, identifier: string) => ({
+  slotId,
+  id: 'org.example.widget.mockPlugin',
+  op: WidgetOperationTypes.APPEND as const,
+  element: <div data-testid={identifier}>HELLO</div>,
 });
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
@@ -61,16 +54,10 @@ describe('PagesAndResources', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // FB-TODO(pages-and-resources): setConfig() sets pluginSlots, outside the config tables: port it by hand to mergeSiteConfig() or mergeAppConfig(appId, ...)
-    setConfig({
-      ...getConfig(),
-      pluginSlots: {
-        'org.openedx.frontend.authoring.additional_course_plugin.v1': mockPlugin('additional_course_plugin'),
-        'org.openedx.frontend.authoring.additional_course_content_plugin.v1': mockPlugin(
-          'additional_course_content_plugin',
-        ),
-      },
-    });
+    addSlotOperations([
+      mockPlugin(additionalCoursePluginSlotId, 'additional_course_plugin'),
+      mockPlugin(additionalCourseContentPluginSlotId, 'additional_course_content_plugin'),
+    ]);
 
     // Set up waffle flags to disable authz by default
     mockWaffleFlags({ enableAuthzCourseAuthoring: false });

@@ -1,10 +1,12 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework';
+import { Slot } from '@openedx/frontend-base';
 
 import HeaderActions from '@src/course-outline/header-navigations/HeaderActions';
 import type { OutlinePageErrors, XBlockActions } from '@src/data/types';
 
-interface CourseOutlineHeaderActionsSlotProps {
+export const courseOutlineHeaderActionsSlotId = 'org.openedx.frontend.slot.authoring.outlineHeaderActions.v1';
+
+export interface CourseOutlineHeaderActionsSlotProps {
+  courseId: string;
   isReIndexShow: boolean;
   isSectionsExpanded: boolean;
   isDisabledReindexButton: boolean;
@@ -26,6 +28,7 @@ interface CourseOutlineHeaderActionsSlotProps {
 }
 
 const CourseOutlineHeaderActionsSlot = ({
+  courseId,
   headerNavigationsActions,
   isReIndexShow,
   isSectionsExpanded,
@@ -35,19 +38,17 @@ const CourseOutlineHeaderActionsSlot = ({
   errors,
   sections,
 }: CourseOutlineHeaderActionsSlotProps) => (
-  <PluginSlot
-    id="org.openedx.frontend.authoring.course_outline_header_actions.v1"
-    idAliases={['course_outline_header_actions_slot']}
-    pluginProps={{
-      isReIndexShow,
-      isSectionsExpanded,
-      isDisabledReindexButton,
-      headerNavigationsActions,
-      hasSections,
-      courseActions,
-      errors,
-      sections,
-    }}
+  <Slot
+    id={courseOutlineHeaderActionsSlotId}
+    courseId={courseId}
+    isReIndexShow={isReIndexShow}
+    isSectionsExpanded={isSectionsExpanded}
+    isDisabledReindexButton={isDisabledReindexButton}
+    headerNavigationsActions={headerNavigationsActions}
+    hasSections={hasSections}
+    courseActions={courseActions}
+    errors={errors}
+    sections={sections}
   >
     <HeaderActions
       courseActions={courseActions}
@@ -56,7 +57,7 @@ const CourseOutlineHeaderActionsSlot = ({
       isDisabledReindexButton={isDisabledReindexButton}
       errors={errors}
     />
-  </PluginSlot>
+  </Slot>
 );
 
 export default CourseOutlineHeaderActionsSlot;

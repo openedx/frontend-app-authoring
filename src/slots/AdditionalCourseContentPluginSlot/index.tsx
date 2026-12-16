@@ -1,9 +1,14 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
+import { Slot } from '@openedx/frontend-base';
 
-export const AdditionalCourseContentPluginSlot = () => (
-  <PluginSlot
-    id="org.openedx.frontend.authoring.additional_course_content_plugin.v1"
-    idAliases={['additional_course_content_plugin']}
-  />
+export const additionalCourseContentPluginSlotId =
+  'org.openedx.frontend.slot.authoring.additionalCourseContentPlugin.v1';
+
+export interface AdditionalCourseContentPluginSlotProps {
+  courseId: string;
+}
+
+const AdditionalCourseContentPluginSlot = ({ courseId }: AdditionalCourseContentPluginSlotProps) => (
+  <Slot id={additionalCourseContentPluginSlotId} courseId={courseId} />
 );
+
+export default AdditionalCourseContentPluginSlot;

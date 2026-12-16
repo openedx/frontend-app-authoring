@@ -11,7 +11,7 @@ import {
   TransitionReplace,
 } from '@openedx/paragon';
 import { ChevronLeft, ChevronRight, Close } from '@openedx/paragon/icons';
-import { AdditionalTranslationsComponentSlot } from '../../../slots/AdditionalTranslationsComponentSlot';
+import AdditionalTranslationsComponentSlot from '../../../slots/AdditionalTranslationsComponentSlot';
 import OrderTranscriptForm from './OrderTranscriptForm';
 import messages from './messages';
 import {

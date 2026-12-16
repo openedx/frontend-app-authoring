@@ -12,7 +12,7 @@ import { Helmet } from 'react-helmet';
 import { CheckCircle as CheckCircleIcon, CloseFullscreen, OpenInFull } from '@openedx/paragon/icons';
 
 import { useLocation } from 'react-router-dom';
-import { CourseAuthoringOutlineSidebarSlot } from '@src/slots/CourseAuthoringOutlineSidebarSlot';
+import CourseAuthoringOutlineSidebarSlot from '@src/slots/CourseAuthoringOutlineSidebarSlot';
 
 import { LoadingSpinner } from '@src/generic/Loading';
 import { RequestStatus } from '@src/data/constants';
@@ -253,6 +253,7 @@ const CourseOutline = () => {
             hideBorder
             headerActions={
               <CourseOutlineHeaderActionsSlot
+                courseId={courseId}
                 isReIndexShow={isReIndexShow}
                 isSectionsExpanded={isSectionsExpanded}
                 headerNavigationsActions={headerNavigationsActions}

@@ -1,27 +1,8 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework';
+import { Slot } from '@openedx/frontend-base';
 
 import OutlineSideBar from '@src/course-outline/outline-sidebar/OutlineSidebar';
 
-export const CourseAuthoringOutlineSidebarSlot = ({
-  courseId,
-  courseName,
-  sections,
-}: CourseAuthoringOutlineSidebarSlotProps) => (
-  <div className="sidebar sidebar-layout__aside">
-    <PluginSlot
-      id="org.openedx.frontend.authoring.course_outline_sidebar.v1"
-      idAliases={['course_authoring_outline_sidebar_slot']}
-      pluginProps={{
-        courseId,
-        courseName,
-        sections,
-      }}
-    >
-      <OutlineSideBar />
-    </PluginSlot>
-  </div>
-);
+export const courseAuthoringOutlineSidebarSlotId = 'org.openedx.frontend.slot.authoring.outlineSidebar.v1';
 
 type Section = {
   id: string;
@@ -30,8 +11,27 @@ type Section = {
   category: string;
 };
 
-interface CourseAuthoringOutlineSidebarSlotProps {
+export interface CourseAuthoringOutlineSidebarSlotProps {
   courseId: string;
   courseName: string;
   sections: Section[];
 }
+
+const CourseAuthoringOutlineSidebarSlot = ({
+  courseId,
+  courseName,
+  sections,
+}: CourseAuthoringOutlineSidebarSlotProps) => (
+  <div className="sidebar sidebar-layout__aside">
+    <Slot
+      id={courseAuthoringOutlineSidebarSlotId}
+      courseId={courseId}
+      courseName={courseName}
+      sections={sections}
+    >
+      <OutlineSideBar />
+    </Slot>
+  </div>
+);
+
+export default CourseAuthoringOutlineSidebarSlot;

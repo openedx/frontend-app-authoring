@@ -1,12 +1,17 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework';
-import { CourseFilesTable } from '@src/files-and-videos/files-page/CourseFilesTable';
-import React from 'react';
+import { Slot } from '@openedx/frontend-base';
 
-const CourseFilesSlot = () => (
-  <PluginSlot id="org.openedx.frontend.authoring.files_upload_page_table.v1">
+import { CourseFilesTable } from '@src/files-and-videos/files-page/CourseFilesTable';
+
+export const courseFilesSlotId = 'org.openedx.frontend.slot.authoring.filesPageTable.v1';
+
+export interface CourseFilesSlotProps {
+  courseId: string;
+}
+
+const CourseFilesSlot = ({ courseId }: CourseFilesSlotProps) => (
+  <Slot id={courseFilesSlotId} courseId={courseId}>
     <CourseFilesTable />
-  </PluginSlot>
+  </Slot>
 );
 
 export default CourseFilesSlot;

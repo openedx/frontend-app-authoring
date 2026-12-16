@@ -1,6 +1,13 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework';
+import { Slot } from '@openedx/frontend-base';
 
-const EditFileAlertsSlot = () => <PluginSlot id="org.openedx.frontend.authoring.edit_file_alerts.v1" />;
+export const editFileAlertsSlotId = 'org.openedx.frontend.slot.authoring.editFileAlerts.v1';
+
+export interface EditFileAlertsSlotProps {
+  courseId: string;
+}
+
+const EditFileAlertsSlot = ({ courseId }: EditFileAlertsSlotProps) => (
+  <Slot id={editFileAlertsSlotId} courseId={courseId} />
+);
 
 export default EditFileAlertsSlot;

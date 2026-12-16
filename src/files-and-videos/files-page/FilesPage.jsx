@@ -60,11 +60,11 @@ const FilesPage = () => {
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_FILES]}
         />
-        <EditFileAlertsSlot />
+        <EditFileAlertsSlot courseId={courseId} />
         <div className="h2">
           {intl.formatMessage(messages.heading)}
         </div>
-        {loadingStatus !== RequestStatus.FAILED && <CourseFilesSlot />}
+        {loadingStatus !== RequestStatus.FAILED && <CourseFilesSlot courseId={courseId} />}
       </Container>
     </FilesPageProvider>
   );

@@ -4,7 +4,7 @@ import './index.scss';
 
 import { Button, Image } from '@openedx/paragon';
 import { ArrowBackIos } from '@openedx/paragon/icons';
-import { ImageAdditionalSettingsSlot } from '@src/slots/ImageAdditionalSettingsSlot';
+import ImageAdditionalSettingsSlot from '@src/slots/ImageAdditionalSettingsSlot';
 import ImageSettingsModalSlot from '@src/slots/ImageSettingsModalSlot';
 import { Formik, FormikBag, useFormikContext } from 'formik';
 import React from 'react';

@@ -48,16 +48,20 @@ const getUnitSidebarPages = (readOnly: boolean, disableAdd: boolean, canEditCour
 /**
  * Context for the Unit Sidebar Pages.
  *
- * This could be used in plugins to add new pages to the sidebar.
+ * This could be used in plugins to add new pages to the sidebar: a layout that replaces the unit sidebar slot's
+ * layout provides a changed copy of the pages around the slot's widgets.
  *
  * @example
  *
  * ```tsx
- * export function UnitOutlineSidebarWrapper(
- *   { component, pluginProps }: { component: React.ReactNode, pluginProps: UnitOutlineAspectsPageProps},
- * ) {
+ * export function UnitOutlineSidebarLayout() {
+ *   const widgets = useWidgets();
+ *   const { blockId, courseId } = useSlotContext() as CourseAuthoringUnitSidebarSlotProps;
  *   const sidebarPages = useUnitSidebarPagesContext();
- *   const AnalyticsPage = useCallback(() => <UnitOutlineAspectsPage {...pluginProps} />, [pluginProps]);
+ *   const AnalyticsPage = useCallback(
+ *     () => <UnitOutlineAspectsPage blockId={blockId} courseId={courseId} />,
+ *     [blockId, courseId],
+ *   );
  *
  *   const overridedPages = useMemo(() => ({
  *     ...sidebarPages,
@@ -70,10 +74,13 @@ const getUnitSidebarPages = (readOnly: boolean, disableAdd: boolean, canEditCour
  *
  *   return (
  *     <UnitSidebarPagesContext.Provider value={overridedPages}>
- *       {component}
+ *       {widgets}
  *     </UnitSidebarPagesContext.Provider>
  *   );
  * }
+ * ```
+ *
+ * See `src/slots/CourseAuthoringUnitSidebarSlot/README.md`.
  */
 export const UnitSidebarPagesContext = createContext<UnitSidebarPages | undefined>(undefined);
 

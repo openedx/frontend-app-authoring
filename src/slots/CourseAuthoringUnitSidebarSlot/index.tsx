@@ -1,11 +1,28 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
+import { Slot } from '@openedx/frontend-base';
 import classNames from 'classnames';
 
 import { UnitSidebar } from '@src/course-unit/unit-sidebar/UnitSidebar';
 import { isUnitPageNewDesignEnabled } from '@src/course-unit/utils';
 
-export const CourseAuthoringUnitSidebarSlot = (
+export const courseAuthoringUnitSidebarSlotId = 'org.openedx.frontend.slot.authoring.unitSidebar.v1';
+
+type XBlock = {
+  id: string;
+  name: string;
+  blockType: string;
+};
+
+export interface CourseAuthoringUnitSidebarSlotProps {
+  blockId: string;
+  courseId: string;
+  unitTitle: string;
+  xBlocks: XBlock[];
+  readOnly: boolean;
+  isUnitVerticalType: boolean;
+  isSplitTestType: boolean;
+}
+
+const CourseAuthoringUnitSidebarSlot = (
   {
     blockId,
     courseId,
@@ -19,17 +36,15 @@ export const CourseAuthoringUnitSidebarSlot = (
   <div
     className={classNames('sidebar-layout__aside', { 'sidebar': isUnitPageNewDesignEnabled() })}
   >
-    <PluginSlot
-      id="org.openedx.frontend.authoring.course_unit_sidebar.v2"
-      pluginProps={{
-        blockId,
-        courseId,
-        unitTitle,
-        xBlocks,
-        readOnly,
-        isUnitVerticalType,
-        isSplitTestType,
-      }}
+    <Slot
+      id={courseAuthoringUnitSidebarSlotId}
+      blockId={blockId}
+      courseId={courseId}
+      unitTitle={unitTitle}
+      xBlocks={xBlocks}
+      readOnly={readOnly}
+      isUnitVerticalType={isUnitVerticalType}
+      isSplitTestType={isSplitTestType}
     >
       <UnitSidebar
         legacySidebarProps={{
@@ -40,22 +55,8 @@ export const CourseAuthoringUnitSidebarSlot = (
           isSplitTestType,
         }}
       />
-    </PluginSlot>
+    </Slot>
   </div>
 );
 
-type XBlock = {
-  id: string;
-  name: string;
-  blockType: string;
-};
-
-interface CourseAuthoringUnitSidebarSlotProps {
-  blockId: string;
-  courseId: string;
-  unitTitle: string;
-  xBlocks: XBlock[];
-  readOnly: boolean;
-  isUnitVerticalType: boolean;
-  isSplitTestType: boolean;
-}
+export default CourseAuthoringUnitSidebarSlot;

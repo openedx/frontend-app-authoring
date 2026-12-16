@@ -1,19 +1,20 @@
-import React, { ReactNode } from 'react';
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework';
+import { Slot } from '@openedx/frontend-base';
 import { PageBanner } from '@openedx/paragon';
+import type { ReactNode } from 'react';
+
+export const pageBannerSlotId = 'org.openedx.frontend.slot.authoring.scheduleAndDetailsPageBanner.v1';
 
 export interface PageBannerSlotProps {
   show: boolean;
   onDismiss: () => void;
-  children: ReactNode;
   lmsLinkForAboutPage?: string;
   courseDisplayName?: string;
   platformName?: string;
   isEditable?: boolean;
 }
 
-const PageBannerSlot: React.FC<PageBannerSlotProps> = ({
+/** The banner's message comes from the caller, as `children`, and is rendered inside the default `PageBanner`. */
+const PageBannerSlot = ({
   show,
   onDismiss,
   children,
@@ -21,18 +22,15 @@ const PageBannerSlot: React.FC<PageBannerSlotProps> = ({
   courseDisplayName,
   platformName,
   isEditable,
-}) => (
-  <PluginSlot
-    id="org.openedx.frontend.authoring.page_banner.v1"
-    idAliases={['page_banner_slot']}
-    pluginProps={{
-      show,
-      onDismiss,
-      lmsLinkForAboutPage,
-      courseDisplayName,
-      platformName,
-      isEditable,
-    }}
+}: PageBannerSlotProps & { children: ReactNode; }) => (
+  <Slot
+    id={pageBannerSlotId}
+    show={show}
+    onDismiss={onDismiss}
+    lmsLinkForAboutPage={lmsLinkForAboutPage}
+    courseDisplayName={courseDisplayName}
+    platformName={platformName}
+    isEditable={isEditable}
   >
     <div className="align-items-start">
       <PageBanner
@@ -45,7 +43,7 @@ const PageBannerSlot: React.FC<PageBannerSlotProps> = ({
         {children}
       </PageBanner>
     </div>
-  </PluginSlot>
+  </Slot>
 );
 
 export default PageBannerSlot;

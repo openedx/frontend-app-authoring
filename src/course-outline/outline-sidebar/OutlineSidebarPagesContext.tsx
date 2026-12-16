@@ -53,15 +53,16 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
 /**
  * Context for the Outline Sidebar Pages.
  *
- * This could be used in plugins to add new pages to the sidebar.
+ * This could be used in plugins to add new pages to the sidebar: a layout that replaces the outline sidebar slot's
+ * layout provides a changed copy of the pages around the slot's widgets.
  *
  * @example
  *
  * ```tsx
- * export function CourseOutlineSidebarWrapper(
- *   { component, pluginProps }: { component: React.ReactNode, pluginProps: CourseOutlineAspectsPageProps },
- * ) {
- *   const AnalyticsPage = React.useCallback(() => <CourseOutlineAspectsPage {...pluginProps} />, [pluginProps]);
+ * export function CourseOutlineSidebarLayout() {
+ *   const widgets = useWidgets();
+ *   const { courseId } = useSlotContext() as CourseAuthoringOutlineSidebarSlotProps;
+ *   const AnalyticsPage = React.useCallback(() => <CourseOutlineAspectsPage courseId={courseId} />, [courseId]);
  *   const sidebarPages = useOutlineSidebarPagesContext();
  *
  *   const overridedPages = useMemo(() => ({
@@ -69,16 +70,19 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
  *     analytics: {
  *       component: AnalyticsPage,
  *       icon: AutoGraph,
- *        title: messages.analyticsLabel,
+ *       title: messages.analyticsLabel,
  *     },
  *   }), [sidebarPages, AnalyticsPage]);
  *
  *   return (
  *     <OutlineSidebarPagesContext.Provider value={overridedPages}>
- *       {component}
+ *       {widgets}
  *     </OutlineSidebarPagesContext.Provider>
  *   );
  * }
+ * ```
+ *
+ * See `src/slots/CourseAuthoringOutlineSidebarSlot/README.md`.
  */
 export const OutlineSidebarPagesContext = createContext<OutlineSidebarPages | undefined>(undefined);
 

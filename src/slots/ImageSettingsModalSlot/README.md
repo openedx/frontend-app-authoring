@@ -1,47 +1,77 @@
 # Image Settings Modal Slot
 
-### Slot ID: `org.openedx.frontend.authoring.image_settings_modal.v1`
+### Slot ID: `org.openedx.frontend.slot.authoring.imageSettingsModal.v1`
 
-### Plugin Props:
+### Slot Props
 
-- `initialValues` - Object. The initial values for the Formik form.
-- `validationSchema` - Object. The Yup validation schema for the form.
-- `processValues` - Function. A function to process form values before submission.
+- `isOpen: boolean` - whether the modal is open.
+- `close: () => void` - closes the modal.
+- `returnToSelection: () => void` - goes back to the image selection.
+- `selection: { altText: string | null; externalUrl: string; url: string; classList: string[]; width?: string | number | null; height?: string | number | null }` - the image being edited.
+- `imgDimensions: { width: number; height: number }` - the image's original dimensions.
+- `setImgDimensions: (dimensions: { width: number; height: number }) => void` - records the image's original dimensions.
+- `initialValues: ImageConfig` - the initial values of the Formik form: `altText`, `isDecorative`, `width`, `height`, `isLocked`, `classList`.
+- `validationSchema: Yup.ObjectSchema` - the form's validation schema.
+- `handleSubmit: (values: ImageConfig, actions) => void` - saves the values to the editor.
+- `processValues?: (values: ImageConfig) => void` - called with the values before `handleSubmit`, to clean them up.
 
 ## Description
 
-This slot wraps the image settings modal. It can be used to modify the form's initial values, validation schema, or to wrap the entire modal component. You can also use this slot to add validation and initial values to the form. The `processValues` function is called to clean up values being submitted.
+This slot holds the image settings modal of the text editor. Its default content is `ImageSettingsModalForm`: the Formik form, and the modal it renders, with the dimension and alt text controls and the [Image Additional Settings slot](../ImageAdditionalSettingsSlot/README.md).
 
-Combined with `ImageAdditionalSettingsSlot`, this slot allows extending the image editing capabilities of the image settings modal.
+On the legacy plugin framework, this slot merged a plugin's props into the default form, so a plugin could change `initialValues`, `validationSchema` or `processValues` without replacing the form. That is gone: to change them, replace the default content (`REPLACE` of `defaultContent`) with a component that renders `ImageSettingsModalForm` with the props it receives, changed as needed.
 
-Since this slot wraps a modal that uses a React portal, you can't use it to wrap the modal in another div etc.
+Since the modal renders through a React portal, wrapping the slot's content in other markup has no visible effect.
 
-## Example
+## Examples
 
-The following `env.config.jsx` will modify the image settings modal to log the values being submitted.
+### Logging the values being submitted
 
-```jsx
-import { PLUGIN_OPERATIONS } from '@openedx/frontend-plugin-framework';
+Add the following to your site config to log the values the form submits. The diff below is against a site config that already includes `authoringApp`.
 
-const config = {
-  pluginSlots: {
-    'org.openedx.frontend.authoring.image_settings_modal.v1': {
-      keepDefault: true,
-      plugins: [
-        {
-          op: PLUGIN_OPERATIONS.Modify,
-          widgetId: 'default_contents',
-          fn: (widget) => {
-            widget.content.processValues = (values) => {
-              console.log('Processing values:', values);
-            };
-            return widget;
-          },
-        },
-      ],
-    },
-  },
-};
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
 
-export default config;
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import {
++  authoringApp,
++  ImageSettingsModalForm,
++  imageSettingsModalSlotId,
++  type ImageSettingsModalSlotProps,
++} from '@openedx/frontend-app-authoring';
+
++const LoggingImageSettingsForm = (props: ImageSettingsModalSlotProps) => (
++  <ImageSettingsModalForm
++    {...props}
++    processValues={(values) => {
++      console.log('Processing values:', values);
++      props.processValues?.(values);
++    }}
++  />
++);
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
++        {
++          slotId: imageSettingsModalSlotId,
++          id: 'org.example.widget.loggingImageSettingsForm',
++          op: WidgetOperationTypes.REPLACE,
++          relatedId: 'defaultContent',
++          component: LoggingImageSettingsForm,
++        },
++      ],
++    },
+   ],
+ };
 ```

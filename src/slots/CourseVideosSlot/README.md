@@ -1,42 +1,75 @@
-# Course Video Upload Page Slot
+# Course Videos Slot
 
-### Slot ID: `org.openedx.frontend.authoring.videos_upload_page_table.v1`
+### Slot ID: `org.openedx.frontend.slot.authoring.videosPageTable.v1`
+
+### Slot Props
+
+- `courseId: string` - the ID of the current course.
 
 ## Description
 
-This slot is used to replace/modify/hide the course video upload page UI.
+This slot holds the main body of the Videos page, below its heading. Its default content is the course videos table: the upload area when the course has no videos, the list of videos otherwise.
 
-## Example
+## Examples
 
-### Wrapped with a div with dashed border
+### Wrapped with a dashed border (custom layout)
 
-![Red Border around Videos UI on course without videos showing upload UI](./screenshot_upload_videos_border_wrap.png)
+![The video upload area inside a dashed red border, on a course without videos](./screenshot_upload_videos_border_wrap.png)
 
-![Red Border around Videos UI on course with videos list](./screenshot_list_videos_border_wrap.png)
+![The video list inside a dashed red border](./screenshot_list_videos_border_wrap.png)
 
-The following `env.config.jsx` will wrap the videos UI with a div that has a large dashed red border.
+To keep the default content but wrap it in extra markup, replace the slot's layout (not its widget). The layout receives the list of widgets, which includes the default content. The diff below is against a site config that already includes `authoringApp`.
 
-```js
-import { PLUGIN_OPERATIONS } from '@openedx/frontend-plugin-framework';
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useWidgets,
++} from '@openedx/frontend-base';
 
-const config = {
-  pluginSlots: {
-    'org.openedx.frontend.authoring.videos_upload_page_table.v1': {
-      keepDefault: true,
-      plugins: [
-        {
-          op: PLUGIN_OPERATIONS.Wrap,
-          widgetId: 'default_contents',
-          wrapper: ({ component }) => (
-            <div style={{ border: 'thick dashed red' }}>
-              {component}
-            </div>
-          ),
-        },
-      ],
-    },
-  },
-};
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import { authoringApp, courseVideosSlotId } from '@openedx/frontend-app-authoring';
 
-export default config;
++const DashedBorderLayout = () => {
++  const widgets = useWidgets();
++  return <div style={{ border: 'thick dashed red' }}>{widgets}</div>;
++};
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
++        {
++          slotId: courseVideosSlotId,
++          op: LayoutOperationTypes.REPLACE,
++          component: DashedBorderLayout,
++        },
++      ],
++    },
+   ],
+ };
+```
+
+### Replaced with a custom component
+
+To replace the videos table, replace the default content with a component that reads the slot's props:
+
+```diff
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import { authoringApp, courseVideosSlotId, type CourseVideosSlotProps } from '@openedx/frontend-app-authoring';
+
++const MyVideos = ({ courseId }: CourseVideosSlotProps) => <p>Videos for {courseId} are managed elsewhere.</p>;
++
++        {
++          slotId: courseVideosSlotId,
++          id: 'org.example.widget.myVideos',
++          op: WidgetOperationTypes.REPLACE,
++          relatedId: 'defaultContent',
++          component: MyVideos,
++        },
 ```

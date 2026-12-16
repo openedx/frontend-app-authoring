@@ -1,44 +1,55 @@
-# Files Page Alerts Slot
+# Edit File Alerts Slot
 
-### Slot ID: `org.openedx.frontend.authoring.edit_file_alerts.v1`
+### Slot ID: `org.openedx.frontend.slot.authoring.editFileAlerts.v1`
+
+### Slot Props
+
+- `courseId: string` - the ID of the current course.
 
 ## Description
 
-This slot is used to add alerts to the course file edit page.
+This slot renders after the alerts at the top of the Files page, above its heading, and is meant for more alerts. It has no default content: it renders nothing until a site adds a widget.
 
-## Example
+## Examples
 
-### Additional Alert on Files Page
+### Added alert
 
-![Additional alert displayed in alerts slot on files page](./screenshot_files_alert_added.png)
+![A custom alert on the Files page](./screenshot_files_alert_added.png)
 
-The following `env.config.jsx` will display an additional custom alert on the files and uploads page.
+Add the following to your site config to show a custom alert on the Files page. The diff below is against a site config that already includes `authoringApp`.
 
-```js
-import { DIRECT_PLUGIN, PLUGIN_OPERATIONS } from '@openedx/frontend-plugin-framework';
-import { Alert } from '@openedx/paragon';
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
++import { Alert } from '@openedx/paragon';
 
-const config = {
-  pluginSlots: {
-    'org.openedx.frontend.authoring.edit_file_alerts.v1': {
-      keepDefault: true,
-      plugins: [
-        {
-          op: PLUGIN_OPERATIONS.Insert,
-          widget: {
-            id: 'test-alert',
-            type: DIRECT_PLUGIN,
-            RenderWidget: () => (
-              <Alert variant="warning">
-                This is a test alert
-              </Alert>
-            ),
-          },
-        },
-      ],
-    },
-  },
-};
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import { authoringApp, editFileAlertsSlotId, type EditFileAlertsSlotProps } from '@openedx/frontend-app-authoring';
 
-export default config;
++const TestAlert = ({ courseId }: EditFileAlertsSlotProps) => (
++  <Alert variant="warning">This is a test alert for {courseId}</Alert>
++);
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
++        {
++          slotId: editFileAlertsSlotId,
++          id: 'org.example.widget.testAlert',
++          op: WidgetOperationTypes.APPEND,
++          component: TestAlert,
++        },
++      ],
++    },
+   ],
+ };
 ```

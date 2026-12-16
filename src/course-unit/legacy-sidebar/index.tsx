@@ -1,7 +1,6 @@
 import { useParams } from 'react-router-dom';
-// FB-TODO(course-unit): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
 import { Stack } from '@openedx/paragon';
+import LegacyUnitSidebarSlot from '@src/slots/LegacyUnitSidebarSlot';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import TagsSidebarControls from '@src/content-tags-drawer/tags-sidebar-controls';
 import { useCourseUserPermissions } from '@src/authz/hooks';
@@ -50,16 +49,12 @@ const LegacySidebar = ({
   return (
     <Stack gap={3} className="px-4 mw-sm">
       {isUnitVerticalType && (
-        <PluginSlot
-          id="org.openedx.frontend.authoring.course_unit_sidebar.v1"
-          idAliases={['course_authoring_unit_sidebar_slot']}
-          pluginProps={{
-            blockId,
-            courseId,
-            unitTitle,
-            xBlocks,
-            readOnly,
-          }}
+        <LegacyUnitSidebarSlot
+          blockId={blockId}
+          courseId={courseId}
+          unitTitle={unitTitle}
+          xBlocks={xBlocks}
+          readOnly={readOnly}
         >
           <SidebarSection data-testid="course-unit-sidebar">
             <PublishControls blockId={blockId} />
@@ -72,7 +67,7 @@ const LegacySidebar = ({
           <SidebarSection data-testid="course-unit-location-sidebar">
             <LocationInfo />
           </SidebarSection>
-        </PluginSlot>
+        </LegacyUnitSidebarSlot>
       )}
       {isSplitTestType && (
         <SidebarSection data-testid="course-split-test-sidebar">

@@ -26,7 +26,7 @@ import { CONTENT_LIBRARY_PERMISSIONS } from '@src/authz/constants';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
 import DraftIcon from '@src/generic/DraftIcon';
 import { getLibraryId } from '@src/generic/key-utils';
-import { CourseAuthoringUnitSidebarSlot } from '../slots/CourseAuthoringUnitSidebarSlot';
+import CourseAuthoringUnitSidebarSlot from '../slots/CourseAuthoringUnitSidebarSlot';
 
 import SubHeader from '../generic/sub-header/SubHeader';
 import getPageHeadTitle from '../generic/utils';
@@ -318,6 +318,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
               }
               headerActions={
                 <CourseUnitHeaderActionsSlot
+                  courseId={courseId}
                   category={unitCategory}
                   headerNavigationsActions={headerNavigationsActions}
                   unitTitle={unitTitle}

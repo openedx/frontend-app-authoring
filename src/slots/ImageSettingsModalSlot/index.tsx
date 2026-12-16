@@ -1,11 +1,13 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework';
+import { Slot } from '@openedx/frontend-base';
+
 import {
   ImageSettingsModalForm,
   type ImageSettingsModalFormProps,
 } from '@src/editors/sharedComponents/ImageUploadModal/ImageSettingsModal';
 
-import React from 'react';
+export const imageSettingsModalSlotId = 'org.openedx.frontend.slot.authoring.imageSettingsModal.v1';
+
+export type ImageSettingsModalSlotProps = ImageSettingsModalFormProps;
 
 const ImageSettingsModalSlot = ({
   isOpen,
@@ -18,17 +20,19 @@ const ImageSettingsModalSlot = ({
   validationSchema,
   handleSubmit,
   processValues,
-}: ImageSettingsModalFormProps) => (
-  <PluginSlot
-    id="org.openedx.frontend.authoring.image_settings_modal.v1"
-    pluginProps={{
-      processValues,
-      initialValues,
-      validationSchema,
-    }}
-    slotOptions={{
-      mergeProps: true,
-    }}
+}: ImageSettingsModalSlotProps) => (
+  <Slot
+    id={imageSettingsModalSlotId}
+    isOpen={isOpen}
+    close={close}
+    returnToSelection={returnToSelection}
+    selection={selection}
+    imgDimensions={imgDimensions}
+    setImgDimensions={setImgDimensions}
+    initialValues={initialValues}
+    validationSchema={validationSchema}
+    handleSubmit={handleSubmit}
+    processValues={processValues}
   >
     <ImageSettingsModalForm
       validationSchema={validationSchema}
@@ -42,7 +46,7 @@ const ImageSettingsModalSlot = ({
       imgDimensions={imgDimensions}
       setImgDimensions={setImgDimensions}
     />
-  </PluginSlot>
+  </Slot>
 );
 
 export default ImageSettingsModalSlot;

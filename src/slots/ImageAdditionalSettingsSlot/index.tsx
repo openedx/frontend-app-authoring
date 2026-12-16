@@ -1,6 +1,10 @@
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
+import { Slot } from '@openedx/frontend-base';
 
-export const ImageAdditionalSettingsSlot = () => (
-  <PluginSlot id="org.openedx.frontend.authoring.image_additional_settings.v1" />
-);
+export const imageAdditionalSettingsSlotId = 'org.openedx.frontend.slot.authoring.imageAdditionalSettings.v1';
+
+/** The slot passes no props: a widget reads the image settings form with Formik's `useFormikContext()`. */
+export type ImageAdditionalSettingsSlotProps = Record<string, never>;
+
+const ImageAdditionalSettingsSlot = () => <Slot id={imageAdditionalSettingsSlotId} />;
+
+export default ImageAdditionalSettingsSlot;

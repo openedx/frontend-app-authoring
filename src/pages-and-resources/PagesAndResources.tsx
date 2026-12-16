@@ -5,8 +5,8 @@ import { useIntl } from '@openedx/frontend-base';
 import { Button, Hyperlink } from '@openedx/paragon';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
 import getPageHeadTitle from '@src/generic/utils';
-import { AdditionalCoursePluginSlot } from '@src/slots/AdditionalCoursePluginSlot';
-import { AdditionalCourseContentPluginSlot } from '@src/slots/AdditionalCourseContentPluginSlot';
+import AdditionalCoursePluginSlot from '@src/slots/AdditionalCoursePluginSlot';
+import AdditionalCourseContentPluginSlot from '@src/slots/AdditionalCourseContentPluginSlot';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useSortedCourseApps } from '@src/data/apiHooks';
 import { useCourseUserPermissions } from '@src/authz/hooks';
@@ -85,7 +85,7 @@ const PagesAndResources = () => {
 
         <PageGrid
           pages={regularPages}
-          pluginSlotComponent={<AdditionalCoursePluginSlot />}
+          pluginSlotComponent={<AdditionalCoursePluginSlot courseId={courseId} />}
           courseId={courseId}
         />
         {contentPermissionsPages.length > 0
@@ -96,7 +96,7 @@ const PagesAndResources = () => {
               </div>
               <PageGrid
                 pages={contentPermissionsPages}
-                pluginSlotComponent={<AdditionalCourseContentPluginSlot />}
+                pluginSlotComponent={<AdditionalCourseContentPluginSlot courseId={courseId} />}
               />
             </>
           )}

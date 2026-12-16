@@ -1,61 +1,65 @@
-import { render, initializeMocks } from '@src/testUtils';
-import renderer from 'react-test-renderer';
+import { WidgetOperationTypes } from '@openedx/frontend-base';
 
 import { COURSE_BLOCK_NAMES } from '@src/constants';
-import CourseUnitHeaderActionsSlot from '.';
+import { addSlotOperations, initializeMocks, render, screen } from '@src/testUtils';
 
-jest.mock('@src/course-unit/header-navigations/HeaderNavigations', () => 'HeaderNavigations');
+import CourseUnitHeaderActionsSlot, { courseUnitHeaderActionsSlotId } from '.';
 
-// FB-TODO(plugin-slots): port to the Slot API (F8)
-jest.mock('@openedx/frontend-plugin-framework', () => ({
-  PluginSlot: 'PluginSlot',
-}));
-
-// Slot properties that are required for the default HeaderNavigation component
-const headerNavProps = {
-  headerNavigationsActions: {
-    handleViewLive: jest.fn(),
-    handlePreview: jest.fn(),
-    handleEdit: jest.fn(),
-  },
-  category: 'vertical',
-  unitTitle: 'Mock Unit',
-  isUnitVerticalType: false,
-  verticalBlocks: [],
-  isPublished: true,
-};
+jest.mock(
+  '@src/course-unit/header-navigations/HeaderNavigations',
+  () => ({ category }: { category: string; }) => `Header navigations: ${category}`,
+);
 
 describe('CourseUnitHeaderActionsSlot', () => {
-  beforeEach(() => initializeMocks());
+  const props = {
+    courseId: 'course-v1:edX+DemoX+Demo_Course',
+    headerNavigationsActions: {
+      handleViewLive: jest.fn(),
+      handlePreview: jest.fn(),
+      handleEdit: jest.fn(),
+    },
+    category: COURSE_BLOCK_NAMES.vertical.id,
+    unitTitle: 'Mock Unit',
+    verticalBlocks: [],
+    isPublished: true,
+  };
 
-  test('pluginProps are set correctly', () => {
-    const { container } = render(<CourseUnitHeaderActionsSlot {...headerNavProps} />);
-    expect(container.querySelector('pluginslot')).toBeInTheDocument();
-    expect(container.querySelector('headernavigations')).toBeInTheDocument();
-    expect(container.querySelector('headernavigations')?.getAttribute('category')).toBe('vertical');
+  const addWidget = () => {
+    const Widget = jest.fn<null, [object]>(() => null);
+    addSlotOperations([{
+      slotId: courseUnitHeaderActionsSlotId,
+      id: 'org.example.widget',
+      op: WidgetOperationTypes.REPLACE,
+      relatedId: 'defaultContent',
+      component: Widget,
+    }]);
+    return Widget;
+  };
+
+  beforeEach(() => {
+    initializeMocks();
   });
 
-  test('isUnitVerticalType is set correctly', () => {
-    let component = renderer.create(
-      <CourseUnitHeaderActionsSlot
-        unitTitle="Mock Title"
-        verticalBlocks={[]}
-        category="library"
-        headerNavigationsActions={headerNavProps.headerNavigationsActions}
-        isPublished
-      />,
-    );
-    expect(component.toJSON().props.pluginProps.isUnitVerticalType).toEqual(false);
+  it('renders the header navigations by default', () => {
+    render(<CourseUnitHeaderActionsSlot {...props} />);
 
-    component = renderer.create(
-      <CourseUnitHeaderActionsSlot
-        unitTitle="Mock Title"
-        verticalBlocks={[]}
-        category={COURSE_BLOCK_NAMES.vertical.id}
-        headerNavigationsActions={headerNavProps.headerNavigationsActions}
-        isPublished
-      />,
-    );
-    expect(component.toJSON().props.pluginProps.isUnitVerticalType).toEqual(true);
+    expect(screen.getByText('Header navigations: vertical')).toBeInTheDocument();
+  });
+
+  it('passes its props to a widget that replaces the default content', () => {
+    const Widget = addWidget();
+
+    render(<CourseUnitHeaderActionsSlot {...props} />);
+
+    expect(screen.queryByText('Header navigations: vertical')).not.toBeInTheDocument();
+    expect(Widget.mock.calls[0][0]).toEqual({ ...props, isUnitVerticalType: true });
+  });
+
+  it('tells widgets whether the unit is a vertical', () => {
+    const Widget = addWidget();
+
+    render(<CourseUnitHeaderActionsSlot {...props} category="library" />);
+
+    expect(Widget.mock.calls[0][0]).toEqual({ ...props, category: 'library', isUnitVerticalType: false });
   });
 });

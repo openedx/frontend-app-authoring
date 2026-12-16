@@ -1,64 +1,68 @@
 # Additional Course Plugin Slot
 
-### Slot ID: `org.openedx.frontend.authoring.additional_course_plugin.v1`
+### Slot ID: `org.openedx.frontend.slot.authoring.additionalCoursePlugin.v1`
 
-### Slot ID Aliases
+### Slot Props
 
-- `additional_course_plugin`
+- `courseId: string` - the ID of the current course.
 
 ## Description
 
-This slot is used to add a custom card on the the page & resources page.
+This slot renders at the end of the grid of course app cards on the Pages & Resources page, as one more card in the grid. It has no default content: it renders nothing until a site adds a widget.
 
-## Example
+## Examples
 
-The following `env.config.jsx` will add a custom card at the end of the page & resources section.
+### Added custom card
 
-![Screenshot of the unit sidebar surrounded by border](./images/additional-course-plugin-slot-example.png)
+![A custom card at the end of the Pages & Resources grid](./images/additional-course-plugin-slot-example.png)
 
-```jsx
-import { DIRECT_PLUGIN, PLUGIN_OPERATIONS } from '@openedx/frontend-plugin-framework';
-import { Badge, Card } from '@openedx/paragon';
-import { Settings } from '@openedx/paragon/icons';
+Add the following to your site config to show a custom card at the end of the grid. The diff below is against a site config that already includes `authoringApp`.
 
-const config = {
-  pluginSlots: {
-    'org.openedx.frontend.authoring.additional_course_plugin.v1': {
-      plugins: [
-        {
-          op: PLUGIN_OPERATIONS.Hide,
-          widgetId: 'default_contents',
-        },
-        {
-          op: PLUGIN_OPERATIONS.Insert,
-          widget: {
-            id: 'custom_additional_course',
-            type: DIRECT_PLUGIN,
-            RenderWidget: () => (
-              <Card className={'shadow justify-content-between'}>
-                <Card.Header
-                  title={'Additional Course'}
-                  subtitle={
-                    <Badge variant="success" className="mt-1">
-                      slot props course
-                    </Badge>
-                  }
-                  actions={<Settings />}
-                  size="sm"
-                />
-                <Card.Body>
-                  <Card.Section>
-                    Additional course from slot props description. Or anything else.
-                  </Card.Section>
-                </Card.Body>
-              </Card>
-            ),
-          },
-        },
-      ],
-    },
-  },
-};
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
++import { Badge, Card } from '@openedx/paragon';
++import { Settings } from '@openedx/paragon/icons';
 
-export default config;
+-import { authoringApp } from '@openedx/frontend-app-authoring';
++import {
++  additionalCoursePluginSlotId, authoringApp, type AdditionalCoursePluginSlotProps,
++} from '@openedx/frontend-app-authoring';
+
++const AdditionalCourseCard = ({ courseId }: AdditionalCoursePluginSlotProps) => (
++  <Card className="shadow justify-content-between">
++    <Card.Header
++      title="Additional Course"
++      subtitle={<Badge variant="success" className="mt-1">{courseId}</Badge>}
++      actions={<Settings />}
++      size="sm"
++    />
++    <Card.Body>
++      <Card.Section>Additional course description. Or anything else.</Card.Section>
++    </Card.Body>
++  </Card>
++);
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
++        {
++          slotId: additionalCoursePluginSlotId,
++          id: 'org.example.widget.additionalCourseCard',
++          op: WidgetOperationTypes.APPEND,
++          component: AdditionalCourseCard,
++        },
++      ],
++    },
+   ],
+ };
 ```
