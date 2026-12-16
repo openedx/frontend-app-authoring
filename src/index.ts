@@ -5,3 +5,19 @@
 // The app, and its routes for sites that compose their own.
 export { default, default as authoringApp } from './app';
 export { default as authoringRoutes } from './routes';
+
+// The slots Authoring offers: their IDs and props types. (`./slots` alone would resolve to `slots.tsx`, the
+// operations Authoring adds.)
+export * from './slots/index';
+
+// What the slot READMEs' examples build on.
+export {
+  OutlineSidebarPagesContext,
+  useOutlineSidebarPagesContext,
+} from './course-outline/outline-sidebar/OutlineSidebarPagesContext';
+export {
+  UnitSidebarPagesContext,
+  useUnitSidebarPagesContext,
+} from './course-unit/unit-sidebar/UnitSidebarPagesContext';
+export { ImageSettingsModalForm } from './editors/sharedComponents/ImageUploadModal/ImageSettingsModal';
+export { CoursePromotionCard } from './schedule-and-details/basic-section';
