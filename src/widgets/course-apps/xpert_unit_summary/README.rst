@@ -1,4 +1,5 @@
 Xpert Unit Summaries Configuration Plugin
 =========================================
 
-Install this using ``npm install plugins/course-apps/xpert_unit_summary/ --no-save``.
+This course app's settings UI is part of Authoring. It is loaded by ``src/widgets/course-apps/index.ts``, so there is
+nothing to install.

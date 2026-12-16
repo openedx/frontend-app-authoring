@@ -7,14 +7,12 @@
     "rootDir": ".",
     "outDir": "dist",
     "paths": {
-      "@src/*": ["./src/*"],
-      "CourseAuthoring/*": ["./src/*"]
+      "@src/*": ["./src/*"]
     },
     "types": ["jest", "@testing-library/jest-dom"]
   },
   "include": [
     "src/**/*",
-    "plugins/**/*",
     "app.d.ts",
     "babel.config.js",
     "jest.config.js",

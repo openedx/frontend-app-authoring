@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
 
 import ErrorAlert from '../editors/sharedComponents/ErrorAlerts/ErrorAlert';
+import { loadCourseAppSettings } from '../widgets/course-apps';
 import messages from './messages';
 
 const PluginLoadFailedError = () => {
@@ -18,7 +19,7 @@ const SettingsComponent = ({ url }) => {
   const LazyLoadedComponent = React.useMemo(
     () =>
       React.lazy(() =>
-        import(`@openedx-plugins/course-app-${appId}/Settings`).catch((err) => { // eslint-disable-line
+        loadCourseAppSettings(appId).catch((err) => {
           // If we couldn't load this plugin, log the details to the console.
           console.trace(err); // eslint-disable-line no-console
           return { default: PluginLoadFailedError };

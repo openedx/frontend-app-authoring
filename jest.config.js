@@ -17,7 +17,5 @@ module.exports = createConfig('test', {
     '^lodash-es$': 'lodash',
     // This alias is for any code in the src directory that wants to avoid '../../' style relative imports:
     '^@src/(.*)$': '<rootDir>/src/$1',
-    // This alias is used for plugins in the plugins/ folder only.
-    '^CourseAuthoring/(.*)$': '<rootDir>/src/$1',
   },
 });
