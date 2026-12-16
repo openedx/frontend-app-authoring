@@ -3,6 +3,8 @@
   "categories": {
     "correctness": "warn"
   },
+  // The codemod has its own package and dependencies, which a plain `npm ci` at the root does not install.
+  "ignorePatterns": ["scripts/frontend-base-codemod/**"],
   "plugins": [
     "react",
     "typescript",
