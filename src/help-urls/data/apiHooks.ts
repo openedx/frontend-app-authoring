@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { authoringKey } from '@src/queryClient';
 import * as api from './api';
 
 /**
@@ -7,7 +8,7 @@ import * as api from './api';
  */
 export const useAllHelpUrls = () => (
   useQuery({
-    queryKey: ['helpURLs'],
+    queryKey: authoringKey('helpURLs'),
     queryFn: api.getHelpUrls,
   })
 );

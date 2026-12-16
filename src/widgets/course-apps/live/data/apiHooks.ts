@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 
+import { authoringKey } from '@src/queryClient';
 import {
   getLiveConfiguration,
   getLiveProviders,
@@ -15,7 +16,7 @@ import {
 } from './api';
 
 export const liveQueryKeys = {
-  all: ['courseAppLive'] as const,
+  all: authoringKey('courseAppLive'),
   course: (courseId: string) => [...liveQueryKeys.all, courseId] as const,
   providers: (courseId: string) => [...liveQueryKeys.course(courseId), 'providers'] as const,
   configuration: (courseId: string) => [...liveQueryKeys.course(courseId), 'configuration'] as const,

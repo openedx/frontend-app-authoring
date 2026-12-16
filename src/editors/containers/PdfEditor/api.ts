@@ -4,6 +4,7 @@ import { camelizeKeys } from '@src/editors/utils';
 import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import type { AxiosResponse } from 'axios';
 import { resolveHandlerUrl } from '@src/editors/data/services/cms/handlerUrl';
+import { authoringKey } from '@src/queryClient';
 
 interface UseBlockDataParams<T> {
   blockId: string;
@@ -27,7 +28,7 @@ export const useBlockHandlerData = <T>({
   const { isLibrary } = useEditorContext();
   const client = getAuthenticatedHttpClient();
   return useQuery<T>({
-    queryKey: ['blockHandlerData', blockId, uniqueId, handlerName],
+    queryKey: authoringKey('blockHandlerData', blockId, uniqueId, handlerName),
     staleTime: Infinity,
     queryFn: async ({ signal }) => {
       if (!blockId) {

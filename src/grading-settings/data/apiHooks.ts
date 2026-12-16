@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 import { getGradingSettings, sendGradingSettings } from './api';
 
 export const useGradingSettings = (courseId: string) => (
   useQuery({
-    queryKey: ['gradingSettings', courseId],
+    queryKey: authoringKey('gradingSettings', courseId),
     queryFn: () => getGradingSettings(courseId),
   })
 );
@@ -13,7 +14,7 @@ export const useGradingSettingUpdater = (courseId: string) => {
   return useMutation({
     mutationFn: (settings) => sendGradingSettings(courseId, settings),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['gradingSettings', courseId] });
+      queryClient.invalidateQueries({ queryKey: authoringKey('gradingSettings', courseId) });
     },
   });
 };

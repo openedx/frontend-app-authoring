@@ -1,6 +1,8 @@
 import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 
+import { authoringKey } from '@src/queryClient';
+
 const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 export const getManageOrgsApiUrl = (taxonomyId: number): string =>
@@ -27,11 +29,12 @@ export const useManageOrgs = () => {
       return camelCaseObject(data);
     },
     onSuccess: (_data, variables) => {
+      // FIXME: no query has either key (`taxonomyQueryKeys` builds them), so neither call invalidates anything.
       queryClient.invalidateQueries({
-        queryKey: ['taxonomyList'],
+        queryKey: authoringKey('taxonomyList'),
       });
       queryClient.invalidateQueries({
-        queryKey: ['taxonomyDetail', variables.taxonomyId],
+        queryKey: authoringKey('taxonomyDetail', variables.taxonomyId),
       });
     },
   });

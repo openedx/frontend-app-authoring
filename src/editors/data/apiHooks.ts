@@ -42,6 +42,7 @@ import { useEditorContext } from '@src/editors/EditorContext';
 import { camelizeKeys, getLibraryImageAssets, parseLibraryImageData } from '@src/editors/utils';
 import { isLibraryKey } from '@src/generic/key-utils';
 import { createLibraryBlock, type LibraryBlockMetadata } from '@src/library-authoring/data/api';
+import { authoringKey } from '@src/queryClient';
 import { acceptedImgKeys } from '@src/editors/sharedComponents/ImageUploadModal/SelectImageModal/utils';
 import { blockTypes } from './constants/app';
 import { problemTitles } from './constants/problem';
@@ -143,7 +144,7 @@ export interface VideoUploadResponse {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const editorQueryKeys = {
-  all: ['editors'] as const,
+  all: authoringKey('editors'),
   learningContext: (learningContextId: string) => [...editorQueryKeys.all, learningContextId] as const,
   /** Everything that depends on one block. Invalidate this after saving the block. */
   block: (learningContextId: string, blockId: string) => (

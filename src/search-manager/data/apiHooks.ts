@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { type Filter, MeiliSearch } from 'meilisearch';
 
+import { authoringKey } from '@src/queryClient';
 import {
   SearchSortOption,
   TAG_SEP,
@@ -30,7 +31,7 @@ export const useContentSearchConnection = (indexType: SearchIndexType): {
   hasConnectionError: boolean;
 } => {
   const { data: connectionDetails, isError: hasConnectionError } = useQuery({
-    queryKey: ['content_search'],
+    queryKey: authoringKey('content_search'),
     queryFn: getContentSearchConfig,
     gcTime: 60 * 60_000, // Even if we're not actively using the search modal, keep it in memory up to an hour
     staleTime: 60 * 60_000, // If cache is up to one hour old, no need to re-fetch
@@ -70,20 +71,21 @@ export const buildSearchQueryKey = ({
   publishStatusFilter: PublishStatus[];
   tagsFilter: string[];
   sort: SearchSortOption[];
-}) => [
-  'content_search',
-  'results',
-  client?.config.apiKey,
-  client?.config.host,
-  indexName,
-  extraFilter,
-  searchKeywords,
-  blockTypesFilter,
-  problemTypesFilter,
-  publishStatusFilter,
-  tagsFilter,
-  sort,
-];
+}) =>
+  authoringKey(
+    'content_search',
+    'results',
+    client?.config.apiKey,
+    client?.config.host,
+    indexName,
+    extraFilter,
+    searchKeywords,
+    blockTypesFilter,
+    problemTypesFilter,
+    publishStatusFilter,
+    tagsFilter,
+    sort,
+  );
 
 /**
  * Get the results of a search
@@ -222,7 +224,7 @@ export const useTagFilterOptions = (args: {
 }) => {
   const mainQuery = useQuery({
     enabled: args.client !== undefined && args.indexName !== undefined,
-    queryKey: [
+    queryKey: authoringKey(
       'content_search',
       'tag_filter_options',
       args.client?.config.apiKey,
@@ -232,7 +234,7 @@ export const useTagFilterOptions = (args: {
       args.searchKeywords,
       args.blockTypesFilter,
       args.parentTagPath,
-    ],
+    ),
     queryFn: () => {
       const { client, indexName } = args;
       // istanbul ignore if: this should never happen
@@ -248,7 +250,7 @@ export const useTagFilterOptions = (args: {
 
   const tagKeywordSearchData = useQuery({
     enabled: args.client !== undefined && args.indexName !== undefined,
-    queryKey: [
+    queryKey: authoringKey(
       'content_search',
       'tags_keyword_search_data',
       args.client?.config.apiKey,
@@ -257,7 +259,7 @@ export const useTagFilterOptions = (args: {
       args.extraFilter,
       args.blockTypesFilter,
       args.tagSearchKeywords,
-    ],
+    ),
     queryFn: () => {
       const { client, indexName } = args;
       // istanbul ignore if: this should never happen
@@ -300,14 +302,14 @@ export const useGetBlockTypes = (extraFilters: Filter, indexType: SearchIndexTyp
   const { client, indexName } = useContentSearchConnection(indexType);
   return useQuery({
     enabled: client !== undefined && indexName !== undefined,
-    queryKey: [
+    queryKey: authoringKey(
       'content_search',
       client?.config.apiKey,
       client?.config.host,
       indexName,
       extraFilters,
       'block_types',
-    ],
+    ),
     queryFn: enabled ? () => fetchBlockTypes(client!, indexName!, extraFilters) : skipToken,
     refetchOnMount: 'always',
   });
@@ -324,13 +326,13 @@ export const useGetContentHits = (
   const { client, indexName } = useContentSearchConnection(indexType);
   return useQuery({
     enabled: client !== undefined && indexName !== undefined,
-    queryKey: [
+    queryKey: authoringKey(
       'content_search',
       client?.config.apiKey,
       client?.config.host,
       indexName,
       extraFilters,
-    ],
+    ),
     queryFn: enabled ?
       () =>
         fetchContentHits(

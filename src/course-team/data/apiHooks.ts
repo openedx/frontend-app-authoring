@@ -1,10 +1,11 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
+import { authoringKey } from '@src/queryClient';
 import * as api from './api';
 
 export const courseTeamQueryKeys = {
-  all: ['courseTeam'],
+  all: authoringKey('courseTeam'),
   /** Base key for course team data specific to a courseId */
   courseTeam: (courseId: string) => [...courseTeamQueryKeys.all, courseId],
 };

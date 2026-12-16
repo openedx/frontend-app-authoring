@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 
+import { authoringKey } from '@src/queryClient';
 import {
   deleteXpertSettings,
   getXpertSettings,
@@ -13,7 +14,7 @@ import {
 } from './api';
 
 export const xpertUnitSummaryQueryKeys = {
-  all: (courseId: string) => ['xpertUnitSummary', courseId],
+  all: (courseId: string) => authoringKey('xpertUnitSummary', courseId),
   settings: (courseId: string) => [...xpertUnitSummaryQueryKeys.all(courseId), 'settings'],
   configurable: (courseId: string) => [...xpertUnitSummaryQueryKeys.all(courseId), 'configurable'],
 };

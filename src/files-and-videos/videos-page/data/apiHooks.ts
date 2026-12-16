@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 
 import { RequestStatus } from '@src/data/constants';
+import { authoringKey } from '@src/queryClient';
 
 import {
   addThumbnail,
@@ -65,7 +66,7 @@ export interface VideoUsage {
 }
 
 export const videosQueryKeys = {
-  all: ['videos'] as const,
+  all: authoringKey('videos'),
   course: (courseId: string) => [...videosQueryKeys.all, courseId] as const,
   /** The videos of a course and the page settings: one endpoint returns both. */
   page: (courseId: string) => [...videosQueryKeys.course(courseId), 'page'] as const,

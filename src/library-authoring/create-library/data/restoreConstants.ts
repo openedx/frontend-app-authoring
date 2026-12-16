@@ -1,3 +1,5 @@
+import { authoringKey } from '@src/queryClient';
+
 export interface CreateLibraryRestoreResponse {
   taskId: string;
 }
@@ -38,7 +40,7 @@ export enum LibraryRestoreStatus {
 }
 
 export const libraryRestoreQueryKeys = {
-  all: ['library-v2-restore'],
+  all: authoringKey('library-v2-restore'),
   restoreStatus: (taskId: string) => [...libraryRestoreQueryKeys.all, 'status', taskId],
   restoreMutation: () => [...libraryRestoreQueryKeys.all, 'create-restore'],
 };

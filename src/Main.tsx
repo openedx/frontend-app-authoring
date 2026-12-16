@@ -8,6 +8,7 @@ import { addStudioLoginRedirectInterceptor } from './generic/studio-login-redire
 import StudioLoginModal from './generic/studio-login-redirect/StudioLoginModal';
 import { ToastProvider } from './generic/toast-context';
 import messages from './messages';
+import { useAuthoringQueryDefaults } from './queryClient';
 
 import 'react-datepicker/dist/react-datepicker.css';
 import './style.scss';
@@ -19,8 +20,9 @@ import './style.scss';
 const Main = () => {
   const { formatMessage } = useIntl();
 
-  // F6 registers Authoring's query defaults (one hour `staleTime`, `retry: shouldRetryQuery`) on the shell's query
-  // client here.
+  // Authoring's query defaults (one hour `staleTime`, `retry: shouldRetryQuery`) for its key prefix, on the shell's
+  // query client. During render, so the pages' queries get them on their first render.
+  useAuthoringQueryDefaults();
 
   // Holds back the Studio requests that fail for lack of a Studio session, and signs in again. It only acts on
   // requests to `cmsBaseUrl`, so the other apps sharing the HTTP client are not affected.

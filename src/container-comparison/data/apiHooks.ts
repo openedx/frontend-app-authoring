@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getCourseContainerChildren } from '@src/course-unit/data/api';
 import { getCourseKey } from '@src/generic/key-utils';
+import { authoringKey } from '@src/queryClient';
 
 export const containerComparisonQueryKeys = {
-  all: ['containerComparison'],
+  all: authoringKey('containerComparison'),
   /**
    * Base key for a course
    */
@@ -13,7 +14,7 @@ export const containerComparisonQueryKeys = {
    */
   container: (getUpstreamInfo: boolean, usageKey?: string) => {
     if (usageKey === undefined) {
-      return [undefined, undefined, getUpstreamInfo.toString()];
+      return authoringKey(undefined, undefined, getUpstreamInfo.toString());
     }
     const courseKey = getCourseKey(usageKey);
     return [...containerComparisonQueryKeys.course(courseKey), usageKey, getUpstreamInfo.toString()];

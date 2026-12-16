@@ -7,10 +7,11 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 
+import { authoringKey } from '@src/queryClient';
 import { getExportStatus, startCourseExporting, type ExportStatusData } from './api';
 
 export const exportQueryKeys = {
-  all: ['courseExport'],
+  all: authoringKey('courseExport'),
   /** Key for the export status of a specific course */
   exportStatus: (courseId: string) => [...exportQueryKeys.all, courseId],
 };

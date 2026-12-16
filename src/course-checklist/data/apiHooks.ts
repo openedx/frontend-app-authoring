@@ -1,6 +1,7 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { AxiosError } from 'axios';
 import { useQuery } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 import {
   CourseBestPracticesRequest,
   CourseLaunchData,
@@ -10,7 +11,7 @@ import {
 } from './api';
 
 export const courseChecklistQueryKeys = {
-  all: ['courseChecklist'],
+  all: authoringKey('courseChecklist'),
   courseBestPractices: (params: CourseBestPracticesRequest) => [
     ...courseChecklistQueryKeys.all,
     'bestPractices',

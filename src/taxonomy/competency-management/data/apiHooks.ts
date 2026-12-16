@@ -8,6 +8,7 @@ import { useUserPermissions } from '@src/authz/data/apiHooks';
 import { COURSE_PERMISSIONS } from '@src/authz/constants';
 import { useWaffleFlags } from '@src/data/apiHooks';
 import type { PermissionValidationQuery } from '@src/authz/types';
+import { authoringKey } from '@src/queryClient';
 
 import * as api from './api';
 import type {
@@ -26,7 +27,7 @@ import type {
  * would clear every query scoped to one competency at once.
  */
 export const competencyQueryKeys = {
-  all: ['competencyManagement'],
+  all: authoringKey('competencyManagement'),
   /** Base key for data specific to one competency (tag). No data is stored directly in this key.
    * @param tagId ID of the competency (tag)
    */

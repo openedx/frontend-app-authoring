@@ -314,8 +314,8 @@ export function initializeMocks({ user }: {
       },
     },
   });
-  // F6: register Authoring's query defaults for the app's key prefix here, as `Main` does on the shell's client
-  // (`staleTime`, `retry: shouldRetryQuery`), keeping `retry: false` for tests.
+  // Authoring's query defaults (`src/queryClient.ts`) are not registered here on purpose: tests on `master` ran
+  // without the one-hour `staleTime`, and prefix defaults would override `retry: false` above.
 
   axiosMock = new MockAdapter(getAuthenticatedHttpClient());
 
