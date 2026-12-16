@@ -5,6 +5,7 @@ import { addAppConfigs, CurrentAppProvider, mergeAppConfig, mergeSiteConfig } fr
 import { act, renderHook } from '@testing-library/react';
 
 import {
+  appDefaultConfig,
   AuthoringConfig,
   defaultConfig,
   getAuthoringConfig,
@@ -109,12 +110,15 @@ describe('getAuthoringConfig', () => {
     expect(getAuthoringConfig().MEILISEARCH_ENABLED).toBe(true);
   });
 
-  it('replaces the bundled LIBRARY_UNSUPPORTED_BLOCKS with a string, whole', () => {
-    mergeSiteConfig({ apps: [{ appId, defaultConfig }] });
+  it('replaces the default LIBRARY_UNSUPPORTED_BLOCKS whole, with a string or with an array', () => {
+    mergeSiteConfig({ apps: [{ appId, defaultConfig: appDefaultConfig }] });
     addAppConfigs();
+    mergeAppConfig(appId, { LIBRARY_UNSUPPORTED_BLOCKS: null });
     expect(getAuthoringConfig().LIBRARY_UNSUPPORTED_BLOCKS).toEqual(defaultConfig.LIBRARY_UNSUPPORTED_BLOCKS);
     mergeAppConfig(appId, { LIBRARY_UNSUPPORTED_BLOCKS: 'conditional' });
     expect(getAuthoringConfig().LIBRARY_UNSUPPORTED_BLOCKS).toEqual(['conditional']);
+    mergeAppConfig(appId, { LIBRARY_UNSUPPORTED_BLOCKS: ['itembank'] });
+    expect(getAuthoringConfig().LIBRARY_UNSUPPORTED_BLOCKS).toEqual(['itembank']);
   });
 });
 
@@ -141,6 +145,11 @@ describe('defaultConfig', () => {
     expect(defaultConfigKeysMatch).toBe(true);
     // Every key has a value: `null` where there is no default, never `undefined`.
     expect(Object.entries(defaults).filter(([, value]) => value === undefined)).toEqual([]);
+  });
+
+  it('is what the app registers, but for the array defaults, which an operator could not shorten', () => {
+    const { LIBRARY_UNSUPPORTED_BLOCKS, ...rest } = defaultConfig;
+    expect(appDefaultConfig).toEqual(rest);
   });
 
   it('lists the keys docs/config.md lists, in its order', () => {

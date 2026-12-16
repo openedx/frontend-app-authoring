@@ -8,7 +8,7 @@ import {
   setSiteConfig,
 } from '@openedx/frontend-base';
 
-import { defaultConfig } from './config';
+import { appDefaultConfig } from './config';
 import { appId } from './constants';
 
 /* need to mock window for tinymce on import, as it is JSDOM incompatible */
@@ -68,7 +68,7 @@ jest.mock('tinymce/themes/silver', () => {});
  * values.
  *
  * The app in tests is the test site's own entry (its config, and its root route at `/`, which keeps in-app paths
- * unprefixed: see `site.config.test.tsx`) with the real `defaultConfig` added. It is not the real app from
+ * unprefixed: see `site.config.test.tsx`) with the real default config added, as the app registers it. It is not the real app from
  * `src/app.ts`, whose routes would put the root at `/authoring`, and whose imports (its slots, its default widgets)
  * would load here, before any test's `jest.mock()` can take effect. A test of the real route tree puts the real app
  * in the site config itself: see `src/routes.test.tsx`.
@@ -77,7 +77,7 @@ jest.mock('tinymce/themes/silver', () => {});
  */
 initializeMockApp();
 const testSiteApp = getSiteConfig().apps.find((app) => app.appId === appId);
-mergeSiteConfig({ apps: [{ ...testSiteApp, defaultConfig }] });
+mergeSiteConfig({ apps: [{ ...testSiteApp, defaultConfig: appDefaultConfig }] });
 addAppConfigs();
 
 /*

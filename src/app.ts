@@ -1,6 +1,6 @@
 import { App } from '@openedx/frontend-base';
 
-import { defaultConfig } from './config';
+import { appDefaultConfig } from './config';
 import { appId } from './constants';
 import provides from './provides';
 import routes from './routes';
@@ -8,8 +8,8 @@ import slots from './slots';
 
 const app: App = {
   appId,
-  // Every key Authoring reads, with its default: see `src/config.ts`.
-  defaultConfig: { ...defaultConfig },
+  // The keys Authoring reads, with their defaults, but for the array ones: see `src/config.ts`.
+  defaultConfig: { ...appDefaultConfig },
   routes,
   provides,
   slots,

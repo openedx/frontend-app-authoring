@@ -46,7 +46,7 @@ export type AuthoringConfig = {
   LEARNING_BASE_URL: string | null;
 };
 
-/** Every key with its default. The app registers it as `App.defaultConfig`. */
+/** Every key with its default. `normalizeAuthoringConfig()` gives a key that is not set its default from here. */
 export const defaultConfig: AuthoringConfig = {
   SUPPORT_URL: null,
   SUPPORT_EMAIL: null,
@@ -75,6 +75,17 @@ export const defaultConfig: AuthoringConfig = {
   ADMIN_CONSOLE_URL: null,
   LEARNING_BASE_URL: null,
 };
+
+/**
+ * What the app registers as `App.defaultConfig`: `defaultConfig` without the keys whose default is an array
+ * (`LIBRARY_UNSUPPORTED_BLOCKS`). frontend-base merges an operator's config over the registered defaults with lodash
+ * `merge`, which merges arrays index by index: an operator's shorter array would keep the default's tail. Left out,
+ * the operator's array is the whole value, and `normalizeAuthoringConfig()` still gives the key its default when it
+ * is not set.
+ */
+export const appDefaultConfig: Partial<AuthoringConfig> = Object.fromEntries(
+  Object.entries(defaultConfig).filter(([, value]) => !Array.isArray(value)),
+);
 
 const toFlag = (value: unknown, fallback: boolean): boolean => {
   if (value === undefined || value === null) {

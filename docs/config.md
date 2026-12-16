@@ -1,6 +1,6 @@
 # App config
 
-Authoring reads the keys below through `getAuthoringConfig()` and `useAuthoringConfig()` in `src/config.ts`. Their defaults are bundled as the app's `defaultConfig`. A test (`src/config.test.tsx`) holds this table, `defaultConfig` and the `AuthoringConfig` type together: the keys here are listed in the same order as in `defaultConfig`.
+Authoring reads the keys below through `getAuthoringConfig()` and `useAuthoringConfig()` in `src/config.ts`. Their defaults are in `defaultConfig`, and all but `LIBRARY_UNSUPPORTED_BLOCKS` are bundled as the app's `defaultConfig` too: frontend-base would merge an operator's array into a bundled one index by index. A test (`src/config.test.tsx`) holds this table, `defaultConfig` and the `AuthoringConfig` type together: the keys here are listed in the same order as in `defaultConfig`.
 
 An operator sets a key in the site config, either for Authoring only or for every app in the site:
 
@@ -21,7 +21,7 @@ On a site that loads its runtime config from the LMS (`runtimeConfigJsonUrl` poi
 Values that arrive as strings are converted:
 
 - A flag (a `boolean` below) is on when set to `true` or to the string `'true'`. Set to any other value (`false`, `'false'`, `'TRUE'`, `''`, `'0'`, `1`, ...), it is off, even where its default is `true`. A flag that is not set, or set to `null`, gets its default. As before the move to frontend-base, only `'true'` (and now the boolean `true` too) turns a flag on.
-- `LIBRARY_UNSUPPORTED_BLOCKS` is an array of block types, or a comma-separated string of them. The empty string is the empty list. Prefer the string form: frontend-base deep-merges an array over the default one index by index, so an array shorter than the default keeps the default's tail. A value of any other form gets the default.
+- `LIBRARY_UNSUPPORTED_BLOCKS` is an array of block types, or a comma-separated string of them. Either replaces the default whole, and the empty array or the empty string is the empty list. A value of any other form gets the default. Set it in one place only, though: frontend-base merges config with lodash `merge`, which merges an array over another index by index, so an array in an app's `config` over a longer one in `commonAppConfig` (or runtime config over the site config file) keeps the longer one's tail.
 - Any other key that is not set, or set to `null`, gets its default.
 
 "Before" says where the value came from before Authoring moved to frontend-base: `.env` and the `mergeConfig()` block of the old `src/index.jsx` (build time, overridable by the LMS's MFE config API at runtime), `process.env` alone (build time only), `env.config.jsx`, or the MFE config API alone.
