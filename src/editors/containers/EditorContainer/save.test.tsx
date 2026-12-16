@@ -10,7 +10,6 @@ import {
   within,
 } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
-import * as editorHooks from '@src/editors/hooks';
 import {
   makePendingImage,
   PendingImagesProvider,
@@ -91,14 +90,24 @@ describe('EditorContainer built-in save', () => {
 
   it('goes back to the unit when there is no returnFunction', async () => {
     axiosMock.onPost(blockUrl).reply(200, {});
-    const navigateTo = jest.spyOn(editorHooks, 'navigateTo').mockImplementation(() => {});
-    renderContainer();
-    await waitForSaveEnabled();
+    // `navigateTo` leaves the page through `window.location.assign`, which jsdom does not implement.
+    const originalLocation = window.location;
+    const assign = jest.fn();
+    const { href, origin, pathname, search, hash } = originalLocation;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { href, origin, pathname, search, hash, assign },
+    });
+    try {
+      renderContainer();
+      await waitForSaveEnabled();
 
-    fireEvent.click(saveButton());
+      fireEvent.click(saveButton());
 
-    await waitFor(() => expect(navigateTo).toHaveBeenCalledWith(`${studio}/container/unit-1#${blockId}`));
-    navigateTo.mockRestore();
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(`${studio}/container/unit-1#${blockId}`));
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
   });
 
   it('sends nothing when validateEntry fails', async () => {

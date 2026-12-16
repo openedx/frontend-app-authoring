@@ -77,8 +77,6 @@ describe('cms api', () => {
 
         it('should call get with normal accept header for prod', async () => {
           process.env.NODE_ENV = 'production';
-          // FB-TODO(editors): process.env.MFE_NAME is gone: set it with mergeSiteConfig() or mergeAppConfig(appId, ...)
-          process.env.MFE_NAME = 'frontend-app-course-authoring';
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
           const { apiMethods } = await import('./api');
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
@@ -90,8 +88,6 @@ describe('cms api', () => {
 
         it('should call get with normal accept header for course-authoring', async () => {
           process.env.NODE_ENV = 'development';
-          // FB-TODO(editors): process.env.MFE_NAME is gone: set it with mergeSiteConfig() or mergeAppConfig(appId, ...)
-          process.env.MFE_NAME = 'frontend-app-course-authoring';
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
           const { apiMethods } = await import('./api');
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
@@ -178,9 +174,14 @@ describe('cms api', () => {
         });
       });
       test('return value for blockType: video', () => {
+        const html5Sources = ['hTML5souRCES'];
+        const edxVideoId = 'eDXviDEOid';
+        const youtubeId = 'yOUtUBeid';
+        // Inputs that processVideoIds() and processLicense() turn into the values above.
         const content = {
-          videoSource: 'viDeOSouRCE',
-          fallbackVideos: 'FalLBacKVidEOs',
+          videoId: edxVideoId,
+          videoSource: `https://youtu.be/${youtubeId}`,
+          fallbackVideos: html5Sources,
           allowVideoDownloads: 'alLOwViDeodownLOads',
           allowVideoSharing: {
             level: 'sOMeStRInG',
@@ -195,19 +196,10 @@ describe('cms api', () => {
           },
           showTranscriptByDefault: 'ShOWtrANscriPTBYDeFAulT',
           handout: 'HAnDOuT',
-          licenseType: 'LiCeNsETYpe',
-          licenseDetails: 'liCENSeDetAIls',
+          licenseType: 'all-rights-reserved',
+          licenseDetails: {},
         };
-        const html5Sources = ['hTML5souRCES'];
-        const edxVideoId = 'eDXviDEOid';
-        const youtubeId = 'yOUtUBeid';
-        const license = 'LiCEnsE';
-        jest.spyOn(api, 'processVideoIds').mockReturnValue({
-          html5Sources,
-          edxVideoId,
-          youtubeId,
-        });
-        jest.spyOn(api, 'processLicense').mockReturnValue(license);
+        const license = 'all-rights-reserved';
         expect(apiMethods.normalizeContent({
           blockId,
           blockType: 'video',
@@ -236,7 +228,6 @@ describe('cms api', () => {
             license,
           },
         });
-        jest.restoreAllMocks();
       });
       test('throw error for invalid blockType', () => {
         expect(() => {
@@ -330,21 +321,21 @@ describe('cms api', () => {
   describe('loadImages', () => {
     it('loads a list of images into an object by id, using loadImage to translate', () => {
       const ids = ['id0', 'Id1', 'ID2', 'iD3'];
+      const dateAdded = 'Jan 20, 2022 at 9:30 PM';
       const testData = [
-        { id: ids[0], some: 'data' },
-        { id: ids[1], other: 'data' },
-        { id: ids[2], some: 'DATA' },
-        { id: ids[3], other_data: 'DATA' },
+        { id: ids[0], some: 'data', date_added: dateAdded },
+        { id: ids[1], other: 'data', date_added: dateAdded },
+        { id: ids[2], some: 'DATA', date_added: dateAdded },
+        { id: ids[3], other_data: 'DATA', date_added: dateAdded },
       ];
-      const spy = jest.spyOn(api, 'loadImage').mockImplementation((imageData) => ({ loadImage: imageData }));
       const out = api.loadImages(testData);
       expect(out).toEqual({
-        [ids[0]]: api.loadImage(testData[0]),
-        [ids[1]]: api.loadImage(testData[1]),
-        [ids[2]]: api.loadImage(testData[2]),
-        [ids[3]]: api.loadImage({ id: ids[3], otherData: 'DATA' }), // Verify its 'other_data' key was camelized
+        [ids[0]]: api.loadImage({ id: ids[0], some: 'data', dateAdded }),
+        [ids[1]]: api.loadImage({ id: ids[1], other: 'data', dateAdded }),
+        [ids[2]]: api.loadImage({ id: ids[2], some: 'DATA', dateAdded }),
+        // Verify its 'other_data' key was camelized
+        [ids[3]]: api.loadImage({ id: ids[3], otherData: 'DATA', dateAdded }),
       });
-      spy.mockClear();
     });
   });
   describe('uploadThumbnail', () => {
@@ -497,14 +488,8 @@ describe('cms api', () => {
       'sOuRce1',
       'sourCE2',
     ];
-    afterEach(() => {
-      jest.restoreAllMocks();
-    });
+    // processVideoIds() uses the real parseYoutubeId(): the inputs below are real YouTube URLs or not.
     describe('if there is a video id', () => {
-      beforeEach(() => {
-        jest.spyOn(api, 'isEdxVideo').mockReturnValue(true);
-        jest.spyOn(api, 'parseYoutubeId').mockReturnValue(youtubeId);
-      });
       it('returns edxVideoId when there are no fallbackVideos', () => {
         expect(api.processVideoIds({
           videoUrl: '',
@@ -529,10 +514,6 @@ describe('cms api', () => {
       });
     });
     describe('if there is a youtube url', () => {
-      beforeEach(() => {
-        jest.spyOn(api, 'isEdxVideo').mockReturnValue(false);
-        jest.spyOn(api, 'parseYoutubeId').mockReturnValue(youtubeId);
-      });
       it('returns youtubeId when there are no fallbackVideos', () => {
         expect(api.processVideoIds({
           videoUrl: youtubeUrl,
@@ -557,10 +538,6 @@ describe('cms api', () => {
       });
     });
     describe('if the videoSource is an html5 source', () => {
-      beforeEach(() => {
-        jest.spyOn(api, 'isEdxVideo').mockReturnValue(false);
-        jest.spyOn(api, 'parseYoutubeId').mockReturnValue(null);
-      });
       it('returns html5Sources when there are no fallbackVideos', () => {
         expect(api.processVideoIds({
           videoUrl: html5Sources[0],

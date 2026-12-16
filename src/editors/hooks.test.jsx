@@ -1,14 +1,11 @@
 import { sendTrackEvent } from '@openedx/frontend-base';
 
-import { keyStore } from './utils';
 import * as hooks from './hooks';
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
   sendTrackEvent: jest.fn(),
 }));
-
-const hookKeys = keyStore(hooks);
 
 describe('hooks', () => {
   const locationTemp = window.location;
@@ -57,10 +54,10 @@ describe('hooks', () => {
       expect(sendTrackEvent).toHaveBeenCalledTimes(1);
       expect(sendTrackEvent).toHaveBeenCalledWith(analyticsEvent, analytics);
     });
-    test('it calls navigateTo with output destination', () => {
-      const spy = jest.spyOn(hooks, hookKeys.navigateTo);
+    test('it navigates to the output destination', () => {
+      window.location.assign.mockClear();
       output();
-      expect(spy).toHaveBeenCalledWith(destination);
+      expect(window.location.assign).toHaveBeenCalledWith(destination);
     });
     it('should call returnFunction and return null', () => {
       const returnFunction = jest.fn(() => (response) => response);

@@ -16,10 +16,10 @@ jest.spyOn(editorCmsApi, 'fetchCourseImages').mockImplementation(async () => ( /
 ));
 // Mock out the 'get ancestors' API:
 
-const isDirtyMock = jest.fn();
+const mockIsDirty = jest.fn();
 jest.mock('../TextEditor/hooks', () => ({
   ...jest.requireActual('../TextEditor/hooks'),
-  isDirty: () => isDirtyMock,
+  isDirty: () => mockIsDirty,
 }));
 
 const defaultPropsHtml = {
@@ -66,7 +66,7 @@ describe('EditorContainer', () => {
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
-    isDirtyMock.mockReturnValue(true);
+    mockIsDirty.mockReturnValue(true);
     render(<EditorPage {...defaultPropsHtml} />);
 
     // Then the editor should open
@@ -105,7 +105,7 @@ describe('EditorContainer', () => {
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
-    isDirtyMock.mockReturnValue(false);
+    mockIsDirty.mockReturnValue(false);
     render(<EditorPage {...defaultPropsHtml} />);
 
     // Then the editor should open
@@ -153,7 +153,7 @@ describe('EditorContainer', () => {
       { status: 200, data: snakeCaseObject(fieldsHtml) }
     ));
 
-    isDirtyMock.mockReturnValue(true);
+    mockIsDirty.mockReturnValue(true);
     render(<EditorPage {...defaultPropsHtml} />);
 
     // Then the editor should open

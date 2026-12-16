@@ -1,4 +1,4 @@
-import { mergeSiteConfig, getSiteConfig } from '@openedx/frontend-base';
+import { mergeSiteConfig } from '@openedx/frontend-base';
 import {
   returnUrl,
   unit,
@@ -27,12 +27,8 @@ describe('cms url methods', () => {
   // A Studio other than the test default, set after the module loaded: the URLs must follow the setting as it is
   // when they are built.
   const studio = 'http://urLgoeStOstudiO';
-  const configuredStudio = getSiteConfig().cmsBaseUrl;
-  beforeAll(() => {
+  beforeEach(() => {
     mergeSiteConfig({ cmsBaseUrl: studio });
-  });
-  afterAll(() => {
-    mergeSiteConfig({ cmsBaseUrl: configuredStudio });
   });
   const blockId = 'block-v1-blOckIDTeST123';
   const v2BlockId = 'lb:blOckIDTeST123';

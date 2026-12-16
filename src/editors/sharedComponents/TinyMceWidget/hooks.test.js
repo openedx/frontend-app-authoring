@@ -3,7 +3,6 @@ import tinymce from 'tinymce';
 import { MockUseState } from '../../testUtils';
 
 import * as tinyMCE from '../../data/constants/tinyMCE';
-import { keyStore } from '../../utils';
 import pluginConfig from './pluginConfig';
 import * as module from './hooks';
 
@@ -16,7 +15,6 @@ jest.mock('react', () => ({
 }));
 
 const state = new MockUseState(module);
-const moduleKeys = keyStore(module);
 
 let hook;
 let output;
@@ -130,14 +128,12 @@ describe('TinyMceEditor hooks', () => {
         const editor = {
           ui: { registry: { addButton, addToggleButton, addIcon } },
           on: jest.fn(),
+          selection: { getNode: () => mockNodeWithInitialContentDimensions },
         };
-        const mockOpenModalWithImage = args => ({ openModalWithSelectedImage: args });
-        const expectedSettingsAction = mockOpenModalWithImage({ editor, setImage, openImgModal });
+        const expectedSettingsAction = expect.any(Function);
         const toggleCodeFormatting = expect.any(Function);
         const toggleLabelFormatting = expect.any(Function);
         const setupCodeFormatting = expect.any(Function);
-        jest.spyOn(module, moduleKeys.openModalWithSelectedImage)
-          .mockImplementationOnce(mockOpenModalWithImage);
 
         output = module.setupCustomBehavior({
           editorType,
@@ -145,6 +141,7 @@ describe('TinyMceEditor hooks', () => {
           openImgModal,
           openSourceCodeModal,
           setImage,
+          images: mockImagesRef,
         })(editor);
         expect(addIcon.mock.calls).toEqual([['textToSpeech', tinyMCE.textToSpeechIcon]]);
         expect(addButton.mock.calls).toEqual([
@@ -173,6 +170,16 @@ describe('TinyMceEditor hooks', () => {
         ]);
         expect(openImgModal).not.toHaveBeenCalled();
         expect(editor.on).toHaveBeenCalled();
+
+        // The image settings button opens the modal on the image selected in this editor (openModalWithSelectedImage).
+        const settingsAction = addButton.mock.calls.find(([name]) => name === tinyMCE.buttons.editImageSettings)[1];
+        settingsAction.onAction();
+        expect(setImage).toHaveBeenCalledWith(expect.objectContaining({
+          externalUrl: mockNode.src,
+          width: mockImage.width,
+          height: mockImage.height,
+        }));
+        expect(openImgModal).toHaveBeenCalled();
       });
     });
 
@@ -268,7 +275,6 @@ describe('TinyMceEditor hooks', () => {
       };
       const evt = 'fakeEvent';
       const editor = 'myEditor';
-      const setupCustomBehavior = args => ({ setupCustomBehavior: args });
 
       beforeEach(() => {
         props.setEditorRef = jest.fn();
@@ -276,8 +282,7 @@ describe('TinyMceEditor hooks', () => {
         props.openSourceCodeModal = jest.fn();
         props.initializeEditor = jest.fn();
         props.updateContent = jest.fn();
-        jest.spyOn(module, moduleKeys.setupCustomBehavior)
-          .mockImplementationOnce(setupCustomBehavior);
+        props.setSelection = jest.fn();
         output = module.editorConfig(props);
       });
 
@@ -379,19 +384,33 @@ describe('TinyMceEditor hooks', () => {
         expect(serialized).toEqual(html);
       });
 
+      // setupCustomBehavior() is called inside the module, out of a spy's reach: check what the setup it built does
+      // with the props instead.
       it('calls setupCustomBehavior on setup', () => {
-        expect(output.init.setup).toEqual(
-          setupCustomBehavior({
-            editorType: props.editorType,
-            updateContent: props.updateContent,
-            openImgModal: props.openImgModal,
-            openSourceCodeModal: props.openSourceCodeModal,
-            setImage: props.setSelection,
-            images: mockImagesRef,
-            learningContextId: props.learningContextId,
-            imageToolbar: pluginConfig({ editorType: props.editorType }).imageToolbar,
-          }),
-        );
+        const addButton = jest.fn();
+        const addContextToolbar = jest.fn();
+        const setupEditor = {
+          ui: { registry: { addButton, addToggleButton: jest.fn(), addIcon: jest.fn(), addContextToolbar } },
+          on: jest.fn(),
+          selection: { getNode: () => mockNodeWithInitialContentDimensions },
+        };
+        output.init.setup(setupEditor);
+
+        const action = (name) => addButton.mock.calls.find(([buttonName]) => buttonName === name)[1].onAction;
+        expect(action(tinyMCE.buttons.imageUploadButton)).toBe(props.openImgModal);
+        expect(action(tinyMCE.buttons.code)).toBe(props.openSourceCodeModal);
+        // The text editor has no image toolbar.
+        expect(pluginConfig({ editorType: props.editorType }).imageToolbar).toBeFalsy();
+        expect(addContextToolbar).not.toHaveBeenCalled();
+        expect(setupEditor.on).toHaveBeenCalledWith('ObjectResized', expect.any(Function));
+
+        // The image settings button reads the images ref and sets the selection.
+        action(tinyMCE.buttons.editImageSettings)();
+        expect(props.setSelection).toHaveBeenCalledWith(expect.objectContaining({
+          width: mockImage.width,
+          height: mockImage.height,
+        }));
+        expect(props.openImgModal).toHaveBeenCalled();
       });
     });
 
