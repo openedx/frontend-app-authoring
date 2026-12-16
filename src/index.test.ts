@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import path from 'path';
+import ts from 'typescript';
 
 import * as pkg from './index';
 
@@ -170,5 +171,187 @@ describe('imports made only for their side effects', () => {
 
   it('are stylesheets, never one of the package\'s own modules', () => {
     expect(imported.filter(({ specifier }) => !/\.s?css$/.test(specifier))).toEqual([]);
+  });
+});
+
+/*
+ * A site's build runs `@formatjs/ts-transformer` over this package's code. It rewrites every message descriptor written
+ * inline in a `defineMessages()`, `defineMessage()` or `formatMessage()` call (`intl.formatMessage()` included) or as
+ * the props of a `<FormattedMessage>`, and keeps only the parts of it that are literals: a `defaultMessage` built at run
+ * time is dropped, and the message shows its ID instead; a non-literal `id` becomes a hash; spreads are dropped. Neither
+ * that nor a descriptor built at run time anywhere else can be extracted for translation. None of this shows here,
+ * where tests do not run the transformer. So descriptors are written out in literals, and a value that varies goes in
+ * an ICU placeholder (`{maxLength}`), passed at the call site.
+ */
+describe('message descriptors', () => {
+  // The names the transformer looks for.
+  const singularNames = new Set(['FormattedMessage', 'defineMessage', 'formatMessage', '$formatMessage', '$t']);
+  const methodNames = new Set(['formatMessage', '$formatMessage']);
+  const descriptorKeys = new Set(['id', 'defaultMessage', 'description']);
+  const scriptKinds: Record<string, ts.ScriptKind> = {
+    '.js': ts.ScriptKind.JS,
+    '.jsx': ts.ScriptKind.JSX,
+    '.ts': ts.ScriptKind.TS,
+    '.tsx': ts.ScriptKind.TSX,
+  };
+
+  /*
+   * Built at run time on purpose, and kept away from the transformer by being passed to `formatMessage` by reference.
+   * An inline descriptor is never excused.
+   */
+  const runTimeDescriptors: Record<string, string> = {
+    'editors/data/constants/video.js': 'the transcript language names, a table of about 180',
+  };
+
+  // What the transformer reads: a string literal, a template without substitutions, or string literals joined by `+`.
+  const isConcatenation = (node: ts.Node): boolean => (
+    ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken
+    && ts.isStringLiteral(node.right) && (ts.isStringLiteral(node.left) || isConcatenation(node.left))
+  );
+  const isLiteral = (node: ts.Node) => (
+    ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || isConcatenation(node)
+  );
+
+  const propertyName = (property: ts.ObjectLiteralElementLike) => (
+    property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+      ? property.name.text
+      : undefined
+  );
+
+  // `PropTypes.shape({ defaultMessage: PropTypes.string })` describes a descriptor: it is not one.
+  const isPropTypesShape = (node: ts.Node) => (
+    ts.isCallExpression(node.parent) && ts.isPropertyAccessExpression(node.parent.expression)
+    && ['shape', 'exact'].includes(node.parent.expression.name.text)
+  );
+
+  const findDynamicDescriptors = (file: string, text: string) => {
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKinds[path.extname(file)]);
+    const found: { where: string; inline: boolean; }[] = [];
+    const checked = new Set<ts.Node>();
+    const report = (node: ts.Node, problem: string, inline: boolean) => {
+      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+      found.push({ where: `${file}:${line + 1}: ${problem}`, inline });
+    };
+
+    const checkObject = (object: ts.ObjectLiteralExpression, context: string, inline: boolean) => {
+      checked.add(object);
+      object.properties.forEach((property) => {
+        const name = propertyName(property);
+        if (ts.isSpreadAssignment(property)) {
+          report(property, `a spread in ${context}`, inline);
+        } else if (name === undefined) {
+          report(property, `a computed key in ${context}`, inline);
+        } else if (!ts.isPropertyAssignment(property)) {
+          report(property, `a shorthand or method ${name} in ${context}`, inline);
+        } else if (descriptorKeys.has(name) && !isLiteral(property.initializer)) {
+          report(property, `a non-literal ${name} in ${context}`, inline);
+        }
+      });
+    };
+
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression;
+        const [argument] = node.arguments;
+        const name = ts.isIdentifier(callee) ? callee.text : undefined;
+        const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : undefined;
+        if (name === 'defineMessages') {
+          const object = argument && ts.isAsExpression(argument) ? argument.expression : argument;
+          if (!object || !ts.isObjectLiteralExpression(object)) {
+            report(node, 'a defineMessages() argument that is not an object literal', true);
+          } else {
+            // The transformer pairs entries with what it read from them by position: one it cannot read shifts the rest.
+            object.properties.forEach((entry) => {
+              if (ts.isPropertyAssignment(entry) && ts.isObjectLiteralExpression(entry.initializer)) {
+                checkObject(entry.initializer, 'defineMessages()', true);
+              } else {
+                report(entry, 'a defineMessages() entry that is not an object literal', true);
+              }
+            });
+          }
+        } else if (
+          argument && ts.isObjectLiteralExpression(argument)
+          && ((name && singularNames.has(name)) || (method && methodNames.has(method)))
+        ) {
+          checkObject(argument, `${name ?? method}()`, true);
+        }
+      } else if (
+        (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+        && ts.isIdentifier(node.tagName) && singularNames.has(node.tagName.text)
+      ) {
+        const tag = node.tagName.text;
+        const { properties } = node.attributes;
+        const keyed = properties.filter((attribute): attribute is ts.JsxAttribute => (
+          ts.isJsxAttribute(attribute) && ts.isIdentifier(attribute.name) && descriptorKeys.has(attribute.name.text)
+        ));
+        // `<FormattedMessage {...messages.foo} />` alone is left as it is.
+        if (keyed.length > 0) {
+          properties.filter(ts.isJsxSpreadAttribute).forEach((attribute) => {
+            report(attribute, `a spread next to descriptor props on <${tag}>`, true);
+          });
+          keyed.forEach((attribute) => {
+            const value = attribute.initializer && ts.isJsxExpression(attribute.initializer)
+              ? attribute.initializer.expression
+              : attribute.initializer;
+            if (!value || !isLiteral(value)) {
+              report(attribute, `a non-literal ${attribute.name.getText(source)} on <${tag}>`, true);
+            }
+          });
+        }
+      } else if (
+        ts.isObjectLiteralExpression(node) && !checked.has(node) && !isPropTypesShape(node)
+        && node.properties.some((property) => propertyName(property) === 'defaultMessage')
+      ) {
+        checkObject(node, 'a descriptor', false);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+
+    return {
+      count: checked.size,
+      problems: found.filter(({ inline }) => inline || !(file in runTimeDescriptors)).map(({ where }) => where),
+      excused: found.filter(({ inline }) => !inline && file in runTimeDescriptors).length,
+    };
+  };
+
+  const sources = sourceFiles.filter((file) => /\.(js|jsx|ts|tsx)$/.test(file) && !/\.(test|spec)\./.test(file));
+  const results = new Map(sources.map((file) => [
+    file,
+    findDynamicDescriptors(file, readFileSync(path.join(__dirname, file), 'utf8')),
+  ]));
+
+  it('finds the descriptors', () => {
+    expect([...results.values()].reduce((total, { count }) => total + count, 0)).toBeGreaterThan(1000);
+  });
+
+  it('are written out in literals', () => {
+    expect([...results.values()].flatMap(({ problems }) => problems)).toEqual([]);
+  });
+
+  it.each(Object.keys(runTimeDescriptors))('are built at run time in %s, as listed', (file) => {
+    expect(results.get(file)?.excused).toBeGreaterThan(0);
+  });
+
+  // The shapes that once lost their English text, or never had it extracted.
+  it.each([
+    [
+      'generic/create-or-rerun-course/messages.ts',
+      'const messages = defineMessages({ a: { id: \'a\', defaultMessage: `At most ${MAX} characters.` } });',
+    ],
+    [
+      'editors/data/constants/video.js',
+      'intl.formatMessage({ id: `language.${code}`, defaultMessage: languages[code], description: \'A language\' });',
+    ],
+    [
+      'editors/containers/ProblemEditor/components/EditProblemView/SettingsWidget/settingsComponents/ShowAnswerCard.jsx',
+      'name = { ...name, defaultMessage: `${name.defaultMessage} (Default)` }; intl.formatMessage(name);',
+    ],
+    ['Example.jsx', '<FormattedMessage id="a" defaultMessage={text} />;'],
+    ['Example.jsx', '<FormattedMessage {...messages.a} defaultMessage="A" />;'],
+    ['example.ts', 'defineMessages({ ...otherMessages, a: { id: \'a\', defaultMessage: \'A\' } });'],
+    ['example.ts', 'defineMessage({ id: `a.${key}`, defaultMessage: \'A\' });'],
+  ])('fails on %s: %s', (file, code) => {
+    expect(findDynamicDescriptors(file, code).problems).not.toEqual([]);
   });
 });

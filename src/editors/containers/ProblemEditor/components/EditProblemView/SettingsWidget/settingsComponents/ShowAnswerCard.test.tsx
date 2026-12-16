@@ -49,6 +49,14 @@ describe('ShowAnswerCard', () => {
       .toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}/settings/advanced/sOMEcouRseId#showanswer`);
   });
 
+  test('marks the default option', () => {
+    editorRender(<ShowAnswerCard {...props} />, courseOptions);
+    fireEvent.click(screen.getByText('Show answer'));
+    expect(screen.getByRole('option', { name: 'Finished (Default)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Always' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Always (Default)' })).not.toBeInTheDocument();
+  });
+
   test('has no advanced settings link in a library', () => {
     editorRender(<ShowAnswerCard {...props} />, { learningContextId: 'lib:Org:LIB', blockType: 'problem' });
     fireEvent.click(screen.getByText('Show answer'));

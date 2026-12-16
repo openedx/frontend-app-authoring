@@ -47,19 +47,15 @@ const ShowAnswerCard = ({
           onChange={handleShowAnswerChange}
         >
           {Object.values(ShowAnswerTypesKeys).map((answerType) => {
-            let optionDisplayName = ShowAnswerTypes[answerType];
-            if (answerType === defaultValue) {
-              optionDisplayName = {
-                ...optionDisplayName,
-                defaultMessage: `${optionDisplayName.defaultMessage} (Default)`,
-              };
-            }
+            const optionDisplayName = intl.formatMessage(ShowAnswerTypes[answerType]);
             return (
               <option
                 key={answerType}
                 value={answerType}
               >
-                {intl.formatMessage(optionDisplayName)}
+                {answerType === defaultValue
+                  ? intl.formatMessage(messages.showAnswerDefaultOption, { option: optionDisplayName })
+                  : optionDisplayName}
               </option>
             );
           })}

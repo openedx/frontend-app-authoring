@@ -30,6 +30,7 @@ const useCreateOrRerunCourse = (initialValues) => {
   const organizations = (canCreateOrganizations ? allOrganizations : allowedOrganizations) ?? [];
 
   const { specialCharsRule, noSpaceRule } = REGEX_RULES;
+  const totalLengthError = intl.formatMessage(messages.totalLengthError, { maxLength: MAX_TOTAL_LENGTH });
   const validationSchema = Yup.object().shape({
     displayName: Yup.string().required(
       intl.formatMessage(messages.requiredFieldError),
@@ -55,10 +56,10 @@ const useCreateOrRerunCourse = (initialValues) => {
         intl.formatMessage(messages.disallowedCharsError),
       )
       .matches(noSpaceRule, intl.formatMessage(messages.noSpaceError)),
-  }).test(TOTAL_LENGTH_KEY, intl.formatMessage(messages.totalLengthError), function validateTotalLength() {
+  }).test(TOTAL_LENGTH_KEY, totalLengthError, function validateTotalLength() {
     const { org, number, run } = this?.options.originalValue || {};
     if ((org?.length || 0) + (number?.length || 0) + (run?.length || 0) > MAX_TOTAL_LENGTH) {
-      return this.createError({ path: TOTAL_LENGTH_KEY, message: intl.formatMessage(messages.totalLengthError) });
+      return this.createError({ path: TOTAL_LENGTH_KEY, message: totalLengthError });
     }
     return true;
   });
