@@ -1,5 +1,7 @@
 import { EnvironmentTypes, SiteConfig } from '@openedx/frontend-base';
 
+import { authoringRole } from './src/constants';
+
 // The values below are the ones `.env.test` and `src/setupTest.js` set before the move to frontend-base, so that tests
 // keep their expectations.
 const siteConfig: SiteConfig = {
@@ -15,6 +17,11 @@ const siteConfig: SiteConfig = {
   environment: EnvironmentTypes?.TEST ?? 'test',
   apps: [{
     appId: 'org.openedx.frontend.app.authoring',
+    // Authoring's root route at the site's root, where `src/routes.tsx` mounts it at `/authoring`. In-app paths
+    // follow the root route (`getAuthoringPath()` in `src/paths.ts`), so in tests they come out unprefixed
+    // (`/course/...`), which is what tests mount pages at and assert on. A test of the real route tree puts the real
+    // app in the site config instead: see `src/routes.test.tsx`.
+    routes: [{ path: '/', handle: { roles: [authoringRole] } }],
     config: {
       BBB_LEARN_MORE_URL: '',
       COURSE_TEAM_SUPPORT_EMAIL: 'support@example.com',
