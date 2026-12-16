@@ -67,14 +67,17 @@ jest.mock('tinymce/themes/silver', () => {});
  * `addAppConfigs()` registers its config, so `getAppConfig(appId)` and `getAuthoringConfig()` return the test site's
  * values.
  *
- * The app is a stub with the real `defaultConfig` until `src/app.ts` exists. Switching to the real app is this one
- * line: `import authoringApp from './app';`. Mind the conventions: whatever the app imports (its slots, its default
- * widgets) loads here, before any test's `jest.mock()` can take effect, so it must stay light.
+ * The app in tests is the test site's own entry (its config, and its root route at `/`, which keeps in-app paths
+ * unprefixed: see `site.config.test.tsx`) with the real `defaultConfig` added. It is not the real app from
+ * `src/app.ts`, whose routes would put the root at `/authoring`, and whose imports (its slots, its default widgets)
+ * would load here, before any test's `jest.mock()` can take effect. A test of the real route tree puts the real app
+ * in the site config itself: see `src/routes.test.tsx`.
+ *
+ * Merging an app replaces its `routes` with the incoming ones, so the test site's entry is spread in, not left out.
  */
-const authoringApp = { appId, defaultConfig };
-
 initializeMockApp();
-mergeSiteConfig({ apps: [authoringApp] });
+const testSiteApp = getSiteConfig().apps.find((app) => app.appId === appId);
+mergeSiteConfig({ apps: [{ ...testSiteApp, defaultConfig }] });
 addAppConfigs();
 
 /*
