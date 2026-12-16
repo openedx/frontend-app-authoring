@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Editor } from '@tinymce/tinymce-react';
-import 'tinymce';
+import tinymce from 'tinymce';
 
 import 'tinymce/themes/silver';
 import 'tinymce/models/dom';
@@ -23,11 +23,16 @@ import ImageUploadModal from '../ImageUploadModal';
 
 import SourceCodeModal from '../SourceCodeModal';
 import * as hooks from './hooks';
-import './customTinyMcePlugins/embedIframePlugin';
+import tinyMCEEmbedIframePlugin from './customTinyMcePlugins/embedIframePlugin';
 import { getAuthoringConfig } from '@src/config';
 import { isLibraryV1Key } from '../../../generic/key-utils';
 
 export { useEditorRef } from './hooks';
+
+// The plugin is registered here, not by importing its module for the side effect: the package's `sideEffects` setting
+// lets a bundler drop a module whose exports go unused, and the editor then asks the server for a plugin file that
+// does not exist.
+tinymce.PluginManager.add('embediframe', tinyMCEEmbedIframePlugin);
 
 const editorConfigDefaultProps = {
   setEditorRef: undefined,

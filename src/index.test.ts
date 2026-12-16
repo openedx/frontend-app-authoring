@@ -147,3 +147,28 @@ describe('imported static assets', () => {
     expect(imported.filter(({ specifier }) => !specifier.split('/').includes('assets'))).toEqual([]);
   });
 });
+
+/*
+ * `package.json` says only stylesheets have side effects, so a bundler is free to drop any other module of this
+ * package whose exports nobody uses. A module imported only to run (`import './registerSomething';`) is exactly that:
+ * it is in the bundle here and in tests, and silently gone from every site. Import what the module exports and call
+ * it instead.
+ */
+describe('imports made only for their side effects', () => {
+  const sources = sourceFiles.filter((file) => /\.(js|jsx|ts|tsx)$/.test(file) && !/\.(test|spec)\./.test(file));
+  const bareImport = /^import\s+['"]((?:\.{1,2}|@src)\/[^'"]+)['"]/gm;
+  const imported = sources.flatMap((file) => (
+    [...readFileSync(path.join(__dirname, file), 'utf8').matchAll(bareImport)].map(([, specifier]) => ({
+      file,
+      specifier,
+    }))
+  ));
+
+  it('finds the stylesheet ones', () => {
+    expect(imported).toContainEqual({ file: 'Main.tsx', specifier: './style.scss' });
+  });
+
+  it('are stylesheets, never one of the package\'s own modules', () => {
+    expect(imported.filter(({ specifier }) => !/\.s?css$/.test(specifier))).toEqual([]);
+  });
+});
