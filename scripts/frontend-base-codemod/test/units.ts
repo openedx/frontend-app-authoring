@@ -1,0 +1,115 @@
+/**
+ * Unit tests for the tables and helpers the rules rely on.
+ *
+ * (node:test's `describe` and `test` return promises the runner tracks itself, hence the `void`s.)
+ */
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { describe, test } from 'node:test';
+import { areaFor, isTestFile, scanMarkers } from '../src/context.ts';
+import { findFrontendBaseEntry, listExports } from '../src/exports.ts';
+import { isSkipped } from '../src/files.ts';
+import { classifyKey, mapPlatformName, PLATFORM_NAMES } from '../src/tables.ts';
+import { transformSource } from '../src/transform.ts';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const repoRoot = path.resolve(here, '..', '..', '..');
+
+void describe('classifyKey', () => {
+  void test('site config keys map to their camelCase field', () => {
+    assert.deepEqual(classifyKey('STUDIO_BASE_URL'), { kind: 'site', field: 'cmsBaseUrl' });
+    assert.deepEqual(classifyKey('SITE_NAME'), { kind: 'site', field: 'siteName' });
+    assert.deepEqual(classifyKey('LOGOUT_URL'), { kind: 'site', field: 'logoutUrl' });
+  });
+  void test('the other kinds', () => {
+    assert.equal(classifyKey('ENABLE_ASSETS_PAGE').kind, 'app');
+    assert.equal(classifyKey('ADMIN_CONSOLE_URL').kind, 'role');
+    assert.equal(classifyKey('PUBLIC_PATH').kind, 'publicPath');
+    assert.equal(classifyKey('HOTJAR_APP_ID').kind, 'dropped');
+    assert.equal(classifyKey('LOGO_URL').kind, 'dropped');
+    assert.equal(classifyKey('pluginSlots').kind, 'dropped');
+    assert.equal(classifyKey('NODE_ENV').kind, 'nodeEnv');
+    assert.equal(classifyKey('MFE_NAME').kind, 'unknown');
+  });
+});
+
+void describe('mapPlatformName', () => {
+  void test('renames and drops', () => {
+    assert.deepEqual(mapPlatformName('react', 'AppProvider'), { known: true, target: 'SiteProvider' });
+    assert.deepEqual(mapPlatformName('logging', 'configure'), { known: true, target: 'configureLogging' });
+    assert.deepEqual(mapPlatformName('', 'getConfig'), { known: true, target: null });
+    assert.deepEqual(mapPlatformName('', 'injectIntl'), { known: false });
+  });
+  void test('an unknown subpath falls back to the name, except for the ambiguous configure', () => {
+    assert.deepEqual(mapPlatformName('i18n/lib', 'useIntl'), { known: true, target: 'useIntl' });
+    assert.deepEqual(mapPlatformName('dist/x', 'configure'), { known: false });
+  });
+});
+
+void describe('files and markers', () => {
+  void test('areaFor', () => {
+    assert.equal(areaFor('src/course-outline/CourseOutline.tsx'), 'course-outline');
+    assert.equal(areaFor('src/utils.tsx'), 'src');
+    assert.equal(areaFor('plugins/course-apps/live/Settings.jsx'), 'plugins');
+  });
+  void test('isTestFile', () => {
+    assert.equal(isTestFile('src/a/B.test.tsx'), true);
+    assert.equal(isTestFile('src/a/__mocks__/b.js'), true);
+    assert.equal(isTestFile('src/editors/containers/VideoEditor/videoEditorTestRender.tsx'), true);
+    assert.equal(isTestFile('src/a/latest.ts'), false);
+    assert.equal(isTestFile('src/a/B.tsx'), false);
+  });
+  void test('isSkipped', () => {
+    assert.equal(isSkipped('src/index.jsx'), true);
+    assert.equal(isSkipped('src/head/Head.jsx'), true);
+    assert.equal(isSkipped('src/i18n/index.ts'), true);
+    assert.equal(isSkipped('src/editors/setupEditorTest.js'), true);
+    assert.equal(isSkipped('src/editors/hooks.ts'), false);
+    assert.equal(isSkipped('plugins/course-apps/live/node_modules/x/index.js'), true);
+  });
+  void test('scanMarkers reads both comment forms', () => {
+    const source = [
+      '// FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL',
+      '  {/* FB-TODO(course-team): PUBLIC_PATH is gone: build this link as a router path */}',
+    ].join('\n');
+    assert.deepEqual(scanMarkers(source), [
+      ['course-team', 'resolve the adminConsole route role instead of ADMIN_CONSOLE_URL'],
+      ['course-team', 'PUBLIC_PATH is gone: build this link as a router path'],
+    ]);
+  });
+});
+
+void describe('plugin-slots rule', () => {
+  void test('does nothing until src/plugin-slots is renamed', () => {
+    const source = 'import CourseVideosSlot from \'@src/plugin-slots/CourseVideosSlot\';\n';
+    const result = transformSource(source, '/repo/src/files-and-videos/VideosPage.tsx', {
+      repoRoot: '/repo',
+      slotsRenamed: false,
+    });
+    assert.equal(result.changed, false);
+  });
+});
+
+void describe('the name table against frontend-base', () => {
+  // The installed package, or a checkout or unpacked package named by FRONTEND_BASE.
+  const entry = findFrontendBaseEntry(repoRoot, process.env.FRONTEND_BASE);
+  void test('every mapped name is a root export, and a value where the platform had one', { skip: !entry }, () => {
+    const exports = listExports(entry!);
+    const types = new Set(['IntlConfig', 'IntlShape', 'ResolvedIntlConfig']);
+    const problems: string[] = [];
+    for (const [subpath, table] of Object.entries(PLATFORM_NAMES)) {
+      for (const [legacy, target] of Object.entries(table)) {
+        if (target === null) {
+          continue;
+        }
+        const info = exports.get(target);
+        if (!info) {
+          problems.push(`${subpath}:${legacy} -> ${target} is not exported`);
+        } else if (!types.has(target) && !info.isValue) {
+          problems.push(`${subpath}:${legacy} -> ${target} is only a type`);
+        }
+      }
+    }
+    assert.deepEqual(problems, []);
+  });
+});

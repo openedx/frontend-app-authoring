@@ -1,0 +1,27 @@
+// fixture: src/library-authoring/LibraryPage.jsx
+import { Helmet } from 'react-helmet';
+
+const LibraryPage = ({ title }) => {
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(process.env.LMS_BASE_URL);
+  }
+  return (
+    <>
+      <Helmet>
+        <title>{title} | {process.env.SITE_NAME}</title>
+      </Helmet>
+      <a href={`mailto:${process.env.COURSE_TEAM_SUPPORT_EMAIL}`}>{process.env.LEARNING_BASE_URL}</a>
+      <p>{process.env.CALCULATOR_HELP_URL}</p>
+      <p>{process.env.MFE_NAME}</p>
+    </>
+  );
+};
+
+export const setup = () => {
+  process.env.MFE_NAME = 'frontend-app-course-authoring';
+  process.env.NODE_ENV = 'development';
+  const saved = process.env;
+  return saved;
+};
+
+export default LibraryPage;

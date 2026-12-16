@@ -1,0 +1,27 @@
+// fixture: src/utils.test.ts
+import { logError } from '@openedx/frontend-base';
+import { getConfig } from '@edx/frontend-platform';
+
+// FB-TODO(src): this mock replaces getConfig, getPath, which frontend-base does not have: rework the test
+jest.mock('@edx/frontend-platform', () => ({
+  getConfig: jest.fn(),
+  getPath: jest.fn(),
+}));
+
+// FB-TODO(src): this mock has no factory, and automocking all of @openedx/frontend-base is not the same: mock only the names you need, with jest.requireActual('@openedx/frontend-base')
+jest.mock('@edx/frontend-platform/logging');
+
+// FB-TODO(src): port this mock by hand: jest.mock('@openedx/frontend-base', () => ({ ...jest.requireActual('@openedx/frontend-base'), <the mocked names> }))
+jest.mock('@edx/frontend-platform/auth', () => {
+  const auth = jest.requireActual('@edx/frontend-platform/auth');
+  return { ...auth, getAuthenticatedUser: jest.fn() };
+});
+
+// FB-TODO(src): jest.unmock of a platform module: check what it undoes now that everything comes from @openedx/frontend-base
+jest.unmock('@edx/frontend-platform/i18n');
+
+it('works', () => {
+  // FB-TODO(src): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
+  expect(getConfig).toBeDefined();
+  expect(logError).toBeDefined();
+});

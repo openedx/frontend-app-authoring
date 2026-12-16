@@ -1,0 +1,53 @@
+// fixture: src/course-unit/CourseUnit.test.tsx
+import { mergeSiteConfig, mergeAppConfig } from '@openedx/frontend-base';
+import { getConfig, mergeConfig, setConfig } from '@edx/frontend-platform';
+import { appId as authoringAppId } from '@src/constants';
+import { initializeMocks } from '@src/testUtils';
+
+const appId = 'some-xblock-app';
+const STUDIO_BASE_URL = 'http://studio.test';
+
+describe('config in tests', () => {
+  let original: any;
+  beforeEach(() => {
+    initializeMocks();
+    // Start from a known Studio URL.
+    mergeSiteConfig({ cmsBaseUrl: 'https://studio.local' });
+    // FB-TODO(course-unit): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
+    original = { ...getConfig() };
+  });
+  afterEach(() => {
+    // FB-TODO(course-unit): setConfig() is gone: use mergeSiteConfig() or mergeAppConfig(appId, ...)
+    setConfig(original);
+  });
+
+  it('splits site and app keys', () => {
+    mergeSiteConfig({
+      lmsBaseUrl: 'http://lms.test',
+    });
+    mergeAppConfig(authoringAppId, {
+      ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
+    });
+    mergeSiteConfig({ cmsBaseUrl: STUDIO_BASE_URL });
+    // FB-TODO(course-unit): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+    mergeAppConfig(authoringAppId, {
+      ADMIN_CONSOLE_URL: 'http://admin.test',
+    });
+    expect(appId).toBeDefined();
+  });
+
+  it('leaves what it cannot split', () => {
+    // FB-TODO(course-unit): setConfig() sets pluginSlots, outside the config tables: port it by hand to mergeSiteConfig() or mergeAppConfig(appId, ...)
+    setConfig({
+      ...getConfig(),
+      pluginSlots: {},
+    });
+    // FB-TODO(course-unit): mergeConfig() sets PUBLIC_PATH, outside the config tables: port it by hand to mergeSiteConfig() or mergeAppConfig(appId, ...)
+    mergeConfig({ PUBLIC_PATH: '/course-authoring/' });
+    // FB-TODO(course-unit): mergeConfig() sets both site and app config keys inside an expression: split it by hand
+    const set = () => mergeConfig({ SITE_NAME: 'x', SUPPORT_URL: 'y' });
+    const single = () => mergeAppConfig(authoringAppId, { SUPPORT_URL: 'y' });
+    set();
+    single();
+  });
+});

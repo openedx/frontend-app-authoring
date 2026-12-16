@@ -1,0 +1,14 @@
+// fixture: plugins/course-apps/teams/utils.test.js
+import { getConfig } from '@edx/frontend-platform';
+import { isGroupTypeEnabled } from './utils';
+
+test('reads the flag', () => {
+  // FB-TODO(plugins): do not mock getConfig: set values with mergeSiteConfig() or mergeAppConfig(appId, ...)
+  getConfig.mockReturnValue({ ENABLE_OPEN_MANAGED_TEAM_TYPE: false });
+  // FB-TODO(plugins): do not mock getConfig: set values with mergeSiteConfig() or mergeAppConfig(appId, ...)
+  jest.mocked(getConfig).mockReturnValue({});
+  // FB-TODO(plugins): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
+  const original = { ...getConfig() };
+  expect(isGroupTypeEnabled('open')).toBe(true);
+  expect(original).toBeDefined();
+});

@@ -1,0 +1,22 @@
+// fixture: plugins/course-apps/live/Settings.test.jsx
+import 'CourseAuthoring/editors/setupEditorTest';
+import { initializeMocks, render } from 'CourseAuthoring/testUtils';
+import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
+import Settings from './Settings';
+
+export { GroupTypes } from 'CourseAuthoring/data/constants';
+
+jest.mock('CourseAuthoring/utils', () => ({
+  ...jest.requireActual('CourseAuthoring/utils'),
+  useIsMobile: () => false,
+}));
+
+const { useAppSetting } = require('CourseAuthoring/utils');
+
+it('renders', async () => {
+  initializeMocks();
+  const { default: Lazy } = await import('CourseAuthoring/generic/Loading');
+  const { default: Relative } = await import('./Settings');
+  render(<PagesAndResourcesProvider><Settings /><Lazy /><Relative /></PagesAndResourcesProvider>);
+  expect(useAppSetting).toBeDefined();
+});

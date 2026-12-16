@@ -1,0 +1,26 @@
+{
+  "name": "frontend-base-codemod",
+  "version": "0.0.0",
+  "private": true,
+  "description": "One-off codemod that ports frontend-app-authoring from frontend-platform to frontend-base",
+  "license": "AGPL-3.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check-imports": "cd ../.. && node scripts/frontend-base-codemod/src/check-imports.ts",
+    "codemod": "cd ../.. && node scripts/frontend-base-codemod/src/cli.ts",
+    "test": "node --test test/fixtures.ts test/units.ts",
+    "types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.20",
+    "jscodeshift": "^17.4.1",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/jscodeshift": "^17.3.0",
+    "@types/node": "^24.19.5"
+  }
+}
