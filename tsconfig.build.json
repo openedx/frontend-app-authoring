@@ -32,7 +32,7 @@
     "src/**/testUtils.tsx",
     "src/**/*TestUtils.tsx",
     "src/**/*TestRender.tsx",
-    "src/editors/setupEditorTest.js",
-    "src/setupTest.js"
+    "src/setupTest.js",
+    "src/setupTestEnv.js"
   ]
 }

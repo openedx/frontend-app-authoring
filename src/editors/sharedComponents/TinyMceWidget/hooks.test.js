@@ -1,4 +1,3 @@
-import '@src/editors/setupEditorTest';
 import { getSiteConfig } from '@openedx/frontend-base';
 import tinymce from 'tinymce';
 import { MockUseState } from '../../testUtils';

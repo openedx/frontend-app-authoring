@@ -1,12 +1,24 @@
 const { createConfig } = require('@openedx/frontend-base/tools');
 
 module.exports = createConfig('test', {
+  setupFiles: [
+    '<rootDir>/src/setupTestEnv.js',
+  ],
   setupFilesAfterEnv: [
     'jest-expect-message',
     '<rootDir>/src/setupTest.js',
   ],
+  // Agent worktrees are checked out under `.claude/worktrees/` inside the checkout: never crawl them. Anchored to
+  // `<rootDir>`, so that a worktree's own run (whose path contains `/.claude/`) still sees its files.
+  modulePathIgnorePatterns: [
+    '<rootDir>/.claude/',
+  ],
+  testPathIgnorePatterns: [
+    '<rootDir>/.claude/',
+  ],
   coveragePathIgnorePatterns: [
     'src/setupTest.js',
+    'src/setupTestEnv.js',
     'src/i18n',
     'src/__mocks__',
   ],

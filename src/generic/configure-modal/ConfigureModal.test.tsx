@@ -2,11 +2,13 @@ import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IntlProvider, initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 import { AccessManagedXBlockDataTypes } from '@src/data/types';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import * as authzApi from '@src/authz/data/api';
+import { makeTestUser } from '@src/testUtils';
 import ConfigureModal from './ConfigureModal';
 import {
   currentSectionMock,
@@ -37,26 +39,23 @@ const onConfigureSubmitMock = jest.fn();
  */
 const setupMocks = () => {
   initializeMockApp({
-    authenticatedUser: {
-      userId: 3,
-      username: 'abc123',
-      administrator: true,
-      roles: [],
-    },
+    authenticatedUser: makeTestUser({ administrator: true }),
   });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   mockWaffleFlags();
 };
 
-// AppProvider supplies the Router that CourseAuthoringProvider (useNavigate) needs; the
+// CourseAuthoringProvider (useNavigate) needs a Router, which SiteProvider does not supply; the
 // QueryClientProvider is required for the course-details/permissions queries it runs.
 const withProviders = (ui: React.ReactNode) => (
   <SiteProvider>
     <IntlProvider locale="en">
       <QueryClientProvider client={queryClient}>
-        <CourseAuthoringProvider courseId={'courseId'}>
-          {ui}
-        </CourseAuthoringProvider>
+        <MemoryRouter>
+          <CourseAuthoringProvider courseId={'courseId'}>
+            {ui}
+          </CourseAuthoringProvider>
+        </MemoryRouter>
       </QueryClientProvider>
     </IntlProvider>
   </SiteProvider>

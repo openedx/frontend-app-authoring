@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { initializeMockApp, SiteProvider } from '@openedx/frontend-base';
+import { makeTestUser } from '@src/testUtils';
 import { ToastContext, ToastProvider } from '.';
 
 interface WraperProps {
@@ -61,12 +62,7 @@ const RootWrapper = ({ children }: WraperProps) => (
 describe('<ToastProvider />', () => {
   beforeEach(() => {
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser({ administrator: true }),
     });
     jest.useFakeTimers();
   });

@@ -5,6 +5,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 
 import * as toastContext from '@src/generic/toast-context';
+import { makeTestUser } from '@src/testUtils';
 
 import {
   getCourseRerunUrl,
@@ -40,12 +41,7 @@ const wrapper = ({ children }) => (
 describe('useContentTagsCount', () => {
   beforeEach(() => {
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser({ administrator: true }),
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });
@@ -120,12 +116,7 @@ describe('useContentTagsCount', () => {
 describe('course creation hooks', () => {
   beforeEach(() => {
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser({ administrator: true }),
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     queryClient.clear();

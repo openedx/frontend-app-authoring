@@ -1,6 +1,7 @@
 import { initializeMockApp, getAuthenticatedHttpClient, SiteProvider, mergeAppConfig } from '@openedx/frontend-base';
 import { AgreementGated, appId } from '@src/constants';
 import { getUserAgreementApi, getUserAgreementRecordApi } from '@src/data/api';
+import { makeTestUser } from '@src/testUtils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,12 +31,7 @@ describe('AlertAgreementGatedFeature', () => {
   let axiosMock;
   beforeAll(async () => {
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: false,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser(),
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });
