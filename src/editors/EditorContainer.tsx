@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useHref, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
 import { Button, Hyperlink } from '@openedx/paragon';
 import { Warning as WarningIcon } from '@openedx/paragon/icons';
@@ -8,7 +8,7 @@ import EditorPage from './EditorPage';
 import AlertMessage from '../generic/alert-message';
 import messages from './messages';
 import { getLibraryId } from '../generic/key-utils';
-import { createCorrectInternalRoute } from '../utils';
+import { getAuthoringPath } from '../paths';
 
 interface Props {
   /** Course ID or Library ID */
@@ -36,6 +36,12 @@ const EditorContainer: React.FC<Props> = ({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const upstreamLibRef = searchParams.get('upstreamLibRef');
+  // The library's page, opened in a new tab: a plain anchor, so its href carries the router's basename.
+  const libraryBlockHref = useHref(
+    upstreamLibRef
+      ? getAuthoringPath(`/library/${getLibraryId(upstreamLibRef)}/components?usageKey=${upstreamLibRef}`)
+      : '.',
+  );
 
   if (blockType === undefined || blockId === undefined) {
     // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
@@ -47,8 +53,7 @@ const EditorContainer: React.FC<Props> = ({
       // istanbul ignore next
       return '';
     }
-    const libId = getLibraryId(upstreamLibRef);
-    return createCorrectInternalRoute(`/library/${libId}/components?usageKey=${upstreamLibRef}`);
+    return libraryBlockHref;
   };
 
   return (

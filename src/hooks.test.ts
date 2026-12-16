@@ -1,19 +1,14 @@
 import { fireEvent, renderHook } from '@testing-library/react';
-import { useLocation } from 'react-router-dom';
-import { history } from '@edx/frontend-platform';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useScrollToHashElement, useEscapeClick, useLoadOnScroll } from './hooks';
 
 jest.mock('react-router-dom', () => ({
   useLocation: jest.fn(),
+  useNavigate: jest.fn(),
 }));
 
-// FB-TODO(src): this mock replaces history, which frontend-base does not have: rework the test
-jest.mock('@edx/frontend-platform', () => ({
-  history: {
-    replace: jest.fn(),
-  },
-}));
+const mockNavigate = jest.fn();
 
 describe('Custom Hooks', () => {
   describe('useScrollToHashElement', () => {
@@ -30,6 +25,7 @@ describe('Custom Hooks', () => {
         hash: '',
         key: 'default',
       });
+      jest.mocked(useNavigate).mockReturnValue(mockNavigate);
     });
 
     afterEach(() => {
@@ -43,8 +39,10 @@ describe('Custom Hooks', () => {
 
       expect(element).toBeInTheDocument();
       expect(element?.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
-      // FB-TODO(src): replace the platform's history with the router (useNavigate, useLocation)
-      expect(history.replace).toHaveBeenCalledWith({ pathname: '/test', hash: '' });
+      expect(mockNavigate).toHaveBeenCalledWith(
+        { pathname: '/test', hash: '' },
+        { replace: true, preventScrollReset: true },
+      );
     });
   });
 

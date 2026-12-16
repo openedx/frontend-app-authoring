@@ -1,3 +1,6 @@
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+
+import { appId, authoringRole } from './constants';
 import {
   getFileSizeToClosestByte,
   convertObjectToSnakeCase,
@@ -9,14 +12,8 @@ import {
   convertToStringFromDate,
   isValidDate,
   getPagePath,
+  getAuthoringPath,
 } from './utils';
-
-// FB-TODO(src): this mock replaces getConfig, ensureConfig, getPath, which frontend-base does not have: rework the test
-jest.mock('@edx/frontend-platform', () => ({
-  getConfig: jest.fn(),
-  ensureConfig: jest.fn(),
-  getPath: jest.fn(),
-}));
 
 describe('FilesAndUploads utils', () => {
   describe('getFileSizeToClosestByte', () => {
@@ -166,7 +163,7 @@ describe('getPagePath', () => {
     const urlParameter = 'tabs';
 
     const result = getPagePath(courseId, isMfePageEnabled, urlParameter);
-    expect(result).toBe(`/course/${courseId}/pages-and-resources`);
+    expect(result).toBe(`/authoring/course/${courseId}/pages-and-resources`);
   });
 
   it('returns MFE path when isMfePageEnabled is true and urlParameter is not "tabs"', () => {
@@ -175,6 +172,40 @@ describe('getPagePath', () => {
     const urlParameter = 'other-page';
 
     const result = getPagePath(courseId, isMfePageEnabled, urlParameter);
-    expect(result).toBe(`/course/${courseId}/${urlParameter}`);
+    expect(result).toBe(`/authoring/course/${courseId}/${urlParameter}`);
+  });
+
+  it('returns the legacy Studio URL when isMfePageEnabled is not true', () => {
+    expect(getPagePath('12345', 'false', 'course')).toBe(`${getSiteConfig().cmsBaseUrl}/course/12345`);
+  });
+});
+
+describe('getAuthoringPath', () => {
+  const originalSiteConfig = getSiteConfig();
+
+  afterEach(() => {
+    setSiteConfig(originalSiteConfig);
+  });
+
+  it('puts a path under the root route, at /authoring when the site does not say otherwise', () => {
+    expect(getAuthoringPath('/course/course-v1:a+b+c')).toBe('/authoring/course/course-v1:a+b+c');
+    expect(getAuthoringPath('home')).toBe('/authoring/home');
+  });
+
+  it('leaves alone a path that is already under the root route', () => {
+    expect(getAuthoringPath('/authoring/home')).toBe('/authoring/home');
+    expect(getAuthoringPath('/authoring')).toBe('/authoring');
+  });
+
+  it('does not take a path that only starts like the root path for one under it', () => {
+    expect(getAuthoringPath('/authoringfoo')).toBe('/authoring/authoringfoo');
+  });
+
+  it('follows the root route where the site mounts it', () => {
+    setSiteConfig({
+      ...originalSiteConfig,
+      apps: [{ appId, routes: [{ path: 'studio', handle: { roles: [authoringRole] } }] }],
+    });
+    expect(getAuthoringPath('/home')).toBe('/studio/home');
   });
 });

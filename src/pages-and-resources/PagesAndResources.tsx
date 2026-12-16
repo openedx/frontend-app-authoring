@@ -1,13 +1,7 @@
-import {
-  Routes,
-  Route,
-  Navigate,
-  Outlet,
-} from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 
-import { useIntl, PageWrap } from '@openedx/frontend-base';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, Hyperlink } from '@openedx/paragon';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
 import getPageHeadTitle from '@src/generic/utils';
@@ -17,13 +11,20 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useSortedCourseApps } from '@src/data/apiHooks';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
-import DiscussionsSettings from './discussions';
 import PageGrid from './pages/PageGrid';
 import PagesAndResourcesProvider from './PagesAndResourcesProvider';
 import { getAuthoringConfig } from '@src/config';
-import SettingsComponent from './SettingsComponent';
+
+/** What the page passes to the settings panels it shows over its grid: its child routes. */
+export interface PagesAndResourcesOutletContext {
+  /** The user may change the course's pages and resources. */
+  isEditable: boolean;
+  /** This page, where a panel goes when it closes. */
+  redirectUrl: string;
+}
 
 const PagesAndResources = () => {
   const intl = useIntl();
@@ -38,7 +39,7 @@ const PagesAndResources = () => {
 
   // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
   const learningCourseURL = `${getAuthoringConfig().LEARNING_BASE_URL}/course/${courseId}`;
-  const redirectUrl = `/course/${courseId}/pages-and-resources`;
+  const redirectUrl = getAuthoringPath(`/course/${courseId}/pages-and-resources`);
 
   // We want the Xpert learning assistant and unit summaries to appear in the "Content Permissions" section instead,
   // so we split them out of the regular pages list into contentPermissionsPages.
@@ -60,8 +61,7 @@ const PagesAndResources = () => {
 
   // When authz is disabled every authenticated user has full edit access.
   const isEditable = !isAuthzEnabled || !!canManagePagesAndResources;
-  // FB-TODO(pages-and-resources): config key pluginSlots is dropped: remove this read
-  const hasAdditionalCoursePlugin = getConfig()?.pluginSlots?.additional_course_plugin != null;
+  const outletContext: PagesAndResourcesOutletContext = { isEditable, redirectUrl };
 
   return (
     <PagesAndResourcesProvider courseId={courseId} isEditable={isEditable}>
@@ -80,49 +80,15 @@ const PagesAndResources = () => {
             <Button variant="outline-primary" className="p-2">{intl.formatMessage(messages.viewLiveButton)}</Button>
           </Hyperlink>
         </div>
-        <Routes>
-          <Route element={isEditable ? <Outlet /> : <Navigate to={redirectUrl} replace />}>
-            <Route
-              path="discussion/configure/:appId"
-              element={
-                <PageWrap>
-                  <DiscussionsSettings />
-                </PageWrap>
-              }
-            />
-            <Route
-              path="discussion"
-              element={
-                <PageWrap>
-                  <DiscussionsSettings />
-                </PageWrap>
-              }
-            />
-            <Route
-              path="discussion/settings"
-              element={
-                <PageWrap>
-                  <DiscussionsSettings />
-                </PageWrap>
-              }
-            />
-            <Route
-              path=":appId/settings"
-              element={
-                <PageWrap>
-                  <SettingsComponent url={redirectUrl} />
-                </PageWrap>
-              }
-            />
-          </Route>
-        </Routes>
+        {/* The settings panels, from the route tree (`src/routes.tsx`). */}
+        <Outlet context={outletContext} />
 
         <PageGrid
           pages={regularPages}
           pluginSlotComponent={<AdditionalCoursePluginSlot />}
           courseId={courseId}
         />
-        {(contentPermissionsPages.length > 0 || hasAdditionalCoursePlugin)
+        {contentPermissionsPages.length > 0
           && (
             <>
               <div className="d-flex justify-content-between my-4 my-md-5 align-items-center">

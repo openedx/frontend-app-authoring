@@ -4,7 +4,6 @@ import * as Yup from 'yup';
 import { snakeCase } from 'lodash/string';
 import moment from 'moment';
 import { getSiteConfig } from '@openedx/frontend-base';
-import { getConfig, getPath } from '@edx/frontend-platform';
 
 import type { TypeOfShape } from 'yup/lib/object';
 import {
@@ -15,6 +14,7 @@ import {
   startOfDayTime,
 } from './pages-and-resources/discussions/app-config-form/utils';
 import { DATE_TIME_FORMAT } from './constants';
+import { getAuthoringPath } from './paths';
 import { useCourseAdvancedSettings } from './data/apiHooks';
 import { useCourseAuthoringContext } from './CourseAuthoringContext';
 
@@ -93,31 +93,16 @@ export function parseArrayOrObjectValues(obj: { [s: string]: string; } | ArrayLi
   return result;
 }
 
-/**
- * Create a correct inner path depend on config PUBLIC_PATH.
- */
-export const createCorrectInternalRoute = (checkPath: string): string => {
-  // FB-TODO(src): PUBLIC_PATH is gone: build this link as a router path
-  // FB-TODO(src): drop getPath(): in-app links are router paths
-  let basePath = getPath(getConfig().PUBLIC_PATH);
-
-  if (basePath.endsWith('/')) {
-    basePath = basePath.slice(0, -1);
-  }
-
-  if (!checkPath?.startsWith(basePath)) {
-    return `${basePath}${checkPath}`;
-  }
-
-  return checkPath;
-};
+// The one helper that builds the router path of an Authoring page. It lives in a module of its own so that the route
+// tree can use it: see there.
+export { getAuthoringPath };
 
 export function getPagePath(courseId: string | undefined, isMfePageEnabled: string, urlParameter: string) {
   if (isMfePageEnabled === 'true') {
     if (urlParameter === 'tabs') {
-      return `/course/${courseId}/pages-and-resources`;
+      return getAuthoringPath(`/course/${courseId}/pages-and-resources`);
     }
-    return `/course/${courseId}/${urlParameter}`;
+    return getAuthoringPath(`/course/${courseId}/${urlParameter}`);
   }
   return `${getSiteConfig().cmsBaseUrl}/${urlParameter}/${courseId}`;
 }
