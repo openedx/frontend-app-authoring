@@ -1,5 +1,5 @@
-@import "./history-widget/HistoryWidget";
-@import "./status-widget/StatusWidget";
-@import "./parent-breadcrumbs";
-@import "./publish-status-buttons";
-@import "./history-log/HistoryLog";
+@use "./history-widget/HistoryWidget";
+@use "./status-widget/StatusWidget";
+@use "./parent-breadcrumbs";
+@use "./publish-status-buttons";
+@use "./history-log/HistoryLog";
