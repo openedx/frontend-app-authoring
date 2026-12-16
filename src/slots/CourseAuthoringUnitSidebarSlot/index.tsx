@@ -1,16 +1,11 @@
 import { Slot } from '@openedx/frontend-base';
 import classNames from 'classnames';
 
+import type { XBlock } from '@src/course-unit/legacy-sidebar';
 import { UnitSidebar } from '@src/course-unit/unit-sidebar/UnitSidebar';
 import { isUnitPageNewDesignEnabled } from '@src/course-unit/utils';
 
 export const courseAuthoringUnitSidebarSlotId = 'org.openedx.frontend.slot.authoring.unitSidebar.v1';
-
-type XBlock = {
-  id: string;
-  name: string;
-  blockType: string;
-};
 
 export interface CourseAuthoringUnitSidebarSlotProps {
   blockId: string;

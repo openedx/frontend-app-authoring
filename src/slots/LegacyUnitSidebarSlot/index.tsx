@@ -1,13 +1,9 @@
 import { Slot } from '@openedx/frontend-base';
 import type { ReactNode } from 'react';
 
-export const legacyUnitSidebarSlotId = 'org.openedx.frontend.slot.authoring.legacyUnitSidebar.v1';
+import type { XBlock } from '@src/course-unit/legacy-sidebar';
 
-type XBlock = {
-  id: string;
-  name: string;
-  blockType: string;
-};
+export const legacyUnitSidebarSlotId = 'org.openedx.frontend.slot.authoring.legacyUnitSidebar.v1';
 
 export interface LegacyUnitSidebarSlotProps {
   blockId: string;
