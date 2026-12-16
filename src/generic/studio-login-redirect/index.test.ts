@@ -1,4 +1,6 @@
+import { Fragment, ReactNode, StrictMode, createElement, useEffect } from 'react';
 import { getAuthService, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { render } from '@testing-library/react';
 import type MockAdapter from 'axios-mock-adapter';
 
 import { initializeMocks, waitFor } from '@src/testUtils';
@@ -16,6 +18,7 @@ import {
   shouldRetryQuery,
   startSignIn,
   subscribeToSignInPrompt,
+  useStudioLoginRedirect,
 } from '.';
 
 const originalLocation = window.location;
@@ -745,5 +748,84 @@ describe('studio login redirect', () => {
       expect(loginUrl.pathname).toEqual('/login/');
       expect(loginUrl.searchParams.has('next')).toBe(false);
     });
+  });
+});
+
+describe('useStudioLoginRedirect', () => {
+  let axiosMock: MockAdapter;
+  const path = '/xblock/block-1';
+  const studioUrl = () => `${getSiteConfig().cmsBaseUrl}${path}`;
+
+  /** What a page does: load from Studio in its first effect. Reports the status each request ends with. */
+  const Page = ({ results }: { results: unknown[]; }) => {
+    useEffect(() => {
+      getAuthenticatedHttpClient().get(studioUrl()).then(
+        (response) => results.push(response.status),
+        (error) => results.push(error.response?.status ?? 'no response'),
+      );
+    }, []);
+    return null;
+  };
+
+  /** What `Main` does. */
+  const Root = ({ children }: { children: ReactNode; }) => {
+    useStudioLoginRedirect();
+    return createElement(Fragment, null, children);
+  };
+
+  const renderPage = (results: unknown[], { strict = false } = {}) => {
+    const tree = createElement(Root, null, createElement(Page, { results }));
+    return render(strict ? createElement(StrictMode, null, tree) : tree);
+  };
+
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
+    resetStudioLoginRedirect();
+    Object.assign(studio, initialStudio);
+    mockStudioFetch();
+  });
+
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('is in place for the Studio requests a child sends from its first effect', async () => {
+    axiosMock.onGet(studioUrl()).replyOnce(401);
+    axiosMock.onGet(studioUrl()).reply(200, {});
+    const results: unknown[] = [];
+
+    const { unmount } = renderPage(results);
+
+    await waitFor(() => expect(results).toEqual([200]));
+    expect(signInRequests()).toHaveLength(1);
+    unmount();
+  });
+
+  it('is still in place when Strict Mode runs the effects again', async () => {
+    axiosMock.onGet(studioUrl()).replyOnce(401);
+    axiosMock.onGet(studioUrl()).replyOnce(401);
+    axiosMock.onGet(studioUrl()).reply(200, {});
+    const results: unknown[] = [];
+
+    const { unmount } = renderPage(results, { strict: true });
+
+    await waitFor(() => expect(results).toEqual([200, 200]));
+    expect(signInRequests()).toHaveLength(1);
+    unmount();
+  });
+
+  it('is removed when the component unmounts', async () => {
+    axiosMock.onGet(studioUrl()).reply(401);
+    const results: unknown[] = [];
+    const { unmount } = renderPage(results);
+    await waitFor(() => expect(results).toHaveLength(1));
+    resetStudioLoginRedirect();
+    const fetchCalls = (global.fetch as jest.Mock).mock.calls.length;
+
+    unmount();
+    await flushPromises();
+
+    await expect(getAuthenticatedHttpClient().get(studioUrl())).rejects.toMatchObject({ response: { status: 401 } });
+    expect((global.fetch as jest.Mock).mock.calls).toHaveLength(fetchCalls);
   });
 });

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { getAuthService, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 /** How long the session check and the background sign-in may take before they count as failed. */
@@ -447,6 +448,58 @@ export const addStudioLoginRedirectInterceptor = (httpClient = getAuthenticatedH
     httpClient.interceptors.request.eject(requestInterceptor);
     httpClient.interceptors.response.eject(responseInterceptor);
   };
+};
+
+type HttpClient = ReturnType<typeof getAuthenticatedHttpClient>;
+
+/** The interceptors installed on an HTTP client, and how many mounted components hold them there. */
+interface Installation {
+  holders: number;
+  remove: () => void;
+}
+
+const installations = new WeakMap<HttpClient, Installation>();
+
+const install = (httpClient: HttpClient): Installation => {
+  let installation = installations.get(httpClient);
+  if (!installation) {
+    installation = { holders: 0, remove: addStudioLoginRedirectInterceptor(httpClient) };
+    installations.set(httpClient, installation);
+  }
+  return installation;
+};
+
+/**
+ * Install the interceptors on the authenticated HTTP client for as long as the calling component is mounted. `Main`
+ * calls it.
+ *
+ * They are installed during render, not in an effect: axios fixes a request's interceptors when the request is made,
+ * and a parent's effects run after its children's, so the Studio requests a page sends from its first effects would
+ * go out without them. Installing is idempotent and changes nothing React renders, so doing it during render is safe
+ * (also under Strict Mode's double render).
+ *
+ * An effect holds them, and they are removed once no mounted component holds them any more. Not right away, but once
+ * the effects being run have run: Strict Mode runs a mounted component's effects a second time, its children's first,
+ * and these must still find the interceptors in place. A render that is never committed leaves them installed, as
+ * `master` always had them.
+ */
+export const useStudioLoginRedirect = () => {
+  const httpClient = getAuthenticatedHttpClient();
+  install(httpClient);
+  useEffect(() => {
+    const installation = install(httpClient);
+    installation.holders += 1;
+    return () => {
+      installation.holders -= 1;
+      // A promise, not `queueMicrotask()`, which Jest's fake timers would hold back.
+      void Promise.resolve().then(() => {
+        if (installation.holders === 0 && installations.get(httpClient) === installation) {
+          installations.delete(httpClient);
+          installation.remove();
+        }
+      });
+    };
+  }, [httpClient]);
 };
 
 /** The default number of retries React Query makes for a failed query. */

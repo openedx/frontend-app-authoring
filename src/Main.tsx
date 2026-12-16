@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { Outlet } from 'react-router-dom';
 import { CurrentAppProvider, getSiteConfig, useIntl } from '@openedx/frontend-base';
 
 import { appId } from './constants';
-import { addStudioLoginRedirectInterceptor } from './generic/studio-login-redirect';
+import { useStudioLoginRedirect } from './generic/studio-login-redirect';
 import StudioLoginModal from './generic/studio-login-redirect/StudioLoginModal';
 import { ToastProvider } from './generic/toast-context';
 import messages from './messages';
@@ -25,8 +24,9 @@ const Main = () => {
   useAuthoringQueryDefaults();
 
   // Holds back the Studio requests that fail for lack of a Studio session, and signs in again. It only acts on
-  // requests to `cmsBaseUrl`, so the other apps sharing the HTTP client are not affected.
-  useEffect(() => addStudioLoginRedirectInterceptor(), []);
+  // requests to `cmsBaseUrl`, so the other apps sharing the HTTP client are not affected. Installed during render, so
+  // the pages' first requests go through it.
+  useStudioLoginRedirect();
 
   return (
     <CurrentAppProvider appId={appId}>
