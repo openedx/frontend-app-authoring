@@ -1,8 +1,6 @@
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { IntlProvider, initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { AccessManagedXBlockDataTypes } from '@src/data/types';
@@ -53,7 +51,7 @@ const setupMocks = () => {
 // AppProvider supplies the Router that CourseAuthoringProvider (useNavigate) needs; the
 // QueryClientProvider is required for the course-details/permissions queries it runs.
 const withProviders = (ui: React.ReactNode) => (
-  <AppProvider>
+  <SiteProvider>
     <IntlProvider locale="en">
       <QueryClientProvider client={queryClient}>
         <CourseAuthoringProvider courseId={'courseId'}>
@@ -61,7 +59,7 @@ const withProviders = (ui: React.ReactNode) => (
         </CourseAuthoringProvider>
       </QueryClientProvider>
     </IntlProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 
 const renderComponent = (props?: object) =>

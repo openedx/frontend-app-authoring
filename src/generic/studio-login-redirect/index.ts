@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthService, getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthService, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 /** How long the session check and the background sign-in may take before they count as failed. */
 export const STUDIO_CHECK_TIMEOUT_MS = 10_000;
@@ -77,7 +76,7 @@ const stopHolding = () => releaseHeld((request) => (request.queued ? request.sen
 const isSave = (config: { method?: string; }) => (config.method ?? 'get').toLowerCase() !== 'get';
 
 const isStudioUrl = (url?: string, baseUrl?: string): boolean => {
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
   if (!studioBaseUrl || !url) {
     return false;
   }
@@ -144,7 +143,7 @@ const getFromStudio = (url: string, fetchOptions: RequestInit) =>
 
 const checkStudioSession = async (): Promise<boolean | undefined> => {
   try {
-    const { status } = await getFromStudio(new URL(SESSION_CHECK_PATH, getConfig().STUDIO_BASE_URL).href, {
+    const { status } = await getFromStudio(new URL(SESSION_CHECK_PATH, getSiteConfig().cmsBaseUrl).href, {
       redirect: 'manual',
     });
     // Without a session Studio redirects to its login (status 0, as the redirect is not followed), or
@@ -174,7 +173,7 @@ export const hasStudioSession = (): Promise<boolean | undefined> => {
  * The Studio login, which goes to Studio home afterwards. Coming back to this page would leave the user with
  * two copies of it, and the save held here could later overwrite an edit made in the other one.
  */
-export const getStudioLoginUrl = () => new URL('/login/', getConfig().STUDIO_BASE_URL).href;
+export const getStudioLoginUrl = () => new URL('/login/', getSiteConfig().cmsBaseUrl).href;
 
 /**
  * Sign in to Studio without leaving the page. This works while the user is signed in to the LMS.

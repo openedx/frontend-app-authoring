@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, Card } from '@openedx/paragon';
 import { NavLink, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';

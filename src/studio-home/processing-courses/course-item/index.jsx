@@ -12,7 +12,7 @@ import {
   Warning as WarningIcon,
   RotateRight as RotateRightIcon,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useDeleteCourseNotification } from '../../data/apiHooks';
 import messages from './messages';

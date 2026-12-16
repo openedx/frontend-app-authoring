@@ -1,3 +1,4 @@
+// FB-TODO(plugin-slots): port to the Slot API (F8)
 import { PluginSlot } from '@openedx/frontend-plugin-framework';
 
 import OutlineSideBar from '@src/course-outline/outline-sidebar/OutlineSidebar';

@@ -1,15 +1,13 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { initializeMockApp } from '@edx/frontend-platform';
+import { IntlProvider, SiteProvider, initializeMockApp } from '@openedx/frontend-base';
 
 import XBlockStatus from './XBlockStatus';
 import messages from './messages';
 import genericMessages from '@src/generic/configure-modal/messages';
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
   }),
@@ -45,7 +43,7 @@ const section = {
 
 const renderComponent = (props) =>
   render(
-    <AppProvider>
+    <SiteProvider>
       <IntlProvider locale="en">
         <XBlockStatus
           isSelfPaced={false}
@@ -53,7 +51,7 @@ const renderComponent = (props) =>
           {...props}
         />
       </IntlProvider>,
-    </AppProvider>,
+    </SiteProvider>,
   );
 
 describe('<XBlockStatus /> for Instructor paced Section', () => {

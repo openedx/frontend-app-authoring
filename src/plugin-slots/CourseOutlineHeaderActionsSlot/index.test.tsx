@@ -2,6 +2,7 @@ import { render, initializeMocks } from '@src/testUtils';
 import CourseOutlineHeaderActionsSlot from '.';
 
 jest.mock('@src/course-outline/header-navigations/HeaderActions', () => 'HeaderActions');
+// FB-TODO(plugin-slots): port to the Slot API (F8)
 jest.mock('@openedx/frontend-plugin-framework', () => ({
   PluginSlot: 'PluginSlot',
 }));

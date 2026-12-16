@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { flexRender } from '@tanstack/react-table';
 
 import { LoadingSpinner } from '@src/generic/Loading';

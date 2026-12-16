@@ -6,7 +6,7 @@ import {
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToggle } from '@openedx/paragon';
-import { camelCaseObject } from '@edx/frontend-platform/utils';
+import { camelCaseObject } from '@openedx/frontend-base';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useUnlinkDownstream } from '@src/generic/unlink-modal';

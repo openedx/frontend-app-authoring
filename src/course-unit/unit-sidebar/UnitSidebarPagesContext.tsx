@@ -1,14 +1,14 @@
 import { createContext, useContext, useMemo } from 'react';
-import { getConfig } from '@edx/frontend-platform';
 import { Info, Plus, Tag } from '@openedx/paragon/icons';
-
 import type { SidebarPage } from '@src/generic/sidebar';
 
 import { InfoSidebar } from './unit-info/InfoSidebar';
+
 import { AddSidebar } from './AddSidebar';
 import { UnitAlignSidebar } from './UnitAlignSidebar';
 import { useUnitSidebarContext } from './UnitSidebarContext';
 import messages from './messages';
+import { getAuthoringConfig } from '@src/config';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 export type UnitSidebarPages = {
@@ -18,7 +18,7 @@ export type UnitSidebarPages = {
 };
 
 const getUnitSidebarPages = (readOnly: boolean, disableAdd: boolean, canEditCourseContent: boolean) => {
-  const showAlignSidebar = getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true';
+  const showAlignSidebar = getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true';
 
   return {
     info: {

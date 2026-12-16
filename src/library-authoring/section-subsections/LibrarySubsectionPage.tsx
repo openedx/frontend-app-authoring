@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Container } from '@openedx/paragon';
 
@@ -59,7 +59,7 @@ export const LibrarySubsectionPage = () => {
       <div className="flex-grow-1">
         <Helmet>
           <title>
-            {libraryData.title} | {subsectionData.displayName} | {process.env.SITE_NAME}
+            {libraryData.title} | {subsectionData.displayName} | {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Header

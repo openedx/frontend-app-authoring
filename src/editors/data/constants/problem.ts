@@ -1,4 +1,4 @@
-import { getExternalLinkUrl } from '@edx/frontend-platform';
+import { getExternalLinkUrl } from '@openedx/frontend-base';
 import { StrictDict } from '../../utils';
 import singleSelect from '../images/singleSelect.png';
 import multiSelect from '../images/multiSelect.png';
@@ -28,7 +28,7 @@ export type ProblemType = typeof ProblemTypeKeys[keyof typeof ProblemTypeKeys];
  *
  * Usage in React components:
  *
- * import { useIntl } from '@edx/frontend-platform/i18n';
+ * import { useIntl } from '@openedx/frontend-base';
  * import { getProblemTypes } from '../path/to/problem';
  *
  * const MyComponent = () => {
@@ -215,7 +215,7 @@ export function isAdvancedProblemType(pt: ProblemType | AdvancedProblemType): pt
  *
  * Usage in React components:
  *
- * import { useIntl } from '@edx/frontend-platform/i18n';
+ * import { useIntl } from '@openedx/frontend-base';
  * import { getAdvanceProblems } from '../path/to/problem';
  *
  * const MyComponent = () => {

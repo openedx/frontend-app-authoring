@@ -1,6 +1,6 @@
 import React from 'react';
+import { useIntl } from '@openedx/frontend-base';
 import { getConfig, getPath } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Icon,
   IconButton,
@@ -110,6 +110,8 @@ const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
       const urlSuffix = getUrlSuffix(hit);
 
       if (newWindow) {
+        // FB-TODO(search-modal): PUBLIC_PATH is gone: build this link as a router path
+        // FB-TODO(search-modal): drop getPath(): in-app links are router paths
         return `${getPath(getConfig().PUBLIC_PATH)}${urlSuffix}`;
       }
       return `/${urlSuffix}`;
@@ -118,6 +120,8 @@ const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
     if (isLibraryKey(contextKey)) {
       const urlSuffix = getLibraryComponentUrlSuffix(hit);
       if (newWindow) {
+        // FB-TODO(search-modal): PUBLIC_PATH is gone: build this link as a router path
+        // FB-TODO(search-modal): drop getPath(): in-app links are router paths
         return `${getPath(getConfig().PUBLIC_PATH)}${urlSuffix}`;
       }
       return `/${urlSuffix}`;

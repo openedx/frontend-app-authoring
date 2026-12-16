@@ -1,5 +1,4 @@
-import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 export interface CustomPage {
   id: string;
@@ -9,11 +8,7 @@ export interface CustomPage {
   [key: string]: unknown;
 }
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
-
-export const getApiBaseUrl = (): string => getConfig().STUDIO_BASE_URL;
+export const getApiBaseUrl = (): string => getSiteConfig().cmsBaseUrl;
 export const getTabHandlerUrl = (courseId: string): string => `${getApiBaseUrl()}/api/contentstore/v0/tabs/${courseId}`;
 
 /**

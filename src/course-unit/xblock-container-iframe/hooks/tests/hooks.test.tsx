@@ -1,16 +1,16 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp, IntlProvider } from '@openedx/frontend-base';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
 
 import { messageTypes } from '../../../constants';
 import { useMessageHandlers } from '..';
 
 jest.useFakeTimers();
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { camelCase, isEmpty } from 'lodash';
 import type { AxiosError } from 'axios';
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
+import { camelCaseObject, getSiteConfig } from '@openedx/frontend-base';
 import {
   queryOptions,
   useMutation,
@@ -240,7 +240,7 @@ export const useAddVideoThumbnail = (courseId: string) => {
   return useMutation({
     mutationFn: ({ videoId, file }: { videoId: string; file: Blob; }) => addThumbnail({ courseId, videoId, file }),
     onSuccess: ({ imageUrl }, { videoId }) => {
-      const thumbnail = imageUrl.startsWith('/') ? `${getConfig().STUDIO_BASE_URL}${imageUrl}` : imageUrl;
+      const thumbnail = imageUrl.startsWith('/') ? `${getSiteConfig().cmsBaseUrl}${imageUrl}` : imageUrl;
       updateVideo(queryClient, courseId, videoId, () => ({ thumbnail }));
     },
   });

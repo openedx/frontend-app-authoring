@@ -8,6 +8,7 @@ jest.mock('react-router-dom', () => ({
   useLocation: jest.fn(),
 }));
 
+// FB-TODO(src): this mock replaces history, which frontend-base does not have: rework the test
 jest.mock('@edx/frontend-platform', () => ({
   history: {
     replace: jest.fn(),
@@ -42,6 +43,7 @@ describe('Custom Hooks', () => {
 
       expect(element).toBeInTheDocument();
       expect(element?.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
+      // FB-TODO(src): replace the platform's history with the router (useNavigate, useLocation)
       expect(history.replace).toHaveBeenCalledWith({ pathname: '/test', hash: '' });
     });
   });

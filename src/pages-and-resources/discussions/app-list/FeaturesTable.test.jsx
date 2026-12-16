@@ -1,5 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { render, queryByTestId } from '@testing-library/react';
 
 import FeaturesTable from './FeaturesTable';

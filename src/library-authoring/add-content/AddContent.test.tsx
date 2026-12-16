@@ -1,6 +1,6 @@
 import MockAdapter from 'axios-mock-adapter/types';
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import { mockClipboardEmpty, mockClipboardHtml } from '@src/generic/data/api.mock';
 import {
@@ -155,7 +155,7 @@ describe('<AddContent />', () => {
     const createUrl = getCreateLibraryBlockUrl(libraryId);
     const usageKey = 'lb:Axim:TEST:games:new-games-block';
     const settingsResolverUrl =
-      `${getConfig().STUDIO_BASE_URL}/api/xblock/v2/xblocks/${usageKey}/handler_url/get_settings/`;
+      `${getSiteConfig().cmsBaseUrl}/api/xblock/v2/xblocks/${usageKey}/handler_url/get_settings/`;
     axiosMock.onPost(createUrl).reply(200, { id: usageKey });
     axiosMock.onGet(settingsResolverUrl).reply(200, { handler_url: 'http://studio/handlers/get_settings' });
     axiosMock.onPost('http://studio/handlers/get_settings').reply(200, {});

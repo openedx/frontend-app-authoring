@@ -10,7 +10,7 @@ import {
   LinkOff,
   Check,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import React, { FC } from 'react';
 import { Filters, Unit } from '../types';
 import messages from './messages';

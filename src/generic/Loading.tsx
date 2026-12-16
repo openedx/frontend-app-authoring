@@ -1,5 +1,5 @@
 import { Spinner } from '@openedx/paragon';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 
 interface LoadingSpinnerProps {
   size?: 'sm';

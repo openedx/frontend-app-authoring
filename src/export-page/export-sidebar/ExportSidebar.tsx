@@ -1,10 +1,10 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Hyperlink } from '@openedx/paragon';
-import { getConfig } from '@edx/frontend-platform';
-
 import { HelpSidebar } from '@src/generic/help-sidebar';
+
 import { useHelpUrls } from '@src/help-urls/hooks';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringConfig } from '@src/config';
 
 import messages from './messages';
 
@@ -16,7 +16,7 @@ const ExportSidebar = () => {
     <HelpSidebar courseId={courseId}>
       <h4 className="help-sidebar-about-title">{intl.formatMessage(messages.title1)}</h4>
       <p className="help-sidebar-about-descriptions">
-        {intl.formatMessage(messages.description1, { studioShortName: getConfig().STUDIO_SHORT_NAME })}
+        {intl.formatMessage(messages.description1, { studioShortName: getAuthoringConfig().STUDIO_SHORT_NAME })}
       </p>
       <hr />
       <h4 className="help-sidebar-about-title">{intl.formatMessage(messages.exportedContent)}</h4>

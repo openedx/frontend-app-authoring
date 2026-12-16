@@ -1,6 +1,6 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getAuthoringConfig } from '@src/config';
 
-import { GroupTypes } from 'CourseAuthoring/data/constants';
+import { GroupTypes } from '@src/data/constants';
 
 /**
  * Check if a group type is enabled by the current configuration.
@@ -16,7 +16,7 @@ export const isGroupTypeEnabled = (groupType) => {
     GroupTypes.PRIVATE_MANAGED,
   ];
   const enabledTypesByConfig = {
-    [GroupTypes.OPEN_MANAGED]: getConfig().ENABLE_OPEN_MANAGED_TEAM_TYPE,
+    [GroupTypes.OPEN_MANAGED]: getAuthoringConfig().ENABLE_OPEN_MANAGED_TEAM_TYPE,
   };
   return enabledTypesByDefault.includes(groupType) || enabledTypesByConfig[groupType] || false;
 };

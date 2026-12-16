@@ -33,6 +33,7 @@ const MockChildComponent = () => {
 };
 
 jest.mock('../header', () => jest.fn(() => <div data-testid="mock-header" />));
+// FB-TODO(taxonomy): Studio header/footer is removed (F7)
 jest.mock('@edx/frontend-component-footer', () => ({
   StudioFooterSlot: jest.fn(() => <div data-testid="mock-footer" />),
 }));

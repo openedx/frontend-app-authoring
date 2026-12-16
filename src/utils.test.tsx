@@ -11,6 +11,7 @@ import {
   getPagePath,
 } from './utils';
 
+// FB-TODO(src): this mock replaces getConfig, ensureConfig, getPath, which frontend-base does not have: rework the test
 jest.mock('@edx/frontend-platform', () => ({
   getConfig: jest.fn(),
   ensureConfig: jest.fn(),

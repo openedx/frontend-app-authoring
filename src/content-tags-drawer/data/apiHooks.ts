@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   useQuery,
   useQueries,
@@ -219,7 +219,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
             data: contentData,
           };
 
-          const targetOrigin = getConfig().STUDIO_BASE_URL;
+          const targetOrigin = getSiteConfig().cmsBaseUrl;
 
           unitIframe?.postMessage(message, targetOrigin);
           window.top?.postMessage(message, targetOrigin);
@@ -235,7 +235,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
             data: contentData,
           };
 
-          const targetOrigin = getConfig().STUDIO_BASE_URL;
+          const targetOrigin = getSiteConfig().cmsBaseUrl;
 
           unitIframe?.postMessage(message, targetOrigin);
           window.top?.postMessage(message, targetOrigin);

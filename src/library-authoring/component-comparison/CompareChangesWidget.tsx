@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Card, Stack, Tab, Tabs } from '@openedx/paragon';
 import classNames from 'classnames';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';

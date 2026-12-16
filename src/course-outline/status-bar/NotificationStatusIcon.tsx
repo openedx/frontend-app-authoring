@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { NotificationsNone } from '@openedx/paragon/icons';
 import { HookType, useDynamicHookShim } from './hooks';

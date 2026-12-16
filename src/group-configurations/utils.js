@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import messages from './messages';
 
@@ -7,7 +7,7 @@ import messages from './messages';
  * @param {string} url - The original part of URL.
  * @returns {string} - The formatted unit page URL.
  */
-const formatUrlToUnitPage = (url) => new URL(url, getConfig().STUDIO_BASE_URL).href;
+const formatUrlToUnitPage = (url) => new URL(url, getSiteConfig().cmsBaseUrl).href;
 
 /**
  * Retrieves a list of group count based on the number of items.

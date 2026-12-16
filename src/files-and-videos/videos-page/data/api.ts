@@ -1,13 +1,8 @@
 import saveAs from 'file-saver';
-import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { isEmpty } from 'lodash';
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
-
-export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getVideosUrl = (courseId: string) => `${getApiBaseUrl()}/api/contentstore/v1/videos/${courseId}`;
 export const getCourseVideosApiUrl = (courseId: string) => `${getApiBaseUrl()}/videos/${courseId}`;
 

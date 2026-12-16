@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from 'react-intl';
 import classNames from 'classnames';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Container, Icon, Stack } from '@openedx/paragon';
 import { ArrowDownward, Check, Description } from '@openedx/paragon/icons';
 

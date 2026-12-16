@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+// FB-TODO(taxonomy): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { Toast } from '@openedx/paragon';

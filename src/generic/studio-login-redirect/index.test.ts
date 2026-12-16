@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthService, getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthService, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import type MockAdapter from 'axios-mock-adapter';
 
 import { initializeMocks, waitFor } from '@src/testUtils';
@@ -101,7 +100,7 @@ describe('studio login redirect', () => {
   let axiosMock: MockAdapter;
   let assign: jest.Mock;
   let removeInterceptors: () => void;
-  const studioUrl = (path: string) => `${getConfig().STUDIO_BASE_URL}${path}`;
+  const studioUrl = (path: string) => `${getSiteConfig().cmsBaseUrl}${path}`;
   const get = (path: string) => getAuthenticatedHttpClient().get(studioUrl(path));
   const post = (path: string) => getAuthenticatedHttpClient().post(studioUrl(path));
   /** A Studio view that needs the session: the first request fails without one, the next one works. */
@@ -399,7 +398,7 @@ describe('studio login redirect', () => {
     });
 
     it('leaves failures of other services alone', async () => {
-      const lmsUrl = `${getConfig().LMS_BASE_URL}/login_refresh`;
+      const lmsUrl = `${getSiteConfig().lmsBaseUrl}/login_refresh`;
       axiosMock.onPost(lmsUrl).reply(401);
 
       await expect(getAuthenticatedHttpClient().post(lmsUrl)).rejects.toMatchObject({ response: { status: 401 } });
@@ -498,7 +497,7 @@ describe('studio login redirect', () => {
     });
 
     it('holds back Studio requests while asking, and fails them unsent when the user cancels', async () => {
-      const lmsUrl = `${getConfig().LMS_BASE_URL}/api/user/v1/me`;
+      const lmsUrl = `${getSiteConfig().lmsBaseUrl}/api/user/v1/me`;
       axiosMock.onPost(studioUrl('/xblock/')).reply(401);
       axiosMock.onGet(studioUrl('/xblock/block-2')).reply(200, {});
       axiosMock.onPut(studioUrl('/xblock/block-3')).reply(200, {});
@@ -733,7 +732,7 @@ describe('studio login redirect', () => {
     it('goes to Studio home after the login, not to a second copy of this page', () => {
       const loginUrl = new URL(getStudioLoginUrl());
 
-      expect(loginUrl.origin).toEqual(new URL(getConfig().STUDIO_BASE_URL).origin);
+      expect(loginUrl.origin).toEqual(new URL(getSiteConfig().cmsBaseUrl).origin);
       expect(loginUrl.pathname).toEqual('/login/');
       expect(loginUrl.searchParams.has('next')).toBe(false);
     });

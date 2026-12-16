@@ -6,15 +6,16 @@ import {
   fireEvent,
   act,
   initializeMocks,
-} from 'CourseAuthoring/testUtils';
+} from '@src/testUtils';
 
-import { mergeConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 
-import StudioApiService from 'CourseAuthoring/data/services/StudioApiService';
-import ExamsApiService from 'CourseAuthoring/data/services/ExamsApiService';
-import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
-import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
-import { getCourseAppsApiUrl, getCourseDetailsUrl } from 'CourseAuthoring/data/api';
+import StudioApiService from '@src/data/services/StudioApiService';
+import ExamsApiService from '@src/data/services/ExamsApiService';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
+import { appId } from '@src/constants';
 import ProctoredExamSettings from './Settings';
 
 const courseId = 'course-v1%3AedX%2BDemoX%2BDemo_Course';
@@ -38,9 +39,9 @@ describe('ProctoredExamSettings', () => {
    * @param {string | undefined} org
    */
   function setupApp(isAdmin = true, org = undefined) {
-    mergeConfig({
+    mergeAppConfig(appId, {
       EXAMS_BASE_URL: 'http://exams.testing.co',
-    }, 'CourseAuthoringConfig');
+    });
     const user = {
       userId: 3,
       username: 'abc123',
@@ -470,9 +471,9 @@ describe('ProctoredExamSettings', () => {
     });
 
     it('Does not request lti provider options if there is no exam service url configuration', async () => {
-      mergeConfig({
+      mergeAppConfig(appId, {
         EXAMS_BASE_URL: null,
-      }, 'CourseAuthoringConfig');
+      });
 
       await act(async () => render(renderComponent(<ProctoredExamSettings {...defaultProps} />)));
       await waitFor(() => {

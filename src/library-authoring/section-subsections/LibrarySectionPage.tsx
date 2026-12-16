@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Breadcrumb, Container } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
@@ -75,7 +75,7 @@ export const LibrarySectionPage = () => {
       <div className="flex-grow-1">
         <Helmet>
           <title>
-            {libraryData.title} | {sectionData.displayName} | {process.env.SITE_NAME}
+            {libraryData.title} | {sectionData.displayName} | {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Header

@@ -1,11 +1,11 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import * as Yup from 'yup';
 
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
-import FormSwitchGroup from 'CourseAuthoring/generic/FormSwitchGroup';
-import { useAppSetting } from 'CourseAuthoring/utils';
-import AppSettingsModal from 'CourseAuthoring/pages-and-resources/app-settings-modal/AppSettingsModal';
-import { useUpdateCourseAdvancedSettings } from 'CourseAuthoring/data/apiHooks';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
+import { useAppSetting } from '@src/utils';
+import AppSettingsModal from '@src/pages-and-resources/app-settings-modal/AppSettingsModal';
+import { useUpdateCourseAdvancedSettings } from '@src/data/apiHooks';
 import messages from './messages';
 
 const WikiSettings = ({ onClose }: { onClose: () => void; }) => {

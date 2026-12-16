@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -106,7 +106,7 @@ export const ImportStepperPage = () => {
     <div className="import-course-stepper d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
         </Helmet>
         <Header
           number={libraryData.slug}

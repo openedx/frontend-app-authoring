@@ -1,7 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Form, Hyperlink } from '@openedx/paragon';
 import { useEditorContext } from '@src/editors/EditorContext';
 import SettingsOption from '../SettingsOption';
@@ -34,7 +33,7 @@ const ShowAnswerCard = ({
       {!isLibrary && (
         <div className="pb-4">
           <Hyperlink
-            destination={`${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#showanswer`}
+            destination={`${getSiteConfig().cmsBaseUrl}/settings/advanced/${learningContextId}#showanswer`}
             target="_blank"
           >
             <FormattedMessage {...messages.advancedSettingsLinkText} />

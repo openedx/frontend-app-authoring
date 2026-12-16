@@ -1,9 +1,9 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks, makeWrapper } from '@src/testUtils';
 import { useValidateInputBlock } from './apiHooks';
 
-const validateUrl = () => `${getConfig().STUDIO_BASE_URL}/api/contentstore/v2/validate/numerical-input/`;
+const validateUrl = () => `${getSiteConfig().cmsBaseUrl}/api/contentstore/v2/validate/numerical-input/`;
 
 describe('useValidateInputBlock', () => {
   let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];

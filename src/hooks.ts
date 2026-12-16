@@ -21,6 +21,7 @@ export const useScrollToHashElement = ({ isLoading }: { isLoading: boolean; }) =
       const element = document.getElementById(currentHash);
       if (element) {
         element.scrollIntoView({ behavior: 'smooth' });
+        // FB-TODO(src): replace the platform's history with the router (useNavigate, useLocation)
         history.replace({ pathname, hash: '' });
       }
       setElementWithHash(currentHash);

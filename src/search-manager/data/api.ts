@@ -1,5 +1,4 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import type {
   Filter,
   MeiliSearch,
@@ -11,7 +10,7 @@ import { ContainerType } from '../../generic/key-utils';
 export const getContentSearchConfigUrl = () =>
   new URL(
     'api/content_search/v2/studio/',
-    getConfig().STUDIO_BASE_URL,
+    getSiteConfig().cmsBaseUrl,
   ).href;
 
 export const HIGHLIGHT_PRE_TAG = '__meili-highlight__'; // Indicate the start of a highlighted (matching) term

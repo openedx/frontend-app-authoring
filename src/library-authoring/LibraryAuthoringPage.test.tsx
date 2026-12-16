@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import fetchMock from 'fetch-mock-jest';
 import { Helmet } from 'react-helmet';
 import {
@@ -125,7 +125,7 @@ describe('<LibraryAuthoringPage />', () => {
     expect((await screen.findAllByText(libraryTitle))[0]).toBeInTheDocument();
 
     const browserTabTitle = Helmet.peek().title.join('');
-    const siteName = getConfig().SITE_NAME;
+    const siteName = getSiteConfig().siteName;
     expect(browserTabTitle).toEqual(`${libraryTitle} | ${siteName}`);
 
     expect(screen.queryByText('You have not added any content to this library yet.')).not.toBeInTheDocument();

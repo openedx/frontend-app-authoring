@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import {
   Button,
   Card,
@@ -8,6 +8,8 @@ import {
   Hyperlink,
 } from '@openedx/paragon';
 import { Email as EmailIcon } from '@openedx/paragon/icons';
+
+import { getAuthoringConfig } from '@src/config';
 
 import messages from './messages';
 
@@ -79,7 +81,7 @@ const CoursePromotionCard = ({
         {isEditable ?
           (
             <MailtoLink
-              to={process.env.INVITE_STUDENTS_EMAIL_TO}
+              to={getAuthoringConfig().INVITE_STUDENTS_EMAIL_TO}
               subject={emailSubject}
               body={emailBody}
             >

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEditorContext } from '@src/editors/EditorContext';
 import { camelizeKeys } from '@src/editors/utils';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import type { AxiosResponse } from 'axios';
 import { resolveHandlerUrl } from '@src/editors/data/services/cms/handlerUrl';
 

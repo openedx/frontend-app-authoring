@@ -7,8 +7,7 @@ import {
 import {
   EditOutline as EditOutlineIcon,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 
 import commonMessages from '../../messages';
 import messages from '../messages';
@@ -64,7 +63,7 @@ const Signatory = ({
       <div className="signatory__image-container">
         {signatureImagePath && (
           <Image
-            src={`${getConfig().STUDIO_BASE_URL}${signatureImagePath}`}
+            src={`${getSiteConfig().cmsBaseUrl}${signatureImagePath}`}
             fluid
             alt={intl.formatMessage(messages.imageLabel)}
             className="signatory__image"

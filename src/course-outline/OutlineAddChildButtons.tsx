@@ -1,7 +1,7 @@
 import { Button, Col, IconButton, Row, Stack } from '@openedx/paragon';
 import { Add as IconAdd, Close, Newsstand } from '@openedx/paragon/icons';
 import { useIsMutating } from '@tanstack/react-query';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import { ContainerType } from '@src/generic/key-utils';
 import { useOutlineSidebarContext } from '@src/course-outline/outline-sidebar/OutlineSidebarContext';

@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Stack,
   Container,
@@ -234,7 +234,7 @@ const ImportDetailsContent = () => {
         <Helmet>
           <title>
             {libraryData?.title || ''} | {intl.formatMessage(messages.importSuccessfulAlertTitle)} |{' '}
-            {process.env.SITE_NAME}
+            {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Alert
@@ -293,7 +293,8 @@ const ImportDetailsContent = () => {
       <Stack gap={3}>
         <Helmet>
           <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importFailedAlertTitle)} | {process.env.SITE_NAME}
+            {libraryData?.title || ''} | {intl.formatMessage(messages.importFailedAlertTitle)} |{' '}
+            {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Alert
@@ -339,7 +340,7 @@ const ImportDetailsContent = () => {
         <Helmet>
           <title>
             {libraryData?.title || ''} | {intl.formatMessage(messages.importPartialAlertTitle)} |{' '}
-            {process.env.SITE_NAME}
+            {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Alert
@@ -472,7 +473,7 @@ export const ImportDetailsPage = () => {
   return (
     <div className="d-flex">
       <Helmet>
-        <title>{libraryData?.title || ''} | {process.env.SITE_NAME}</title>
+        <title>{libraryData?.title || ''} | {getSiteConfig().siteName}</title>
       </Helmet>
       <div className="flex-grow-1">
         <Header

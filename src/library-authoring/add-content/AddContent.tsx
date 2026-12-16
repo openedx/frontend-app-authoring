@@ -5,20 +5,18 @@ import {
   Button,
   useToggle,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@openedx/frontend-base';
 import {
   AutoAwesome,
   KeyboardBackspace,
 } from '@openedx/paragon/icons';
 import { v4 as uuid4 } from 'uuid';
-
 import { ToastContext } from '@src/generic/toast-context';
+
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { useClipboard } from '@src/generic/clipboard';
 import { blockTypes, editorsNeedingExistingBlock } from '@src/editors/data/constants/app';
 import { ContainerType } from '@src/generic/key-utils';
-
 import {
   useCreateLibraryBlock,
   useLibraryPasteClipboard,
@@ -26,12 +24,14 @@ import {
   useAddItemsToCollection,
   useAddItemsToContainer,
 } from '../data/apiHooks';
+
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { PickLibraryContentModal } from './PickLibraryContentModal';
-
 import { useLibraryRoutes } from '../routes';
+
 import genericMessages from '../generic/messages';
 import { messages, getContentMessages } from './messages';
+import { getAuthoringConfig } from '@src/config';
 import type { BlockTypeMetadata } from '../data/api';
 
 type ContentType = {
@@ -344,7 +344,8 @@ const AddContent = () => {
       return acc;
     }, {}), [blockTypesDataList]);
 
-  const isBlockTypeEnabled = (blockType: string) => !getConfig().LIBRARY_UNSUPPORTED_BLOCKS.includes(blockType);
+  const isBlockTypeEnabled = (blockType: string) =>
+    !getAuthoringConfig().LIBRARY_UNSUPPORTED_BLOCKS.includes(blockType);
 
   const contentTypes = [
     {

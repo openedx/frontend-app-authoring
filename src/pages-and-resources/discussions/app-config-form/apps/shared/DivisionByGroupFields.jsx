@@ -1,5 +1,5 @@
 import React, { useEffect, useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Form,
   TransitionReplace,
@@ -33,6 +33,7 @@ const DivisionByGroupFields = () => {
   } = appConfig;
 
   const { courseId } = useParams();
+  // FB-TODO(pages-and-resources): AppContext is gone: read config with getSiteConfig() or getAuthoringConfig()
   const { config } = useContext(AppContext);
   const learningCourseURL = `${config.LMS_BASE_URL}/courses/${courseId}/instructor`;
 

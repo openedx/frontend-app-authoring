@@ -1,4 +1,4 @@
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
 
@@ -14,6 +14,7 @@ import { COURSE_CREATOR_STATES } from '../constants';
 import studioHomeMock from './__mocks__/studioHomeMock';
 import { generateGetStudioCoursesApiResponseV2 } from './factories/mockApiResponses';
 import { getStudioHomeApiUrl, getStudioHomeCoursesV2ApiUrl } from './data/api';
+import { appId } from '@src/constants';
 import { StudioHome } from '.';
 
 const {
@@ -112,8 +113,8 @@ describe('<StudioHome />', () => {
       _team,
       permissions,
     ) => {
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'https://admin-console.example.com',
       });
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
@@ -126,8 +127,8 @@ describe('<StudioHome />', () => {
     });
 
     it('should not render roles and permissions button when authz is enabled but the user cannot manage any team', async () => {
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'https://admin-console.example.com',
       });
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
@@ -139,8 +140,8 @@ describe('<StudioHome />', () => {
     });
 
     it('should not render roles and permissions button when authz is disabled', async () => {
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'https://admin-console.example.com',
       });
       mockWaffleFlags({ enableAuthzCourseAuthoring: false });
@@ -351,7 +352,7 @@ describe('<StudioHome />', () => {
     it('should show footer', async () => {
       renderComponent();
       expect(await screen.findByText('Looking for help with Studio?')).toBeInTheDocument();
-      expect(screen.getByText('LMS')).toHaveAttribute('href', process.env.LMS_BASE_URL);
+      expect(screen.getByText('LMS')).toHaveAttribute('href', getSiteConfig().lmsBaseUrl);
     });
   });
 });

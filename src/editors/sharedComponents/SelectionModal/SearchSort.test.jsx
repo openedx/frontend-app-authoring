@@ -4,7 +4,7 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import {
   filterKeys,
@@ -19,6 +19,7 @@ import {
 import SearchSort from './SearchSort';
 import messages from './messages';
 
+// FB-TODO(editors): jest.unmock of a platform module: check what it undoes now that everything comes from @openedx/frontend-base
 jest.unmock('@edx/frontend-platform/i18n');
 jest.unmock('@openedx/paragon');
 jest.unmock('@openedx/paragon/icons');

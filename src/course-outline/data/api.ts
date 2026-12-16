@@ -1,5 +1,4 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { courseIDtoBlockID, pickDefined } from '@src/course-outline/utils';
 import { PUBLISH_TYPES } from '@src/course-unit/constants';
 import { XBlock } from '@src/data/types';
@@ -13,7 +12,7 @@ import {
   StaticFileNotices,
 } from './types';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 export const getCourseOutlineIndexApiUrl = (
   courseId: string,

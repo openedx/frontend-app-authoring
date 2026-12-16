@@ -11,7 +11,7 @@ import {
   Add as AddIcon,
   Minus as MinusIcon,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { COURSE_CREATOR_STATES, STATEFUL_BUTTON_STATES } from '../../constants';
 import { useRequestCourseCreator, useStudioHomeData } from '../data/apiHooks';

@@ -22,6 +22,7 @@ import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import CustomPages from './CustomPages';
 import { getApiBaseUrl, getTabHandlerUrl } from './data/api';
 import { customPagesQueryKeys } from './data/apiHooks';
+import { getSiteConfig } from '@openedx/frontend-base';
 import messages from './messages';
 
 jest.mock('@src/generic/DraggableList/verticalSortableList', () => ({
@@ -100,7 +101,7 @@ describe('CustomPages', () => {
 
     await waitFor(() => {
       expect(Helmet.peek().title).toEqual(
-        `${messages.heading.defaultMessage} | ${mockCourseDetails.name} | ${process.env.SITE_NAME}`,
+        `${messages.heading.defaultMessage} | ${mockCourseDetails.name} | ${getSiteConfig().siteName}`,
       );
     });
   });
@@ -137,6 +138,7 @@ describe('CustomPages', () => {
   });
 
   it('should post reordered pages to /reorder endpoint', async () => {
+    // FB-TODO(custom-pages): use a relative path inside import(): tsc-alias does not rewrite @src there
     const { verticalSortableListCollisionDetection } = await import('@src/generic/DraggableList/verticalSortableList');
     const twoPages = [
       { ...generateFetchPageApiResponse()[0], id: 'mOckID1', name: 'Page 1' },

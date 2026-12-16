@@ -1,5 +1,5 @@
 import { Card, Stack, Button } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Formik, Form, FieldArray } from 'formik';
 
 import CertificateDetailsForm from '../certificate-details/CertificateDetailsForm';

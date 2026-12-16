@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Button, Hyperlink, Stack } from '@openedx/paragon';
-import { FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedDate, useIntl } from '@openedx/frontend-base';
 
 import { CONTENT_LIBRARY_PERMISSIONS } from '@src/authz/constants';
 import { useUserPermissions } from '@src/authz/data/apiHooks';

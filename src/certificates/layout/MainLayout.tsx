@@ -1,6 +1,6 @@
 import { ReactElement, useEffect } from 'react';
 import { Container, Layout } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { SavingErrorAlert } from '@src/generic/saving-error-alert';
 import SubHeader from '@src/generic/sub-header/SubHeader';

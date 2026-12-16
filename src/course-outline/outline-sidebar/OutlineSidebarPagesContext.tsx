@@ -1,19 +1,19 @@
 import { createContext, useContext, useMemo } from 'react';
-import { getConfig } from '@edx/frontend-platform';
 import {
   HelpOutline,
   Info,
   Plus,
   Tag,
 } from '@openedx/paragon/icons';
-
 import type { SidebarPage } from '@src/generic/sidebar';
 
 import { AddSidebar } from './AddSidebar';
+
 import { OutlineAlignSidebar } from './OutlineAlignSidebar';
 import OutlineHelpSidebar from './OutlineHelpSidebar';
 import { InfoSidebar } from './info-sidebar/InfoSidebar';
 import messages from './messages';
+import { getAuthoringConfig } from '@src/config';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 export type OutlineSidebarPages = {
@@ -36,7 +36,7 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
       title: messages.sidebarButtonAdd,
     },
   }),
-  ...(getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && {
+  ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && {
     align: {
       component: OutlineAlignSidebar,
       icon: Tag,

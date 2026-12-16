@@ -77,6 +77,7 @@ describe('cms api', () => {
 
         it('should call get with normal accept header for prod', async () => {
           process.env.NODE_ENV = 'production';
+          // FB-TODO(editors): process.env.MFE_NAME is gone: set it with mergeSiteConfig() or mergeAppConfig(appId, ...)
           process.env.MFE_NAME = 'frontend-app-course-authoring';
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
           const { apiMethods } = await import('./api');
@@ -89,6 +90,7 @@ describe('cms api', () => {
 
         it('should call get with normal accept header for course-authoring', async () => {
           process.env.NODE_ENV = 'development';
+          // FB-TODO(editors): process.env.MFE_NAME is gone: set it with mergeSiteConfig() or mergeAppConfig(appId, ...)
           process.env.MFE_NAME = 'frontend-app-course-authoring';
           // eslint-disable-next-line no-shadow, @typescript-eslint/no-shadow
           const { apiMethods } = await import('./api');

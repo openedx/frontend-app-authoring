@@ -1,7 +1,7 @@
 // @ts-check
 import React from 'react'; // Required to use JSX syntax without type errors
 
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 

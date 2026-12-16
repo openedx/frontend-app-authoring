@@ -3,10 +3,7 @@ import PropTypes from 'prop-types';
 
 import { Button, Stack } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
-import {
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import BaseModal from '../BaseModal';
 import SearchSort from './SearchSort';

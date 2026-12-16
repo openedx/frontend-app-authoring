@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import CourseAuthoringPage from './CourseAuthoringPage';
 import PagesAndResources from './pages-and-resources/PagesAndResources';
@@ -38,7 +38,7 @@ beforeEach(async () => {
 
 describe('Editor Pages Load no header', () => {
   const mockStoreSuccess = async () => {
-    const apiBaseUrl = getConfig().STUDIO_BASE_URL;
+    const apiBaseUrl = getSiteConfig().cmsBaseUrl;
     const courseAppsApiUrl = `${apiBaseUrl}/api/course_apps/v1/apps`;
     axiosMock.onGet(`${courseAppsApiUrl}/${courseId}`).reply(200, {
       response: { status: 200 },
@@ -67,7 +67,7 @@ describe('Editor Pages Load no header', () => {
 });
 
 describe('Course authoring page', () => {
-  const lmsApiBaseUrl = getConfig().LMS_BASE_URL;
+  const lmsApiBaseUrl = getSiteConfig().lmsBaseUrl;
   const courseDetailApiUrl = `${lmsApiBaseUrl}/api/courses/v1/courses`;
   const mockStoreNotFound = async () => {
     axiosMock.onGet(

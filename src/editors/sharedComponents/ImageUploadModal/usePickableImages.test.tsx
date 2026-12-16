@@ -1,12 +1,12 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { initializeMocks } from '@src/testUtils';
 import { makeEditorWrapper } from '@src/editors/editorTestRender';
 import { makePendingImage, PendingImagesProvider, usePendingImages } from './PendingImagesContext';
 import { usePickableImages } from './usePickableImages';
 
-const studio = getConfig().STUDIO_BASE_URL;
+const studio = getSiteConfig().cmsBaseUrl;
 const courseId = 'course-v1:Org+COURSE+RUN';
 
 const makeWrapper = (options: Parameters<typeof makeEditorWrapper>[0]) => {

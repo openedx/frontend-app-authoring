@@ -19,7 +19,7 @@ import {
 } from '@src/generic/key-utils';
 import { useToastContext } from '@src/generic/toast-context';
 import { ParentIds } from '@src/generic/types';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import {
   QueryClient,
@@ -377,7 +377,7 @@ export function useDismissNotification(courseId: string) {
   return useMutation({
     mutationKey: courseOutlineQueryKeys.mutations.savingOperation(courseId, 'dismissNotification'),
     mutationFn: (dismissUrl: string) => {
-      const url = `${getConfig().STUDIO_BASE_URL}${dismissUrl}`;
+      const url = `${getSiteConfig().cmsBaseUrl}${dismissUrl}`;
       return dismissNotification(url);
     },
   });

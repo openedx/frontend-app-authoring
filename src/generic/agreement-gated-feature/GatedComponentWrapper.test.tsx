@@ -1,7 +1,5 @@
-import { initializeMockApp, mergeConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { AgreementGated } from '@src/constants';
+import { initializeMockApp, getAuthenticatedHttpClient, SiteProvider, mergeAppConfig } from '@openedx/frontend-base';
+import { AgreementGated, appId } from '@src/constants';
 import { getUserAgreementRecordApi } from '@src/data/api';
 import { GatedComponentWrapper } from '@src/generic/agreement-gated-feature/GatedComponentWrapper';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,7 +17,7 @@ const queryClient = new QueryClient({
 
 async function renderComponent(gatingTypes: AgreementGated[]) {
   return render(
-    <AppProvider>
+    <SiteProvider>
       <QueryClientProvider client={queryClient}>
         <GatedComponentWrapper gatingTypes={gatingTypes}>
           <button type="button">
@@ -27,7 +25,7 @@ async function renderComponent(gatingTypes: AgreementGated[]) {
           </button>
         </GatedComponentWrapper>
       </QueryClientProvider>,
-    </AppProvider>,
+    </SiteProvider>,
   );
 }
 
@@ -47,7 +45,7 @@ describe('GatedComponentWrapper', () => {
   beforeEach(() => {
     axiosMock.onGet(getUserAgreementRecordApi('agreement1')).reply(200, {});
     axiosMock.onGet(getUserAgreementRecordApi('agreement2')).reply(200, { is_current: true });
-    mergeConfig({
+    mergeAppConfig(appId, {
       AGREEMENT_GATING: {
         [AgreementGated.UPLOAD]: ['agreement1', 'agreement2'],
         [AgreementGated.UPLOAD_VIDEOS]: ['agreement2'],

@@ -11,7 +11,7 @@ import {
   within,
   initializeMocks,
 } from '@src/testUtils';
-import { getHttpClient } from '@edx/frontend-platform/auth';
+import { getHttpClient } from '@openedx/frontend-base';
 import { RequestStatus } from '@src/data/constants';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';

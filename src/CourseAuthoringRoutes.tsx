@@ -5,8 +5,7 @@ import {
   useParams,
   Outlet,
 } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
-import { PageWrap } from '@edx/frontend-platform/react';
+import { PageWrap } from '@openedx/frontend-base';
 import { Textbooks } from '@src/textbooks';
 import CourseAuthoringPage from './CourseAuthoringPage';
 import { PagesAndResources, PagesAndResourcesAccess } from '@src/pages-and-resources';
@@ -38,6 +37,7 @@ import { IframeProvider } from './generic/hooks/context/iFrameContext';
 import { CourseAuthoringProvider } from './CourseAuthoringContext';
 import { CourseImportProvider } from './import-page/CourseImportContext';
 import { CourseExportProvider } from './export-page/CourseExportContext';
+import { getAuthoringConfig } from '@src/config';
 import { CertificatesProvider } from './certificates/context';
 
 /** Layout route: renders its child routes inside PageWrap. */
@@ -71,8 +71,8 @@ const CourseAuthoringRoutes = () => {
     throw new Error('Error: route is missing courseId.');
   }
 
-  const enableVideos = getConfig().ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN === 'true';
-  const enableCertificates = getConfig().ENABLE_CERTIFICATE_PAGE === 'true';
+  const enableVideos = getAuthoringConfig().ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN === 'true';
+  const enableCertificates = getAuthoringConfig().ENABLE_CERTIFICATE_PAGE === 'true';
 
   return (
     <CourseAuthoringProvider courseId={courseId}>

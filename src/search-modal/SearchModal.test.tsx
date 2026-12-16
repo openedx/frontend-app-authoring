@@ -1,9 +1,6 @@
 import React from 'react';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { initializeMockApp, getAuthenticatedHttpClient, IntlProvider, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
@@ -22,13 +19,13 @@ const queryClient = new QueryClient({
 });
 
 const RootWrapper = () => (
-  <AppProvider>
+  <SiteProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <SearchModal courseId="" isOpen onClose={() => undefined} />
       </QueryClientProvider>
     </IntlProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 
 describe('<SearchModal />', () => {

@@ -1,5 +1,6 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getAuthoringConfig } from '@src/config';
 
+// FB-TODO(authz): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
 /**
  * URLs of the admin console MFE, where roles and permissions are managed when authz is enabled.
  *
@@ -7,10 +8,11 @@ import { getConfig } from '@edx/frontend-platform';
  * team UI as an alternative check `isAdminConsoleEnabled()` before building any of these links.
  */
 
-const getAdminConsoleBaseUrl = (): string => getConfig().ADMIN_CONSOLE_URL ?? '';
+const getAdminConsoleBaseUrl = (): string => getAuthoringConfig().ADMIN_CONSOLE_URL ?? '';
 
+// FB-TODO(authz): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
 /** Whether the admin console MFE is deployed. */
-export const isAdminConsoleEnabled = (): boolean => !!getConfig().ADMIN_CONSOLE_URL;
+export const isAdminConsoleEnabled = (): boolean => !!getAuthoringConfig().ADMIN_CONSOLE_URL;
 
 /** "Roles & permissions" home, covering every scope the user can manage. */
 export const getAdminConsoleUrl = (): string => `${getAdminConsoleBaseUrl()}/authz`;

@@ -1,4 +1,4 @@
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 import {
   initializeMocks,
   render,
@@ -13,6 +13,7 @@ import { courseSectionVerticalMock } from '../__mocks__';
 import HeaderTitle from './HeaderTitle';
 import messages from './messages';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { appId } from '@src/constants';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 
 const blockId = '123';
@@ -62,8 +63,7 @@ describe('<HeaderTitle />', () => {
   });
 
   it('render HeaderTitle component correctly', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     renderComponent();
@@ -74,8 +74,7 @@ describe('<HeaderTitle />', () => {
   });
 
   it('render HeaderTitle with open edit form', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     renderComponent({
@@ -89,8 +88,7 @@ describe('<HeaderTitle />', () => {
   });
 
   it('Units sourced from upstream show a enabled edit button', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     // Override mock unit with one sourced from an upstream library
@@ -141,8 +139,7 @@ describe('<HeaderTitle />', () => {
   });
 
   it('hides the Edit button when the user cannot edit course content (legacy design)', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     validateUserPermissionsMock.mockResolvedValue({
@@ -156,8 +153,7 @@ describe('<HeaderTitle />', () => {
   });
 
   it('hides the Edit button when the user cannot edit course content (new design)', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     validateUserPermissionsMock.mockResolvedValue({

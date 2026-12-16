@@ -1,5 +1,5 @@
 import * as Yup from 'yup';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ModalDialog,
   Button,

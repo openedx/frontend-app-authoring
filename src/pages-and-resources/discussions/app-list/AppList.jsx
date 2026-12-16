@@ -5,7 +5,7 @@ import React, {
   useState,
   useContext,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getAuthenticatedUser } from '@openedx/frontend-base';
 import {
   CardGrid,
   Container,
@@ -17,7 +17,6 @@ import {
   StatefulButton,
 } from '@openedx/paragon';
 import Responsive from 'react-responsive';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
 import Loading from '@src/generic/Loading';
 import AppCard from './AppCard';
 import messages from './messages';

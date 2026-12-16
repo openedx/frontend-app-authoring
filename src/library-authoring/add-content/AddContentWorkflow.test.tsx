@@ -1,7 +1,7 @@
 /**
  * Test the whole workflow of adding content, editing it, saving it
  */
-import { snakeCaseObject } from '@edx/frontend-platform';
+import { snakeCaseObject } from '@openedx/frontend-base';
 import {
   fireEvent,
   render,

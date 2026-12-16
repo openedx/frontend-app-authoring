@@ -1,9 +1,9 @@
+// FB-TODO(header): Studio header/footer is removed (F7)
 import { StudioHeader } from '@edx/frontend-component-header';
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { type Container, useToggle } from '@openedx/paragon';
-
 import { SearchModal } from '../search-modal';
+
 import {
   useContentMenuItems,
   useLibrarySettingsMenuItems,
@@ -11,6 +11,7 @@ import {
   useSettingMenuItems,
   useToolsMenuItems,
 } from './hooks';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 type ContainerPropsType = Omit<React.ComponentProps<typeof Container>, 'children'>;
@@ -40,7 +41,7 @@ const Header = ({
 
   const [isShowSearchModalOpen, openSearchModal, closeSearchModal] = useToggle(false);
 
-  const meiliSearchEnabled = [true, 'true'].includes(getConfig().MEILISEARCH_ENABLED);
+  const meiliSearchEnabled = [true, 'true'].includes(getAuthoringConfig().MEILISEARCH_ENABLED);
 
   const contentMenuItems = useContentMenuItems(contextId);
   const settingMenuItems = useSettingMenuItems(contextId);

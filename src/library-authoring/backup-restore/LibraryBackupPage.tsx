@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Helmet } from 'react-helmet';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Download, Loop, Newsstand } from '@openedx/paragon/icons';
 import NotFoundAlert from '@src/generic/NotFoundAlert';
 import SubHeader from '@src/generic/sub-header/SubHeader';
@@ -138,7 +138,7 @@ export const LibraryBackupPage = () => {
     <div className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
         </Helmet>
         <Header
           number={libraryData.slug}

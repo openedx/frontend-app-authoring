@@ -7,9 +7,8 @@ import {
   Link,
   Navigate,
 } from 'react-router-dom';
+import { PageWrap, useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { getConfig } from '@edx/frontend-platform';
-import { PageWrap } from '@edx/frontend-platform/react';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
 import {
   ActionRow,
   Breadcrumb,
@@ -88,6 +87,7 @@ const CustomPages = () => {
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
   const isEditable = !isLoadingUserPermissions && canManagePagesAndResources;
 
+  // FB-TODO(custom-pages): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
   const config = getConfig();
   const learningCourseURL = `${config.LEARNING_BASE_URL}/course/${courseId}`;
 

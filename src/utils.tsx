@@ -3,6 +3,7 @@ import { useMediaQuery } from 'react-responsive';
 import * as Yup from 'yup';
 import { snakeCase } from 'lodash/string';
 import moment from 'moment';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { getConfig, getPath } from '@edx/frontend-platform';
 
 import type { TypeOfShape } from 'yup/lib/object';
@@ -96,6 +97,8 @@ export function parseArrayOrObjectValues(obj: { [s: string]: string; } | ArrayLi
  * Create a correct inner path depend on config PUBLIC_PATH.
  */
 export const createCorrectInternalRoute = (checkPath: string): string => {
+  // FB-TODO(src): PUBLIC_PATH is gone: build this link as a router path
+  // FB-TODO(src): drop getPath(): in-app links are router paths
   let basePath = getPath(getConfig().PUBLIC_PATH);
 
   if (basePath.endsWith('/')) {
@@ -116,7 +119,7 @@ export function getPagePath(courseId: string | undefined, isMfePageEnabled: stri
     }
     return `/course/${courseId}/${urlParameter}`;
   }
-  return `${getConfig().STUDIO_BASE_URL}/${urlParameter}/${courseId}`;
+  return `${getSiteConfig().cmsBaseUrl}/${urlParameter}/${courseId}`;
 }
 
 /**

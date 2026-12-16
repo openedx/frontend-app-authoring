@@ -1,6 +1,7 @@
 import { render, initializeMocks } from '@src/testUtils';
 import { AdditionalCourseContentPluginSlot } from '.';
 
+// FB-TODO(plugin-slots): port to the Slot API (F8)
 jest.mock('@openedx/frontend-plugin-framework', () => ({
   PluginSlot: 'PluginSlot',
 }));

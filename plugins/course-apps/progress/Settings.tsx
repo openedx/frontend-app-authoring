@@ -1,12 +1,12 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import React from 'react';
 import * as Yup from 'yup';
-import { getConfig } from '@edx/frontend-platform';
-import FormSwitchGroup from 'CourseAuthoring/generic/FormSwitchGroup';
-import { useAppSetting } from 'CourseAuthoring/utils';
-import AppSettingsModal from 'CourseAuthoring/pages-and-resources/app-settings-modal/AppSettingsModal';
-import { useUpdateCourseAdvancedSettings } from 'CourseAuthoring/data/apiHooks';
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
+import { useAppSetting } from '@src/utils';
+import AppSettingsModal from '@src/pages-and-resources/app-settings-modal/AppSettingsModal';
+import { useUpdateCourseAdvancedSettings } from '@src/data/apiHooks';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const ProgressSettings = ({ onClose }: { onClose: () => void; }) => {
@@ -15,7 +15,8 @@ const ProgressSettings = ({ onClose }: { onClose: () => void; }) => {
   const settingsName = 'disableProgressGraph';
   const { value: disableProgressGraph, isLoading, isError } = useAppSetting(settingsName);
   const updateCourseAdvancedSettingsMutation = useUpdateCourseAdvancedSettings(courseId);
-  const showProgressGraphSetting = getConfig().ENABLE_PROGRESS_GRAPH_SETTINGS.toString().toLowerCase() === 'true';
+  const showProgressGraphSetting =
+    getAuthoringConfig().ENABLE_PROGRESS_GRAPH_SETTINGS.toString().toLowerCase() === 'true';
 
   const handleSettingsSave = async (values) => {
     if (showProgressGraphSetting) {

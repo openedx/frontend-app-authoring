@@ -1,6 +1,5 @@
 import MockAdapter from 'axios-mock-adapter';
-import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
 import { groupConfigurationResponseMock } from '../__mocks__';
 import { initialContentGroupObject } from '../content-groups-section/utils';

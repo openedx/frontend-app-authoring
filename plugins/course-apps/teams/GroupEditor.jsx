@@ -1,11 +1,11 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, Form, TransitionReplace } from '@openedx/paragon';
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
-import { GroupTypes, TeamSizes } from 'CourseAuthoring/data/constants';
+import { GroupTypes, TeamSizes } from '@src/data/constants';
 
-import CollapsableEditor from 'CourseAuthoring/generic/CollapsableEditor';
-import FormikControl from 'CourseAuthoring/generic/FormikControl';
+import CollapsableEditor from '@src/generic/CollapsableEditor';
+import FormikControl from '@src/generic/FormikControl';
 import messages from './messages';
 import { isGroupTypeEnabled } from './utils';
 

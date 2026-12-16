@@ -1,6 +1,6 @@
 import React from 'react';
 import { Row } from '@tanstack/react-table';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import ExpandCollapseIconButton from '@src/generic/ExpandCollapseIconButton';
 import type { TreeRowData } from '@src/taxonomy/tree-table/types';

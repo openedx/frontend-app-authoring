@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import * as permissionHelpers from '@src/authz/permissionHelpers';

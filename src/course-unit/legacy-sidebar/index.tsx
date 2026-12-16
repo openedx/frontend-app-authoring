@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
+// FB-TODO(course-unit): port to the Slot API (F8)
 import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
 import { Stack } from '@openedx/paragon';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -9,6 +9,7 @@ import { getTagsPermissions } from '@src/authz/permissionHelpers';
 import SidebarSection from './SidebarSection';
 import LocationInfo from './LocationInfo';
 import SplitTestSidebarInfo from './SplitTestSidebarInfo';
+import { getAuthoringConfig } from '@src/config';
 import PublishControls from '../unit-sidebar/unit-info/PublishControls';
 
 export type XBlock = {
@@ -63,7 +64,7 @@ const LegacySidebar = ({
           <SidebarSection data-testid="course-unit-sidebar">
             <PublishControls blockId={blockId} />
           </SidebarSection>
-          {getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && (
+          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && (
             <SidebarSection className="tags-sidebar">
               <TagsSidebarControls readOnly={readOnly} canManageTags={canManageTags} />
             </SidebarSection>

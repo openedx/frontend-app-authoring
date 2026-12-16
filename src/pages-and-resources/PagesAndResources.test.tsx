@@ -8,7 +8,10 @@ import {
   userEvent,
 } from '@src/testUtils';
 
+import { getSiteConfig } from '@openedx/frontend-base';
+
 import { getConfig, setConfig } from '@edx/frontend-platform';
+// FB-TODO(pages-and-resources): port to the Slot API (F8)
 import { PLUGIN_OPERATIONS, DIRECT_PLUGIN } from '@openedx/frontend-plugin-framework';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { getCourseAdvancedSettingsApiUrl, getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
@@ -58,6 +61,7 @@ describe('PagesAndResources', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // FB-TODO(pages-and-resources): setConfig() sets pluginSlots, outside the config tables: port it by hand to mergeSiteConfig() or mergeAppConfig(appId, ...)
     setConfig({
       ...getConfig(),
       pluginSlots: {
@@ -99,7 +103,7 @@ describe('PagesAndResources', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${messages.heading.defaultMessage} | ${process.env.SITE_NAME}`);
+      expect(Helmet.peek().title).toEqual(`${messages.heading.defaultMessage} | ${getSiteConfig().siteName}`);
     });
   });
 

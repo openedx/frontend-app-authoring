@@ -1,7 +1,7 @@
 import React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import AppSettingsModal from 'CourseAuthoring/pages-and-resources/app-settings-modal/AppSettingsModal';
+import AppSettingsModal from '@src/pages-and-resources/app-settings-modal/AppSettingsModal';
 import messages from './messages';
 
 type DatesSettingsProps = {

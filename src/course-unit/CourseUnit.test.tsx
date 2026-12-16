@@ -2,12 +2,7 @@ import fetchMock from 'fetch-mock-jest';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { Helmet } from 'react-helmet';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import {
-  camelCaseObject,
-  getConfig,
-  setConfig,
-} from '@edx/frontend-platform';
+import { getAuthenticatedHttpClient, camelCaseObject, mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import { cloneDeep, set } from 'lodash';
 
 import {
@@ -21,7 +16,7 @@ import {
   screen,
 } from '@src/testUtils';
 import mockResult from '@src/library-authoring/__mocks__/library-search.json';
-import { IFRAME_FEATURE_POLICY, NOTIFICATION_MESSAGES } from '@src/constants';
+import { IFRAME_FEATURE_POLICY, NOTIFICATION_MESSAGES, appId } from '@src/constants';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import pasteComponentMessages from '@src/generic/clipboard/paste-component/messages';
 import { getClipboardUrl } from '@src/generic/data/api';
@@ -190,8 +185,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('render CourseUnit component correctly', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -216,7 +210,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
     expect(await screen.findByTestId('unit-header-title')).toBeInTheDocument();
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${unitDisplayName} | ${process.env.SITE_NAME}`);
+      expect(Helmet.peek().title).toEqual(`${unitDisplayName} | ${getSiteConfig().siteName}`);
     });
   });
 
@@ -224,7 +218,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     const iframe = await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
-    expect(iframe).toHaveAttribute('src', `${getConfig().STUDIO_BASE_URL}/container_embed/${blockId}`);
+    expect(iframe).toHaveAttribute('src', `${getSiteConfig().cmsBaseUrl}/container_embed/${blockId}`);
     expect(iframe).toHaveAttribute('allow', IFRAME_FEATURE_POLICY);
     expect(iframe).toHaveAttribute('style', 'height: 0px;');
     expect(iframe).toHaveAttribute('scrolling', 'no');
@@ -293,8 +287,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('closes legacy edit modal and updates course unit sidebar after saveEditedXBlockData message', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -369,8 +362,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('updates course unit sidebar after receiving refreshPositions message', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -406,8 +398,7 @@ describe('<CourseUnit />', () => {
 
   it('checks whether xblock is removed when the corresponding delete button is clicked and the sidebar is the updated', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -571,8 +562,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('checks if xblock is a duplicate when the corresponding duplicate button is clicked and if the sidebar status is updated', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     axiosMock
@@ -1251,8 +1241,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('renders course unit details for a draft with unpublished changes', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1331,8 +1320,7 @@ describe('<CourseUnit />', () => {
 
   it('should toggle visibility from sidebar and update course unit state accordingly', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1427,8 +1415,7 @@ describe('<CourseUnit />', () => {
 
   it('should publish course unit after click on the "Publish" button', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1483,8 +1470,7 @@ describe('<CourseUnit />', () => {
 
   it('should discard changes after click on the Discard changes button', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1562,8 +1548,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('should toggle visibility from header configure modal and update course unit state accordingly', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     const user = userEvent.setup();
@@ -1643,8 +1628,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('shows the Tags sidebar when enabled', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     render(<RootWrapper />);
@@ -1654,8 +1638,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('hides the Tags sidebar when not enabled', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
     });
     render(<RootWrapper />);
@@ -1666,8 +1649,7 @@ describe('<CourseUnit />', () => {
 
   describe('Copy paste functionality', () => {
     beforeEach(() => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
     });
@@ -2486,16 +2468,14 @@ describe('<CourseUnit />', () => {
     });
 
     it('should display visibility modal correctly', async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
       await checkRenderVisibilityModal('libraryContentAccess');
     });
 
     it('opens legacy edit modal on edit button click', async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
       await checkLegacyEditModalOnEditMessage();
@@ -2506,8 +2486,7 @@ describe('<CourseUnit />', () => {
     const newUnitId = '12345';
 
     beforeEach(async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
       axiosMock
@@ -2813,8 +2792,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('renders units from libraries with some components read-only', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
@@ -2864,8 +2842,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('does not link to the upstream library when the user cannot view it', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     validateUserPermissionsMock.mockResolvedValue({
@@ -2908,8 +2885,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('renders new unit info/settings sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     const user = userEvent.setup();
@@ -2936,8 +2912,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays the live state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
@@ -2955,8 +2930,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('should change the visibility of the unit in the settings sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     const user = userEvent.setup();
@@ -3032,8 +3006,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays the staff only state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
 
@@ -3056,8 +3029,7 @@ describe('<CourseUnit />', () => {
 
   it('should disable discussions in the settings sidebar', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
@@ -3105,8 +3077,7 @@ describe('<CourseUnit />', () => {
   it('should update the group access in the unit sidebar', async () => {
     const user = userEvent.setup();
 
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
@@ -3183,8 +3154,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('should one group in the visibility field in the unit sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
@@ -3237,8 +3207,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('should multiple groups in the visibility field in the unit sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
@@ -3296,8 +3265,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('should render never published state in the unit sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
@@ -3325,8 +3293,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays the scheduled state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
@@ -3345,8 +3312,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays the draft changes state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
@@ -3365,8 +3331,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays discussions enabled label in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
@@ -3384,8 +3349,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays group access with one group in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
@@ -3431,8 +3395,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays group access with multiple groups in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
@@ -3478,8 +3441,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('opens the align sidebar on postMessage event', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
@@ -3512,8 +3474,7 @@ describe('<CourseUnit />', () => {
     };
 
     beforeEach(async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
       });
 
@@ -3643,8 +3604,7 @@ describe('<CourseUnit />', () => {
     // opens on it, as it does for Text and Problem. Other advanced blocks are
     // only created (see the cases below).
     it('creates a Games block and opens the built-in editor on it', async () => {
-      const settingsUrl =
-        `${getConfig().STUDIO_BASE_URL}/xblock/${courseCreateXblockMock.locator}/handler/get_settings`;
+      const settingsUrl = `${getSiteConfig().cmsBaseUrl}/xblock/${courseCreateXblockMock.locator}/handler/get_settings`;
       axiosMock.onPost(settingsUrl).reply(200, {});
 
       await user.click(await screen.findByRole('button', { name: 'Advanced' }));
@@ -3790,8 +3750,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('not render add sidebar in units from libraries (read-only)', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
@@ -3826,8 +3785,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('opens the component info sidebar on postMessage event', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
 
@@ -3858,7 +3816,7 @@ describe('<CourseUnit />', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderComponentSidebar = async (data: any = componentData) => {
-      setConfig({ ...getConfig(), ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
+      mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
       axiosMock.onGet(getXBlockApiUrl(componentId)).reply(200, data);
       render(<RootWrapper />);
       await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -4014,7 +3972,7 @@ describe('<CourseUnit />', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderUnitInfoSidebar = async (itemData: any = unitItemData) => {
-      setConfig({ ...getConfig(), ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
+      mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
       axiosMock.onGet(getXBlockApiUrl(unitId)).reply(200, itemData);
       render(<RootWrapper />);
       // Wait for the Details tab which is unique to the new unit info sidebar

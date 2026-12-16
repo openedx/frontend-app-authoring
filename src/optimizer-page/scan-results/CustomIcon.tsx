@@ -6,7 +6,7 @@ import {
   OverlayTrigger,
   Tooltip,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 interface CustomIconProps {
   icon: ComponentType;

@@ -1,5 +1,6 @@
+// FB-TODO(library-authoring): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -197,7 +198,7 @@ const LibraryCollectionPage = () => {
     <div className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
         </Helmet>
         {!componentPickerMode && (
           <Header

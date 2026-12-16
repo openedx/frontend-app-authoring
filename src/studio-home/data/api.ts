@@ -1,8 +1,7 @@
-import { camelCaseObject, snakeCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { type COURSE_CREATOR_STATES } from '@src/constants';
 
-export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getStudioHomeApiUrl = () => new URL('api/contentstore/v1/home', getApiBaseUrl()).href;
 export const getStudioHomeCoursesV2ApiUrl = () => `${getApiBaseUrl()}/api/contentstore/v2/home/courses`;
 export const getRequestCourseCreatorUrl = () => new URL('request_course_creator', getApiBaseUrl()).href;

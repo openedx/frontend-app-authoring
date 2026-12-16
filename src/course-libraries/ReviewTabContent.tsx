@@ -4,8 +4,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Breadcrumb,
@@ -73,11 +72,11 @@ const ItemCard: React.FC<ItemCardProps> = ({
     }
 
     if (itemType === 'component') {
-      return `${getConfig().STUDIO_BASE_URL}/container/${key}`;
+      return `${getSiteConfig().cmsBaseUrl}/container/${key}`;
     }
     if (itemType === 'container') {
       const encodedKey = encodeURIComponent(key);
-      return `${getConfig().STUDIO_BASE_URL}/course/${info.contextKey}?show=${encodedKey}`;
+      return `${getSiteConfig().cmsBaseUrl}/course/${info.contextKey}?show=${encodedKey}`;
     }
 
     // istanbul ignore next

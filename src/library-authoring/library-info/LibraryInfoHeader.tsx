@@ -6,7 +6,7 @@ import {
   Form,
 } from '@openedx/paragon';
 import { Edit } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { ToastContext } from '@src/generic/toast-context';
 import { useLibraryContext } from '../common/context/LibraryContext';

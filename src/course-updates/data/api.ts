@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 export interface CourseUpdate {
   id: number;
@@ -14,7 +13,7 @@ export interface CourseHandouts {
 
 export type CourseUpdateInput = Omit<CourseUpdate, 'id'> & { id?: number; };
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getCourseUpdatesApiUrl = (courseId: string) => `${getApiBaseUrl()}/course_info_update/${courseId}/`;
 export const updateCourseUpdatesApiUrl = (courseId: string, updateId: number) =>
   `${getCourseUpdatesApiUrl(courseId)}${updateId}`;

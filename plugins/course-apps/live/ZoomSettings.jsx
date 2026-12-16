@@ -1,7 +1,7 @@
 import React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
-import FormikControl from 'CourseAuthoring/generic/FormikControl';
+import FormikControl from '@src/generic/FormikControl';
 
 import messages from './messages';
 import { providerNames } from './constants';

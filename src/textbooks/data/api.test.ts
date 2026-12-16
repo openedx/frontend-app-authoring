@@ -1,6 +1,6 @@
 import { initializeMocks } from '@src/testUtils';
 
-import { textbooksMock } from 'CourseAuthoring/textbooks/__mocks__';
+import { textbooksMock } from '@src/textbooks/__mocks__';
 import {
   getTextbooks,
   createTextbook,

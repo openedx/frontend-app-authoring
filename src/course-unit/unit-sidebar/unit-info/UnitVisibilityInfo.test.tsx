@@ -5,10 +5,11 @@ import {
   waitFor,
 } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import UnitVisibilityInfo from './UnitVisibilityInfo';
+import { appId } from '@src/constants';
 import messages from './messages';
 
 const mockSetCurrentTabKey = jest.fn();
@@ -49,8 +50,7 @@ describe('<UnitVisibilityInfo />', () => {
 
   describe('new design', () => {
     beforeEach(() => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
       });
     });
@@ -84,8 +84,7 @@ describe('<UnitVisibilityInfo />', () => {
 
   describe('legacy design', () => {
     beforeEach(() => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
     });

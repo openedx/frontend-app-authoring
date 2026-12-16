@@ -9,7 +9,7 @@ import {
   Stack,
   useToggle,
 } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Add, Error } from '@openedx/paragon/icons';
 
 import { CreateLibraryModal, useContentLibraryV2List } from '@src/library-authoring';

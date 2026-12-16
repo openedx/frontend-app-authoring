@@ -6,9 +6,8 @@ import {
 } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 
+import { useIntl, PageWrap } from '@openedx/frontend-base';
 import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { PageWrap } from '@edx/frontend-platform/react';
 import { Button, Hyperlink } from '@openedx/paragon';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
 import getPageHeadTitle from '@src/generic/utils';
@@ -18,11 +17,12 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useSortedCourseApps } from '@src/data/apiHooks';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
-
 import messages from './messages';
+
 import DiscussionsSettings from './discussions';
 import PageGrid from './pages/PageGrid';
 import PagesAndResourcesProvider from './PagesAndResourcesProvider';
+import { getAuthoringConfig } from '@src/config';
 import SettingsComponent from './SettingsComponent';
 
 const PagesAndResources = () => {
@@ -36,7 +36,8 @@ const PagesAndResources = () => {
     canManagePagesAndResources,
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
 
-  const learningCourseURL = `${getConfig().LEARNING_BASE_URL}/course/${courseId}`;
+  // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
+  const learningCourseURL = `${getAuthoringConfig().LEARNING_BASE_URL}/course/${courseId}`;
   const redirectUrl = `/course/${courseId}/pages-and-resources`;
 
   // We want the Xpert learning assistant and unit summaries to appear in the "Content Permissions" section instead,
@@ -59,6 +60,7 @@ const PagesAndResources = () => {
 
   // When authz is disabled every authenticated user has full edit access.
   const isEditable = !isAuthzEnabled || !!canManagePagesAndResources;
+  // FB-TODO(pages-and-resources): config key pluginSlots is dropped: remove this read
   const hasAdditionalCoursePlugin = getConfig()?.pluginSlots?.additional_course_plugin != null;
 
   return (

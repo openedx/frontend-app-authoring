@@ -1,5 +1,5 @@
 import { StandardModal } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCallback } from 'react';
 import { SidebarActions, useSidebarContext } from '@src/library-authoring/common/context/SidebarContext';

@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { ToastContext, ToastProvider } from '.';
 
 interface WraperProps {
@@ -52,11 +51,11 @@ const TestComponentWithIcon = () => {
 };
 
 const RootWrapper = ({ children }: WraperProps) => (
-  <AppProvider>
+  <SiteProvider>
     <ToastProvider>
       {children}
     </ToastProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 
 describe('<ToastProvider />', () => {

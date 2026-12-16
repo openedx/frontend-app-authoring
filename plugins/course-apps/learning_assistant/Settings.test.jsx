@@ -1,9 +1,9 @@
 import { screen, waitFor } from '@testing-library/react';
 
-import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
-import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
-import { getCourseAppsApiUrl, getCourseDetailsUrl } from 'CourseAuthoring/data/api';
-import { initializeMocks, render } from 'CourseAuthoring/testUtils';
+import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
+import { initializeMocks, render } from '@src/testUtils';
 import LearningAssistantSettings from './Settings';
 
 const onClose = () => {};

@@ -29,7 +29,7 @@
  */
 import type { AxiosError } from 'axios';
 import { v4 as uuid4 } from 'uuid';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   useInfiniteQuery,
   useMutation,
@@ -636,7 +636,7 @@ export const useUploadThumbnail = () => {
         videoId,
       });
       // In local environments image_url is a relative path; in stage and production it is absolute.
-      return data.image_url.startsWith('/') ? getConfig().STUDIO_BASE_URL + data.image_url : data.image_url;
+      return data.image_url.startsWith('/') ? getSiteConfig().cmsBaseUrl + data.image_url : data.image_url;
     },
   });
 };

@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import {
@@ -13,8 +13,8 @@ import PageAlerts from './PageAlerts';
 import messages from './messages';
 import { API_ERROR_TYPES } from '../constants';
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
   }),
@@ -132,7 +132,7 @@ describe('<PageAlerts />', () => {
 
     const feedbackLink = screen.queryByText(messages.advancedSettingLinkText.defaultMessage);
     expect(feedbackLink).toBeInTheDocument();
-    expect(feedbackLink).toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}/some-url`);
+    expect(feedbackLink).toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}/some-url`);
     expect(screen.queryByText('lti')).toBeInTheDocument();
     expect(screen.queryByText('video')).toBeInTheDocument();
   });
@@ -188,7 +188,7 @@ describe('<PageAlerts />', () => {
     expect(screen.queryByText('message 2')).toBeInTheDocument();
     expect(screen.queryByText(messages.advancedSettingLinkText.defaultMessage)).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/some-url`,
+      `${getSiteConfig().cmsBaseUrl}/some-url`,
     );
   });
 
@@ -218,7 +218,7 @@ describe('<PageAlerts />', () => {
     expect(screen.queryByText(messages.errorFileAlertTitle.defaultMessage)).toBeInTheDocument();
     expect(screen.queryByText(messages.newFileAlertAction.defaultMessage)).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/assets/course-id`,
+      `${getSiteConfig().cmsBaseUrl}/assets/course-id`,
     );
   });
 
@@ -232,7 +232,7 @@ describe('<PageAlerts />', () => {
     expect(screen.queryByText(messages.conflictingFileAlertTitle.defaultMessage)).toBeInTheDocument();
     expect(screen.queryByText(messages.newFileAlertAction.defaultMessage)).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/assets/course-id`,
+      `${getSiteConfig().cmsBaseUrl}/assets/course-id`,
     );
   });
 

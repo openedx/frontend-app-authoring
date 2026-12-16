@@ -1,17 +1,17 @@
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Badge } from '@openedx/paragon';
-
 import { getPagePath } from '@src/utils';
+
 import { useWaffleFlags } from '@src/data/apiHooks';
 import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import courseOptimizerMessages from '@src/optimizer-page/messages';
 import { SidebarActions } from '@src/library-authoring/common/context/SidebarContext';
 import { LibQueryParamKeys } from '@src/library-authoring/routes';
-
 import { useCourseUserPermissions } from '@src/authz/hooks';
+
 import * as permissionHelpers from '@src/authz/permissionHelpers';
 import { getAdminConsoleScopeUrl, isAdminConsoleEnabled } from '@src/authz/urls';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 export const useContentMenuItems = (courseId: string) => {
@@ -64,7 +64,10 @@ export const useContentMenuItems = (courseId: string) => {
       []),
   ];
 
-  if (getConfig().ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN === 'true' || waffleFlags.useNewVideoUploadsPage) {
+  if (
+    getAuthoringConfig().ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN === 'true' ||
+    waffleFlags.useNewVideoUploadsPage
+  ) {
     items.push({
       href: `/course/${courseId}/videos`,
       title: intl.formatMessage(messages['header.links.videoUploads']),
@@ -140,7 +143,7 @@ export const useSettingMenuItems = (courseId: string) => {
       }] :
       []),
   ];
-  if (getConfig().ENABLE_CERTIFICATE_PAGE === 'true' && perms.canViewCertificates) {
+  if (getAuthoringConfig().ENABLE_CERTIFICATE_PAGE === 'true' && perms.canViewCertificates) {
     items.push({
       href: `/course/${courseId}/certificates`,
       title: intl.formatMessage(messages['header.links.certificates']),
@@ -151,7 +154,7 @@ export const useSettingMenuItems = (courseId: string) => {
 
 export const useToolsMenuItems = (courseId: string) => {
   const intl = useIntl();
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
 
   const perms = useCourseUserPermissions(courseId, {
     ...permissionHelpers.getCourseOutlinePermissions(courseId),
@@ -172,7 +175,7 @@ export const useToolsMenuItems = (courseId: string) => {
         title: intl.formatMessage(messages['header.links.exportCourse']),
       }]
       : []),
-    ...(getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && perms.canExportTags
+    ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && perms.canExportTags
       ? [{
         href: `${studioBaseUrl}/course/${courseId}#export-tags`,
         title: intl.formatMessage(messages['header.links.exportTags']),

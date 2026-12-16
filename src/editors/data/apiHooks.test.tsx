@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { focusManager, type QueryClient } from '@tanstack/react-query';
 import type MockAdapter from 'axios-mock-adapter';
 import { act, initializeMocks, renderHook, waitFor } from '@src/testUtils';
@@ -36,7 +36,7 @@ import {
   useVideos,
 } from './apiHooks';
 
-const studioBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const studioBaseUrl = () => getSiteConfig().cmsBaseUrl;
 const courseId = 'course-v1:Org+TS100+24';
 const courseBlockId = 'block-v1:Org+TS100+24+type@html+block@123';
 const libraryId = 'lib:Org:lib1';

@@ -5,7 +5,7 @@ import {
   SelectMenu,
 } from '@openedx/paragon';
 import { Check } from '@openedx/paragon/icons';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 
 import {
   ClearFiltersButton,

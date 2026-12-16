@@ -6,7 +6,7 @@ import {
   Button,
   Toast,
 } from '@openedx/paragon';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { useParams, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import messages from './messages';

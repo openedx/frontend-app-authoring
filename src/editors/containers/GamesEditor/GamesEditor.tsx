@@ -1,5 +1,5 @@
 import React from 'react';
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent } from '@openedx/frontend-base';
 
 import './GamesEditor.scss';
 import analyticsEvt from '@src/editors/data/constants/analyticsEvt';

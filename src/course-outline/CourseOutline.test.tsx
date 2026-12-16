@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { cloneDeep } from 'lodash';
 import { closestCorners } from '@dnd-kit/core';
 import { useLocation } from 'react-router-dom';
@@ -189,7 +189,8 @@ jest.mock('./data/api', () => ({
   getTagsCount: () => jest.fn().mockResolvedValue({}),
 }));
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
@@ -3150,7 +3151,7 @@ describe('<CourseOutline />', () => {
     // find clipboard content popover link
     const popoverContent = screen.queryByTestId('popover-content');
     expect(popoverContent?.tagName).toBe('A');
-    expect(popoverContent).toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}${unit.studioUrl}`);
+    expect(popoverContent).toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}${unit.studioUrl}`);
 
     // check paste button functionality
     // mock api call

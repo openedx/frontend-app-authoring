@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { getConfig, getExternalLinkUrl } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { getExternalLinkUrl, FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Form, Hyperlink } from '@openedx/paragon';
 import PropTypes from 'prop-types';
-import AppConfigFormDivider from 'CourseAuthoring/pages-and-resources/discussions/app-config-form/apps/shared/AppConfigFormDivider';
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
-
+import AppConfigFormDivider from '@src/pages-and-resources/discussions/app-config-form/apps/shared/AppConfigFormDivider';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useLiveProviders } from './data/apiHooks';
+
 import { providerNames, bbbPlanTypes } from './constants';
 import LiveCommonFields from './LiveCommonFields';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const BbbSettings = ({
@@ -77,7 +77,7 @@ const BbbSettings = ({
       </Form.Group>
 
       <Hyperlink
-        destination={getConfig().BBB_LEARN_MORE_URL}
+        destination={getAuthoringConfig().BBB_LEARN_MORE_URL}
         target="_blank"
         rel="noopener noreferrer"
         showLaunchIcon

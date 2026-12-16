@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Stack } from '@openedx/paragon';
 
 import { useSidebarContext } from '../common/context/SidebarContext';

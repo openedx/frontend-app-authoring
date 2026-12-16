@@ -1,12 +1,11 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 export function getXpertSettingsUrl(courseId: string) {
-  return `${getConfig().STUDIO_BASE_URL}/ai_aside/v1/${courseId}`;
+  return `${getSiteConfig().cmsBaseUrl}/ai_aside/v1/${courseId}`;
 }
 
 export function getXpertConfigurationStatusUrl(courseId: string) {
-  return `${getConfig().STUDIO_BASE_URL}/ai_aside/v1/${courseId}/configurable`;
+  return `${getSiteConfig().cmsBaseUrl}/ai_aside/v1/${courseId}/configurable`;
 }
 
 export interface XpertSettings {

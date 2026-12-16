@@ -5,12 +5,12 @@ import {
   Tab,
   Tabs,
 } from '@openedx/paragon';
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
-
+import { useIntl } from '@openedx/frontend-base';
 import messages from './messages';
+
 import LibrariesV2List from './libraries-v2-tab/index';
 import { CoursesList } from './courses-tab';
+import { getAuthoringConfig } from '@src/config';
 import { WelcomeLibrariesV2Alert } from './libraries-v2-tab/WelcomeLibrariesV2Alert';
 
 /** The Studio Home tabs. Must be inside a `CourseListProvider`, for the courses tab. */
@@ -91,7 +91,7 @@ const TabsSection = ({
       );
     }
 
-    if (getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true') {
+    if (getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true') {
       tabs.push(
         <Tab
           key={TABS_LIST.taxonomies}

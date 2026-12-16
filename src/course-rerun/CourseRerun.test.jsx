@@ -10,6 +10,7 @@ import { getCourseRerunUrl, getOrganizationsUrl } from '@src/generic/data/api';
 import createOrRerunMessages from '@src/generic/create-or-rerun-course/messages';
 import { getStudioHomeApiUrl } from '../studio-home/data/api';
 import messages from './messages';
+import { getSiteConfig } from '@openedx/frontend-base';
 import CourseRerun from '.';
 
 const mockNavigate = jest.fn();
@@ -82,6 +83,6 @@ describe('<CourseRerun />', () => {
     renderComponent();
     await screen.findByText('Looking for help with Studio?');
     const lmsElement = await screen.findByText('LMS');
-    expect(lmsElement).toHaveAttribute('href', process.env.LMS_BASE_URL);
+    expect(lmsElement).toHaveAttribute('href', getSiteConfig().lmsBaseUrl);
   });
 });

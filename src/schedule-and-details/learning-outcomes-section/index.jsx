@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Form, Button } from '@openedx/paragon';
 import { Add as AddIcon } from '@openedx/paragon/icons';
 

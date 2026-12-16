@@ -1,9 +1,5 @@
 import moment, { Moment } from 'moment/moment';
-import {
-  FormattedDate,
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedDate, FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Badge,
   Button,

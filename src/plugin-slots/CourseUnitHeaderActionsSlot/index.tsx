@@ -1,9 +1,10 @@
+// FB-TODO(plugin-slots): port to the Slot API (F8)
 import { PluginSlot } from '@openedx/frontend-plugin-framework';
 
 import HeaderNavigations, {
   HeaderNavigationActions,
-} from 'CourseAuthoring/course-unit/header-navigations/HeaderNavigations';
-import { COURSE_BLOCK_NAMES } from 'CourseAuthoring/constants';
+} from '@src/course-unit/header-navigations/HeaderNavigations';
+import { COURSE_BLOCK_NAMES } from '@src/constants';
 
 export interface CourseUnitHeaderActionsSlotProps {
   headerNavigationsActions: HeaderNavigationActions;

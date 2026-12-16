@@ -1,8 +1,5 @@
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { initializeMockApp, getAuthenticatedHttpClient, IntlProvider, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render } from '@testing-library/react';
 
@@ -31,13 +28,13 @@ jest.mock('../tag-list/TagListTable', () => jest.fn(() => <>Mock TagListTable</>
 const queryClient = new QueryClient();
 
 const RootWrapper = () => (
-  <AppProvider>
+  <SiteProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <TaxonomyDetailPage />
       </QueryClientProvider>
     </IntlProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 
 describe('<TaxonomyDetailPage />', () => {

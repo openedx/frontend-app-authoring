@@ -1,6 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Button, ButtonGroup, Hyperlink } from '@openedx/paragon';
 import PropTypes from 'prop-types';
 import { useEditorContext } from '@src/editors/EditorContext';
@@ -16,8 +15,7 @@ const ResetCard = ({
   const intl = useIntl();
   const { isLibrary, learningContextId } = useEditorContext();
   const { setResetTrue, setResetFalse } = resetCardHooks(updateSettings);
-  const advancedSettingsLink =
-    `${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#show_reset_button`;
+  const advancedSettingsLink = `${getSiteConfig().cmsBaseUrl}/settings/advanced/${learningContextId}#show_reset_button`;
   const currentResetButton = showResetButton !== null ? showResetButton : defaultValue;
   return (
     <SettingsOption

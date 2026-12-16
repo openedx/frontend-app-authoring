@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import { userEvent } from '@testing-library/user-event';
@@ -20,6 +20,7 @@ import {
   generateGetStudioHomeDataApiResponse,
   generateGetStudioCoursesApiResponseV2,
 } from '../factories/mockApiResponses';
+import { appId } from '@src/constants';
 import { getStudioHomeApiUrl, getStudioHomeCoursesV2ApiUrl } from '../data/api';
 
 const { studioShortName } = studioHomeMock;
@@ -193,8 +194,7 @@ describe('<TabsSection />', () => {
 
   describe('taxonomies tab', () => {
     it('should not show taxonomies tab on page if not enabled', async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
       });
 
@@ -205,8 +205,7 @@ describe('<TabsSection />', () => {
     });
 
     it('should redirect to taxonomies page', async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       });
 

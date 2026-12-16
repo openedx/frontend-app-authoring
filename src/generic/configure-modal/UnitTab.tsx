@@ -1,8 +1,5 @@
 import { Alert, Form } from '@openedx/paragon';
-import {
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Field } from 'formik';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';

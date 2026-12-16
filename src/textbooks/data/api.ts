@@ -1,9 +1,8 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { omit } from 'lodash';
 
 const API_PATH_PATTERN = 'textbooks';
-const getStudioBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getStudioBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 export const getTextbooksApiUrl = (courseId: string) =>
   `${getStudioBaseUrl()}/api/contentstore/v1/${API_PATH_PATTERN}/${courseId}`;

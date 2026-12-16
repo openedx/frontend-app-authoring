@@ -1,4 +1,4 @@
-import type { IntlShape } from '@edx/frontend-platform/i18n';
+import type { IntlShape } from '@openedx/frontend-base';
 import { in8lTranscriptLanguages } from '@src/editors/data/constants/video';
 
 /** The names of the transcripts' languages, comma-separated, or 'None'. Unset ('') languages are skipped. */

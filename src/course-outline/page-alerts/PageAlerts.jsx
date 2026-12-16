@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Alert,
   Button,
@@ -26,10 +25,11 @@ import { RequestStatus } from '@src/data/constants';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getAdvancedSettingsPermissions, getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
 import { API_ERROR_TYPES } from '../constants';
-
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
+
 import AlertMessage from '@src/generic/alert-message';
 import AlertProctoringError from '@src/generic/AlertProctoringError';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const PageAlerts = ({
@@ -47,7 +47,7 @@ const PageAlerts = ({
   dismissError,
 }) => {
   const intl = useIntl();
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
   const discussionAlertDismissKey = `discussionAlertDismissed-${courseId}`;
   const [showConfigAlert, setShowConfigAlert] = useState(true);
   const [showDiscussionAlert, setShowDiscussionAlert] = useState(
@@ -62,10 +62,10 @@ const PageAlerts = ({
   });
 
   const getAssetsUrl = () => {
-    if (getConfig().ENABLE_ASSETS_PAGE === 'true') {
+    if (getAuthoringConfig().ENABLE_ASSETS_PAGE === 'true') {
       return `/course/${courseId}/assets/`;
     }
-    return `${getConfig().STUDIO_BASE_URL}/assets/${courseId}`;
+    return `${getSiteConfig().cmsBaseUrl}/assets/${courseId}`;
   };
 
   const configurationErrors = () => {
@@ -121,7 +121,7 @@ const PageAlerts = ({
       >
         <div className="font-weight-normal text-gray mw-md">
           {intl.formatMessage(messages.discussionNotificationText, {
-            platformName: process.env.SITE_NAME,
+            platformName: getSiteConfig().siteName,
           })}
         </div>
       </Alert>
@@ -167,7 +167,7 @@ const PageAlerts = ({
                 <FormattedMessage
                   {...messages.deprecationWarningDeprecatedBlockText}
                   values={{
-                    platformName: process.env.SITE_NAME,
+                    platformName: getSiteConfig().siteName,
                     hyperlink: (
                       <Hyperlink
                         destination={`${studioBaseUrl}${deprecatedBlocksInfo.advanceSettingsUrl}`}
@@ -366,7 +366,7 @@ const PageAlerts = ({
               const description = intl.formatMessage(messages.forbiddenAlertBody, {
                 LMS: (
                   <Hyperlink
-                    destination={`${getConfig().LMS_BASE_URL}`}
+                    destination={`${getSiteConfig().lmsBaseUrl}`}
                     target="_blank"
                     showLaunchIcon={false}
                   >

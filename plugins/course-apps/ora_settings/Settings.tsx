@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, useRef } from 'react';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import {
   ActionRow,
@@ -13,14 +13,14 @@ import {
 } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
 
-import FormSwitchGroup from 'CourseAuthoring/generic/FormSwitchGroup';
-import Loading from 'CourseAuthoring/generic/Loading';
-import PermissionDeniedAlert from 'CourseAuthoring/generic/PermissionDeniedAlert';
-import ConnectionErrorAlert from 'CourseAuthoring/generic/ConnectionErrorAlert';
-import { useAppSetting, useIsMobile } from 'CourseAuthoring/utils';
-import { useUpdateCourseAdvancedSettings } from 'CourseAuthoring/data/apiHooks';
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
-import { PagesAndResourcesContext } from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
+import Loading from '@src/generic/Loading';
+import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
+import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
+import { useAppSetting, useIsMobile } from '@src/utils';
+import { useUpdateCourseAdvancedSettings } from '@src/data/apiHooks';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 import messages from './messages';
 

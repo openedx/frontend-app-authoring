@@ -3,6 +3,7 @@ import React from 'react';
 import {
   useLocation,
 } from 'react-router-dom';
+// FB-TODO(src): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import Header from './header';
 import NotFoundAlert from './generic/NotFoundAlert';

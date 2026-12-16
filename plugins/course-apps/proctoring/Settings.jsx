@@ -9,9 +9,7 @@ import EmailValidator from 'email-validator';
 import moment from 'moment';
 import PropTypes from 'prop-types';
 
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { getAuthenticatedUser, useIntl, FormattedMessage } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,
@@ -22,15 +20,17 @@ import {
   StatefulButton,
 } from '@openedx/paragon';
 
-import ExamsApiService from 'CourseAuthoring/data/services/ExamsApiService';
-import StudioApiService from 'CourseAuthoring/data/services/StudioApiService';
-import Loading from 'CourseAuthoring/generic/Loading';
-import ConnectionErrorAlert from 'CourseAuthoring/generic/ConnectionErrorAlert';
-import FormSwitchGroup from 'CourseAuthoring/generic/FormSwitchGroup';
-import PermissionDeniedAlert from 'CourseAuthoring/generic/PermissionDeniedAlert';
-import { useIsMobile } from 'CourseAuthoring/utils';
-import { PagesAndResourcesContext } from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
+import ExamsApiService from '@src/data/services/ExamsApiService';
+import StudioApiService from '@src/data/services/StudioApiService';
+import Loading from '@src/generic/Loading';
+import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
+import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
+import { useIsMobile } from '@src/utils';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+
+import { getAuthoringConfig } from '@src/config';
 
 import messages from './messages';
 
@@ -457,7 +457,7 @@ const ProctoringSettings = ({ onClose }) => {
         `}
         values={{
           support_link: (
-            <Alert.Link href={getConfig().SUPPORT_URL}>
+            <Alert.Link href={getAuthoringConfig().SUPPORT_URL}>
               {intl.formatMessage(messages['authoring.proctoring.support.text'])}
             </Alert.Link>
           ),
@@ -476,7 +476,7 @@ const ProctoringSettings = ({ onClose }) => {
           `}
           values={{
             support_link: (
-              <Alert.Link href={getConfig().SUPPORT_URL}>
+              <Alert.Link href={getAuthoringConfig().SUPPORT_URL}>
                 {intl.formatMessage(messages['authoring.proctoring.support.text'])}
               </Alert.Link>
             ),

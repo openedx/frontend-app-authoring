@@ -1,4 +1,4 @@
-import { setConfig, getConfig } from '@edx/frontend-platform';
+import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 
 import { ITEM_BADGE_STATUS } from '@src/course-outline/constants';
 import {
@@ -13,6 +13,7 @@ import { courseId } from '@src/schedule-and-details/__mocks__/courseDetails';
 import { renderCard, setupCardTestMocks } from '../__mocks__/testSetup';
 import CardHeader from './CardHeader';
 import TitleButton from './TitleButton';
+import { appId } from '@src/constants';
 import messages from './messages';
 
 const onExpandMock = jest.fn();
@@ -218,8 +219,7 @@ describe('<CardHeader />', () => {
 
   it('only shows Manage tags menu if the waffle flag is enabled', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
     });
     renderComponent();
@@ -231,8 +231,7 @@ describe('<CardHeader />', () => {
 
   it('shows ContentTagsDrawer when the menu is clicked', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     renderComponent();
@@ -414,8 +413,7 @@ describe('<CardHeader />', () => {
   });
 
   it('check editing is disabled when saving is in progress', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     useUpdateCourseBlockNameMock.isPending = true;
@@ -478,7 +476,7 @@ describe('<CardHeader />', () => {
 
     const element = await screen.findByText(messages.menuProctoringLinkText.defaultMessage);
     expect(element).toBeInTheDocument();
-    expect(element.getAttribute('href')).toBe(`${getConfig().STUDIO_BASE_URL}/proctoringlink`);
+    expect(element.getAttribute('href')).toBe(`${getSiteConfig().cmsBaseUrl}/proctoringlink`);
   });
 
   it('hides proctoringExamConfigurationLink when the user cannot manage pages and resources', async () => {
@@ -532,8 +530,7 @@ describe('<CardHeader />', () => {
   });
 
   it('should render tag count if is not zero and the waffle flag is enabled', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     mockGetTagsCount.mockResolvedValue({ 12345: 17 });
@@ -542,8 +539,7 @@ describe('<CardHeader />', () => {
   });
 
   it('shouldn render tag count if the waffle flag is disabled', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
     });
     mockGetTagsCount.mockResolvedValue({ 12345: 17 });
@@ -552,8 +548,7 @@ describe('<CardHeader />', () => {
   });
 
   it('should not render tag count if is zero', () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     mockGetTagsCount.mockResolvedValue({ 12345: 0 });
@@ -563,8 +558,7 @@ describe('<CardHeader />', () => {
 
   it('hides Manage tags menu item and tag count when canManageTags is false', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     mockGetTagsCount.mockResolvedValue({ 12345: 17 });

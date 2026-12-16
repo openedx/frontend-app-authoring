@@ -4,8 +4,9 @@ import renderer from 'react-test-renderer';
 import { COURSE_BLOCK_NAMES } from '@src/constants';
 import CourseUnitHeaderActionsSlot from '.';
 
-jest.mock('CourseAuthoring/course-unit/header-navigations/HeaderNavigations', () => 'HeaderNavigations');
+jest.mock('@src/course-unit/header-navigations/HeaderNavigations', () => 'HeaderNavigations');
 
+// FB-TODO(plugin-slots): port to the Slot API (F8)
 jest.mock('@openedx/frontend-plugin-framework', () => ({
   PluginSlot: 'PluginSlot',
 }));

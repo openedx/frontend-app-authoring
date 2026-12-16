@@ -1,6 +1,6 @@
 import { ComponentProps, useState } from 'react';
 import { Avatar, Stack } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { LibraryPublishContributor } from '@src/library-authoring/data/api';
 import messages from './messages';
 

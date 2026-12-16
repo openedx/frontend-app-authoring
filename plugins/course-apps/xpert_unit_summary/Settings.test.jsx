@@ -5,8 +5,8 @@ import {
   screen,
   userEvent,
   waitFor,
-} from 'CourseAuthoring/testUtils';
-import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
+} from '@src/testUtils';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 import XpertUnitSummarySettings from './Settings';
 import * as API from './data/api';

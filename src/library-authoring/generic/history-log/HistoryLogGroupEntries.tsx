@@ -1,4 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { LibraryHistoryEntry } from '@src/library-authoring/data/api';
 import messages from './messages';
 import { Dropdown, Icon, IconButton, Stack } from '@openedx/paragon';

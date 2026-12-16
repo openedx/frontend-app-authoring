@@ -1,15 +1,14 @@
 import React from 'react';
 import userEvent from '@testing-library/user-event';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { render, screen, waitFor, within } from '@testing-library/react';
 
 import DeleteModal from './DeleteModal';
 
-const createRow = (rowData) =>
-  ({
-    id: String(rowData.id),
-    original: rowData,
-  }) as any;
+const createRow = (rowData) => (({
+  id: String(rowData.id),
+  original: rowData,
+}) as any);
 
 const leafRowData = {
   id: 101,

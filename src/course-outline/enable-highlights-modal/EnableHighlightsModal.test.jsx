@@ -1,8 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { initializeMockApp } from '@edx/frontend-platform';
+import { IntlProvider, SiteProvider, initializeMockApp } from '@openedx/frontend-base';
 
 import EnableHighlightsModal from './EnableHighlightsModal';
 import messages from './messages';
@@ -27,7 +25,7 @@ const closeMock = jest.fn();
 
 const renderComponent = (props) =>
   render(
-    <AppProvider>
+    <SiteProvider>
       <IntlProvider locale="en">
         <EnableHighlightsModal
           isOpen
@@ -36,7 +34,7 @@ const renderComponent = (props) =>
           {...props}
         />
       </IntlProvider>,
-    </AppProvider>,
+    </SiteProvider>,
   );
 
 describe('<EnableHighlightsModal />', () => {

@@ -1,6 +1,6 @@
 import { useReducer } from 'react';
 import { AxiosError } from 'axios';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Row } from '@tanstack/react-table';
 
 import globalMessages from '@src/messages';

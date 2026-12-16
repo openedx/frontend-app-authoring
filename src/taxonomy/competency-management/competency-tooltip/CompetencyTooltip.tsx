@@ -1,6 +1,6 @@
 import { useId, type RefObject } from 'react';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Overlay, Tooltip } from '@openedx/paragon';
 
 import messages from '@src/taxonomy/competency-management/messages';

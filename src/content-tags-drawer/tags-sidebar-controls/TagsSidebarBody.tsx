@@ -7,7 +7,7 @@ import {
   Icon,
 } from '@openedx/paragon';
 import { ArrowDropDown, ArrowDropUp } from '@openedx/paragon/icons';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { useParams } from 'react-router-dom';
 import { ContentTagsDrawerSheet } from '..';
 

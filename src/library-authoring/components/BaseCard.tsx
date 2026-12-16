@@ -6,7 +6,7 @@ import {
   Icon,
   Stack,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { getItemIcon, getComponentStyleColor } from '@src/generic/block-type-utils';
 import ComponentCount from '@src/generic/component-count';
 import TagCount from '@src/generic/tag-count';

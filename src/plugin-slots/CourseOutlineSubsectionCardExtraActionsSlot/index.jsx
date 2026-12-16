@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
+// FB-TODO(plugin-slots): port to the Slot API (F8)
 import { PluginSlot } from '@openedx/frontend-plugin-framework';
 
 const CourseOutlineSubsectionCardExtraActionsSlot = ({ subsection, section }) => (

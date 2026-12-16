@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { isLibraryKey, isLibraryV1Key } from '../../../../generic/key-utils';
 import { getXBlockAssetsApiUrl } from '../../../../library-authoring/data/api';
 
@@ -9,7 +9,7 @@ import { getXBlockAssetsApiUrl } from '../../../../library-authoring/data/api';
 type UrlFunction = (args: Record<string, string>) => string;
 
 /** Read on every call, not at module load, so a config change made at runtime (or in a test) applies. */
-const studioBaseUrl = (): string => getConfig().STUDIO_BASE_URL;
+const studioBaseUrl = (): string => getSiteConfig().cmsBaseUrl;
 
 export const libraryV1 = ({ learningContextId }) => (
   `${studioBaseUrl()}/library/${learningContextId}`

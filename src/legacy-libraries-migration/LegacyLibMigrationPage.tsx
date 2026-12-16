@@ -7,7 +7,7 @@ import {
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,

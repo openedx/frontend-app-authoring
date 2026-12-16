@@ -16,8 +16,7 @@ import {
   Tooltip,
 } from '@openedx/paragon';
 import { ArrowForward, Download, MoreHoriz } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Link } from 'react-router-dom';
 
 import { COURSE_CREATOR_STATES } from '@src/constants';
@@ -277,7 +276,7 @@ export const CardItem: React.FC<Props> = ({
   const destinationUrl: string = path ?? (
     !isLibraries
       ? url
-      : new URL(url, getConfig().STUDIO_BASE_URL).toString()
+      : new URL(url, getSiteConfig().cmsBaseUrl).toString()
   );
   const readOnlyItem = !(lmsLink || rerunLink || url || path);
   const showActionsMenu = !(readOnlyItem || isLibraries || selectMode !== undefined);

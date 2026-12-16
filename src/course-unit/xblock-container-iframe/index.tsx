@@ -6,7 +6,7 @@ import {
   useMemo,
   useCallback,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useToggle, Sheet, StandardModal } from '@openedx/paragon';
 
 import { useToastContext } from '@src/generic/toast-context';

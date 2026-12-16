@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Tag } from '@openedx/paragon/icons';
 import { useQueryClient } from '@tanstack/react-query';

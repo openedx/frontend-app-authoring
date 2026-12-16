@@ -1,5 +1,6 @@
+// FB-TODO(library-authoring): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,

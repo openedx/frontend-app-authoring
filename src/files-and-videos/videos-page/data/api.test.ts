@@ -1,7 +1,6 @@
 import 'file-saver';
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { initializeMockApp, getAuthenticatedHttpClient, getHttpClient } from '@openedx/frontend-base';
 
 import {
   getDownload,

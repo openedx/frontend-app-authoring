@@ -8,7 +8,7 @@ import {
 } from '@openedx/paragon';
 import { DeleteOutline } from '@openedx/paragon/icons';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import messages from '../../messages';
 
 const GroupFeedbackRow = ({

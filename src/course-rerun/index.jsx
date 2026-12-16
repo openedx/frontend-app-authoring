@@ -6,6 +6,7 @@ import {
   ActionRow,
   Button,
 } from '@openedx/paragon';
+// FB-TODO(course-rerun): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
 
 import { useNavigate, useParams } from 'react-router-dom';

@@ -1,6 +1,5 @@
 import { Alert, Button, Hyperlink } from '@openedx/paragon';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
-import { getExternalLinkUrl } from '@edx/frontend-platform';
+import { FormattedMessage, getExternalLinkUrl } from '@openedx/frontend-base';
 import { useNavigate } from 'react-router-dom';
 
 import { useLibrariesV1Data } from '@src/studio-home/data/apiHooks';

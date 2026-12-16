@@ -1,5 +1,5 @@
-import 'CourseAuthoring/editors/setupEditorTest';
-import { getConfig } from '@edx/frontend-platform';
+import '@src/editors/setupEditorTest';
+import { getSiteConfig } from '@openedx/frontend-base';
 import tinymce from 'tinymce';
 import { MockUseState } from '../../testUtils';
 
@@ -205,7 +205,7 @@ describe('TinyMceEditor hooks', () => {
       const initialContent =
         `<img src="/static/soMEImagEURl1.jpeg"/><a href="/assets/v1/${baseAssetUrl}/test.pdf">test</a><img src="/${baseAssetUrl}@correct.png" /><img src="/${baseAssetUrl}/correct.png" />`;
       const learningContextId = 'course-v1:org+test+run';
-      const lmsBaseUrl = getConfig().LMS_BASE_URL;
+      const lmsBaseUrl = getSiteConfig().lmsBaseUrl;
       it('returns updated src for text editor to update content', () => {
         const expected =
           `<img src="/${baseAssetUrl}@soMEImagEURl1.jpeg"/><a href="/${baseAssetUrl}@test.pdf">test</a><img src="/${baseAssetUrl}@correct.png" /><img src="/${baseAssetUrl}@correct.png" />`;
@@ -252,7 +252,7 @@ describe('TinyMceEditor hooks', () => {
         expect(content).toEqual('<img src="/static/goku.img"/> <a href="/static/goku.img">testing link</a>');
       });
       it('makes absolute LMS asset links portable only when asked to remove the LMS base URL', () => {
-        const editorValue = `<img src="${getConfig().LMS_BASE_URL}/${baseAssetUrl}@pic.png"/>`;
+        const editorValue = `<img src="${getSiteConfig().lmsBaseUrl}/${baseAssetUrl}@pic.png"/>`;
         expect(module.setAssetToStaticUrl({ editorValue, removeLmsBaseUrl: true }))
           .toEqual('<img src="/static/pic.png"/>');
         expect(module.setAssetToStaticUrl({ editorValue })).toEqual(editorValue);

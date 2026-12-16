@@ -1,4 +1,5 @@
-import { mergeConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
+import { appId } from '@src/constants';
 import pluginConfig from './pluginConfig';
 
 const baseProps = { placeholder: '', enableImageUpload: true };
@@ -10,7 +11,7 @@ const externalPlugins = {
 
 describe('pluginConfig', () => {
   afterEach(() => {
-    mergeConfig({ TINYMCE_EXTERNAL_PLUGINS: {}, TINYMCE_PLUGIN_OPTIONS: {} });
+    mergeAppConfig(appId, { TINYMCE_EXTERNAL_PLUGINS: {}, TINYMCE_PLUGIN_OPTIONS: {} });
   });
 
   test('does not load any external plugins by default', () => {
@@ -22,7 +23,7 @@ describe('pluginConfig', () => {
   });
 
   test('loads operator-configured premium plugins', () => {
-    mergeConfig({
+    mergeAppConfig(appId, {
       TINYMCE_EXTERNAL_PLUGINS: externalPlugins,
       TINYMCE_PLUGIN_OPTIONS: { powerpaste_word_import: 'clean', a11ychecker_level: 'aaa' },
     });
@@ -37,7 +38,7 @@ describe('pluginConfig', () => {
   });
 
   test('adds the accessibility checker button to the expandable editor quickbar', () => {
-    mergeConfig({ TINYMCE_EXTERNAL_PLUGINS: { a11ychecker: externalPlugins.a11ychecker } });
+    mergeAppConfig(appId, { TINYMCE_EXTERNAL_PLUGINS: { a11ychecker: externalPlugins.a11ychecker } });
     const { toolbar, quickbarsSelectionToolbar, config } = pluginConfig({ ...baseProps, editorType: 'expandable' });
     expect(toolbar).toBe(false);
     expect(quickbarsSelectionToolbar).toContain('a11ycheck');

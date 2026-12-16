@@ -7,8 +7,9 @@ import {
 } from 'react';
 import { Helmet } from 'react-helmet';
 import classNames from 'classnames';
+// FB-TODO(library-authoring): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Alert,
   Badge,
@@ -356,7 +357,7 @@ const LibraryAuthoringPage = ({
           && (
             <>
               <Helmet>
-                <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+                <title>{libraryData.title} | {getSiteConfig().siteName}</title>
               </Helmet>
               {!componentPickerMode && (
                 <Header

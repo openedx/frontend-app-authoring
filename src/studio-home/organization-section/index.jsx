@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Form, FormLabel } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import TypeaheadDropdown from '../../editors/sharedComponents/TypeaheadDropdown';
 import { useOrganizationListData } from '../../generic/data/apiHooks';

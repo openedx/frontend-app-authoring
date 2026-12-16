@@ -4,10 +4,10 @@ import {
 } from '@testing-library/react';
 import ReactDOM from 'react-dom';
 
-import { getCourseAppsApiUrl, getCourseAdvancedSettingsApiUrl } from 'CourseAuthoring/data/api';
-import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
-import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
-import { initializeMocks, render } from 'CourseAuthoring/testUtils';
+import { getCourseAppsApiUrl, getCourseAdvancedSettingsApiUrl } from '@src/data/api';
+import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { initializeMocks, render } from '@src/testUtils';
 import ORASettings from './Settings';
 import messages from './messages';
 

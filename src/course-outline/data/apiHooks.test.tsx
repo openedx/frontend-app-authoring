@@ -1,4 +1,4 @@
-import { setConfig, getConfig } from '@edx/frontend-platform';
+import { mergeSiteConfig } from '@openedx/frontend-base';
 import { RequestStatus } from '@src/data/constants';
 import { act, renderHook, waitFor, initializeMocks, makeWrapper } from '@src/testUtils';
 import { courseOutlineQueryKeys } from './queryKeys';
@@ -96,7 +96,7 @@ describe('useDismissNotification', () => {
   });
 
   it('calls dismissNotification with full URL built from config base and dismissUrl', async () => {
-    setConfig({ ...getConfig(), STUDIO_BASE_URL });
+    mergeSiteConfig({ cmsBaseUrl: STUDIO_BASE_URL });
     mockDismissNotification.mockResolvedValue(undefined);
 
     const dismissUrl = '/api/user/v1/notifications/123';

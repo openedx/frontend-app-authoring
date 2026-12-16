@@ -1,8 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { IntlProvider, initializeMockApp, getAuthenticatedHttpClient, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MockAdapter from 'axios-mock-adapter';
 import {
@@ -44,13 +41,13 @@ jest.mock('react-router-dom', () => ({
 }));
 
 const Wrap: React.FC<{ children: React.ReactNode; }> = ({ children }) => (
-  <AppProvider>
+  <SiteProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         {children}
       </QueryClientProvider>
     </IntlProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 let axiosMock: MockAdapter;
 

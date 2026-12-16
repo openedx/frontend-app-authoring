@@ -1,7 +1,7 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getExternalLinkUrl } from '@edx/frontend-platform';
+import { useIntl, getExternalLinkUrl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Container } from '@openedx/paragon';
+// FB-TODO(accessibility-page): Studio header/footer is removed (F7)
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
 
 import Header from '../header';
@@ -18,7 +18,7 @@ const AccessibilityPage = () => {
       <Helmet>
         <title>
           {intl.formatMessage(messages.pageTitle, {
-            siteName: process.env.SITE_NAME,
+            siteName: getSiteConfig().siteName,
           })}
         </title>
       </Helmet>

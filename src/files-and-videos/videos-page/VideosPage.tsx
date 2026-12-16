@@ -3,7 +3,7 @@ import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature
 import React from 'react';
 import { Helmet } from 'react-helmet';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
 import CourseVideosSlot from '@src/plugin-slots/CourseVideosSlot';
 import { RequestStatus } from '@src/data/constants';

@@ -9,9 +9,9 @@ import { ToleranceTypes } from './constants';
 import { ToleranceCard } from './index';
 import { formatMessage } from '../../../../../../../testUtils';
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   __esmodule: true,
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
   FormattedMessage: jest.fn(({ defaultMessage }) => <div>{defaultMessage}</div>),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
@@ -19,10 +19,9 @@ jest.mock('@edx/frontend-platform/i18n', () => ({
 }));
 
 // eslint-disable-next-line react/prop-types
-jest.mock('../../SettingsOption', () =>
-  function mockSettingsOption({ children, summary }) {
-    return <div className="SettingsOption" data-testid="Settings-Option">{summary}{children}</div>;
-  });
+jest.mock('../../SettingsOption', () => (function mockSettingsOption({ children, summary }) {
+  return <div className="SettingsOption" data-testid="Settings-Option">{summary}{children}</div>;
+}));
 
 jest.mock('@openedx/paragon', () => ({
   Alert: jest.fn(({ children }) => <div className="PGN-Alert">{children}</div>),

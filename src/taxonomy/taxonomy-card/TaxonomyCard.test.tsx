@@ -1,7 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { IntlProvider, initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -32,7 +30,7 @@ const data: TaxonomyCardData = {
 const queryClient = new QueryClient();
 
 const TaxonomyCardComponent = ({ original }: { original: TaxonomyCardData; }) => (
-  <AppProvider>
+  <SiteProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <TaxonomyCard
@@ -40,7 +38,7 @@ const TaxonomyCardComponent = ({ original }: { original: TaxonomyCardData; }) =>
         />
       </QueryClientProvider>
     </IntlProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 
 describe('<TaxonomyCard />', () => {

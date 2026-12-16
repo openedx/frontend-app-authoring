@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { useFormikContext } from 'formik';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Card,

@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 
@@ -36,7 +36,7 @@ const PreviewChangesEmbed = () => {
       }
       <Helmet>
         <title>
-          {intl.formatMessage(messages.iframeTitlePrefix)} | {metadata?.displayName ?? ''} | {process.env.SITE_NAME}
+          {intl.formatMessage(messages.iframeTitlePrefix)} | {metadata?.displayName ?? ''} | {getSiteConfig().siteName}
         </title>
       </Helmet>
       <CompareChangesWidget usageKey={usageKey} oldVersion={oldVersion} newVersion="published" />

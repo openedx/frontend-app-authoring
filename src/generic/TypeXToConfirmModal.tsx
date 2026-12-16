@@ -8,7 +8,7 @@ import {
   ModalDialog,
 } from '@openedx/paragon';
 import { WarningFilled } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import messages from './messages';
 
 interface TypeXToConfirmModalProps {

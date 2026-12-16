@@ -1,5 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getExternalLinkUrl } from '@edx/frontend-platform';
+import { useIntl, getExternalLinkUrl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,
@@ -29,13 +28,13 @@ import React, {
 } from 'react';
 import * as Yup from 'yup';
 
-import ConnectionErrorAlert from 'CourseAuthoring/generic/ConnectionErrorAlert';
-import FormSwitchGroup from 'CourseAuthoring/generic/FormSwitchGroup';
-import Loading from 'CourseAuthoring/generic/Loading';
-import PermissionDeniedAlert from 'CourseAuthoring/generic/PermissionDeniedAlert';
-import { useIsMobile } from 'CourseAuthoring/utils';
-import AppConfigFormDivider from 'CourseAuthoring/pages-and-resources/discussions/app-config-form/apps/shared/AppConfigFormDivider';
-import { PagesAndResourcesContext } from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
+import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
+import Loading from '@src/generic/Loading';
+import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
+import { useIsMobile } from '@src/utils';
+import AppConfigFormDivider from '@src/pages-and-resources/discussions/app-config-form/apps/shared/AppConfigFormDivider';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 import messages from './messages';
 import appInfo from '../appInfo';

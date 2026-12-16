@@ -11,8 +11,7 @@ import {
   Col,
 } from '@openedx/paragon';
 import { ArrowBack } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getExternalLinkUrl } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl, getExternalLinkUrl } from '@openedx/frontend-base';
 import {
   AdvancedProblemType,
   AdvanceProblems,

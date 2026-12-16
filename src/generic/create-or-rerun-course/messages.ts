@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 import { MAX_TOTAL_LENGTH } from '../../data/constants';
 
 const messages = defineMessages({

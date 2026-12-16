@@ -1,4 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Icon, Stack } from '@openedx/paragon';
 import { useContext, useEffect, useState } from 'react';
 import classNames from 'classnames';

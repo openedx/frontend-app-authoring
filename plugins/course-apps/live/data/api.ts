@@ -1,12 +1,11 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { bbbPlanTypes } from '../constants';
 
 export const getLiveProvidersUrl = (courseId: string) =>
-  `${getConfig().STUDIO_BASE_URL}/api/course_live/providers/${courseId}/`;
+  `${getSiteConfig().cmsBaseUrl}/api/course_live/providers/${courseId}/`;
 
 export const getLiveConfigurationUrl = (courseId: string) =>
-  `${getConfig().STUDIO_BASE_URL}/api/course_live/course/${courseId}/`;
+  `${getSiteConfig().cmsBaseUrl}/api/course_live/course/${courseId}/`;
 
 export interface LiveProvider {
   id: string;

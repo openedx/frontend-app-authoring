@@ -5,8 +5,8 @@ import React, {
   useState,
 } from 'react';
 import { Helmet } from 'react-helmet';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert,
   ActionRow,
@@ -67,6 +67,7 @@ const LibraryCard = ({ linkSummary }: LibraryCardProps) => {
         }
         actions={
           <ActionRow>
+            {/* FB-TODO(course-libraries): PUBLIC_PATH is gone: build this link as a router path */}
             <Button
               destination={`${getConfig().PUBLIC_PATH}library/${linkSummary.upstreamContextKey}`}
               target="_blank"

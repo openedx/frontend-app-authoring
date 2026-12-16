@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Icon,

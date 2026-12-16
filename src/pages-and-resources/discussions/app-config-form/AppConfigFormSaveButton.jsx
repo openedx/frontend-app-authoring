@@ -1,7 +1,6 @@
 import React, { useCallback, useContext } from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
+import { useIntl, getAuthenticatedUser } from '@openedx/frontend-base';
 import { StatefulButton } from '@openedx/paragon';
 
 import messages from './messages';

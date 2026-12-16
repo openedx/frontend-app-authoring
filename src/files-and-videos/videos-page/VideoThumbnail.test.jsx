@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import VideoThumbnail from './VideoThumbnail';
 import { VIDEO_SUCCESS_STATUSES } from './data/constants';
 import { RequestStatus } from '../../data/constants';

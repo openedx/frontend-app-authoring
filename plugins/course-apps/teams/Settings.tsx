@@ -1,5 +1,4 @@
-import { camelCaseObject } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { camelCaseObject, useIntl } from '@openedx/frontend-base';
 import { Button, Form } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
 
@@ -7,12 +6,12 @@ import { FieldArray } from 'formik';
 import React, { useMemo } from 'react';
 import { v4 as uuid } from 'uuid';
 import * as Yup from 'yup';
-import { GroupTypes, TeamSizes } from 'CourseAuthoring/data/constants';
-import FormikControl from 'CourseAuthoring/generic/FormikControl';
-import { setupYupExtensions, useAppSetting } from 'CourseAuthoring/utils';
-import { useUpdateCourseAdvancedSettings } from 'CourseAuthoring/data/apiHooks';
-import AppSettingsModal from 'CourseAuthoring/pages-and-resources/app-settings-modal/AppSettingsModal';
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
+import { GroupTypes, TeamSizes } from '@src/data/constants';
+import FormikControl from '@src/generic/FormikControl';
+import { setupYupExtensions, useAppSetting } from '@src/utils';
+import { useUpdateCourseAdvancedSettings } from '@src/data/apiHooks';
+import AppSettingsModal from '@src/pages-and-resources/app-settings-modal/AppSettingsModal';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import GroupEditor from './GroupEditor';
 import messages from './messages';
 

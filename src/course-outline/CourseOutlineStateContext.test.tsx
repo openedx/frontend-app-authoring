@@ -1,7 +1,6 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
 import { initializeMocks } from '@src/testUtils';
@@ -88,13 +87,13 @@ describe('CourseOutlineContext', () => {
     currentItemData = null;
 
     const wrapper = ({ children }: { children?: React.ReactNode; }) => (
-      <AppProvider>
+      <SiteProvider>
         <QueryClientProvider client={queryClient}>
           <CourseOutlineProvider>
             {children}
           </CourseOutlineProvider>
         </QueryClientProvider>
-      </AppProvider>
+      </SiteProvider>
     );
 
     const { result } = renderHook(() => useCourseOutlineContext(), { wrapper });
@@ -166,13 +165,13 @@ describe('CourseOutlineContext', () => {
 
       const queryClient = new QueryClient();
       const wrapper = ({ children }: { children?: React.ReactNode; }) => (
-        <AppProvider>
+        <SiteProvider>
           <QueryClientProvider client={queryClient}>
             <CourseOutlineProvider>
               {children}
             </CourseOutlineProvider>
           </QueryClientProvider>
-        </AppProvider>
+        </SiteProvider>
       );
 
       const { result } = renderHook(() => useCourseOutlineContext(), { wrapper });

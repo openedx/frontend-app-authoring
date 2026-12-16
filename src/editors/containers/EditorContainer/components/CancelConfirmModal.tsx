@@ -1,5 +1,5 @@
 import { Button } from '@openedx/paragon';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import BaseModal from '../../../sharedComponents/BaseModal';
 import messages from '../messages';
 

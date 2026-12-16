@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { CheckboxFilter } from '@openedx/paragon';
 import { AgreementGated, UPLOAD_FILE_MAX_SIZE } from '@src/constants';
 import { RequestStatus } from '@src/data/constants';

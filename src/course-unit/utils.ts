@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getAuthoringConfig } from '@src/config';
 
 /**
  * Adapts API URL paths to the application's internal URL format based on predefined conditions.
@@ -47,5 +47,5 @@ export const subsectionFirstUnitEditUrl = (
 };
 
 export const isUnitPageNewDesignEnabled = () => (
-  (getConfig().ENABLE_UNIT_PAGE_NEW_DESIGN?.toString().toLowerCase() ?? 'true') === 'true'
+  (getAuthoringConfig().ENABLE_UNIT_PAGE_NEW_DESIGN?.toString().toLowerCase() ?? 'true') === 'true'
 );

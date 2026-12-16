@@ -2,8 +2,7 @@
 import { AxiosError } from 'axios';
 import { useCallback, useMemo } from 'react';
 
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
+import { getAuthenticatedUser } from '@openedx/frontend-base';
 import { UserAgreement, UserAgreementRecord } from '@src/data/types';
 import { libraryAuthoringQueryKeys } from '@src/library-authoring/data/apiHooks';
 import {
@@ -34,6 +33,7 @@ import {
   getCourseAdvancedSettings,
   updateCourseAdvancedSettings,
 } from './api';
+import { getAuthoringConfig } from '@src/config';
 import { RequestStatus, RequestStatusType } from './constants';
 
 export const migrationQueryKeys = {
@@ -197,7 +197,7 @@ export function createGlobalState<T>(
 export const getGatingAgreementTypes = (gatingTypes: string[]): string[] => [
   ...new Set(
     gatingTypes
-      .flatMap(gatingType => getConfig().AGREEMENT_GATING?.[gatingType])
+      .flatMap(gatingType => getAuthoringConfig().AGREEMENT_GATING?.[gatingType])
       .filter(item => Boolean(item)),
   ),
 ];

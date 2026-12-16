@@ -1,6 +1,6 @@
 import React, { useCallback, useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { PagesAndResourcesContext } from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
+import { useIntl } from '@openedx/frontend-base';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 import { useNavigate } from 'react-router-dom';
 
 import SettingsModal from './settings-modal/SettingsModal';

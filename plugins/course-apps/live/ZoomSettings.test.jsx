@@ -4,13 +4,13 @@ import {
   getByRole,
   waitForElementToBeRemoved,
   initializeMocks,
-} from 'CourseAuthoring/testUtils';
+} from '@src/testUtils';
 
 import ReactDOM from 'react-dom';
 
-import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
-import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
-import { getCourseAppsApiUrl, getCourseDetailsUrl } from 'CourseAuthoring/data/api';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
 import LiveSettings from './Settings';
 import {
   generateLiveConfigurationApiResponse,

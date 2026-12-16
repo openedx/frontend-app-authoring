@@ -1,12 +1,12 @@
 // oxlint-disable unicorn/no-thenable
 import React, { useState } from 'react';
 import { camelCase } from 'lodash';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
 import * as Yup from 'yup';
-import SelectableBox from 'CourseAuthoring/editors/sharedComponents/SelectableBox';
-import AppSettingsModal from 'CourseAuthoring/pages-and-resources/app-settings-modal/AppSettingsModal';
-import { useCourseAuthoringContext } from 'CourseAuthoring/CourseAuthoringContext';
+import SelectableBox from '@src/editors/sharedComponents/SelectableBox';
+import AppSettingsModal from '@src/pages-and-resources/app-settings-modal/AppSettingsModal';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 import { deNormalizeSettings, normalizeSettings } from './data/api';
 import { useLiveConfiguration, useLiveProviders, useSaveLiveConfiguration } from './data/apiHooks';

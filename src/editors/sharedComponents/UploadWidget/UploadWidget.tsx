@@ -1,4 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { FileInput, useFileInput } from '@src/files-and-videos/generic';
 import {
   ActionRow,

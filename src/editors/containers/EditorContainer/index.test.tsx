@@ -1,4 +1,4 @@
-import { snakeCaseObject } from '@edx/frontend-platform';
+import { snakeCaseObject } from '@openedx/frontend-base';
 import {
   render,
   screen,
