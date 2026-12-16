@@ -1,16 +1,16 @@
 import React from 'react';
 import { useIntl } from '@openedx/frontend-base';
-import { getConfig, getPath } from '@edx/frontend-platform';
 import {
   Icon,
   IconButton,
   Stack,
 } from '@openedx/paragon';
 import { OpenInNew } from '@openedx/paragon/icons';
-import { useNavigate } from 'react-router-dom';
+import { useHref, useNavigate } from 'react-router-dom';
 
 import { getItemIcon } from '../generic/block-type-utils';
 import { isLibraryKey } from '../generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 import { useSearchContext, type ContentHit, Highlight } from '../search-manager';
 import messages from './messages';
 
@@ -93,6 +93,24 @@ function getUrlSuffix(hit: ContentHit): string {
 }
 
 /**
+ * Returns the router path of the context of the hit: the course or library page it is on
+ */
+function getContextPath(hit: ContentHit): string | undefined {
+  const { contextKey } = hit;
+
+  if (contextKey.startsWith('course-v1:')) {
+    return getAuthoringPath(getUrlSuffix(hit));
+  }
+
+  if (isLibraryKey(contextKey)) {
+    return getAuthoringPath(getLibraryComponentUrlSuffix(hit));
+  }
+
+  // istanbul ignore next - This case should never be reached
+  return undefined;
+}
+
+/**
  * A single search result (row), usually represents an XBlock/Component
  */
 const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
@@ -100,48 +118,20 @@ const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
   const navigate = useNavigate();
   const { closeSearchModal } = useSearchContext();
 
-  /**
-   * Returns the URL for the context of the hit
-   */
-  const getContextUrl = React.useCallback((newWindow = false) => {
-    const { contextKey } = hit;
-
-    if (contextKey.startsWith('course-v1:')) {
-      const urlSuffix = getUrlSuffix(hit);
-
-      if (newWindow) {
-        // FB-TODO(search-modal): PUBLIC_PATH is gone: build this link as a router path
-        // FB-TODO(search-modal): drop getPath(): in-app links are router paths
-        return `${getPath(getConfig().PUBLIC_PATH)}${urlSuffix}`;
-      }
-      return `/${urlSuffix}`;
-    }
-
-    if (isLibraryKey(contextKey)) {
-      const urlSuffix = getLibraryComponentUrlSuffix(hit);
-      if (newWindow) {
-        // FB-TODO(search-modal): PUBLIC_PATH is gone: build this link as a router path
-        // FB-TODO(search-modal): drop getPath(): in-app links are router paths
-        return `${getPath(getConfig().PUBLIC_PATH)}${urlSuffix}`;
-      }
-      return `/${urlSuffix}`;
-    }
-
-    // istanbul ignore next - This case should never be reached
-    return undefined;
-  }, [hit]);
+  const contextPath = getContextPath(hit);
+  // The same page as a URL for a new window, with the router's basename.
+  const contextHref = useHref(contextPath ?? '.');
 
   /**
    * Opens the context of the hit in a new window
    */
   const openContextInNewWindow = (e: React.MouseEvent): void => {
     e.stopPropagation();
-    const newWindowUrl = getContextUrl(true);
     /* istanbul ignore next */
-    if (!newWindowUrl) {
+    if (!contextPath) {
       return;
     }
-    window.open(newWindowUrl, '_blank');
+    window.open(contextHref, '_blank');
   };
 
   /**
@@ -149,11 +139,9 @@ const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
    */
   const navigateToContext = React.useCallback((e: React.MouseEvent | React.KeyboardEvent): void => {
     e.stopPropagation();
-    const redirectUrl = getContextUrl();
 
     /* istanbul ignore next */
-    if (!redirectUrl) {
-      // This case is for the library authoring MFE
+    if (!contextPath) {
       return;
     }
 
@@ -161,17 +149,9 @@ const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
       return;
     }
 
-    /* istanbul ignore next */
-    if (redirectUrl.startsWith('http')) {
-      // This case is for the library authoring MFE
-      window.location.href = redirectUrl;
-      return;
-    }
-
-    // FB-TODO(search-modal): in-app path: make sure this goes through getAuthoringPath()
-    navigate(redirectUrl);
+    navigate(contextPath);
     closeSearchModal();
-  }, [getContextUrl]);
+  }, [contextPath]);
 
   return (
     <Stack

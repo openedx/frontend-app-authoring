@@ -25,6 +25,7 @@ import { Paragraph } from '@src/utils';
 import { useBulkModulestoreMigrate, useModulestoreMigrationStatus } from '@src/data/apiHooks';
 import { useGetContentHits } from '@src/search-manager';
 import { ContainerType, getBlockType } from '@src/generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 
 import messages from './messages';
 import { SummaryCard } from './stepper/SummaryCard';
@@ -195,7 +196,7 @@ const ImportDetailsContent = () => {
     if (courseImportDetails?.targetCollection?.key) {
       libUrl += `/collection/${courseImportDetails.targetCollection.key}`;
     }
-    return libUrl;
+    return getAuthoringPath(libUrl);
   };
 
   const handleImportCourse = async () => {
@@ -236,7 +237,6 @@ const ImportDetailsContent = () => {
             {getSiteConfig().siteName}
           </title>
         </Helmet>
-        {/* FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath() */}
         <Alert
           variant="success"
           icon={CheckCircle}
@@ -343,7 +343,6 @@ const ImportDetailsContent = () => {
             {getSiteConfig().siteName}
           </title>
         </Helmet>
-        {/* FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath() */}
         <Alert
           variant="warning"
           icon={WarningFilled}

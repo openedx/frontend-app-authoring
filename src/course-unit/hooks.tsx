@@ -120,16 +120,14 @@ export const useCourseUnit = ({
 
   const handleNavigate = (id) => {
     if (sequenceId) {
-      const path = `/course/${courseId}/container/${blockId}/${id}`;
+      const path = getAuthoringPath(`/course/${courseId}/container/${blockId}/${id}`);
       const options = { replace: true };
       if (searchParams.size) {
-        // FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath()
         navigate({
           pathname: path,
           search: `?${searchParams}`,
         }, options);
       } else {
-        // FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath()
         navigate(path, options);
       }
     }

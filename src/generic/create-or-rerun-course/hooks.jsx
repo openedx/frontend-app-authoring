@@ -5,6 +5,7 @@ import * as Yup from 'yup';
 import { useNavigate } from 'react-router-dom';
 
 import { REGEX_RULES } from '../../constants';
+import { getAuthoringPath } from '@src/paths';
 import { MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '../../data/constants';
 import { useStudioHomeData } from '../../studio-home/data/apiHooks';
 import { useCreateOrRerunCourse as useCreateOrRerunCourseMutation, useOrganizationListData } from '../data/apiHooks';
@@ -107,13 +108,12 @@ const useCreateOrRerunCourse = (initialValues) => {
         // New courses' url to the outline page is provided in the url. However, for course
         // re-runs the url is /course/. The actual destination for the rer-run's  outline
         // is in the destionationCourseKey attribute from the api.
+        // Either way, it is a path relative to Authoring's root.
         if (url) {
           if (destinationCourseKey) {
-            // FB-TODO(generic): in-app path: make sure this goes through getAuthoringPath()
-            navigate(`${url}${destinationCourseKey}`);
+            navigate(getAuthoringPath(`${url}${destinationCourseKey}`));
           } else {
-            // FB-TODO(generic): in-app path: make sure this goes through getAuthoringPath()
-            navigate(url);
+            navigate(getAuthoringPath(url));
           }
         }
       },

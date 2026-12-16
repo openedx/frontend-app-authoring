@@ -341,6 +341,16 @@ describe('loaders', () => {
     ['course.certificates', 'ENABLE_CERTIFICATE_PAGE'],
   ];
   let originalAppConfig: Record<string, unknown>;
+  const originalSiteConfig = getSiteConfig();
+
+  // The real tree, mounted at `/authoring`, whatever root the test site gives Authoring.
+  beforeAll(() => {
+    setSiteConfig({ ...originalSiteConfig, apps: [app] });
+  });
+
+  afterAll(() => {
+    setSiteConfig(originalSiteConfig);
+  });
 
   beforeEach(() => {
     originalAppConfig = getAppConfig(constants.appId);
@@ -389,7 +399,12 @@ describe('loaders', () => {
 
 describe('rendering the tree', () => {
   const allowAll = { isLoading: false, canViewPagesAndResources: true, canManagePagesAndResources: true };
+  const originalSiteConfig = getSiteConfig();
   let warn: jest.SpyInstance;
+
+  afterAll(() => {
+    setSiteConfig(originalSiteConfig);
+  });
 
   beforeEach(() => {
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -408,6 +423,8 @@ describe('rendering the tree', () => {
     initializeMockApp({
       authenticatedUser: { userId: 3, username: 'abc123', administrator: true, roles: [], email: '', name: '' },
     });
+    // The real tree, mounted at `/authoring`, whatever root the test site gives Authoring.
+    setSiteConfig({ ...getSiteConfig(), apps: [app] });
     mockEditable = true;
     jest.mocked(useCourseUserPermissions).mockReturnValue(allowAll as never);
   });

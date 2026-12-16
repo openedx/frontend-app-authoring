@@ -8,6 +8,7 @@ import { useNavigate, Link } from 'react-router-dom';
 
 import { useCourseUserPermissions } from '../../authz/hooks';
 import { getAdvancedSettingsPermissions } from '../../authz/permissionHelpers';
+import { getAuthoringPath } from '@src/paths';
 import messages from '../messages';
 import { PagesAndResourcesContext } from '../PagesAndResourcesProvider';
 
@@ -24,7 +25,7 @@ const PageSettingButton = ({
 
   const determineLinkDestination = useMemo(() => (
     legacyLink?.includes('textbooks') || legacyLink?.includes('tabs')
-      ? `/course/${courseId}/${id.replace('_', '-')}`
+      ? getAuthoringPath(`/course/${courseId}/${id.replace('_', '-')}`)
       : null
   ), [legacyLink, courseId, id]);
 
@@ -35,7 +36,6 @@ const PageSettingButton = ({
   }
 
   if (determineLinkDestination) {
-    // FB-TODO(pages-and-resources): in-app path: make sure this goes through getAuthoringPath()
     return (
       <Link to={determineLinkDestination}>
         <IconButton

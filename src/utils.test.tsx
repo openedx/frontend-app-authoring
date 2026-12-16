@@ -156,7 +156,24 @@ describe('FilesAndUploads utils', () => {
   });
 });
 
+const originalSiteConfig = getSiteConfig();
+
+/** A site whose only app mounts Authoring's root route at `path` (none: no route carries the role). */
+const mountAuthoringAt = (path?: string) => {
+  setSiteConfig({
+    ...originalSiteConfig,
+    apps: [{ appId, routes: path === undefined ? [] : [{ path, handle: { roles: [authoringRole] } }] }],
+  });
+};
+
 describe('getPagePath', () => {
+  // Whatever root the test site gives Authoring.
+  beforeEach(() => mountAuthoringAt('authoring'));
+
+  afterEach(() => {
+    setSiteConfig(originalSiteConfig);
+  });
+
   it('returns MFE path when isMfePageEnabled is true and urlParameter is "tabs"', () => {
     const courseId = '12345';
     const isMfePageEnabled = 'true';
@@ -178,10 +195,17 @@ describe('getPagePath', () => {
   it('returns the legacy Studio URL when isMfePageEnabled is not true', () => {
     expect(getPagePath('12345', 'false', 'course')).toBe(`${getSiteConfig().cmsBaseUrl}/course/12345`);
   });
+
+  it('follows the root route to a site root', () => {
+    mountAuthoringAt('/');
+    expect(getPagePath('12345', 'true', 'tabs')).toBe('/course/12345/pages-and-resources');
+  });
 });
 
+// More in `src/paths.test.ts`: this is the re-export.
 describe('getAuthoringPath', () => {
-  const originalSiteConfig = getSiteConfig();
+  // Whatever root the test site gives Authoring.
+  beforeEach(() => mountAuthoringAt());
 
   afterEach(() => {
     setSiteConfig(originalSiteConfig);
@@ -202,10 +226,7 @@ describe('getAuthoringPath', () => {
   });
 
   it('follows the root route where the site mounts it', () => {
-    setSiteConfig({
-      ...originalSiteConfig,
-      apps: [{ appId, routes: [{ path: 'studio', handle: { roles: [authoringRole] } }] }],
-    });
+    mountAuthoringAt('studio');
     expect(getAuthoringPath('/home')).toBe('/studio/home');
   });
 });

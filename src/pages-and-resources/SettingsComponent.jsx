@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
 
 import ErrorAlert from '../editors/sharedComponents/ErrorAlerts/ErrorAlert';
+import { getAuthoringPath } from '@src/paths';
 import { loadCourseAppSettings } from '../widgets/course-apps';
 import messages from './messages';
 
@@ -30,8 +31,7 @@ const SettingsComponent = ({ url }) => {
 
   return (
     <React.Suspense fallback="...">
-      {/* FB-TODO(pages-and-resources): in-app path: make sure this goes through getAuthoringPath() */}
-      <LazyLoadedComponent onClose={() => navigate(url)} />
+      <LazyLoadedComponent onClose={() => navigate(getAuthoringPath(url))} />
     </React.Suspense>
   );
 };

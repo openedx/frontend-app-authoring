@@ -346,6 +346,11 @@ export const ROOTED_PATH_FIELDS: { source: string; field: string; }[] = [
   { source: 'useDiscussionsContext', field: 'path' },
   // `PagesAndResources`, for the settings panels under it.
   { source: 'useOutletContext', field: 'redirectUrl' },
+  // `src/CourseAuthoringContext.tsx`.
+  { source: 'useCourseAuthoringContext', field: 'getUnitUrl' },
+  // `src/course-unit/course-sequence/hooks.js`.
+  { source: 'useSequenceNavigationMetadata', field: 'nextLink' },
+  { source: 'useSequenceNavigationMetadata', field: 'previousLink' },
 ];
 
 /** Paths (relative to the repository root) the codemod never touches: other chunks delete or rebuild them. */

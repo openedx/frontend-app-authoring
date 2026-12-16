@@ -10,6 +10,7 @@ import NotFoundAlert from '../../generic/NotFoundAlert';
 import ErrorAlert from '../../generic/alert-error';
 import { ContainerType } from '../../generic/key-utils';
 import SubHeader from '../../generic/sub-header/SubHeader';
+import { getAuthoringPath } from '@src/paths';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { messages, sectionMessages } from './messages';
 import { LibrarySidebar } from '../library-sidebar';
@@ -57,7 +58,7 @@ export const LibrarySectionPage = () => {
       links={[
         {
           label: libraryData.title,
-          to: `/library/${libraryId}`,
+          to: getAuthoringPath(`/library/${libraryId}`),
         },
         // Adding empty breadcrumb to add the last `>` spacer.
         {

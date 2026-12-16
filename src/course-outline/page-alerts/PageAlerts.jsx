@@ -64,7 +64,7 @@ const PageAlerts = ({
 
   const getAssetsUrl = () => {
     if (getAuthoringConfig().ENABLE_ASSETS_PAGE) {
-      return `/course/${courseId}/assets/`;
+      return getAuthoringPath(`/course/${courseId}/assets/`);
     }
     return `${getSiteConfig().cmsBaseUrl}/assets/${courseId}`;
   };
@@ -213,16 +213,15 @@ const PageAlerts = ({
             {intl.formatMessage(messages.proctoringErrorTitle)}
           </Alert.Heading>
           <div className="mb-2">
-            {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
             {mfeProctoredExamSettingsUrl
               ? canManagePagesAndResources && (
                 <FormattedMessage
                   {...messages.proctoringErrorText}
                   values={{
                     hyperlink: (
-                      // The URL is a path relative to the MFE root, so use a router Link to prepend the basename.
+                      // The URL is a path relative to Authoring's root, so use a router Link under the root path.
                       <Link
-                        to={mfeProctoredExamSettingsUrl}
+                        to={getAuthoringPath(mfeProctoredExamSettingsUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -265,7 +264,6 @@ const PageAlerts = ({
     };
 
     if (pasteFileNotices?.newFiles?.length) {
-      // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
       return (
         <AlertMessage
           title={intl.formatMessage(messages.newFileAlertTitle, { newFilesLen: pasteFileNotices.newFiles.length })}
@@ -326,7 +324,6 @@ const PageAlerts = ({
     };
 
     if (pasteFileNotices?.conflictingFiles?.length) {
-      // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
       return (
         <AlertMessage
           title={intl.formatMessage(

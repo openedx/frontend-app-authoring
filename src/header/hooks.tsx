@@ -1,5 +1,6 @@
 import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Badge } from '@openedx/paragon';
+import { getAuthoringPath } from '@src/paths';
 import { getPagePath } from '@src/utils';
 
 import { useWaffleFlags } from '@src/data/apiHooks';
@@ -13,6 +14,11 @@ import * as permissionHelpers from '@src/authz/permissionHelpers';
 import { getAdminConsoleScopeUrl, isAdminConsoleEnabled } from '@src/authz/urls';
 import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
+
+/*
+ * An item's `href` is a router path when it is an Authoring page (under the root path, without the router's basename:
+ * render it as a router link, or pass it through `useHref()`), and a full URL otherwise.
+ */
 
 export const useContentMenuItems = (courseId: string) => {
   const intl = useIntl();
@@ -34,19 +40,19 @@ export const useContentMenuItems = (courseId: string) => {
   const items = [
     ...(perms.canViewCourse
       ? [{
-        href: `/course/${courseId}`,
+        href: getAuthoringPath(`/course/${courseId}`),
         title: intl.formatMessage(messages['header.links.outline']),
       }]
       : []),
     ...(librariesV2Enabled && perms.canManageLibraryUpdates
       ? [{
-        href: `/course/${courseId}/libraries`,
+        href: getAuthoringPath(`/course/${courseId}/libraries`),
         title: intl.formatMessage(messages['header.links.libraries']),
       }]
       : []),
     ...(perms.canViewCourseUpdates ?
       [{
-        href: `/course/${courseId}/course_info`,
+        href: getAuthoringPath(`/course/${courseId}/course_info`),
         title: intl.formatMessage(messages['header.links.updates']),
       }] :
       []),
@@ -58,7 +64,7 @@ export const useContentMenuItems = (courseId: string) => {
       : []),
     ...(perms.canViewFiles
       ? [{
-        href: `/course/${courseId}/assets`,
+        href: getAuthoringPath(`/course/${courseId}/assets`),
         title: intl.formatMessage(messages['header.links.filesAndUploads']),
       }] :
       []),
@@ -69,7 +75,7 @@ export const useContentMenuItems = (courseId: string) => {
     waffleFlags.useNewVideoUploadsPage
   ) {
     items.push({
-      href: `/course/${courseId}/videos`,
+      href: getAuthoringPath(`/course/${courseId}/videos`),
       title: intl.formatMessage(messages['header.links.videoUploads']),
     });
   }
@@ -106,13 +112,13 @@ export const useSettingMenuItems = (courseId: string) => {
   const items = [
     ...(perms.canViewScheduleAndDetails
       ? [{
-        href: `/course/${courseId}/settings/details`,
+        href: getAuthoringPath(`/course/${courseId}/settings/details`),
         title: intl.formatMessage(messages['header.links.scheduleAndDetails']),
       }]
       : []),
     ...(perms.canViewGradingSettings
       ? [{
-        href: `/course/${courseId}/settings/grading`,
+        href: getAuthoringPath(`/course/${courseId}/settings/grading`),
         title: intl.formatMessage(messages['header.links.grading']),
       }]
       : []),
@@ -125,27 +131,27 @@ export const useSettingMenuItems = (courseId: string) => {
             target: '_blank',
           }
           : {
-            href: `/course/${courseId}/course_team`,
+            href: getAuthoringPath(`/course/${courseId}/course_team`),
             title: intl.formatMessage(messages['header.links.courseTeam']),
           },
       ]
       : []),
     ...(perms.canViewGroupConfigurations
       ? [{
-        href: `/course/${courseId}/group_configurations`,
+        href: getAuthoringPath(`/course/${courseId}/group_configurations`),
         title: intl.formatMessage(messages['header.links.groupConfigurations']),
       }]
       : []),
     ...(canAccessAdvancedSettings
       ? [{
-        href: `/course/${courseId}/settings/advanced`,
+        href: getAuthoringPath(`/course/${courseId}/settings/advanced`),
         title: intl.formatMessage(messages['header.links.advancedSettings']),
       }] :
       []),
   ];
   if (getAuthoringConfig().ENABLE_CERTIFICATE_PAGE && perms.canViewCertificates) {
     items.push({
-      href: `/course/${courseId}/certificates`,
+      href: getAuthoringPath(`/course/${courseId}/certificates`),
       title: intl.formatMessage(messages['header.links.certificates']),
     });
   }
@@ -165,13 +171,13 @@ export const useToolsMenuItems = (courseId: string) => {
   const items = [
     ...(perms.canImportCourse
       ? [{
-        href: `/course/${courseId}/import`,
+        href: getAuthoringPath(`/course/${courseId}/import`),
         title: intl.formatMessage(messages['header.links.import']),
       }]
       : []),
     ...(perms.canExportCourse
       ? [{
-        href: `/course/${courseId}/export`,
+        href: getAuthoringPath(`/course/${courseId}/export`),
         title: intl.formatMessage(messages['header.links.exportCourse']),
       }]
       : []),
@@ -183,13 +189,13 @@ export const useToolsMenuItems = (courseId: string) => {
       []),
     ...(perms.canViewChecklists
       ? [{
-        href: `/course/${courseId}/checklists`,
+        href: getAuthoringPath(`/course/${courseId}/checklists`),
         title: intl.formatMessage(messages['header.links.checklists']),
       }]
       : []),
     ...(perms.canEditCourseContent ?
       [{
-        href: `/course/${courseId}/optimizer`,
+        href: getAuthoringPath(`/course/${courseId}/optimizer`),
         title: (
           <>
             {intl.formatMessage(messages['header.links.optimizer'])}
@@ -208,11 +214,11 @@ export const useLibraryToolsMenuItems = (itemId: string) => {
 
   const items = [
     {
-      href: `/library/${itemId}/backup`,
+      href: getAuthoringPath(`/library/${itemId}/backup`),
       title: intl.formatMessage(messages['header.links.exportLibrary']),
     },
     {
-      href: `/library/${itemId}/import`,
+      href: getAuthoringPath(`/library/${itemId}/import`),
       title: intl.formatMessage(messages['header.links.lib.import']),
     },
   ];

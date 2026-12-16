@@ -160,7 +160,7 @@ const CustomPages = () => {
           links={[
             {
               label: intl.formatMessage(messages.contentBreadcrumbLabel),
-              to: `/course/${courseId}`,
+              to: getAuthoringPath(`/course/${courseId}`),
             },
             {
               label: intl.formatMessage(messages.pagesAndResourcesBreadcrumbLabel),

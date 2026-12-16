@@ -289,6 +289,11 @@ class Resolver {
     if (this.helpers.has(callee.name)) {
       return 'ok';
     }
+    // `useMemo(() => ..., [...])` is what its function returns.
+    const memoized = unwrap(node.arguments[0]);
+    if (callee.name === 'useMemo' && isFunction(memoized)) {
+      return this.classifyFunction(memoized);
+    }
     const found = this.followable(callee.name);
     if (found.length === 0) {
       return 'unknown';

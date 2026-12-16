@@ -276,7 +276,6 @@ export const UnitSidebar = () => {
         }}
       />
       <Stack direction="horizontal" gap={1} className="mx-2">
-        {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
         <Button
           variant="outline-primary"
           as={Link}

@@ -65,7 +65,7 @@ const CompetencyManagementPage = () => {
         <Container size="xl">
           <Breadcrumb
             links={[
-              { label: intl.formatMessage(taxonomyMessages.headerTitle), to: '/taxonomies/' },
+              { label: intl.formatMessage(taxonomyMessages.headerTitle), to: getAuthoringPath('/taxonomies/') },
             ]}
             activeLabel={taxonomy.name}
             linkAs={Link}

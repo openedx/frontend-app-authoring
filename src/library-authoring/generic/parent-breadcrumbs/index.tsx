@@ -7,6 +7,7 @@ import {
   SelectMenu,
 } from '@openedx/paragon';
 import { ContainerType } from '@src/generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 import type { ContentLibrary } from '../../data/api';
 import messages from './messages';
 
@@ -19,10 +20,10 @@ interface OverflowLinksProps {
 const OverflowLinks = ({ children, to, containerType }: OverflowLinksProps) => {
   const intl = useIntl();
 
+  // `to` is a library page's path, or empty for the spacer at the end.
   if (typeof to === 'string') {
-    // FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath()
     return (
-      <Link className="parents-breadcrumb link-muted" to={to}>
+      <Link className="parents-breadcrumb link-muted" to={to && getAuthoringPath(to)}>
         {children}
       </Link>
     );
@@ -33,10 +34,9 @@ const OverflowLinks = ({ children, to, containerType }: OverflowLinksProps) => {
     throw new Error('Both "to" and "children" should have the same length.');
   }
 
-  // FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath()
   // to is string[] that should be converted to overflow menu
   const items = to.map((link, index) => (
-    <MenuItem key={link} to={link} as={Link}>
+    <MenuItem key={link} to={getAuthoringPath(link)} as={Link}>
       {children[index]}
     </MenuItem>
   ));

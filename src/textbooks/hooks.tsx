@@ -6,6 +6,7 @@ import { useToggle } from '@openedx/paragon';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { getMessageFromAxiosError } from '@src/generic/saving-error-alert/utils';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 import {
   useCreateTextbook,
@@ -43,18 +44,19 @@ export const useTextbooksFeatures = () => {
 
   const [isTextbookFormOpen, openTextbookForm, closeTextbookForm] = useToggle(false);
 
+  // Router paths, for the breadcrumb's router links.
   const breadcrumbs = [
     {
       label: intl.formatMessage(messages.breadcrumbContent),
-      to: `/course/${courseId}`,
+      to: getAuthoringPath(`/course/${courseId}`),
     },
     {
       label: intl.formatMessage(messages.breadcrumbPagesAndResources),
-      to: `/course/${courseId}/pages-and-resources`,
+      to: getAuthoringPath(`/course/${courseId}/pages-and-resources`),
     },
     {
       label: '',
-      to: `/course/${courseId}/textbooks`,
+      to: getAuthoringPath(`/course/${courseId}/textbooks`),
     },
   ];
 

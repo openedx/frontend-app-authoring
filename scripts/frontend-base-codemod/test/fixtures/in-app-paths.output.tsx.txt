@@ -1,5 +1,5 @@
 // fixture: src/course-outline/OutlineLinks.tsx
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 import { getSiteConfig } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 import { Link as RouterLink, Navigate, NavLink, redirect, useLocation, useNavigate } from 'react-router-dom';
@@ -21,6 +21,8 @@ export const OutlineLinks = ({ courseId, target, show }) => {
   const { path: pagesAndResourcesPath } = useContext(PagesAndResourcesContext);
   const settingsPath = `/course/${courseId}/settings/details`;
   const relativePath = 'settings';
+  const memoizedPath = useMemo(() => getPagePath(courseId, 'true', 'tabs'), [courseId]);
+  const memoizedLiteral = useMemo(() => (show ? `/course/${courseId}` : null), [courseId, show]);
 
   return (
     <>
@@ -48,6 +50,9 @@ export const OutlineLinks = ({ courseId, target, show }) => {
       <Button onClick={() => go(settingsPath)}>{messages.settings}</Button>
       {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
       <Button onClick={() => go(outlinePath(courseId))}>{messages.outline}</Button>
+      <RouterLink to={memoizedPath}>{messages.pages}</RouterLink>
+      {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
+      <RouterLink to={memoizedLiteral}>{messages.outline}</RouterLink>
       <RouterLink to={getAuthoringPath('/library/create')}>{messages.create}</RouterLink>
       <RouterLink to={`${getSiteConfig().cmsBaseUrl}/course/${courseId}`}>{messages.legacy}</RouterLink>
       <RouterLink to={`${window.location.href}/details`}>{messages.details}</RouterLink>

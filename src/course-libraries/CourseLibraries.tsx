@@ -6,7 +6,6 @@ import React, {
 } from 'react';
 import { Helmet } from 'react-helmet';
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
-import { getConfig } from '@edx/frontend-platform';
 import {
   Alert,
   ActionRow,
@@ -27,8 +26,9 @@ import {
 } from '@openedx/paragon/icons';
 
 import sumBy from 'lodash/sumBy';
-import { useSearchParams } from 'react-router-dom';
+import { useHref, useSearchParams } from 'react-router-dom';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getLibraryUpdatesPermissions } from '@src/authz/permissionHelpers';
 import { useStudioHome } from '@src/studio-home/hooks';
@@ -55,6 +55,8 @@ export enum CourseLibraryTabs {
 
 const LibraryCard = ({ linkSummary }: LibraryCardProps) => {
   const intl = useIntl();
+  // The library's page, opened in a new tab: a plain anchor, so its href carries the router's basename.
+  const libraryHref = useHref(getAuthoringPath(`/library/${linkSummary.upstreamContextKey}`));
 
   return (
     <Card className="my-3 border-light-500 border shadow-none">
@@ -67,9 +69,8 @@ const LibraryCard = ({ linkSummary }: LibraryCardProps) => {
         }
         actions={
           <ActionRow>
-            {/* FB-TODO(course-libraries): PUBLIC_PATH is gone: build this link as a router path */}
             <Button
-              destination={`${getConfig().PUBLIC_PATH}library/${linkSummary.upstreamContextKey}`}
+              destination={libraryHref}
               target="_blank"
               className="border border-light-300"
               variant="tertiary"

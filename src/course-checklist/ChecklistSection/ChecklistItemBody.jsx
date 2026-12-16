@@ -5,6 +5,7 @@ import { ActionRow, Button, Icon } from '@openedx/paragon';
 import { CheckCircle, RadioButtonUnchecked } from '@openedx/paragon/icons';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import * as permissionHelpers from '@src/authz/permissionHelpers';
+import { getAuthoringPath } from '@src/paths';
 
 import messages from './messages';
 
@@ -72,10 +73,9 @@ const ChecklistItemBody = ({
         </div>
       </div>
       <ActionRow.Spacer />
-      {/* FB-TODO(course-checklist): in-app path: make sure this goes through getAuthoringPath() */}
       {showUpdateLink && (
         <Link
-          to={updateLinks[checkId]}
+          to={getAuthoringPath(updateLinks[checkId])}
           data-testid="update-link"
         >
           <Button size="sm">

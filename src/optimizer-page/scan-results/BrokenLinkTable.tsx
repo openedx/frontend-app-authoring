@@ -25,6 +25,7 @@ import {
 } from '../../constants';
 import { buildBlockContainerUrl } from '../utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringPath } from '@src/paths';
 import { Link } from 'react-router-dom';
 
 const BrokenLinkHref: FC<{ href: string; }> = ({ href }) => {
@@ -45,8 +46,8 @@ const BrokenLinkHref: FC<{ href: string; }> = ({ href }) => {
 const GoToBlock: FC<{ block: { url: string; displayName?: string; }; }> = ({ block }) => {
   return (
     <div className="go-to-block-link-container">
-      {/* FB-TODO(optimizer-page): in-app path: make sure this goes through getAuthoringPath() */}
-      <Link to={block.url} className="broken-link" rel="noreferrer" target="_blank">
+      {/* The block's page in Authoring (or a full URL, which stays as it is). */}
+      <Link to={getAuthoringPath(block.url)} className="broken-link" rel="noreferrer" target="_blank">
         {block.displayName}
       </Link>
     </div>

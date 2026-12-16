@@ -78,13 +78,12 @@ const UnpublishedBadgeStatus = ({ courseId }: { courseId: string; }) => {
 const LibraryUpdates = ({ courseId }: { courseId: string; }) => {
   const { data } = useEntityLinksSummaryByDownstreamContext(courseId);
   const outOfSyncCount = data?.reduce((count, lib) => count + (lib.readyToSyncCount || 0), 0);
-  const url = `/course/${courseId}/libraries?tab=review`;
+  const url = getAuthoringPath(`/course/${courseId}/libraries?tab=review`);
 
   if (!outOfSyncCount || outOfSyncCount === 0) {
     return null;
   }
 
-  // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
   return (
     <Link
       className="small text-gray-700"
@@ -112,12 +111,12 @@ const CourseDates = ({
   startDateRaw: string;
   datesLink: string;
 }) => {
+  const datesPath = getAuthoringPath(datesLink);
   if (!startDate.isValid()) {
-    // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
     return (
       <Link
         className="small"
-        to={datesLink}
+        to={datesPath}
       >
         <Stack direction="horizontal" gap={2}>
           <Icon size="sm" className="mb-1" src={Event} />
@@ -127,11 +126,10 @@ const CourseDates = ({
     );
   }
 
-  // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
   return (
     <Link
       className="small text-gray-700"
-      to={datesLink}
+      to={datesPath}
     >
       <Stack direction="horizontal" gap={2}>
         <Icon size="sm" className="mb-1" src={Event} />

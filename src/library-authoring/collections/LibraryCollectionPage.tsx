@@ -17,6 +17,7 @@ import Loading from '../../generic/Loading';
 import ErrorAlert from '../../generic/alert-error';
 import SubHeader from '../../generic/sub-header/SubHeader';
 import NotFoundAlert from '../../generic/NotFoundAlert';
+import { getAuthoringPath } from '@src/paths';
 import {
   ClearFiltersButton,
   FilterByBlockType,
@@ -143,11 +144,11 @@ const LibraryCollectionPage = () => {
         links={[
           {
             label: libraryData.title,
-            to: `/library/${libraryId}`,
+            to: getAuthoringPath(`/library/${libraryId}`),
           },
           {
             label: intl.formatMessage(messages.allCollections),
-            to: `/library/${libraryId}/collections`,
+            to: getAuthoringPath(`/library/${libraryId}/collections`),
           },
           // Adding empty breadcrumb to add the last `>` spacer.
           {
