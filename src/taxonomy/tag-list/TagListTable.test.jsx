@@ -593,6 +593,27 @@ describe('<TagListTable />', () => {
         expect(await screen.findByText('Error creating tag: Tag with this name already exists')).toBeInTheDocument();
       });
 
+      it('should read the failure from an error made by another copy of axios', async () => {
+        // What frontend-base's copy of axios rejects with, when it is not the one this package imports: not an
+        // instance of this copy's `AxiosError`.
+        axiosMock.onPost(createTagUrl).reply(() =>
+          Promise.reject(Object.assign(new Error('Request failed with status code 400'), {
+            isAxiosError: true,
+            response: { data: { tag: ['Tag with this name already exists'] } },
+          }))
+        );
+
+        fireEvent.click(await screen.findByLabelText('Create Tag'));
+        const draftRow = await screen.findAllByRole('row');
+        const input = draftRow[1].querySelector('input');
+        const saveButton = within(draftRow[1]).getByRole('button', { name: 'Save' });
+
+        fireEvent.change(input, { target: { value: 'root tag 1' } });
+        fireEvent.click(saveButton);
+
+        expect(await screen.findByText('Error creating tag: Tag with this name already exists')).toBeInTheDocument();
+      });
+
       it('should keep the inline row and show a failure toast when save request fails', async () => {
         axiosMock.onPost(createTagUrl).reply(() => {
           const error = new AxiosError('Request failed with status code 500');

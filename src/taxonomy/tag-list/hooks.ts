@@ -1,5 +1,6 @@
 import { useReducer } from 'react';
-import { AxiosError } from 'axios';
+import { isAxiosError } from 'axios';
+import type { AxiosError } from 'axios';
 import { useIntl } from '@openedx/frontend-base';
 import { Row } from '@tanstack/react-table';
 
@@ -199,7 +200,8 @@ const useEditActions = ({
   };
 
   const getErrorMessage = (error: unknown): string => {
-    if (error instanceof AxiosError) {
+    // Not `instanceof AxiosError`, which is false for an error made by another copy of axios (frontend-base's).
+    if (isAxiosError(error)) {
       return getAxiosErrorMessage(error);
     }
 
