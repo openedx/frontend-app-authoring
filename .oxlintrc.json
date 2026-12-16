@@ -44,8 +44,5 @@
     // It's OK to use `expect()` in `beforeEach()` - it does properly assert. However, it seems we can't configure that
     // so for now this whole rule is disabled.
     "jest/no-standalone-expect": ["off"]
-  },
-  "ignorePatterns": [
-    "webpack.dev-tutor.config.js"
-  ]
+  }
 }

@@ -25,9 +25,6 @@
     "**/dist",
     "**/coverage",
     "jest.config.js",
-    "env.config.*",
-    "example.env.config.*",
-    "module.config.js",
     "**/messages.{ts,js}"
   ],
   "plugins": [
