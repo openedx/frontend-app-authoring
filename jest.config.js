@@ -9,14 +9,6 @@ module.exports = createConfig('test', {
     'jest-expect-message',
     '<rootDir>/src/setupTest.js',
   ],
-  // Agent worktrees are checked out under `.claude/worktrees/` inside the checkout: never crawl them. Anchored to
-  // `<rootDir>`, so that a worktree's own run (whose path contains `/.claude/`) still sees its files.
-  modulePathIgnorePatterns: [
-    '<rootDir>/.claude/',
-  ],
-  testPathIgnorePatterns: [
-    '<rootDir>/.claude/',
-  ],
   coveragePathIgnorePatterns: [
     'src/setupTest.js',
     'src/setupTestEnv.js',
