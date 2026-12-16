@@ -15,13 +15,13 @@ npm --prefix scripts/frontend-base-codemod ci
 Then:
 
 ```sh
-node scripts/frontend-base-codemod/src/cli.ts src plugins
+node scripts/frontend-base-codemod/src/cli.ts src
 ```
 
-With no paths it does `src` and `plugins`. It also takes single files, which is how to re-run it over what a merge from `master` brought in:
+With no paths it does `src`. (The first run, recorded in that commit's message, was over `src` and `plugins`: the course apps have since moved from `plugins/` to `src/widgets/`.) It also takes single files, which is how to re-run it over what a merge from `master` brought in:
 
 ```sh
-node scripts/frontend-base-codemod/src/cli.ts $(git diff --name-only --diff-filter=AM HEAD~1 -- src plugins)
+node scripts/frontend-base-codemod/src/cli.ts $(git diff --name-only --diff-filter=AM HEAD~1 -- src)
 ```
 
 Options:
@@ -45,7 +45,7 @@ npm --prefix scripts/frontend-base-codemod run types
 node scripts/frontend-base-codemod/src/check-imports.ts [--frontend-base <dir>] [paths...]
 ```
 
-`check-imports` checks that every name imported from `@openedx/frontend-base` under `src` and `plugins` is one of its root exports, and a value where it is imported as one. It reads frontend-base from `node_modules/@openedx/frontend-base`, or from `--frontend-base`, which takes a checkout (its built `dist/index.d.ts`, or `index.ts`) or an unpacked package. The unit tests run the same check over the name table below when `FRONTEND_BASE=<dir>` is set or the package is installed, and skip it otherwise.
+`check-imports` checks that every name imported from `@openedx/frontend-base` under `src` is one of its root exports, and a value where it is imported as one. It reads frontend-base from `node_modules/@openedx/frontend-base`, or from `--frontend-base`, which takes a checkout (its built `dist/index.d.ts`, or `index.ts`) or an unpacked package. The unit tests run the same check over the name table below when `FRONTEND_BASE=<dir>` is set or the package is installed, and skip it otherwise.
 
 ## Markers
 

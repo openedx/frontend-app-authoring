@@ -41,7 +41,7 @@ function main() {
     }
   }
   if (inputs.length === 0) {
-    inputs.push('src', 'plugins');
+    inputs.push('src');
   }
   const entry = findFrontendBaseEntry(repoRoot, override);
   if (!entry) {

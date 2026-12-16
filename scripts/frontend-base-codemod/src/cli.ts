@@ -4,7 +4,7 @@
  *
  *   node scripts/frontend-base-codemod/src/cli.ts [--check] [--dry-run] [--no-format] [--report <file>] [paths...]
  *
- * With no paths it processes `src` and `plugins`.
+ * With no paths it processes `src`. (The first run also took `plugins`, which has since moved under `src/widgets`.)
  *
  *   --check      change nothing; exit 1 if any file would change (the idempotency check)
  *   --dry-run    change nothing; print what would change
@@ -51,7 +51,7 @@ function parseArgs(argv: string[]): Args {
     }
   }
   if (args.paths.length === 0) {
-    args.paths = ['src', 'plugins'];
+    args.paths = ['src'];
   }
   return args;
 }
