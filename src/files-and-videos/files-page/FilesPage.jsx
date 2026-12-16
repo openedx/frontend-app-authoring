@@ -5,11 +5,11 @@ import React from 'react';
 import { Helmet } from 'react-helmet';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import CourseFilesSlot from '@src/plugin-slots/CourseFilesSlot';
+import CourseFilesSlot from '@src/slots/CourseFilesSlot';
 import Placeholder from '@src/editors/Placeholder';
 import { RequestStatus } from '@src/data/constants';
 import getPageHeadTitle from '@src/generic/utils';
-import EditFileAlertsSlot from '@src/plugin-slots/EditFileAlertsSlot';
+import EditFileAlertsSlot from '@src/slots/EditFileAlertsSlot';
 import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature';
 import { AgreementGated } from '@src/constants';
 

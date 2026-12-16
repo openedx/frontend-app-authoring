@@ -35,8 +35,8 @@ import { courseOutlineQueryKeys } from './data/queryKeys';
 import { useCourseItemData, useScrollState, useDuplicateItem } from './data';
 import type { MoveDetails } from './drag-helper/utils';
 import OutlineAddChildButtons from './OutlineAddChildButtons';
-import CourseOutlineSubsectionCardExtraActionsSlot from '@src/plugin-slots/CourseOutlineSubsectionCardExtraActionsSlot';
-import CourseOutlineUnitCardExtraActionsSlot from '@src/plugin-slots/CourseOutlineUnitCardExtraActionsSlot';
+import CourseOutlineSubsectionCardExtraActionsSlot from '@src/slots/CourseOutlineSubsectionCardExtraActionsSlot';
+import CourseOutlineUnitCardExtraActionsSlot from '@src/slots/CourseOutlineUnitCardExtraActionsSlot';
 import outlineNodeMessages from './OutlineNode.messages';
 import {
   type Depth,
