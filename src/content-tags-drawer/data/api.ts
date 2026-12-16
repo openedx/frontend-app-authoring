@@ -6,7 +6,7 @@ import type { ContentData, ContentTaxonomyTagsData, UpdateTagsData } from './typ
 
 const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
-interface GetTaxonomyTagsApiUrlOptions {
+export interface GetTaxonomyTagsApiUrlOptions {
   parentTag?: string;
   page?: number;
   searchTerm?: string;
