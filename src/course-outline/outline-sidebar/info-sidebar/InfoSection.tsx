@@ -73,7 +73,7 @@ export const InfoSection = ({ itemId }: Props) => {
       <SidebarContent>
         <SidebarSection
           title={intl.formatMessage(messages[`${category}ContentSummaryText`])}
-          icon={getItemIcon(itemData?.category || SchoolOutline)}
+          icon={itemData.category ? getItemIcon(itemData.category) : SchoolOutline}
         >
           {componentData && <ComponentCountSnippet componentData={componentData} />}
         </SidebarSection>

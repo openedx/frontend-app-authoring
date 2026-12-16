@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
-import { initializeMocks } from '@src/testUtils';
+import { initializeMocks, makeTestUser } from '@src/testUtils';
 
 import { buildTestOutline } from '@src/course-outline/__mocks__/helpers';
 
@@ -14,7 +14,7 @@ import {
 import { courseOutlineQueryKeys } from './data/queryKeys';
 import { getCourseOutlineIndexApiUrl } from './data';
 
-let currentItemData;
+let mockCurrentItemData;
 const mockOutlineIndexData = buildTestOutline({
   sections: [
     {
@@ -57,7 +57,7 @@ const mockOutlineIndexData = buildTestOutline({
 // Mock useCourseItemData to return mock data
 jest.mock('./data/apiHooks', () => ({
   ...jest.requireActual('./data/apiHooks'),
-  useCourseItemData: () => ({ data: currentItemData }),
+  useCourseItemData: () => ({ data: mockCurrentItemData }),
 }));
 
 // Mutable mock for courseId to test navigation behavior
@@ -84,7 +84,7 @@ describe('CourseOutlineContext', () => {
       },
     });
     axiosMock.onGet(getCourseOutlineIndexApiUrl(mockCourseId)).reply(200, mockOutlineIndexData);
-    currentItemData = null;
+    mockCurrentItemData = null;
 
     const wrapper = ({ children }: { children?: React.ReactNode; }) => (
       <SiteProvider>
@@ -107,7 +107,7 @@ describe('CourseOutlineContext', () => {
     const lastSubsection = lastSection.childInfo.children.at(-1)! as any;
 
     // Selection state machine: selectContainer → openContainerInfo → clearSelection
-    currentItemData = lastSection;
+    mockCurrentItemData = lastSection;
     act(() => {
       result.current.selectContainer({
         currentId: lastSection.id,
@@ -125,7 +125,7 @@ describe('CourseOutlineContext', () => {
       sectionId: lastSection.id,
     });
 
-    currentItemData = lastSubsection;
+    mockCurrentItemData = lastSubsection;
     act(() => {
       result.current.openContainerInfo(lastSubsection.id, lastSubsection.id, lastSection.id, 3);
     });
@@ -142,7 +142,7 @@ describe('CourseOutlineContext', () => {
       sectionId: lastSection.id,
     });
 
-    currentItemData = null;
+    mockCurrentItemData = null;
     act(() => {
       result.current.clearSelection();
     });
@@ -155,12 +155,12 @@ describe('CourseOutlineContext', () => {
 
     it('resets sections and fetches fresh data on courseId change (no stale initialData)', () => {
       initializeMockApp({
-        authenticatedUser: {
+        authenticatedUser: makeTestUser({
           userId: 1,
           username: 'test-user',
-        },
+        }),
       });
-      currentItemData = null;
+      mockCurrentItemData = null;
       mockCourseId = courseBId;
 
       const queryClient = new QueryClient();

@@ -34,10 +34,10 @@ jest.mock('@src/generic/data/api', () => ({
   getTagsCount: () => mockGetTagsCount(),
 }));
 
-const useUpdateCourseBlockNameMock = { mutateAsync: jest.fn(), mutate: jest.fn(), isPending: false };
+const mockUseUpdateCourseBlockName = { mutateAsync: jest.fn(), mutate: jest.fn(), isPending: false };
 jest.mock('@src/course-outline/data/apiHooks', () => ({
   ...jest.requireActual('@src/course-outline/data/apiHooks'),
-  useUpdateCourseBlockName: () => useUpdateCourseBlockNameMock,
+  useUpdateCourseBlockName: () => mockUseUpdateCourseBlockName,
 }));
 
 const cardHeaderProps = {
@@ -120,9 +120,9 @@ describe('<CardHeader />', () => {
     const mocks = setupCardTestMocks();
     validateUserPermissionsMock = mocks.validateUserPermissionsMock;
     mockPermissions();
-    useUpdateCourseBlockNameMock.isPending = false;
-    useUpdateCourseBlockNameMock.mutate.mockClear();
-    useUpdateCourseBlockNameMock.mutateAsync.mockClear();
+    mockUseUpdateCourseBlockName.isPending = false;
+    mockUseUpdateCourseBlockName.mutate.mockClear();
+    mockUseUpdateCourseBlockName.mutateAsync.mockClear();
   });
 
   it('render CardHeader component correctly', async () => {
@@ -293,8 +293,8 @@ describe('<CardHeader />', () => {
     expect(screen.getByText(cardHeaderProps.title)).toBeInTheDocument();
 
     // Mutation should NOT have been called (neither mutate nor mutateAsync)
-    expect(useUpdateCourseBlockNameMock.mutate).not.toHaveBeenCalled();
-    expect(useUpdateCourseBlockNameMock.mutateAsync).not.toHaveBeenCalled();
+    expect(mockUseUpdateCourseBlockName.mutate).not.toHaveBeenCalled();
+    expect(mockUseUpdateCourseBlockName.mutateAsync).not.toHaveBeenCalled();
 
     // Re-open the form and submit to prove cancelling doesn't block future saves
     const { field: field2 } = await openEdit();
@@ -304,7 +304,7 @@ describe('<CardHeader />', () => {
 
     // Mutation should have been called with the new name
     await waitFor(() => {
-      expect(useUpdateCourseBlockNameMock.mutate).toHaveBeenCalledWith(
+      expect(mockUseUpdateCourseBlockName.mutate).toHaveBeenCalledWith(
         expect.objectContaining({ displayName: 'Valid saved name' }),
         expect.any(Object),
       );
@@ -325,7 +325,7 @@ describe('<CardHeader />', () => {
 
     // Mutation should have been called with the new name
     await waitFor(() => {
-      expect(useUpdateCourseBlockNameMock.mutate).toHaveBeenCalledWith(
+      expect(mockUseUpdateCourseBlockName.mutate).toHaveBeenCalledWith(
         expect.objectContaining({ displayName: 'Blur saved name' }),
         expect.any(Object),
       );
@@ -344,8 +344,8 @@ describe('<CardHeader />', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('subsection-edit-field')).not.toBeInTheDocument();
     });
-    expect(useUpdateCourseBlockNameMock.mutate).not.toHaveBeenCalled();
-    expect(useUpdateCourseBlockNameMock.mutateAsync).not.toHaveBeenCalled();
+    expect(mockUseUpdateCourseBlockName.mutate).not.toHaveBeenCalled();
+    expect(mockUseUpdateCourseBlockName.mutateAsync).not.toHaveBeenCalled();
   });
 
   it('phantom blur with relatedTarget document.body closes form without mutation', async () => {
@@ -360,8 +360,8 @@ describe('<CardHeader />', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('subsection-edit-field')).not.toBeInTheDocument();
     });
-    expect(useUpdateCourseBlockNameMock.mutate).not.toHaveBeenCalled();
-    expect(useUpdateCourseBlockNameMock.mutateAsync).not.toHaveBeenCalled();
+    expect(mockUseUpdateCourseBlockName.mutate).not.toHaveBeenCalled();
+    expect(mockUseUpdateCourseBlockName.mutateAsync).not.toHaveBeenCalled();
   });
 
   it('escape via window listener then blur closes form without mutation', async () => {
@@ -387,8 +387,8 @@ describe('<CardHeader />', () => {
       await waitFor(() => {
         expect(screen.queryByTestId('subsection-edit-field')).not.toBeInTheDocument();
       });
-      expect(useUpdateCourseBlockNameMock.mutate).not.toHaveBeenCalled();
-      expect(useUpdateCourseBlockNameMock.mutateAsync).not.toHaveBeenCalled();
+      expect(mockUseUpdateCourseBlockName.mutate).not.toHaveBeenCalled();
+      expect(mockUseUpdateCourseBlockName.mutateAsync).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener('keydown', blurFiringListener);
       document.body.removeChild(target);
@@ -416,7 +416,7 @@ describe('<CardHeader />', () => {
     mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
-    useUpdateCourseBlockNameMock.isPending = true;
+    mockUseUpdateCourseBlockName.isPending = true;
     const user = userEvent.setup();
     renderComponent();
 

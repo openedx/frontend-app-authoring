@@ -47,12 +47,12 @@ jest.mock('./sharedSettings/VisibilitySection', () => ({
 }));
 
 // Mock hooks from apiHooks
-const configureMutate = jest.fn();
-const highlightsMutate = jest.fn();
+const mockConfigureMutate = jest.fn();
+const mockHighlightsMutate = jest.fn();
 
 jest.mock('@src/course-outline/data/apiHooks', () => ({
-  useConfigureSection: () => ({ mutate: configureMutate }),
-  useUpdateCourseSectionHighlights: () => ({ mutate: highlightsMutate }),
+  useConfigureSection: () => ({ mutate: mockConfigureMutate }),
+  useUpdateCourseSectionHighlights: () => ({ mutate: mockHighlightsMutate }),
   useCourseItemData: jest.fn(),
   useCourseDetails: jest.fn(),
 }));
@@ -67,8 +67,8 @@ const apiHooks = jest.requireMock('@src/course-outline/data/apiHooks') as any;
 describe('SectionSettings', () => {
   beforeEach(() => {
     initializeMocks();
-    configureMutate.mockReset();
-    highlightsMutate.mockReset();
+    mockConfigureMutate.mockReset();
+    mockHighlightsMutate.mockReset();
   });
 
   it('renders highlights, release and visibility and calls mutates with expected payloads', async () => {
@@ -84,17 +84,17 @@ describe('SectionSettings', () => {
 
     // Highlights submit should call highlightsMutate with filtered values
     await user.click(await screen.findByRole('button', { name: 'Submit Highlights' }));
-    expect(highlightsMutate).toHaveBeenCalledWith({ sectionId, highlights: ['one', 'two'] });
+    expect(mockHighlightsMutate).toHaveBeenCalledWith({ sectionId, highlights: ['one', 'two'] });
 
     // Release button should be present and calling it should call configure mutate
     await user.click(await screen.findByRole('button', { name: 'Release' }));
-    expect(configureMutate).toHaveBeenCalledWith(
+    expect(mockConfigureMutate).toHaveBeenCalledWith(
       expect.objectContaining({ sectionId, isVisibleToStaffOnly: true, startDatetime: '2025-01-01' }),
     );
 
     // Visibility button should also call configure mutate
     await user.click(await screen.findByRole('button', { name: 'Visibility' }));
-    expect(configureMutate).toHaveBeenCalledWith(
+    expect(mockConfigureMutate).toHaveBeenCalledWith(
       expect.objectContaining({ sectionId, isVisibleToStaffOnly: true, visibility: 'changed' }),
     );
   });
@@ -118,6 +118,6 @@ describe('SectionSettings', () => {
     render(<SectionSettings sectionId={sectionId} />);
 
     await user.click(screen.getByRole('button', { name: 'Visibility' }));
-    expect(configureMutate).not.toHaveBeenCalled();
+    expect(mockConfigureMutate).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import { initializeMockApp, IntlProvider } from '@openedx/frontend-base';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
+import { makeTestUser } from '@src/testUtils';
 
 import { messageTypes } from '../../../constants';
 import { useMessageHandlers } from '..';
@@ -52,12 +53,7 @@ describe('useMessageHandlers', () => {
     };
 
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: false,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser(),
     });
 
     mockWaffleFlags();

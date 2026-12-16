@@ -62,9 +62,9 @@ let axiosMock: import('axios-mock-adapter/types');
 let queryClient;
 const mockPathname = '/foo-bar';
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
-const clearSelection = jest.fn();
-const startCurrentFlow = jest.fn();
-let selectedContainerId: string | undefined;
+const mockClearSelection = jest.fn();
+const mockStartCurrentFlow = jest.fn();
+let mockSelectedContainerId: string | undefined;
 let courseOutlineIndexMock: any = buildTestOutline();
 
 const courseSectionMock = {
@@ -164,9 +164,9 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual('@src/course-outline/outline-sidebar/OutlineSidebarContext'),
   useOutlineSidebarContext: () => ({
     ...jest.requireActual('@src/course-outline/outline-sidebar/OutlineSidebarContext').useOutlineSidebarContext(),
-    startCurrentFlow,
-    clearSelection,
-    selectedContainerState: (() => (selectedContainerId ? { currentId: selectedContainerId } : undefined))(),
+    startCurrentFlow: mockStartCurrentFlow,
+    clearSelection: mockClearSelection,
+    selectedContainerState: (() => (mockSelectedContainerId ? { currentId: mockSelectedContainerId } : undefined))(),
   }),
 }));
 
@@ -559,7 +559,7 @@ describe('<CourseOutline />', () => {
       canEditCourseContent: true,
       canPublishCourseContent: true,
     });
-    selectedContainerId = undefined;
+    mockSelectedContainerId = undefined;
     // restore index mock — use reorder outline spec (section[0] has 2 subsections for configure/drag tests)
     courseOutlineIndexMock = buildTestOutline({
       sections: buildReorderOutlineSpec(),
@@ -986,7 +986,7 @@ describe('<CourseOutline />', () => {
     // Start the add existing unit flow
     const [section] = courseOutlineIndexMock.courseStructure.childInfo.children;
     const [subsection] = section.childInfo.children;
-    expect(startCurrentFlow).toHaveBeenCalledWith({
+    expect(mockStartCurrentFlow).toHaveBeenCalledWith({
       flowType: ContainerType.Unit,
       parentLocator: subsection.id,
       grandParentLocator: section.id,
@@ -1008,7 +1008,7 @@ describe('<CourseOutline />', () => {
 
     // Start the add existing subsection flow
     const [section] = courseOutlineIndexMock.courseStructure.childInfo.children;
-    expect(startCurrentFlow).toHaveBeenCalledWith({
+    expect(mockStartCurrentFlow).toHaveBeenCalledWith({
       flowType: ContainerType.Subsection,
       parentLocator: section.id,
       grandParentLocator: undefined,
@@ -1029,7 +1029,7 @@ describe('<CourseOutline />', () => {
 
     // Start the add existing section flow
     const courseBlockId = courseOutlineIndexMock.courseStructure.id;
-    expect(startCurrentFlow).toHaveBeenCalledWith({
+    expect(mockStartCurrentFlow).toHaveBeenCalledWith({
       flowType: ContainerType.Section,
       parentLocator: courseBlockId,
       grandParentLocator: undefined,
@@ -1256,7 +1256,7 @@ describe('<CourseOutline />', () => {
     const [subsectionElement] = await within(sectionElement).findAllByTestId('subsection-card');
     const [unit] = subsection.childInfo.children;
     const [unitElement] = await within(subsectionElement).findAllByTestId('unit-card');
-    selectedContainerId = section.id;
+    mockSelectedContainerId = section.id;
 
     // Mutable copy of outline data so refetch responses reflect deletions.
     const outlineData = cloneDeep(courseOutlineIndexMock);
