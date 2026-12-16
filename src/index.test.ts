@@ -123,3 +123,27 @@ describe('dynamic imports', () => {
     expect(aliased).toEqual([]);
   });
 });
+
+/*
+ * The package build copies two kinds of file from `src/` into `dist/` next to the compiled code: stylesheets, and
+ * whatever is under a directory named `assets`. An image imported from anywhere else is missing from the package, and
+ * the import fails in every site that installs it, while everything still builds and passes here.
+ */
+describe('imported static assets', () => {
+  const sources = sourceFiles.filter((file) => /\.(js|jsx|ts|tsx)$/.test(file) && !/\.(test|spec)\./.test(file));
+  const assetImport = /from\s+'([^']+\.(?:png|svg|jpe?g|gif|webp|ico|mp3|mp4|webm|woff2?|ttf|otf|eot))'/g;
+  const imported = sources.flatMap((file) => (
+    [...readFileSync(path.join(__dirname, file), 'utf8').matchAll(assetImport)].map(([, specifier]) => ({
+      file,
+      specifier,
+    }))
+  ));
+
+  it('finds some', () => {
+    expect(imported.length).toBeGreaterThan(0);
+  });
+
+  it('live under a directory named assets', () => {
+    expect(imported.filter(({ specifier }) => !specifier.split('/').includes('assets'))).toEqual([]);
+  });
+});

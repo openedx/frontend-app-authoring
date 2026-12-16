@@ -1,9 +1,9 @@
 // These logos are full-color raster images, so they are stored here as PNGs rather than being
 // rendered via Paragon's (monochrome, SVG-only) <Icon> component.
-import bbbLogo from './images/bbb.png';
-import googleMeetLogo from './images/google-meet.png';
-import microsoftTeamsLogo from './images/microsoft-teams.png';
-import zoomLogo from './images/zoom.png';
+import bbbLogo from './assets/bbb.png';
+import googleMeetLogo from './assets/google-meet.png';
+import microsoftTeamsLogo from './assets/microsoft-teams.png';
+import zoomLogo from './assets/zoom.png';
 
 export const iconsSrc = {
   googleMeet: googleMeetLogo,

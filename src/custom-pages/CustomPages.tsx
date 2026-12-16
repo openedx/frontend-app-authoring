@@ -43,7 +43,7 @@ import {
   useUpdateCustomPageVisibility,
 } from './data/apiHooks';
 import type { CustomPage } from './data/api';
-import previewLmsStaticPages from './data/images/previewLmsStaticPages.png';
+import previewLmsStaticPages from './data/assets/previewLmsStaticPages.png';
 import CustomPageCard from './CustomPageCard';
 import messages from './messages';
 import { getAuthoringPath } from '@src/paths';

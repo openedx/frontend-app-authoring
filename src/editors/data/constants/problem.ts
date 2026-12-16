@@ -1,10 +1,10 @@
 import { getExternalLinkUrl } from '@openedx/frontend-base';
 import { StrictDict } from '../../utils';
-import singleSelect from '../images/singleSelect.png';
-import multiSelect from '../images/multiSelect.png';
-import dropdown from '../images/dropdown.png';
-import numericalInput from '../images/numericalInput.png';
-import textInput from '../images/textInput.png';
+import singleSelect from '../assets/singleSelect.png';
+import multiSelect from '../assets/multiSelect.png';
+import dropdown from '../assets/dropdown.png';
+import numericalInput from '../assets/numericalInput.png';
+import textInput from '../assets/textInput.png';
 import advancedOlxTemplates from './advancedOlxTemplates';
 import basicProblemTemplates from './basicProblemTemplates';
 import problemMessages from '../../containers/ProblemEditor/components/SelectTypeModal/SelectTypeWrapper/messages';

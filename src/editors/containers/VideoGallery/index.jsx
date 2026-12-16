@@ -9,7 +9,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { useVideos } from '@src/editors/data/apiHooks';
 import SelectionModal from '@src/editors/sharedComponents/SelectionModal';
-import videoThumbnail from '@src/editors/data/images/videoThumbnail.svg';
+import videoThumbnail from '@src/editors/data/assets/videoThumbnail.svg';
 import VideoUploadEditor from '@src/editors/containers/VideoUploadEditor';
 import VideoEditor from '@src/editors/containers/VideoEditor';
 import * as hooks from './hooks';
