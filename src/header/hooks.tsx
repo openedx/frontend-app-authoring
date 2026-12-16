@@ -109,6 +109,9 @@ export const useSettingMenuItems = (courseId: string) => {
     ? perms.canViewAdvancedSettings
     : !perms.isLoading && legacyCanAccessAdvancedSettings;
 
+  // With authz, the team is managed in the Admin Console. Without one, as for libraries, in Studio's own team page.
+  const adminConsoleUrl = perms.isAuthzEnabled ? getAdminConsoleScopeUrl(courseId) : null;
+
   const items = [
     ...(perms.canViewScheduleAndDetails
       ? [{
@@ -124,9 +127,9 @@ export const useSettingMenuItems = (courseId: string) => {
       : []),
     ...(perms.canViewCourseTeam
       ? [
-        perms.isAuthzEnabled
+        adminConsoleUrl
           ? {
-            href: getAdminConsoleScopeUrl(courseId),
+            href: adminConsoleUrl,
             title: intl.formatMessage(messages['header.links.roles.permissions']),
             target: '_blank',
           }

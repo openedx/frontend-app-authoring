@@ -23,7 +23,8 @@ import { verticalSortableListCollisionDetection } from '@src/generic/DraggableLi
 import CustomPages from './CustomPages';
 import { getApiBaseUrl, getTabHandlerUrl } from './data/api';
 import { customPagesQueryKeys } from './data/apiHooks';
-import { getSiteConfig } from '@openedx/frontend-base';
+import { getSiteConfig, mergeAppConfig } from '@openedx/frontend-base';
+import { appId } from '@src/constants';
 import messages from './messages';
 
 jest.mock('@src/generic/DraggableList/verticalSortableList', () => ({
@@ -105,6 +106,26 @@ describe('CustomPages', () => {
         `${messages.heading.defaultMessage} | ${mockCourseDetails.name} | ${getSiteConfig().siteName}`,
       );
     });
+  });
+
+  it('links to the course in Learning', async () => {
+    // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
+    mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
+    renderComponent();
+
+    expect(await screen.findByTestId('header-view-live-button')).toHaveAttribute(
+      'href',
+      `http://localhost:2000/course/${courseId}`,
+    );
+  });
+
+  it('has no "View live" button when it does not know where Learning is', async () => {
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
+    renderComponent();
+
+    expect(await screen.findByTestId('body-add-button')).toBeVisible();
+    expect(screen.queryByTestId('header-view-live-button')).not.toBeInTheDocument();
   });
 
   it('should render placeholder on 403', async () => {
@@ -323,6 +344,8 @@ describe('CustomPages', () => {
 
     it('shows view-only users the read-only alert instead of management actions', async () => {
       mockPermissions(false);
+      // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
+      mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
       const user = userEvent.setup();
       renderRoute('');
 

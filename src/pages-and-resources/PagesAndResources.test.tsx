@@ -17,7 +17,9 @@ import {
   addSlotOperations,
 } from '@src/testUtils';
 
-import { getSiteConfig, WidgetOperationTypes } from '@openedx/frontend-base';
+import { getSiteConfig, mergeAppConfig, WidgetOperationTypes } from '@openedx/frontend-base';
+
+import { appId } from '@src/constants';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { additionalCoursePluginSlotId } from '@src/slots/AdditionalCoursePluginSlot';
@@ -101,6 +103,24 @@ describe('PagesAndResources', () => {
     await waitFor(() => {
       expect(Helmet.peek().title).toEqual(`${messages.heading.defaultMessage} | ${getSiteConfig().siteName}`);
     });
+  });
+
+  it('links to the course in Learning', async () => {
+    // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
+    mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+    renderComponent();
+
+    expect(await screen.findByRole('link', { name: messages.viewLiveButton.defaultMessage })).toHaveAttribute(
+      'href',
+      `http://localhost:2000/course/${courseId}`,
+    );
+  });
+
+  it('has no "View live" button when it does not know where Learning is', async () => {
+    renderComponent();
+
+    expect(await screen.findByRole('heading', { name: messages.heading.defaultMessage })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: messages.viewLiveButton.defaultMessage })).not.toBeInTheDocument();
   });
 
   it('doesn\'t show content permissions section if relevant apps are not enabled', async () => {

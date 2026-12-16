@@ -62,6 +62,7 @@ const CourseTeam = () => {
   /*
   With authz enabled the team is managed in the admin console. Reaching
   this page by direct URL redirects there for users with view team permissions.
+  Without an admin console, as for libraries, the team is managed here.
   */
   const {
     isLoading: isLoadingPermissions,
@@ -69,13 +70,14 @@ const CourseTeam = () => {
     canViewCourseTeam,
   } = useCourseUserPermissions(courseId, getCourseTeamPermissions(courseId));
 
-  const shouldRedirectToAdminConsole = isAuthzEnabled && canViewCourseTeam;
+  const adminConsoleUrl = isAuthzEnabled && canViewCourseTeam ? getAdminConsoleScopeUrl(courseId) : null;
+  const shouldRedirectToAdminConsole = adminConsoleUrl !== null;
 
   useEffect(() => {
-    if (shouldRedirectToAdminConsole) {
-      window.location.replace(getAdminConsoleScopeUrl(courseId));
+    if (adminConsoleUrl) {
+      window.location.replace(adminConsoleUrl);
     }
-  }, [shouldRedirectToAdminConsole, courseId]);
+  }, [adminConsoleUrl]);
 
   // The redirect is fired from the effect above, so keep the spinner up while the browser leaves.
   if (isLoadingPermissions || shouldRedirectToAdminConsole) {

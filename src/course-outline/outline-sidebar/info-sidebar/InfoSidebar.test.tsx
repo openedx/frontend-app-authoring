@@ -1,4 +1,7 @@
+import { mergeAppConfig } from '@openedx/frontend-base';
+
 import { initializeMocks, render, screen, userEvent } from '@src/testUtils';
+import { appId } from '@src/constants';
 import { getCourseSettingsApiUrl } from '@src/data/api';
 import type { SelectionState } from '@src/data/types';
 import { CourseOutlineProvider } from '@src/course-outline/CourseOutlineContext';
@@ -259,6 +262,29 @@ describe('InfoSidebar component', () => {
     expect(links[2]).toHaveTextContent('Course team');
     expect(links[3]).toHaveTextContent('Group configurations');
     expect(links[4]).toHaveTextContent('Advanced settings');
+  });
+
+  it('links to the admin console for the course team when authz is enabled', async () => {
+    const user = userEvent.setup();
+    // FB-TODO(course-outline): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+    mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'http://admin-console.example.com' });
+    mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    renderComponent();
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByRole('link', { name: 'Roles and Permissions' })).toHaveAttribute(
+      'href',
+      `http://admin-console.example.com/authz?scope=${courseId}`,
+    );
+    expect(screen.queryByRole('link', { name: 'Course team' })).not.toBeInTheDocument();
+  });
+
+  it('links to the course team page when authz is enabled but there is no admin console', async () => {
+    const user = userEvent.setup();
+    mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    renderComponent();
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByRole('link', { name: 'Course team' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Roles and Permissions' })).not.toBeInTheDocument();
   });
 
   it('shows the proctored exam settings link for the course if it exists', async () => {

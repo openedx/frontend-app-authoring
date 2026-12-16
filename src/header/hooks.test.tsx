@@ -364,6 +364,22 @@ describe('header utils', () => {
       expect(rolesPermissionsItem).toBeUndefined();
     });
 
+    it('should include the course team option when authz is enabled but there is no admin console', () => {
+      mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+      jest.mocked(useCourseUserPermissions).mockReturnValue({
+        isLoading: false,
+        isAuthzEnabled: true,
+        canViewCourseTeam: true,
+      } as ReturnType<typeof useCourseUserPermissions>);
+      const actualItems =
+        renderHook(() => useSettingMenuItems('course-123'), { wrapper: createWrapper() }).result.current;
+      expect(actualItems.find(item => item.title === 'Course Team')).toEqual({
+        href: '/course/course-123/course_team',
+        title: 'Course Team',
+      });
+      expect(actualItems.find(item => item.title === 'Roles and Permissions')).toBeUndefined();
+    });
+
     it('should encode courseId in roles and permissions URL', () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
       // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL

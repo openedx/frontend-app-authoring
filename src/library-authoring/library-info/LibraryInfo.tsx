@@ -4,7 +4,7 @@ import { FormattedDate, useIntl } from '@openedx/frontend-base';
 
 import { CONTENT_LIBRARY_PERMISSIONS } from '@src/authz/constants';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
-import { getAdminConsoleScopeUrl, isAdminConsoleEnabled } from '@src/authz/urls';
+import { getAdminConsoleScopeUrl } from '@src/authz/urls';
 import messages from './messages';
 import LibraryPublishStatus from './LibraryPublishStatus';
 import { useLibraryContext } from '../common/context/LibraryContext';
@@ -22,7 +22,8 @@ const LibraryInfo = () => {
     },
   }, typeof libraryId !== 'undefined');
   // always show link to admin console MFE if it is being used
-  const shouldShowAdminConsoleLink = isAdminConsoleEnabled();
+  const adminConsoleUrl = getAdminConsoleScopeUrl(libraryId);
+  const shouldShowAdminConsoleLink = adminConsoleUrl !== null;
 
   // if the admin console MFE isn't being used, show team modal button for non–read-only users
   const shouldShowTeamModalButton = !shouldShowAdminConsoleLink && !readOnly;
@@ -42,12 +43,12 @@ const LibraryInfo = () => {
           libraryId={libraryId}
           canEditToggle={(!isLoadingUserPermissions && userPermissions?.canManageTeam) || false}
         />
-        {shouldShowAdminConsoleLink && (
+        {adminConsoleUrl && (
           <Button
             as={Hyperlink}
             variant="outline-primary"
             className="my-3"
-            destination={getAdminConsoleScopeUrl(libraryId)}
+            destination={adminConsoleUrl}
             target="_blank"
           >
             {intl.formatMessage(messages.libraryTeamButtonTitle)}

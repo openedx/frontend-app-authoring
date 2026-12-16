@@ -312,6 +312,17 @@ describe('<CourseTeam />', () => {
       expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
       expect(window.location.replace).not.toHaveBeenCalled();
     });
+
+    it('renders the course team page when there is no admin console to redirect to', async () => {
+      // FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
+      validateUserPermissionsMock.mockResolvedValue({ canViewCourseTeam: true });
+
+      render();
+
+      expect(await screen.findByText(messages.headingTitle.defaultMessage)).toBeInTheDocument();
+      expect(window.location.replace).not.toHaveBeenCalled();
+    });
   });
 
   it('renders the course team page when authz is disabled', async () => {

@@ -89,7 +89,9 @@ const CustomPages = () => {
   const isEditable = !isLoadingUserPermissions && canManagePagesAndResources;
 
   // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
-  const learningCourseURL = `${getAuthoringConfig().LEARNING_BASE_URL}/course/${courseId}`;
+  const learningBaseUrl = getAuthoringConfig().LEARNING_BASE_URL;
+  // No "View live" button without it.
+  const learningCourseURL = learningBaseUrl ? `${learningBaseUrl}/course/${courseId}` : null;
 
   const { data: pages, isLoading, error, isError } = useCustomPages(courseId);
   const addPageMutation = useAddCustomPage(courseId);
@@ -183,17 +185,19 @@ const CustomPages = () => {
             <FormattedMessage {...messages.addPageHeaderLabel} />
           </Button>
         )}
-        <Hyperlink
-          destination={learningCourseURL}
-          target="_blank"
-          rel="noopener noreferrer"
-          showLaunchIcon={false}
-          data-testid="header-view-live-button"
-        >
-          <Button>
-            <FormattedMessage {...messages.viewLiveLabel} />
-          </Button>
-        </Hyperlink>
+        {learningCourseURL && (
+          <Hyperlink
+            destination={learningCourseURL}
+            target="_blank"
+            rel="noopener noreferrer"
+            showLaunchIcon={false}
+            data-testid="header-view-live-button"
+          >
+            <Button>
+              <FormattedMessage {...messages.viewLiveLabel} />
+            </Button>
+          </Hyperlink>
+        )}
       </ActionRow>
       {!isEditable && <ViewOnlyPermissionsAlert className="mt-3 mb-0" />}
       <hr />

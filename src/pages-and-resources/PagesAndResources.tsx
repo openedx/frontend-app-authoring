@@ -38,7 +38,9 @@ const PagesAndResources = () => {
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
 
   // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
-  const learningCourseURL = `${getAuthoringConfig().LEARNING_BASE_URL}/course/${courseId}`;
+  const learningBaseUrl = getAuthoringConfig().LEARNING_BASE_URL;
+  // No "View live" button without it.
+  const learningCourseURL = learningBaseUrl ? `${learningBaseUrl}/course/${courseId}` : null;
   const redirectUrl = getAuthoringPath(`/course/${courseId}/pages-and-resources`);
 
   // We want the Xpert learning assistant and unit summaries to appear in the "Content Permissions" section instead,
@@ -71,14 +73,16 @@ const PagesAndResources = () => {
       <main className="container container-mw-md px-3">
         <div className="d-flex justify-content-between my-4 my-md-5 align-items-center">
           <h3 className="m-0">{intl.formatMessage(messages.heading)}</h3>
-          <Hyperlink
-            destination={learningCourseURL}
-            target="_blank"
-            rel="noopener noreferrer"
-            showLaunchIcon={false}
-          >
-            <Button variant="outline-primary" className="p-2">{intl.formatMessage(messages.viewLiveButton)}</Button>
-          </Hyperlink>
+          {learningCourseURL && (
+            <Hyperlink
+              destination={learningCourseURL}
+              target="_blank"
+              rel="noopener noreferrer"
+              showLaunchIcon={false}
+            >
+              <Button variant="outline-primary" className="p-2">{intl.formatMessage(messages.viewLiveButton)}</Button>
+            </Hyperlink>
+          )}
         </div>
         {/* The settings panels, from the route tree (`src/routes.tsx`). */}
         <Outlet context={outletContext} />

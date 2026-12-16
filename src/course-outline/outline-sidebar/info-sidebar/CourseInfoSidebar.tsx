@@ -92,6 +92,8 @@ const SettingsTab = () => {
     ...permissionHelpers.getAdvancedSettingsPermissions(courseId),
     ...permissionHelpers.getPagesAndResourcesPermissions(courseId),
   });
+  // With authz, the team is managed in the Admin Console. Without one, as for libraries, in Studio's own team page.
+  const adminConsoleUrl = perms.isAuthzEnabled ? getAdminConsoleScopeUrl(courseId) : null;
 
   return (
     <SidebarSection
@@ -120,11 +122,11 @@ const SettingsTab = () => {
           canViewCourseTeam is true both with the AuthZ permission and with the flag off (permissions
           fall back to true), so isAuthzEnabled picks the destination: Admin Console or legacy Course Team.
         */
-        perms.isAuthzEnabled ?
+        adminConsoleUrl ?
           (
             <HelpSidebarLink
               as="span"
-              pathToPage={getAdminConsoleScopeUrl(courseId)}
+              pathToPage={adminConsoleUrl}
               title={intl.formatMessage(helpSidebarMessages.sidebarLinkToRolesAndPermissions)}
               isNewPage
             />

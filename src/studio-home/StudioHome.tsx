@@ -82,7 +82,7 @@ const StudioHomePage = () => {
       );
     }
 
-    if (canViewConsoleTeams) {
+    if (canViewConsoleTeams && adminConsoleUrl) {
       headerButtons.push(
         <div
           className={classNames('mr-3 pr-4 py-2', {
@@ -137,6 +137,7 @@ const StudioHomePage = () => {
     userIsActive,
     isFailedLoadingPage,
     canViewConsoleTeams,
+    adminConsoleUrl,
     hasAbilityToCreateNewCourse,
     canCreateNewLibrary,
   ]);
