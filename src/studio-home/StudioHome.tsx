@@ -27,6 +27,7 @@ import CreateNewCourseForm from './create-new-course-form';
 import messages from './messages';
 import { useStudioHome } from './hooks';
 import AlertMessage from '../generic/alert-message';
+import { getAuthoringPath } from '@src/paths';
 import { CourseListProvider } from './tabs-section/courses-tab/CourseListContext';
 
 const StudioHomePage = () => {
@@ -120,7 +121,7 @@ const StudioHomePage = () => {
       headerButtons.push(
         <Button
           as={Link}
-          to="/library/create"
+          to={getAuthoringPath('/library/create')}
           variant="outline-primary"
           iconBefore={AddIcon}
           size="sm"

@@ -20,6 +20,7 @@ const OverflowLinks = ({ children, to, containerType }: OverflowLinksProps) => {
   const intl = useIntl();
 
   if (typeof to === 'string') {
+    // FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath()
     return (
       <Link className="parents-breadcrumb link-muted" to={to}>
         {children}
@@ -32,6 +33,7 @@ const OverflowLinks = ({ children, to, containerType }: OverflowLinksProps) => {
     throw new Error('Both "to" and "children" should have the same length.');
   }
 
+  // FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath()
   // to is string[] that should be converted to overflow menu
   const items = to.map((link, index) => (
     <MenuItem key={link} to={link} as={Link}>

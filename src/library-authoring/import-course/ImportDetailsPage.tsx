@@ -236,6 +236,7 @@ const ImportDetailsContent = () => {
             {getSiteConfig().siteName}
           </title>
         </Helmet>
+        {/* FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath() */}
         <Alert
           variant="success"
           icon={CheckCircle}
@@ -342,6 +343,7 @@ const ImportDetailsContent = () => {
             {getSiteConfig().siteName}
           </title>
         </Helmet>
+        {/* FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath() */}
         <Alert
           variant="warning"
           icon={WarningFilled}

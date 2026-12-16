@@ -20,6 +20,7 @@ const HelpSidebarLink = ({
   if (isNewPage) {
     return (
       <TagElement className="sidebar-link">
+        {/* FB-TODO(generic): in-app path: make sure this goes through getAuthoringPath() */}
         <Link to={pathToPage}>
           {title}
         </Link>

@@ -45,6 +45,7 @@ const BrokenLinkHref: FC<{ href: string; }> = ({ href }) => {
 const GoToBlock: FC<{ block: { url: string; displayName?: string; }; }> = ({ block }) => {
   return (
     <div className="go-to-block-link-container">
+      {/* FB-TODO(optimizer-page): in-app path: make sure this goes through getAuthoringPath() */}
       <Link to={block.url} className="broken-link" rel="noreferrer" target="_blank">
         {block.displayName}
       </Link>

@@ -38,6 +38,7 @@ import { InfoSection } from './InfoSection';
 import { useClipboard } from '@src/generic/clipboard';
 import { ToastContext } from '@src/generic/toast-context';
 import { XBlock } from '@src/data/types';
+import { getAuthoringPath } from '@src/paths';
 import { useBackNavigation } from '../back-navigation';
 interface Props {
   unitId: string;
@@ -248,7 +249,7 @@ export const UnitSidebar = () => {
     const upstreamRef = unitData?.upstreamInfo?.upstreamRef;
     if (upstreamRef) {
       const libId = getLibraryId(upstreamRef);
-      navigate(`/library/${libId}/unit/${upstreamRef}`);
+      navigate(getAuthoringPath(`/library/${libId}/unit/${upstreamRef}`));
     }
   };
 
@@ -275,6 +276,7 @@ export const UnitSidebar = () => {
         }}
       />
       <Stack direction="horizontal" gap={1} className="mx-2">
+        {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
         <Button
           variant="outline-primary"
           as={Link}

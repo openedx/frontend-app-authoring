@@ -31,6 +31,7 @@ import {
   useRefreshCourseUnit,
   useReloadCourseUnit,
 } from './data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import type { XBlockTypes } from './xblock-container-iframe/types';
 
 /**
@@ -122,11 +123,13 @@ export const useCourseUnit = ({
       const path = `/course/${courseId}/container/${blockId}/${id}`;
       const options = { replace: true };
       if (searchParams.size) {
+        // FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath()
         navigate({
           pathname: path,
           search: `?${searchParams}`,
         }, options);
       } else {
+        // FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath()
         navigate(path, options);
       }
     }
@@ -205,7 +208,7 @@ export const useCourseUnit = ({
   };
 
   const handleNavigateToTargetUnit = () => {
-    navigate(`/course/${courseId}/container/${movedXBlockParams.targetParentLocator}`);
+    navigate(getAuthoringPath(`/course/${courseId}/container/${movedXBlockParams.targetParentLocator}`));
   };
 
   const receiveMessage = useCallback(({ data }) => {
@@ -213,13 +216,13 @@ export const useCourseUnit = ({
 
     if (type === messageTypes.handleViewXBlockContent) {
       const { usageId } = payload;
-      navigate(`/course/${courseId}/container/${usageId}/${sequenceId}`);
+      navigate(getAuthoringPath(`/course/${courseId}/container/${usageId}/${sequenceId}`));
     }
 
     if (type === messageTypes.handleViewGroupConfigurations) {
       const { usageId } = payload;
       const groupId = usageId.split('#').pop();
-      navigate(`/course/${courseId}/group_configurations#${groupId}`);
+      navigate(getAuthoringPath(`/course/${courseId}/group_configurations#${groupId}`));
     }
 
     if (type === messageTypes.showComponentTemplates) {

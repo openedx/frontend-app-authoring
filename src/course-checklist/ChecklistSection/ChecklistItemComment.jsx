@@ -85,6 +85,7 @@ const ChecklistItemComment = ({
         <ul className="assignment-list">
           {gradedAssignmentsOutsideDateRange.map(assignment => (
             <li className="assignment-list-item" key={assignment.id}>
+              {/* FB-TODO(course-checklist): in-app path: make sure this goes through getAuthoringPath() */}
               <Link to={getPathToCourseOutlinePage(assignment.id)}>
                 {assignment.displayName}
               </Link>

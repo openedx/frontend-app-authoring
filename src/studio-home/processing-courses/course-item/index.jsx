@@ -15,6 +15,7 @@ import {
 import { useIntl } from '@openedx/frontend-base';
 
 import { useDeleteCourseNotification } from '../../data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 const CourseItem = ({ course }) => {
@@ -51,7 +52,7 @@ const CourseItem = ({ course }) => {
           <Card.Section className="p-3.5 small text-gray-700 bg-light-200">
             {intl.formatMessage(messages.itemInProgressFooterText, {
               refresh: (
-                <Link to="/home" reloadDocument>
+                <Link to={getAuthoringPath('/home')} reloadDocument>
                   {intl.formatMessage(messages.itemInProgressFooterHyperlink)}
                 </Link>
               ),

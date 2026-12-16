@@ -75,6 +75,7 @@ export const CourseAuthoringProvider = ({
    * Open the unit page for a given locator.
    */
   const openUnitPage = async (locator: string) => {
+    // FB-TODO(src): in-app path: make sure this goes through getAuthoringPath()
     navigate(getUnitUrl(locator));
   };
 

@@ -21,6 +21,7 @@ import { useBackNavigation } from '../back-navigation';
 import { InfoSection } from './InfoSection';
 import { PublishButon } from './PublishButon';
 import messages from '../messages';
+import { getAuthoringPath } from '@src/paths';
 import { SubsectionSettings } from './SubsectionSettings';
 
 export const SubsectionSidebar = () => {
@@ -158,7 +159,7 @@ export const SubsectionSidebar = () => {
     const upstreamRef = subsectionData?.upstreamInfo?.upstreamRef;
     if (upstreamRef) {
       const libId = getLibraryId(upstreamRef);
-      navigate(`/library/${libId}/subsection/${upstreamRef}`);
+      navigate(getAuthoringPath(`/library/${libId}/subsection/${upstreamRef}`));
     }
   };
 

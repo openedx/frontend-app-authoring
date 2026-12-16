@@ -30,6 +30,7 @@ import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import AlertMessage from '@src/generic/alert-message';
 import AlertProctoringError from '@src/generic/AlertProctoringError';
 import { getAuthoringConfig } from '@src/config';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 const PageAlerts = ({
@@ -212,6 +213,7 @@ const PageAlerts = ({
             {intl.formatMessage(messages.proctoringErrorTitle)}
           </Alert.Heading>
           <div className="mb-2">
+            {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
             {mfeProctoredExamSettingsUrl
               ? canManagePagesAndResources && (
                 <FormattedMessage
@@ -263,6 +265,7 @@ const PageAlerts = ({
     };
 
     if (pasteFileNotices?.newFiles?.length) {
+      // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
       return (
         <AlertMessage
           title={intl.formatMessage(messages.newFileAlertTitle, { newFilesLen: pasteFileNotices.newFiles.length })}
@@ -323,6 +326,7 @@ const PageAlerts = ({
     };
 
     if (pasteFileNotices?.conflictingFiles?.length) {
+      // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
       return (
         <AlertMessage
           title={intl.formatMessage(
@@ -444,7 +448,7 @@ const PageAlerts = ({
   const renderOutOfSyncAlert = () => (
     <OutOfSyncAlert
       courseId={courseId}
-      onReview={() => navigate(`/course/${courseId}/libraries?tab=review`)}
+      onReview={() => navigate(getAuthoringPath(`/course/${courseId}/libraries?tab=review`))}
       showAlert={showOutOfSyncAlert}
       setShowAlert={setShowOutOfSyncAlert}
     />

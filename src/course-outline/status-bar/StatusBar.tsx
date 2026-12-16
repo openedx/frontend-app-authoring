@@ -25,6 +25,7 @@ import { useHelpUrls } from '@src/help-urls/hooks';
 
 import messages from './messages';
 import { NotificationStatusIcon } from './NotificationStatusIcon';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 const CourseBadge = ({ startDate, endDate }: { startDate: Moment; endDate: Moment; }) => {
@@ -83,6 +84,7 @@ const LibraryUpdates = ({ courseId }: { courseId: string; }) => {
     return null;
   }
 
+  // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
   return (
     <Link
       className="small text-gray-700"
@@ -111,6 +113,7 @@ const CourseDates = ({
   datesLink: string;
 }) => {
   if (!startDate.isValid()) {
+    // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
     return (
       <Link
         className="small"
@@ -124,6 +127,7 @@ const CourseDates = ({
     );
   }
 
+  // FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath()
   return (
     <Link
       className="small text-gray-700"
@@ -175,7 +179,7 @@ const Checklists = ({ courseId, checklist }: {
   return (
     <Link
       className="small text-primary-500 d-flex"
-      to={`/course/${courseId}/checklists`}
+      to={getAuthoringPath(`/course/${courseId}/checklists`)}
     >
       <Icon src={ChecklistRtl} size="md" className="mr-2" />
       {checkListTitle} <FormattedMessage {...messages.checklistCompleted} />

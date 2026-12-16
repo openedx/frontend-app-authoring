@@ -109,8 +109,10 @@ const useCreateOrRerunCourse = (initialValues) => {
         // is in the destionationCourseKey attribute from the api.
         if (url) {
           if (destinationCourseKey) {
+            // FB-TODO(generic): in-app path: make sure this goes through getAuthoringPath()
             navigate(`${url}${destinationCourseKey}`);
           } else {
+            // FB-TODO(generic): in-app path: make sure this goes through getAuthoringPath()
             navigate(url);
           }
         }

@@ -29,6 +29,7 @@ import {
 } from '@src/course-unit/data/apiHooks';
 
 import { useUnitSidebarContext } from '../UnitSidebarContext';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 /**
@@ -82,7 +83,7 @@ export const ComponentInfoSidebar = () => {
   };
 
   const handleGoToParent = (containerId: string) => {
-    navigate(`/course/${courseId}?show=${encodeURIComponent(containerId)}`);
+    navigate(getAuthoringPath(`/course/${courseId}?show=${encodeURIComponent(containerId)}`));
   };
 
   // istanbul ignore next
@@ -178,7 +179,7 @@ export const ComponentInfoSidebar = () => {
             const upstreamRef = componentItemData?.upstreamInfo?.upstreamRef;
             if (upstreamRef) {
               const libId = getLibraryId(upstreamRef);
-              navigate(`/library/${libId}/components/${upstreamRef}`);
+              navigate(getAuthoringPath(`/library/${libId}/components/${upstreamRef}`));
             }
           },
           onClickCopy: () => copyToClipboard(selectedComponentId ?? ''),

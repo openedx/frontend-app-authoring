@@ -14,6 +14,7 @@ import ContentTagsCollapsible from './ContentTagsCollapsible';
 import Loading from '../generic/Loading';
 import { useCreateContentTagsDrawerContext } from './ContentTagsDrawerHelper';
 import { ContentTagsDrawerContext, ContentTagsDrawerSheetContext } from './common/context';
+import { getAuthoringPath } from '@src/paths';
 import { SidebarActions, useSidebarContext } from '../library-authoring/common/context/SidebarContext';
 
 interface TaxonomyListProps {
@@ -61,7 +62,7 @@ const TaxonomyList = ({ contentId }: TaxonomyListProps) => {
               size="inline"
               variant="link"
               className="text-info-500 p-0 enable-taxonomies-button"
-              onClick={() => navigate('/taxonomies')}
+              onClick={() => navigate(getAuthoringPath('/taxonomies'))}
             >
               {intl.formatMessage(messages.emptyDrawerContentLink)}
             </Button>

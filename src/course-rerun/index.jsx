@@ -14,6 +14,7 @@ import InternetConnectionAlert from '../generic/internet-connection-alert';
 import CourseRerunForm from './course-rerun-form';
 import CourseRerunSideBar from './course-rerun-sidebar';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseRerun } from './hooks';
 
 const CourseRerun = () => {
@@ -34,7 +35,7 @@ const CourseRerun = () => {
   }
 
   const handleRerunCourseCancel = () => {
-    navigate('/home');
+    navigate(getAuthoringPath('/home'));
   };
 
   return (

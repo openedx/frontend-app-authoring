@@ -52,6 +52,7 @@ const SequenceNavigation = ({
     const prevArrow = isRtl(getLocale()) ? ChevronRightIcon : ChevronLeftIcon;
 
     if (!isFirstUnit) {
+      // FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath()
       return (
         <Button
           className="sequence-navigation-prev-btn"
@@ -73,6 +74,7 @@ const SequenceNavigation = ({
     const nextArrow = isRtl(getLocale()) ? ChevronLeftIcon : ChevronRightIcon;
 
     if (!isLastUnit) {
+      // FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath()
       return (
         <Button
           className="sequence-navigation-next-btn"

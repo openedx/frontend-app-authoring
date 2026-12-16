@@ -49,6 +49,7 @@ export const MakeLinkOrSpan = ({
   className?: string;
 }) => {
   if (when) {
+    // FB-TODO(studio-home): in-app path: make sure this goes through getAuthoringPath()
     return <Link className={className} to={to}>{children}</Link>;
   }
   return <span className={className}>{children}</span>;
@@ -167,6 +168,7 @@ const CardMenu = ({
         aria-label={intl.formatMessage(messages.btnDropDownText)}
       />
       <Dropdown.Menu>
+        {/* FB-TODO(studio-home): in-app path: make sure this goes through getAuthoringPath() */}
         {isShowRerunLink && (
           <Dropdown.Item
             as={Link}

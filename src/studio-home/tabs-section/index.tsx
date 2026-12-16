@@ -11,6 +11,7 @@ import messages from './messages';
 import LibrariesV2List from './libraries-v2-tab/index';
 import { CoursesList } from './courses-tab';
 import { getAuthoringConfig } from '@src/config';
+import { getAuthoringPath } from '@src/paths';
 import { WelcomeLibrariesV2Alert } from './libraries-v2-tab/WelcomeLibrariesV2Alert';
 
 /** The Studio Home tabs. Must be inside a `CourseListProvider`, for the courses tab. */
@@ -106,11 +107,11 @@ const TabsSection = ({
 
   const handleSelectTab = (tab: TabKeyType) => {
     if (tab === TABS_LIST.courses) {
-      navigate('/home');
+      navigate(getAuthoringPath('/home'));
     } else if (tab === TABS_LIST.libraries) {
-      navigate('/libraries');
+      navigate(getAuthoringPath('/libraries'));
     } else if (tab === TABS_LIST.taxonomies) {
-      navigate('/taxonomies');
+      navigate(getAuthoringPath('/taxonomies'));
     }
     setTabKey(tab);
   };

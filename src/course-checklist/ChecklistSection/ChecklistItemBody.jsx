@@ -72,6 +72,7 @@ const ChecklistItemBody = ({
         </div>
       </div>
       <ActionRow.Spacer />
+      {/* FB-TODO(course-checklist): in-app path: make sure this goes through getAuthoringPath() */}
       {showUpdateLink && (
         <Link
           to={updateLinks[checkId]}

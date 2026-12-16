@@ -18,6 +18,7 @@ const TitleLink = ({
     <div className="mr-2">
       {prefixIcon}
     </div>
+    {/* FB-TODO(course-outline): in-app path: make sure this goes through getAuthoringPath() */}
     <Button
       as={Link}
       variant="tertiary"

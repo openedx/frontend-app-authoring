@@ -35,6 +35,7 @@ const PageSettingButton = ({
   }
 
   if (determineLinkDestination) {
+    // FB-TODO(pages-and-resources): in-app path: make sure this goes through getAuthoringPath()
     return (
       <Link to={determineLinkDestination}>
         <IconButton

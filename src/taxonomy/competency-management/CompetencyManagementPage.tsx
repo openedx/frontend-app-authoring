@@ -18,6 +18,7 @@ import type { TaxonomyData } from '@src/taxonomy/data/types';
 import { canApplyCompetencies, isCompetencyTaxonomy } from '@src/taxonomy/data/utils';
 import { ImportTagsWizardButton } from '@src/taxonomy/import-tags';
 import { CompetencyAssociationsPanel } from './associations';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 const CompetencyManagementPage = () => {
@@ -38,8 +39,8 @@ const CompetencyManagementPage = () => {
   const handleImportSuccess = (newTaxonomy: TaxonomyData) => {
     navigate(
       isCompetencyTaxonomy(newTaxonomy) ?
-        `/taxonomy/${newTaxonomy.id}/competencies` :
-        `/taxonomy/${newTaxonomy.id}`,
+        getAuthoringPath(`/taxonomy/${newTaxonomy.id}/competencies`) :
+        getAuthoringPath(`/taxonomy/${newTaxonomy.id}`),
     );
   };
 
@@ -52,7 +53,7 @@ const CompetencyManagementPage = () => {
   }
 
   if (!canApplyCompetencies(taxonomy)) {
-    return <Navigate to={`/taxonomy/${taxonomyId}`} replace />;
+    return <Navigate to={getAuthoringPath(`/taxonomy/${taxonomyId}`)} replace />;
   }
 
   return (

@@ -32,6 +32,7 @@ import { extractCourseUnitId } from '@src/course-unit/legacy-sidebar/utils';
 import { GenericUnitInfoSettings } from '@src/course-unit/unit-sidebar/unit-info/GenericUnitInfoSettings';
 import PublishControls from './PublishControls';
 import { useUnitSidebarContext } from '../UnitSidebarContext';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 /**
@@ -157,7 +158,7 @@ export const UnitInfoSidebar = () => {
     }, {
       onSuccess: () => {
         closeDeleteModal();
-        navigate(`/course/${courseId}`);
+        navigate(getAuthoringPath(`/course/${courseId}`));
       },
     });
   };
@@ -217,7 +218,7 @@ export const UnitInfoSidebar = () => {
             const upstreamRef = currentItemData?.upstreamInfo?.upstreamRef;
             if (upstreamRef) {
               const libId = getLibraryId(upstreamRef);
-              navigate(`/library/${libId}/unit/${upstreamRef}`);
+              navigate(getAuthoringPath(`/library/${libId}/unit/${upstreamRef}`));
             }
           },
           onClickCopy: () => copyToClipboard(currentItemData.id),

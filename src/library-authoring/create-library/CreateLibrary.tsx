@@ -33,6 +33,7 @@ import type { ContentLibrary } from '../data/api';
 import { CreateContentLibraryArgs } from './data/api';
 import { useCreateLibraryV2, useCreateLibraryRestore, useGetLibraryRestoreStatus } from './data/apiHooks';
 import { DROPZONE_ACCEPT_TYPES, LibraryRestoreStatus, VALID_ARCHIVE_EXTENSIONS } from './data/restoreConstants';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 interface CreateLibraryFormValues {
@@ -116,7 +117,7 @@ export const CreateLibrary = ({
     if (handleCancel) {
       handleCancel();
     } else {
-      navigate('/libraries');
+      navigate(getAuthoringPath('/libraries'));
     }
   };
 
@@ -162,7 +163,7 @@ export const CreateLibrary = ({
     if (handlePostCreate) {
       handlePostCreate(data);
     } else {
-      navigate(`/library/${data.id}`);
+      navigate(getAuthoringPath(`/library/${data.id}`));
     }
   }
 

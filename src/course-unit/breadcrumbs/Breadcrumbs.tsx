@@ -64,6 +64,7 @@ const Breadcrumbs = ({ courseId, unitId, parentUnitId }: BreadcrumbsProps) => {
                     />
                   </Dropdown.Toggle>
                   <Dropdown.Menu>
+                    {/* FB-TODO(course-unit): in-app path: make sure this goes through getAuthoringPath() */}
                     {children.map(({ url, displayName, usageKey }) => (
                       <Dropdown.Item
                         as={Link}

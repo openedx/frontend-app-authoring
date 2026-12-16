@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useCourseSectionVertical } from '@src/course-unit/data/apiHooks';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
+import { getAuthoringPath } from '@src/paths';
+
 import UnitIcon from './UnitIcon';
 
 interface Props {
@@ -36,7 +38,7 @@ const UnitButton: FC<Props> = ({
       variant={isActive ? 'primary' : 'outline-primary'}
       as={Link}
       title={title}
-      to={`/course/${courseId}/container/${unitId}/${sequenceId}/`}
+      to={getAuthoringPath(`/course/${courseId}/container/${unitId}/${sequenceId}/`)}
       data-testid="course-unit-btn"
     >
       <UnitIcon type={contentType} />

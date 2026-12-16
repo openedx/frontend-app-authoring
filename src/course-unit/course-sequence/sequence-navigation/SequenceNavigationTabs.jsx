@@ -10,6 +10,7 @@ import { useCourseUnitXBlockInfo } from '../../data/apiHooks';
 import messages from '../messages';
 import { useIndexOfLastVisibleChild } from '../hooks';
 import SequenceNavigationDropdown from './SequenceNavigationDropdown';
+import { getAuthoringPath } from '@src/paths';
 import UnitButton from './UnitButton';
 
 const SequenceNavigationTabs = ({
@@ -37,7 +38,7 @@ const SequenceNavigationTabs = ({
     handleCreateNewCourseXBlock(
       { parentLocator: sequenceId, category: 'vertical', displayName: 'Unit' },
       ({ courseKey, locator }) => {
-        navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`, courseId);
+        navigate(getAuthoringPath(`/course/${courseKey}/container/${locator}/${sequenceId}`), courseId);
         setIsTitleEditFormOpen(true);
       },
     );
@@ -45,7 +46,7 @@ const SequenceNavigationTabs = ({
 
   const handlePasteNewSequenceUnit = () => {
     handleCreateNewCourseXBlock({ parentLocator: sequenceId, stagedContent: 'clipboard' }, ({ courseKey, locator }) => {
-      navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`, courseId);
+      navigate(getAuthoringPath(`/course/${courseKey}/container/${locator}/${sequenceId}`), courseId);
       setIsTitleEditFormOpen(true);
     });
   };

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import { COURSE_BLOCK_NAMES } from '../../constants';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 export type UserPartitionInfo = {
@@ -64,7 +65,7 @@ export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComp
         />
       </p>
       {courseId && (
-        <Link to={`/course/${courseId}/group_configurations`}>
+        <Link to={getAuthoringPath(`/course/${courseId}/group_configurations`)}>
           <FormattedMessage {...messages.manageContentGroupsLink} />
         </Link>
       )}

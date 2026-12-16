@@ -28,6 +28,7 @@ import { useBulkModulestoreMigrate } from '@src/data/apiHooks';
 import messages from './messages';
 import { SelectDestinationView } from './SelectDestinationView';
 import { ConfirmationView } from './ConfirmationView';
+import { getAuthoringPath } from '@src/paths';
 import { LegacyMigrationHelpSidebar } from './LegacyMigrationHelpSidebar';
 
 export type MigrationStep = 'select-libraries' | 'select-destination' | 'confirmation-view';
@@ -63,7 +64,7 @@ const ExitModal = ({
           <ModalDialog.CloseButton variant="tertiary">
             <FormattedMessage {...messages.exitModalCancelText} />
           </ModalDialog.CloseButton>
-          <Button onClick={() => navigate('/libraries')}>
+          <Button onClick={() => navigate(getAuthoringPath('/libraries'))}>
             <FormattedMessage {...messages.exitModalConfirmText} />
           </Button>
         </ActionRow>
@@ -96,7 +97,7 @@ export const LegacyLibMigrationPage = () => {
         showToast(intl.formatMessage(messages.migrationInProgress, {
           count: legacyLibraries.length,
         }));
-        navigate(`/library/${destinationLibrary.id}?migration_task=${migrationTask.uuid}`);
+        navigate(getAuthoringPath(`/library/${destinationLibrary.id}?migration_task=${migrationTask.uuid}`));
       } catch {
         showToast(intl.formatMessage(messages.migrationFailed));
       }

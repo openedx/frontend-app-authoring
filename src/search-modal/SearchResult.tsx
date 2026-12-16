@@ -168,6 +168,7 @@ const SearchResult: React.FC<{ hit: ContentHit; }> = ({ hit }) => {
       return;
     }
 
+    // FB-TODO(search-modal): in-app path: make sure this goes through getAuthoringPath()
     navigate(redirectUrl);
     closeSearchModal();
   }, [getContextUrl]);

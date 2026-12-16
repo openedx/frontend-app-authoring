@@ -269,6 +269,7 @@ export const useLibraryRoutes = (): LibraryRoutesData => {
     // Prevent unnecessary navigation if the path is the same.
     // Always navigate when sidebarAction is provided to ensure the search param is updated.
     if (newPath !== pathname || sidebarAction) {
+      // FB-TODO(library-authoring): in-app path: make sure this goes through getAuthoringPath()
       navigate({
         pathname: newPath,
         search: searchParams.toString(),

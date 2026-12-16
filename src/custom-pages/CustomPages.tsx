@@ -46,6 +46,7 @@ import type { CustomPage } from './data/api';
 import previewLmsStaticPages from './data/images/previewLmsStaticPages.png';
 import CustomPageCard from './CustomPageCard';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import EditModal from './EditModal';
 
 interface CustomPageEditorRouteProps {
@@ -62,7 +63,7 @@ const CustomPageEditorRoute = ({
   onClose,
 }: CustomPageEditorRouteProps) => {
   if (!isEditable) {
-    return <Navigate to={`/course/${courseId}/custom-pages`} replace />;
+    return <Navigate to={getAuthoringPath(`/course/${courseId}/custom-pages`)} replace />;
   }
   if (!pageId) {
     return null;
@@ -115,7 +116,7 @@ const CustomPages = () => {
   };
 
   const handleEditClose = () => (content: any) => {
-    navigate(`/course/${courseId}/custom-pages`);
+    navigate(getAuthoringPath(`/course/${courseId}/custom-pages`));
     if (!content?.metadata) {
       setCurrentPage(undefined);
       return;
