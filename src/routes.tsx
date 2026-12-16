@@ -1,5 +1,5 @@
 import { authenticatedLoader, RoleRouteObject } from '@openedx/frontend-base';
-import { LoaderFunctionArgs, Outlet, redirect } from 'react-router-dom';
+import { LoaderFunctionArgs, Outlet, replace } from 'react-router-dom';
 
 import { AuthoringConfig, getAuthoringConfig } from './config';
 import {
@@ -501,8 +501,9 @@ const courseRoutes: RoleRouteObject[] = [
     id: 'org.openedx.frontend.route.authoring.course.proctoredExamSettings',
     path: 'proctored-exam-settings',
     element: null,
+    // `replace()`, not `redirect()`: on a direct load, `redirect()` pushes a history entry, and Back comes back here.
     loader: ({ params }: LoaderFunctionArgs) => (
-      redirect(getAuthoringPath(`/course/${params.courseId}/pages-and-resources`))
+      replace(getAuthoringPath(`/course/${params.courseId}/pages-and-resources`))
     ),
   },
 ];

@@ -21,6 +21,7 @@ import {
   createMemoryRouter,
   isRouteErrorResponse,
   LoaderFunctionArgs,
+  NavigationType,
   RouterProvider,
   useRouteError,
 } from 'react-router-dom';
@@ -445,10 +446,12 @@ describe('rendering the tree', () => {
     expect(await screen.findByText('Course outline')).toBeInTheDocument();
   });
 
-  it('sends the legacy proctored exam settings page to Pages & Resources', async () => {
+  it('sends the legacy proctored exam settings page to Pages & Resources, in place of it in the history', async () => {
     const router = renderPath(`/authoring/course/${courseId}/proctored-exam-settings`);
     expect(await screen.findByText('Pages and resources')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/authoring/course/${courseId}/pages-and-resources`);
+    // Pushed, Back would come back to the redirect.
+    expect(router.state.historyAction).toBe(NavigationType.Replace);
   });
 
   it.each([
