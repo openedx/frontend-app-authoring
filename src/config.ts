@@ -1,5 +1,13 @@
 import { useMemo } from 'react';
-import { AppConfig, getAppConfig, useAppConfig } from '@openedx/frontend-base';
+import {
+  AppConfig,
+  CONFIG_CHANGED,
+  getAppConfig,
+  getSiteConfig,
+  SiteConfig,
+  subscribe,
+  useAppConfig,
+} from '@openedx/frontend-base';
 
 import { appId } from './constants';
 
@@ -132,9 +140,34 @@ export function normalizeAuthoringConfig(raw: AppConfig): AuthoringConfig {
   return normalized as unknown as AuthoringConfig;
 }
 
-/** Authoring's app config. Usable anywhere: API modules, loaders, and widgets that render outside `Main`. */
+/**
+ * The last config `getAuthoringConfig()` built, and the site config it was built from. It is dropped on frontend-base's
+ * `CONFIG_CHANGED`, which every function that changes app or site config publishes (`mergeAppConfig()`,
+ * `addAppConfigs()`, `mergeSiteConfig()`, `setSiteConfig()`), and which is how `useAppConfig()` follows changes too.
+ * The site config is checked as well, as it is a new object after each change: a change to it is seen even by a
+ * caller that runs before this module hears of the change.
+ */
+let cachedConfig: { siteConfig: SiteConfig; config: AuthoringConfig; } | null = null;
+let listeningForChanges = false;
+
+/**
+ * Authoring's app config. Usable anywhere: API modules, loaders, and widgets that render outside `Main`.
+ *
+ * Built once per config change, as render paths call it for every item they render. Callers share the object, which is
+ * frozen: do not change what it holds.
+ */
 export function getAuthoringConfig(): AuthoringConfig {
-  return normalizeAuthoringConfig(getAppConfig(appId));
+  if (!listeningForChanges) {
+    subscribe(CONFIG_CHANGED, () => {
+      cachedConfig = null;
+    });
+    listeningForChanges = true;
+  }
+  const siteConfig = getSiteConfig();
+  if (cachedConfig?.siteConfig !== siteConfig) {
+    cachedConfig = { siteConfig, config: Object.freeze(normalizeAuthoringConfig(getAppConfig(appId))) };
+  }
+  return cachedConfig.config;
 }
 
 /** Authoring's app config, for components under `Main`. Re-renders when the config changes. */

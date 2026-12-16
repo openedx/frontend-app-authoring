@@ -1,9 +1,17 @@
-import { getSiteConfig, getUrlByRouteRole } from '@openedx/frontend-base';
+import { getSiteConfig, getUrlByRouteRole, SiteConfig } from '@openedx/frontend-base';
 
 import { authoringRole } from './constants';
 
 /** Where `src/routes.tsx` mounts Authoring's root route. */
 const defaultRootPath = '/authoring';
+
+/**
+ * The root path, and the site config it was found in. Every link calls `getAuthoringRootPath()`, which walks the
+ * site's route trees. Those are in the site config (`apps[].routes`, `externalRoutes`), which frontend-base never
+ * changes in place: `mergeSiteConfig()` and `setSiteConfig()` put a new object in its place. So the path holds for as
+ * long as the site config is the same object.
+ */
+let cachedRootPath: { siteConfig: SiteConfig; rootPath: string; } | null = null;
 
 /**
  * The router path of Authoring's root route: `/authoring`, unless a site mounts `authoringRoutes` elsewhere. It is `/`
@@ -13,8 +21,12 @@ const defaultRootPath = '/authoring';
  * pulling in what that module imports.
  */
 export const getAuthoringRootPath = (): string => {
-  const rootPath = getUrlByRouteRole(authoringRole) ?? defaultRootPath;
-  return rootPath.length > 1 ? rootPath.replace(/\/+$/, '') : rootPath;
+  const siteConfig = getSiteConfig();
+  if (cachedRootPath?.siteConfig !== siteConfig) {
+    const rootPath = getUrlByRouteRole(authoringRole) ?? defaultRootPath;
+    cachedRootPath = { siteConfig, rootPath: rootPath.length > 1 ? rootPath.replace(/\/+$/, '') : rootPath };
+  }
+  return cachedRootPath.rootPath;
 };
 
 /** A URL with a scheme (`https:`, `mailto:`) or a protocol-relative one (`//host/...`): not a router path. */

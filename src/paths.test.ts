@@ -1,7 +1,13 @@
-import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+import { getSiteConfig, getUrlByRouteRole, mergeSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 
 import { appId, authoringRole } from './constants';
 import { getAuthoringBrowserPath, getAuthoringPath, getAuthoringRootPath } from './paths';
+
+// The real one, counted.
+jest.mock('@openedx/frontend-base', () => {
+  const actual = jest.requireActual('@openedx/frontend-base');
+  return { ...actual, getUrlByRouteRole: jest.fn(actual.getUrlByRouteRole) };
+});
 
 describe('paths', () => {
   const originalSiteConfig = getSiteConfig();
@@ -38,6 +44,26 @@ describe('paths', () => {
       expect(getAuthoringRootPath()).toBe('/');
       mountAt('');
       expect(getAuthoringRootPath()).toBe('/');
+    });
+
+    it('walks the route trees once for as long as the site config stays the same', () => {
+      mountAt('studio');
+      jest.mocked(getUrlByRouteRole).mockClear();
+      expect(getAuthoringRootPath()).toBe('/studio');
+      expect(getAuthoringPath('/home')).toBe('/studio/home');
+      expect(getAuthoringPath('/course/x')).toBe('/studio/course/x');
+      expect(getUrlByRouteRole).toHaveBeenCalledTimes(1);
+    });
+
+    it('follows a change of the routes merged into the site config, right away', () => {
+      mountAt('studio');
+      expect(getAuthoringRootPath()).toBe('/studio');
+      mergeSiteConfig({ apps: [{ appId, routes: [{ path: 'authoring', handle: { roles: [authoringRole] } }] }] });
+      expect(getAuthoringRootPath()).toBe('/authoring');
+      mergeSiteConfig({ apps: [{ appId, routes: [{ path: 'library-studio', handle: { roles: [authoringRole] } }] }] });
+      expect(getAuthoringRootPath()).toBe('/library-studio');
+      mergeSiteConfig({ apps: [{ appId, routes: [] }], externalRoutes: [{ role: authoringRole, url: '/elsewhere/' }] });
+      expect(getAuthoringRootPath()).toBe('/elsewhere');
     });
   });
 

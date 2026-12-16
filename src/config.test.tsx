@@ -1,7 +1,14 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 
-import { addAppConfigs, CurrentAppProvider, mergeAppConfig, mergeSiteConfig } from '@openedx/frontend-base';
+import {
+  addAppConfigs,
+  CurrentAppProvider,
+  getSiteConfig,
+  mergeAppConfig,
+  mergeSiteConfig,
+  setSiteConfig,
+} from '@openedx/frontend-base';
 import { act, renderHook } from '@testing-library/react';
 
 import {
@@ -108,6 +115,36 @@ describe('getAuthoringConfig', () => {
     expect(getAuthoringConfig().MEILISEARCH_ENABLED).toBe(false);
     mergeSiteConfig({ commonAppConfig: { MEILISEARCH_ENABLED: 'true' } });
     expect(getAuthoringConfig().MEILISEARCH_ENABLED).toBe(true);
+  });
+
+  it('builds the config once for as long as nothing changes, and shares it frozen', () => {
+    const config = getAuthoringConfig();
+    expect(getAuthoringConfig()).toBe(config);
+    expect(Object.isFrozen(config)).toBe(true);
+  });
+
+  it('sees a change of the app config right away', () => {
+    getAuthoringConfig();
+    mergeAppConfig(appId, { ENABLE_ACCESSIBILITY_PAGE: true });
+    expect(getAuthoringConfig().ENABLE_ACCESSIBILITY_PAGE).toBe(true);
+    mergeAppConfig(appId, { ENABLE_ACCESSIBILITY_PAGE: false });
+    expect(getAuthoringConfig().ENABLE_ACCESSIBILITY_PAGE).toBe(false);
+  });
+
+  it('sees a change of the site config right away', () => {
+    getAuthoringConfig();
+    mergeSiteConfig({ commonAppConfig: { TINYMCE_LICENSE_KEY: 'key-1' } });
+    expect(getAuthoringConfig().TINYMCE_LICENSE_KEY).toBe('key-1');
+    setSiteConfig({ ...getSiteConfig(), commonAppConfig: { TINYMCE_LICENSE_KEY: 'key-2' } });
+    expect(getAuthoringConfig().TINYMCE_LICENSE_KEY).toBe('key-2');
+  });
+
+  it('sees a change of the registered default config right away', () => {
+    mergeSiteConfig({ apps: [{ appId, defaultConfig: { ...appDefaultConfig, ENABLE_OPEN_MANAGED_TEAM_TYPE: true } }] });
+    // Not registered yet: the site config has changed, but not what `getAppConfig()` reads.
+    expect(getAuthoringConfig().ENABLE_OPEN_MANAGED_TEAM_TYPE).toBe(false);
+    addAppConfigs();
+    expect(getAuthoringConfig().ENABLE_OPEN_MANAGED_TEAM_TYPE).toBe(true);
   });
 
   it('replaces the default LIBRARY_UNSUPPORTED_BLOCKS whole, with a string or with an array', () => {
