@@ -4,7 +4,6 @@
 import { snakeCaseObject } from '@openedx/frontend-base';
 import {
   fireEvent,
-  render,
   waitFor,
   screen,
   initializeMocks,
@@ -21,7 +20,7 @@ import {
 import { mockClipboardEmpty } from '../../generic/data/api.mock';
 import { mockContentSearchConfig, mockSearchResult } from '../../search-manager/data/api.mock';
 import { getStudioHomeApiUrl } from '../../studio-home/data/api';
-import LibraryLayout from '../LibraryLayout';
+import { renderLibraryRoutes } from '../testUtils';
 
 mockContentSearchConfig.applyMock();
 mockClipboardEmpty.applyMock();
@@ -38,12 +37,8 @@ jest.spyOn(textEditorHooks, 'getContent').mockImplementation(() => () => '<p>Edi
 const saveSpy = jest.spyOn(editorCmsApi as any, 'saveBlock');
 
 const { libraryId } = mockContentLibrary;
-const renderOpts = {
-  // Mount the <LibraryLayout /> on this route, to simulate how it's mounted in the real app:
-  path: '/library/:libraryId/*',
-  // And set the current URL to the following:
-  routerProps: { initialEntries: [`/library/${libraryId}/components`] },
-};
+// Render the library pages as the app's routes do, at this URL:
+const renderComponentsTab = () => renderLibraryRoutes(`/library/${libraryId}/components`);
 
 describe('AddContentWorkflow test', () => {
   beforeEach(async () => {
@@ -52,7 +47,7 @@ describe('AddContentWorkflow test', () => {
   });
 
   it('can create an HTML component', async () => {
-    render(<LibraryLayout />, renderOpts);
+    renderComponentsTab();
 
     // Click "New [Component]"
     const newComponentButton = await screen.findByRole('button', { name: /New/ });
@@ -88,7 +83,7 @@ describe('AddContentWorkflow test', () => {
   });
 
   it('can create a Problem component', async () => {
-    render(<LibraryLayout />, renderOpts);
+    renderComponentsTab();
 
     // Click "New [Component]"
     const newComponentButton = await screen.findByRole('button', { name: /New/ });
@@ -123,7 +118,7 @@ describe('AddContentWorkflow test', () => {
   });
 
   it('can create a Video component', async () => {
-    render(<LibraryLayout />, renderOpts);
+    renderComponentsTab();
 
     // Click "New [Component]"
     const newComponentButton = await screen.findByRole('button', { name: /New/ });

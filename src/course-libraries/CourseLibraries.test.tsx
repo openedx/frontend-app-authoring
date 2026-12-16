@@ -32,7 +32,7 @@ mockGetEntityLinks.applyMock();
 mockGetEntityLinksSummaryByDownstreamContext.applyMock();
 mockUseLibBlockMetadata.applyMock();
 
-const searchParamsGetMock = jest.fn();
+const mockSearchParamsGet = jest.fn();
 let axiosMock: MockAdapter;
 let mockShowToast: (message: string, action?: ToastActionData) => void;
 let queryClient: QueryClient;
@@ -48,7 +48,7 @@ jest.mock('../studio-home/hooks', () => ({
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'), // use actual for all non-hook parts
   useSearchParams: () => [{
-    get: searchParamsGetMock,
+    get: mockSearchParamsGet,
     getAll: () => [],
   }],
 }));
@@ -71,7 +71,7 @@ describe('<CourseLibraries />', () => {
     fetchMock.mockReset();
     mockFetchIndexDocuments.applyMock();
     localStorage.clear();
-    searchParamsGetMock.mockReturnValue('all');
+    mockSearchParamsGet.mockReturnValue('all');
     mockPermissions();
   });
 
@@ -221,7 +221,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     mockFetchIndexDocuments.applyMock();
     mockGetEntityLinks.applyMock();
     localStorage.clear();
-    searchParamsGetMock.mockReturnValue('review');
+    mockSearchParamsGet.mockReturnValue('review');
     queryClient = mocks.queryClient;
   });
 

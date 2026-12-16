@@ -1,49 +1,17 @@
-import React from 'react';
+import type MockAdapter from 'axios-mock-adapter';
 
-import { initializeMockApp, getAuthenticatedHttpClient, IntlProvider, SiteProvider } from '@openedx/frontend-base';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import MockAdapter from 'axios-mock-adapter';
+import { initializeMocks, render, screen } from '@src/testUtils';
 
 import SearchModal from './SearchModal';
 import { getContentSearchConfigUrl } from '../search-manager/data/api';
 
 let axiosMock: MockAdapter;
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-    },
-  },
-});
-
-const RootWrapper = () => (
-  <SiteProvider>
-    <IntlProvider locale="en" messages={{}}>
-      <QueryClientProvider client={queryClient}>
-        <SearchModal courseId="" isOpen onClose={() => undefined} />
-      </QueryClientProvider>
-    </IntlProvider>
-  </SiteProvider>
-);
+const renderSearchModal = () => render(<SearchModal courseId="" isOpen onClose={() => undefined} />);
 
 describe('<SearchModal />', () => {
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
-    queryClient.clear();
+    ({ axiosMock } = initializeMocks());
   });
 
   it('should render the search ui if the config is loaded', async () => {
@@ -52,13 +20,13 @@ describe('<SearchModal />', () => {
       index: 'test-index',
       apiKey: 'test-api-key',
     });
-    const { findByText } = render(<RootWrapper />);
+    const { findByText } = renderSearchModal();
     expect(await findByText('Start searching to find content')).toBeInTheDocument();
   });
 
   it('should render the error message if the api call throws', async () => {
     axiosMock.onGet(getContentSearchConfigUrl()).networkError();
-    const { findByText } = render(<RootWrapper />);
+    const { findByText } = renderSearchModal();
     expect(await findByText('An error occurred. Unable to load search results.')).toBeInTheDocument();
   });
 
@@ -68,7 +36,7 @@ describe('<SearchModal />', () => {
       index: 'test-index',
       apiKey: 'test-api-key',
     });
-    render(<RootWrapper />);
+    renderSearchModal();
     expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 });

@@ -4,7 +4,6 @@ import { Helmet } from 'react-helmet';
 import {
   fireEvent,
   initializeMocks,
-  render,
   screen,
   waitFor,
   within,
@@ -23,8 +22,8 @@ import {
   mockGetLibraryTeam,
   mockXBlockFields,
 } from './data/api.mocks';
-import { LibraryLayout } from '.';
 import { getLibraryCollectionsApiUrl, getLibraryContainersApiUrl } from './data/api';
+import { renderLibraryRoutes } from './testUtils';
 
 let axiosMock;
 let mockShowToast;
@@ -56,7 +55,6 @@ const returnEmptyResult = (_url, req) => {
   return mockEmptyResult;
 };
 
-const path = '/library/:libraryId/*';
 const libraryTitle = mockContentLibrary.libraryData.title;
 
 describe('<LibraryAuthoringPage />', () => {
@@ -94,7 +92,7 @@ describe('<LibraryAuthoringPage />', () => {
   });
 
   const renderLibraryPage = async () => {
-    render(<LibraryLayout />, { path, params: { libraryId: mockContentLibrary.libraryId } });
+    renderLibraryRoutes(`/library/${mockContentLibrary.libraryId}`);
 
     // Ensure the search endpoint is called:
     // Call 1: To fetch searchable/filterable/sortable library data
@@ -106,7 +104,7 @@ describe('<LibraryAuthoringPage />', () => {
   it('shows the spinner before the query is complete', () => {
     // This mock will never return data about the library (it loads forever):
     const libraryId = mockContentLibrary.libraryIdThatNeverLoads;
-    render(<LibraryLayout />, { path, params: { libraryId } });
+    renderLibraryRoutes(`/library/${libraryId}`);
     const spinner = screen.getByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
   });
@@ -114,7 +112,7 @@ describe('<LibraryAuthoringPage />', () => {
   it('shows an error component if no library returned', async () => {
     // This mock will simulate a 404 error:
     const libraryId = mockContentLibrary.library404;
-    render(<LibraryLayout />, { path, params: { libraryId } });
+    renderLibraryRoutes(`/library/${libraryId}`);
     expect(await screen.findByTestId('notFoundAlert')).toBeInTheDocument();
   });
 
@@ -197,7 +195,7 @@ describe('<LibraryAuthoringPage />', () => {
     const libraryId = mockContentLibrary.libraryIdReadOnly;
     // Update search mock so it returns no results:
     fetchMock.post(searchEndpoint, returnEmptyResult, { overwriteRoutes: true });
-    render(<LibraryLayout />, { path, params: { libraryId } });
+    renderLibraryRoutes(`/library/${libraryId}`);
     await waitFor(() => {
       expect(fetchMock).toHaveFetchedTimes(1, searchEndpoint, 'post');
     });
@@ -338,7 +336,7 @@ describe('<LibraryAuthoringPage />', () => {
 
   it('should not show "Library Team" button in Library Info to users who cannot edit the library', async () => {
     const libraryId = mockContentLibrary.libraryIdReadOnly;
-    render(<LibraryLayout />, { path, params: { libraryId } });
+    renderLibraryRoutes(`/library/${libraryId}`);
 
     const manageAccess = screen.queryByRole('button', { name: /Library Team/i });
     expect(manageAccess).not.toBeInTheDocument();
@@ -939,14 +937,9 @@ describe('<LibraryAuthoringPage />', () => {
   });
 
   it('shows a single block when usageKey query param is set', async () => {
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [
-          `/library/${mockContentLibrary.libraryId}/components?usageKey=${mockXBlockFields.usageKeyHtml}`,
-        ],
-      },
-    });
+    renderLibraryRoutes(
+      `/library/${mockContentLibrary.libraryId}/components?usageKey=${mockXBlockFields.usageKeyHtml}`,
+    );
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
         body: expect.stringContaining(mockXBlockFields.usageKeyHtml),
@@ -1080,21 +1073,16 @@ describe('<LibraryAuthoringPage />', () => {
       libraries_v2_enabled: false,
     });
 
-    render(<LibraryLayout />, { path, params: { libraryId: mockContentLibrary.libraryId } });
+    renderLibraryRoutes(`/library/${mockContentLibrary.libraryId}`);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'This page cannot be shown: Libraries v2 are disabled.',
     );
   });
 
   it('Should show success in migration legacy libraries', async () => {
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [
-          `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationId}`,
-        ],
-      },
-    });
+    renderLibraryRoutes(
+      `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationId}`,
+    );
 
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith('The migration of legacy libraries has been completed successfully.')
@@ -1102,40 +1090,25 @@ describe('<LibraryAuthoringPage />', () => {
   });
 
   it('Should show fail in migration legacy libraries', async () => {
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [
-          `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationIdFailed}`,
-        ],
-      },
-    });
+    renderLibraryRoutes(
+      `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationIdFailed}`,
+    );
 
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Legacy libraries migration have failed'));
   });
 
   it('Should show fail multiple legacy libraries in a migration', async () => {
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [
-          `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationIdMultiple}`,
-        ],
-      },
-    });
+    renderLibraryRoutes(
+      `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationIdMultiple}`,
+    );
 
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Multiple legacy libraries have failed'));
   });
 
   it('Should show fail one legacy library in a migration', async () => {
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [
-          `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationIdOneLibrary}`,
-        ],
-      },
-    });
+    renderLibraryRoutes(
+      `/library/${mockContentLibrary.libraryId}?migration_task=${mockGetMigrationStatus.migrationIdOneLibrary}`,
+    );
 
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith('The legacy library with this key has failed: legacy-lib-1')
