@@ -6,6 +6,7 @@ import { Context, type MarkerRecord, type Options, type RuleName } from './conte
 import { parserFor } from './parser.ts';
 import { configReadsRule } from './rules/configReads.ts';
 import { ensureConfigRule } from './rules/ensureConfig.ts';
+import { inAppPathsRule } from './rules/inAppPaths.ts';
 import { jestMocksRule } from './rules/jestMocks.ts';
 import { markerOnlyRule } from './rules/markerOnly.ts';
 import { mergeConfigRule } from './rules/mergeConfig.ts';
@@ -30,6 +31,7 @@ export function transformSource(source: string, filePath: string, options: Optio
   ensureConfigRule(ctx);
   mergeConfigRule(ctx);
   configReadsRule(ctx);
+  inAppPathsRule(ctx);
   platformImportsRule(ctx);
 
   if (ctx.changedRules.size === 0) {

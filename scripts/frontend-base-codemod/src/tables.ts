@@ -319,6 +319,35 @@ export const MARKER_ONLY_PACKAGES: { pattern: RegExp; marker: string; }[] = [
   { pattern: /^@edx\/frontend-enterprise-hotjar(\/|$)/, marker: 'Hotjar support is dropped' },
 ];
 
+/** The router modules whose `useNavigate`, `Link`, `NavLink`, `Navigate` and `redirect` the in-app-paths rule follows. */
+export const ROUTER_MODULES = ['react-router', 'react-router-dom'];
+/** Where `getAuthoringPath()` comes from. */
+export const AUTHORING_PATHS_SOURCE = '@src/paths';
+export const AUTHORING_PATH_HELPER = 'getAuthoringPath';
+export const IN_APP_PATH_MARKER = 'in-app path: make sure this goes through getAuthoringPath()';
+/** Files the in-app-paths rule leaves alone: the route definitions, and the helper itself. */
+export const IN_APP_PATHS_SKIPPED = ['src/routes.tsx', 'src/paths.ts'];
+
+/** Functions whose result is a router path under Authoring's root already. */
+export const ROOTED_PATH_HELPERS = [
+  'getAuthoringPath',
+  // `src/utils.tsx`.
+  'getPagePath',
+];
+
+/**
+ * Values another module builds with `getAuthoringPath()`, by where they are read from: `source` is the hook called, or
+ * the context passed to `useContext()`, and `field` the property read from its result.
+ */
+export const ROOTED_PATH_FIELDS: { source: string; field: string; }[] = [
+  // `PagesAndResourcesProvider`.
+  { source: 'PagesAndResourcesContext', field: 'path' },
+  // `DiscussionsSettings` builds it from the one above.
+  { source: 'useDiscussionsContext', field: 'path' },
+  // `PagesAndResources`, for the settings panels under it.
+  { source: 'useOutletContext', field: 'redirectUrl' },
+];
+
 /** Paths (relative to the repository root) the codemod never touches: other chunks delete or rebuild them. */
 export const SKIPPED_PATHS = [
   'src/index.jsx',

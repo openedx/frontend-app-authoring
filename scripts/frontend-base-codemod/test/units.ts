@@ -90,6 +90,24 @@ void describe('plugin-slots rule', () => {
   });
 });
 
+void describe('in-app-paths rule', () => {
+  const source = [
+    'import { redirect } from \'react-router-dom\';',
+    'export const loader = () => redirect(\'/course/abc\');',
+    '',
+  ].join('\n');
+  const options = { repoRoot: '/repo', slotsRenamed: false };
+  void test('leaves the route definitions alone', () => {
+    assert.equal(transformSource(source, '/repo/src/routes.tsx', options).changed, false);
+  });
+  void test('wraps the same code anywhere else', () => {
+    const result = transformSource(source, '/repo/src/course-unit/loaders.ts', options);
+    assert.equal(result.changed, true);
+    assert.deepEqual(result.changedRules, ['in-app-paths']);
+    assert.match(result.output, /redirect\(getAuthoringPath\('\/course\/abc'\)\)/);
+  });
+});
+
 void describe('the name table against frontend-base', () => {
   // The installed package, or a checkout or unpacked package named by FRONTEND_BASE.
   const entry = findFrontendBaseEntry(repoRoot, process.env.FRONTEND_BASE);

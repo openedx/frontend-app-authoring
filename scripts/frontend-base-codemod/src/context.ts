@@ -21,6 +21,7 @@ export const RULES = [
   'plugin-slots',
   'marker-only',
   'dynamic-imports',
+  'in-app-paths',
 ] as const;
 export type RuleName = (typeof RULES)[number];
 

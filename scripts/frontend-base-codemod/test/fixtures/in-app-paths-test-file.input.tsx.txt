@@ -1,0 +1,10 @@
+// fixture: src/course-outline/OutlineLinks.test.tsx
+import { Link, useNavigate } from 'react-router-dom';
+
+const Probe = () => {
+  const navigate = useNavigate();
+  navigate('/course/abc');
+  return <Link to="/home">home</Link>;
+};
+
+export default Probe;
