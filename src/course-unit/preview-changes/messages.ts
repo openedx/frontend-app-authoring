@@ -91,6 +91,26 @@ const messages = defineMessages({
     defaultMessage: 'This will keep the locally edited course content. If the component is published again in its library, you can choose to update to published library content',
     description: 'Body of the modal to keep the content of a course component',
   },
+  libraryPermissionNotice: {
+    id: 'course-authoring.review-tab.library-permission-notice',
+    defaultMessage: 'You do not have access to {libraryName} library, so the new version cannot be shown.',
+    description: 'Notice shown instead of the new version in the library updates preview when the user cannot view the source library. {libraryName} is the library title.',
+  },
+  libraryPermissionNoticeUnknownLibrary: {
+    id: 'course-authoring.review-tab.library-permission-notice.unknown-library',
+    defaultMessage: 'You do not have access to the source library, so the new version cannot be shown.',
+    description: 'Notice shown instead of the new version in the library updates preview when the user cannot view the source library and its title is not available.',
+  },
+  reviewItemLibraryPermissionNotice: {
+    id: 'authoring.course-libraries.review-tab.item.library-permission-notice',
+    defaultMessage: 'You don\'t have permission to view this library. The course will keep its current content until someone authorized accepts the updates.',
+    description: 'Notice shown on an out-of-sync item in the course libraries review tab, in place of its actions, when the user cannot view the source library.',
+  },
+  readOnlyTooltip: {
+    id: 'authoring.course-unit.preview-changes.read-only-tooltip',
+    defaultMessage: 'Your role doesn\'t include permission to do this. Contact your org admin to request access',
+    description: 'Tooltip message shown on actions a user cannot perform because their role is read-only.',
+  },
 });
 
 export default messages;

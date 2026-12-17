@@ -1,10 +1,9 @@
 import type React from 'react';
 
-export interface RawFile {
+interface FileFields {
   id: string;
   displayName: string;
   contentType: string;
-  dateAdded: string;
   locked: boolean;
   thumbnail?: string | null;
   externalUrl?: string;
@@ -12,7 +11,12 @@ export interface RawFile {
   [key: string]: unknown;
 }
 
-export interface UpdatedFile extends Omit<RawFile, 'dateAdded'> {
+export interface RawFile extends FileFields {
+  dateAdded: string;
+}
+
+// Not `Omit<RawFile, 'dateAdded'>`: `Omit` on a type with an index signature drops the named fields.
+export interface UpdatedFile extends FileFields {
   wrapperType: string;
   lockStatus: string;
   activeStatus: string;

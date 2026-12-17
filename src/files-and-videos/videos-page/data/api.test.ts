@@ -6,7 +6,7 @@ import { getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platfor
 import {
   getDownload,
   getVideosUrl,
-  getAllUsagePaths,
+  getVideoUsagePaths,
   getCourseVideosApiUrl,
   uploadVideo,
   sendVideoUploadStatus,
@@ -81,75 +81,28 @@ describe('api.js', () => {
       });
     });
   });
-  describe('getAllUsagePaths', () => {
-    const courseId = 'random-course-id';
-    const videoIds = ['test1'];
-    it('returns empty array when no videos are given', async () => {
-      const expected = [];
-      const actual = await getAllUsagePaths({ courseId, videoIds: [] });
-      expect(actual).toEqual(expected);
-    });
-    it('pushes an empty usageLocations field when video api call fails', async () => {
-      axiosMock.onGet(`${getVideosUrl(courseId)}/${videoIds[0]}/usage`)
-        .reply(404);
-      const expected = [];
-      const actual = await getAllUsagePaths({ courseId, videoIds });
-      expect(actual).toEqual(expected);
-    });
-    it('sets activeStatus to active', async () => {
-      const usageLocations = [{ link: '/test', name: 'test' }];
-      axiosMock.onGet(`${getVideosUrl(courseId)}/${videoIds[0]}/usage`)
-        .reply(200, { usageLocations });
-      const expected = [{ id: videoIds[0], usageLocations, activeStatus: 'active' }];
-      const actual = await getAllUsagePaths({ courseId, videoIds });
-      expect(actual).toEqual(expected);
-    });
-    it('sets activeStatus to inactive', async () => {
-      const usageLocations = [];
-      axiosMock.onGet(`${getVideosUrl(courseId)}/${videoIds[0]}/usage`)
-        .reply(200, { usageLocations });
-      const expected = [{ id: videoIds[0], usageLocations, activeStatus: 'inactive' }];
-      const actual = await getAllUsagePaths({ courseId, videoIds });
-      expect(actual).toEqual(expected);
+  describe('getVideoUsagePaths', () => {
+    it('returns where the video is used', async () => {
+      const courseId = 'random-course-id';
+      axiosMock.onGet(`${getVideosUrl(courseId)}/test1/usage`)
+        .reply(200, { usage_locations: [{ display_location: 'unit', url: '/unit' }] });
+      const actual = await getVideoUsagePaths({ courseId, videoId: 'test1' });
+      expect(actual).toEqual({ usageLocations: [{ displayLocation: 'unit', url: '/unit' }] });
     });
   });
 
   describe('uploadVideo', () => {
     it('PUTs to the provided URL', async () => {
       const mockUrl = 'mock.com';
-      const mockFile = { mock: 'file' };
-      const mockVideoId = 'id123';
-      const mockController = {};
-      const mockRef = {
-        current: {
-          uploadData: {
-            id123: {
-              progress: 0,
-              name: 'test',
-              status: 'failed',
-            },
-          },
-        },
-      };
+      const mockFile = new File(['video'], 'test.mp4', { type: 'video/mp4' });
       const expectedResult = 'Something';
-      axiosUnauthenticatedMock.onPut(mockUrl).reply((config) => {
-        const total = 1024; // mocked file size
-        const progress = 0.4;
-        const loaded = total * progress;
-        if (config.onUploadProgress) {
-          config.onUploadProgress({
-            loaded,
-            total,
-            bytes: loaded,
-            lengthComputable: true,
-          });
-        }
-        return [200, expectedResult];
-      });
-      const { data: actual } = await uploadVideo(mockUrl, mockFile, mockRef, mockVideoId, mockController);
+      axiosUnauthenticatedMock.onPut(mockUrl).reply(200, expectedResult);
+      const { data: actual } = await uploadVideo(mockUrl, mockFile);
       expect(actual).toEqual(expectedResult);
-
-      expect(mockRef.current.uploadData.id123.progress).toEqual('40.00');
+      expect(axiosUnauthenticatedMock.history.put[0].headers).toEqual(expect.objectContaining({
+        'Content-Disposition': 'attachment; filename="test.mp4"',
+        'Content-Type': 'video/mp4',
+      }));
     });
   });
   describe('sendVideoUploadStatus', () => {

@@ -4,7 +4,6 @@ import { initializeMockApp } from '@edx/frontend-platform';
 import { AppProvider } from '@edx/frontend-platform/react';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
-import initializeStore from '@src/store';
 import { initializeMocks } from '@src/testUtils';
 
 import { buildTestOutline } from '@src/course-outline/__mocks__/helpers';
@@ -79,7 +78,7 @@ describe('CourseOutlineContext', () => {
   });
 
   it('exposes outline state and selection actions from legacy sources', async () => {
-    const { reduxStore: store, axiosMock, queryClient } = initializeMocks({
+    const { axiosMock, queryClient } = initializeMocks({
       user: {
         userId: 1,
         username: 'test-user',
@@ -89,7 +88,7 @@ describe('CourseOutlineContext', () => {
     currentItemData = null;
 
     const wrapper = ({ children }: { children?: React.ReactNode; }) => (
-      <AppProvider store={store}>
+      <AppProvider>
         <QueryClientProvider client={queryClient}>
           <CourseOutlineProvider>
             {children}
@@ -155,7 +154,7 @@ describe('CourseOutlineContext', () => {
   describe('course navigation', () => {
     const courseBId = 'block-v1:Other+Course+type@course+block@other_course';
 
-    it('resets sections and fetches fresh data on courseId change (no stale Redux initialData)', () => {
+    it('resets sections and fetches fresh data on courseId change (no stale initialData)', () => {
       initializeMockApp({
         authenticatedUser: {
           userId: 1,
@@ -163,12 +162,11 @@ describe('CourseOutlineContext', () => {
         },
       });
       currentItemData = null;
-      const store = initializeStore();
       mockCourseId = courseBId;
 
       const queryClient = new QueryClient();
       const wrapper = ({ children }: { children?: React.ReactNode; }) => (
-        <AppProvider store={store}>
+        <AppProvider>
           <QueryClientProvider client={queryClient}>
             <CourseOutlineProvider>
               {children}
@@ -179,7 +177,7 @@ describe('CourseOutlineContext', () => {
 
       const { result } = renderHook(() => useCourseOutlineContext(), { wrapper });
 
-      // Sections should be empty (not stale Redux data from course A)
+      // Sections should be empty (not stale data from course A)
       expect(result.current.sections).toEqual([]);
       // React Query cache for course B should have no initialData
       expect(queryClient.getQueryData(courseOutlineQueryKeys.index(courseBId))).toBeUndefined();

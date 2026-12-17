@@ -1,11 +1,10 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 import { Button, Card } from '@openedx/paragon';
 import { Add as AddIcon } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { getStudioHomeData } from '../../../data/selectors';
+import { useStudioHomeData } from '../../../data/apiHooks';
 import messages from '../../../messages';
 
 const ContactAdministrator = ({
@@ -14,7 +13,8 @@ const ContactAdministrator = ({
   onClickNewCourse,
 }) => {
   const intl = useIntl();
-  const { studioShortName } = useSelector(getStudioHomeData);
+  const { data: studioHomeData } = useStudioHomeData();
+  const studioShortName = studioHomeData?.studioShortName;
 
   return (
     <Card variant="muted">

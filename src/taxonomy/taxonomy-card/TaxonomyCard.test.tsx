@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import initializeStore from '../../store';
 import { TaxonomyType } from '../data/constants';
 import { TaxonomyCard } from '.';
 import { TaxonomyCardData } from './TaxonomyCard';
@@ -17,7 +16,6 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-let store;
 const taxonomyId = 1;
 
 const data: TaxonomyCardData = {
@@ -34,7 +32,7 @@ const data: TaxonomyCardData = {
 const queryClient = new QueryClient();
 
 const TaxonomyCardComponent = ({ original }: { original: TaxonomyCardData; }) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <TaxonomyCard
@@ -56,7 +54,6 @@ describe('<TaxonomyCard />', () => {
         roles: [],
       },
     });
-    store = initializeStore();
   });
 
   it('should render title and description of the card', () => {

@@ -1,11 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
+import { getConfig } from '@edx/frontend-platform';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Form, Hyperlink } from '@openedx/paragon';
+import { useEditorContext } from '@src/editors/EditorContext';
 import SettingsOption from '../SettingsOption';
 import { ShowAnswerTypes, ShowAnswerTypesKeys } from '../../../../../../data/constants/problem';
-import { selectors } from '../../../../../../data/redux';
 import messages from '../messages';
 import { useAnswerSettings } from '../hooks';
 
@@ -13,12 +13,9 @@ const ShowAnswerCard = ({
   showAnswer,
   updateSettings,
   defaultValue,
-  // redux
-  studioEndpointUrl,
-  learningContextId,
-  isLibrary,
 }) => {
   const intl = useIntl();
+  const { learningContextId, isLibrary } = useEditorContext();
   const {
     handleShowAnswerChange,
     handleAttemptsChange,
@@ -37,7 +34,7 @@ const ShowAnswerCard = ({
       {!isLibrary && (
         <div className="pb-4">
           <Hyperlink
-            destination={`${studioEndpointUrl}/settings/advanced/${learningContextId}#showanswer`}
+            destination={`${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#showanswer`}
             target="_blank"
           >
             <FormattedMessage {...messages.advancedSettingsLinkText} />
@@ -99,24 +96,11 @@ ShowAnswerCard.propTypes = {
   showAnswer: PropTypes.any.isRequired,
   solutionExplanation: PropTypes.string,
   updateSettings: PropTypes.func.isRequired,
-  studioEndpointUrl: PropTypes.string.isRequired,
-  learningContextId: PropTypes.string,
-  isLibrary: PropTypes.bool.isRequired,
   defaultValue: PropTypes.string,
 };
 ShowAnswerCard.defaultProps = {
   solutionExplanation: '',
-  learningContextId: null,
   defaultValue: 'finished',
 };
 
-export const mapStateToProps = (state) => ({
-  studioEndpointUrl: selectors.app.studioEndpointUrl(state),
-  learningContextId: selectors.app.learningContextId(state),
-  isLibrary: selectors.app.isLibrary(state),
-});
-
-export const mapDispatchToProps = {};
-
-export const ShowAnswerCardInternal = ShowAnswerCard; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(ShowAnswerCard);
+export default ShowAnswerCard;

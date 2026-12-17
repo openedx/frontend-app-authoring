@@ -90,20 +90,18 @@ describe('<UpstreamInfoIcon>', () => {
   });
 
   it('should render null without upstream', () => {
-    renderComponent(undefined);
-    const container = screen.getByTestId('redux-provider');
+    const { container } = renderComponent(undefined);
     expect(container).toBeEmptyDOMElement();
   });
 
   it('should render null without upstreamRf', () => {
-    renderComponent({
+    const { container } = renderComponent({
       upstreamRef: null,
       errorMessage: null,
       readyToSync: false,
       downstreamCustomized: [],
       upstreamName: 'Upstream',
     });
-    const container = screen.getByTestId('redux-provider');
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -38,7 +38,10 @@ The actual chain the an example request to save an xblock code is:
 
 Status
 ------
-Adopted
+Superseded by `docs/decisions/0003-react-query.rst <../../../docs/decisions/0003-react-query.rst>`_.
+
+The editors no longer use Redux: server data and request status come from the React Query hooks in
+``src/editors/data/apiHooks.ts``, and the thunks, request keys and selectors described here have been removed.
 
 Context
 -------

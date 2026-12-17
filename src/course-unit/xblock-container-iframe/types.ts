@@ -32,7 +32,7 @@ export interface XBlockContainerIframeProps {
   isUnitVerticalType: boolean;
   unitXBlockActions: {
     handleDelete: (XBlockId: string | null) => Promise<void> | void;
-    handleDuplicate: (XBlockId: string | null) => void;
+    handleDuplicate: (XBlockId: string | null) => Promise<void> | void;
     handleUnlink: (XBlockId: string | null) => Promise<void> | void;
   };
   courseVerticalChildren: Array<XBlockTypes>;

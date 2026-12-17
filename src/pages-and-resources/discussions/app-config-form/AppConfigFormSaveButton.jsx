@@ -1,26 +1,25 @@
 import React, { useCallback, useContext } from 'react';
-import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
 import { StatefulButton } from '@openedx/paragon';
 
 import messages from './messages';
-import { SAVING } from '../data/slice';
 import { AppConfigFormContext } from './AppConfigFormProvider';
-import { useModel } from '../../../generic/model-store';
+import { useDiscussionsContext } from '../DiscussionsProvider';
+import { useDiscussionsProviders } from '../data/apiHooks';
 
 const AppConfigFormSaveButton = ({ labelText }) => {
   const intl = useIntl();
-  const saveStatus = useSelector(state => state.discussions.saveStatus);
-  const { selectedAppId } = useSelector((state) => state.discussions);
+  const { courseId, selectedAppId, saveSettings } = useDiscussionsContext();
+  const { data: providers } = useDiscussionsProviders(courseId);
 
-  const app = useModel('apps', selectedAppId);
+  const app = providers?.apps.find(({ id }) => id === selectedAppId);
   const canSubmit = getAuthenticatedUser().administrator || !app?.adminOnlyConfig;
 
   const { formRef } = useContext(AppConfigFormContext);
 
-  const submitButtonState = saveStatus === SAVING ? 'pending' : 'default';
+  const submitButtonState = saveSettings.isPending ? 'pending' : 'default';
 
   // This causes the form to be submitted from a button outside the form.
   const handleSave = useCallback(() => {

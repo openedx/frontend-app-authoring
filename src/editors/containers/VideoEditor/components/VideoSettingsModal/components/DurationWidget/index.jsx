@@ -1,12 +1,10 @@
 import React from 'react';
-import { connect } from 'react-redux';
-import PropTypes from 'prop-types';
 
 import { Col, Form } from '@openedx/paragon';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 
-import { actions, selectors } from '@src/editors/data/redux';
 import { keyStore } from '@src/editors/utils';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
 import * as hooks from './hooks';
 import messages from '../messages';
@@ -17,12 +15,9 @@ import './index.scss';
  * Collapsible Form widget controlling video start and end times
  * Also displays the total run time of the video.
  */
-const DurationWidget = ({
-  // redux
-  duration,
-  updateField,
-}) => {
+const DurationWidget = () => {
   const intl = useIntl();
+  const { state: { duration }, updateField } = useVideoEditor();
   const {
     unsavedDuration,
     onBlur,
@@ -83,19 +78,4 @@ const DurationWidget = ({
   );
 };
 
-DurationWidget.propTypes = {
-  // redux
-  duration: PropTypes.objectOf(PropTypes.number).isRequired,
-  updateField: PropTypes.func.isRequired,
-};
-
-export const mapStateToProps = (state) => ({
-  duration: selectors.video.duration(state),
-});
-
-export const mapDispatchToProps = {
-  updateField: actions.video.updateField,
-};
-
-export const DurationWidgetInternal = DurationWidget; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(DurationWidget);
+export default DurationWidget;

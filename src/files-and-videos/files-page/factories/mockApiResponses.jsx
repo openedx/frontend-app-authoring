@@ -2,66 +2,6 @@ import { RequestStatus } from '../../../data/constants';
 
 export const courseId = 'course-v1:edX+DemoX+Demo_Course';
 
-export const initialState = {
-  courseDetail: {
-    courseId,
-    status: 'sucessful',
-  },
-  assets: {
-    assetIds: ['mOckID1'],
-    loadingStatus: 'successful',
-    updatingStatus: '',
-    deletingStatus: '',
-    addingStatus: '',
-    usageStatus: '',
-    errors: {
-      add: [],
-      delete: [],
-      lock: [],
-      download: [],
-      usageMetrics: [],
-      loading: '',
-    },
-    duplicateFiles: {},
-  },
-  models: {
-    assets: {
-      mOckID1: {
-        id: 'mOckID0',
-        displayName: 'mOckID0',
-        locked: true,
-        externalUrl: 'static_tab_1',
-        portableUrl: '',
-        contentType: 'application/pdf',
-        wrapperType: 'document',
-        dateAdded: '',
-        thumbnail: null,
-        fileSize: 1234567,
-      },
-    },
-  },
-  videos: {
-    videoIds: ['mOckID1'],
-    pageSettings: {},
-    loadingStatus: RequestStatus.SUCCESSFUL,
-    updatingStatus: '',
-    addingStatus: '',
-    deletingStatus: '',
-    usageStatus: '',
-    transcriptStatus: '',
-    errors: {
-      add: [],
-      delete: [],
-      thumbnail: [],
-      download: [],
-      usageMetrics: [],
-      transcript: [],
-      loading: '',
-    },
-    defaultView: 'card',
-  },
-};
-
 export const generateFetchAssetApiResponse = () => ({
   assets: [
     {

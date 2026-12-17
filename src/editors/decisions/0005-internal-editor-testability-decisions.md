@@ -16,41 +16,11 @@ For this purpose, there are a pair of utilities in this repo called `StrictDict`
 
 ## Note - Self imports
 
-Javascript webpack imports can be problematic around the specific issue of attempting to mock a single method being used in another method in the same file.
+Superseded: the editors no longer import a module into itself.
 
-Problem: File A includes methodA and methodB (which calls methodA). We want to be able to test methodA and then test methodB _without_ having to re-test methodA as part of that test. We want to be able to mock methodA _only_ while we are testing methodB.
+This section used to recommend that a file import itself as a namespace (`import * as module` from its own path) and call its own functions through that namespace (`module.methodA(...)`), so a test could replace `methodA` with `jest.spyOn(module, ...)` while testing `methodB`. That couples tests to how a file is split into functions, and the pattern needed a lint exception in every file that used it.
 
-Solution: Self-imports. By importing the module into itself (which webpack handles nicely, don't worry), we provide tests the ability to spy on and mock individual methods from that module separately on a per-test basis.
-
-Ex:
-
-```javascript
-// myFile.js
-import * as module from './myFile';
-
-export const methodA = (val) => // do something complex with val and return a number
-export const methodB = (val) => module.methodA(val) * 2;
-
-// myFile.test.js
-import * as module from './myFile';
-import { keyStore } from './utils';
-
-cosnt moduleKeys = keyStore(module);
-
-describe('myFile', () => {
-  describe('methodA', () => ...);
-  describe('methodB', () => {
-    const mockMethodA = (val) => val + 3
-    const testValue = 23;
-    beforeEach(() => {
-      jest.spyOn(module, moduleKeys).mockImplementationValueOnce(mockMethodA);
-    });
-    it('returns double the output of methodA with the given value', () => {
-      expect(module.methodB(testValue)).toEqual(mockMethodA(testValue) + 3);
-    });
-  });
-});
-```
+Each module now calls its own functions directly, and tests check what a hook or component does (with `renderHook` or `render`, acting on it and asserting on what it returns, shows or calls) instead of mocking the other functions in the same file.
 
 ## Hooks and Snapshots - Separation from components for increased viability of snapshots
 
@@ -58,7 +28,7 @@ As part of the testing of these internal editors, we are relying on snapshot tes
 
 For this purpose, we have opted for a general pattern of separating all of the behavior of components withing these editors into separate `hooks` files.
 
-These hook files contain methods that utilize both `react` and `react-redux` hooks, along with arguments passed directly into the component, in order to generate the resulting desired behaviors.
+These hook files contain methods that utilize `react` hooks, along with arguments passed directly into the component, in order to generate the resulting desired behaviors.
 
 From there, components are tested by mocking out the behavior of these hooks to return verifyable data in the snapshots.
 
@@ -107,6 +77,8 @@ We have mocked out all paragon components and icons being used in the repo, as w
 
 #### useState and mockUseState
 
+Superseded: new and updated hooks call `useState` directly and are tested with `renderHook`, acting on the result and checking the new state. A few older modules still keep a `state` object for `MockUseState`, called directly rather than through a self-import; they should move to `renderHook` when next touched. The original reasoning is kept below for context.
+
 React's useState hook is a very powerful alternative to class components, but is also somewhat problematic to test, as it returns different values based on where it is called in a hook, as well as based on previous runs of that hook.
 
 To resolve this, we are using a custom test utility to mock a hook modules state values for easy testing.
@@ -116,12 +88,11 @@ This requires a particular structure to hook modules that use the useState, for 
 Ex:
 
 ```javascript
-import * as module from './hooks';
-const state = {
+export const state = {
   myStateValue: (val) => useState(val),
 };
 const myHook = () => {
-  const [myStateValue, setMyStateValue] = module.state.myStateValue('initialValue');
+  const [myStateValue, setMyStateValue] = state.myStateValue('initialValue');
 };
 ```
 
@@ -140,7 +111,7 @@ We are using react-intl under the hood for our i18n support, but do not have acc
 
 _useDispatch_
 
-React-redux's `useDispatch` hook does not play nicely with being called in a method called by a component, and really wants to be called _in_ the component. For this reason, the dispatch method is generated in components and passed through to hook components.
+Superseded: the editors no longer use Redux, so there is no `dispatch` to pass through. See `docs/decisions/0003-react-query.rst`.
 
 ## Notes for integration testing
 
@@ -152,5 +123,4 @@ Ex:
 jest.unmock('@edx/frontend-platform/i18n');
 jest.unmock('@openedx/paragon');
 jest.unmock('@openedx/paragon/icons');
-jest.unmock('react-redux');
 ```

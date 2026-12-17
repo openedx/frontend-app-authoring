@@ -46,6 +46,15 @@ describe('competency-management api calls', () => {
     expect(result).toEqual(expected);
   });
 
+  it('reads a response without archived_course_keys, from a backend that predates it, as an empty list', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+
+    const result = await getCompetencyCriteriaGroups(tagId, []);
+
+    expect(result.archivedCourseKeys).toEqual([]);
+  });
+
   it('sends the course keys as one comma-separated course_keys param, in the order given', async () => {
     const { axiosMock } = initializeMocks();
     axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);

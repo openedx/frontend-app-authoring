@@ -102,6 +102,25 @@ export const updateXBlockBlockIdToId = (data: object): object => {
 };
 
 /**
+ * Get the error message that Studio sent with a failed request, if any.
+ *
+ * Studio puts it in the `error` field of the response body. Errors that the XBlock iframe
+ * reports carry the body as a JSON string in `customAttributes.httpErrorResponseData`.
+ */
+export const getSavingErrorMessage = (error: any): string | undefined => {
+  try {
+    const parsedData = JSON.parse(error.customAttributes.httpErrorResponseData);
+    if (parsedData?.error) {
+      return parsedData.error;
+    }
+  } catch {
+    // Not an error with custom attributes: try the response below.
+  }
+  const responseError = error?.response?.data?.error;
+  return typeof responseError === 'string' ? responseError : undefined;
+};
+
+/**
  * Returns whether the given Unit should be read-only.
  *
  * Units sourced from libraries are read-only (temporary, for Teak).

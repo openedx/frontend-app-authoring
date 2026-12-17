@@ -1,6 +1,4 @@
 import React from 'react';
-import { connect } from 'react-redux';
-import PropTypes from 'prop-types';
 import {
   FormattedMessage,
   useIntl,
@@ -11,7 +9,9 @@ import {
 } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
 
-import { actions, selectors } from '@src/editors/data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
+import { useCourseLicense } from '@src/editors/containers/VideoEditor/data/hooks';
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
 import * as hooks from './hooks';
 import messages from './messages';
@@ -23,16 +23,11 @@ import LicenseDisplay from './LicenseDisplay';
 /**
  * Collapsible Form widget controlling video license type and details
  */
-const LicenseWidget = ({
-  // redux
-  isLibrary,
-  licenseType,
-  licenseDetails,
-  courseLicenseType,
-  courseLicenseDetails,
-  updateField,
-}) => {
+const LicenseWidget = () => {
   const intl = useIntl();
+  const { isLibrary } = useEditorContext();
+  const { state: { licenseType, licenseDetails }, updateField } = useVideoEditor();
+  const { courseLicenseType, courseLicenseDetails } = useCourseLicense();
   const { license, details, level } = hooks.determineLicense({
     isLibrary,
     licenseType,
@@ -86,27 +81,4 @@ const LicenseWidget = ({
   );
 };
 
-LicenseWidget.propTypes = {
-  // redux
-  isLibrary: PropTypes.bool.isRequired,
-  licenseType: PropTypes.string.isRequired,
-  licenseDetails: PropTypes.shape({}).isRequired,
-  courseLicenseType: PropTypes.string.isRequired,
-  courseLicenseDetails: PropTypes.shape({}).isRequired,
-  updateField: PropTypes.func.isRequired,
-};
-
-export const mapStateToProps = (state) => ({
-  isLibrary: selectors.app.isLibrary(state),
-  licenseType: selectors.video.licenseType(state),
-  licenseDetails: selectors.video.licenseDetails(state),
-  courseLicenseType: selectors.video.courseLicenseType(state),
-  courseLicenseDetails: selectors.video.courseLicenseDetails(state),
-});
-
-export const mapDispatchToProps = (dispatch) => ({
-  updateField: (stateUpdate) => dispatch(actions.video.updateField(stateUpdate)),
-});
-
-export const LicenseWidgetInternal = LicenseWidget; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(LicenseWidget);
+export default LicenseWidget;

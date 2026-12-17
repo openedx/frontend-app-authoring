@@ -1,9 +1,8 @@
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { Container } from '@openedx/paragon';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import CourseFilesSlot from '@src/plugin-slots/CourseFilesSlot';
@@ -17,33 +16,23 @@ import { AgreementGated } from '@src/constants';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getFilesPermissions } from '@src/authz/permissionHelpers';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
-import { EditFileErrors } from '../generic';
-import { fetchAssets, resetErrors } from './data/thunks';
-import FilesPageProvider from './FilesPageProvider';
+import { useLoadAllCourseAssets } from './data/apiHooks';
+import { FilesPageProvider } from './FilesPageContext';
+import FilesPageErrors from './FilesPageErrors';
+import { getAssetsLoadingStatus } from './requestStatus';
 import Loading from '@src/generic/Loading';
 import messages from './messages';
 import './FilesPage.scss';
 
 const FilesPage = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const { courseId, courseDetails } = useCourseAuthoringContext();
-  const {
-    loadingStatus,
-    addingStatus: addAssetStatus,
-    deletingStatus: deleteAssetStatus,
-    updatingStatus: updateAssetStatus,
-    errors: errorMessages,
-  } = useSelector(state => state.assets);
+  const loadingStatus = getAssetsLoadingStatus(useLoadAllCourseAssets(courseId));
 
   const {
     isLoading: isLoadingPermissions,
     canViewFiles,
   } = useCourseUserPermissions(courseId, getFilesPermissions(courseId));
-
-  useEffect(() => {
-    dispatch(fetchAssets(courseId));
-  }, [courseId]);
 
   if (isLoadingPermissions) {
     return <Loading />;
@@ -52,8 +41,6 @@ const FilesPage = () => {
   if (!isLoadingPermissions && !canViewFiles) {
     return <PermissionDeniedAlert />;
   }
-
-  const handleErrorReset = (error) => dispatch(resetErrors(error));
 
   if (loadingStatus === RequestStatus.DENIED) {
     return (
@@ -69,14 +56,7 @@ const FilesPage = () => {
         <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
       </Helmet>
       <Container size="xl" className="p-4 pt-4.5">
-        <EditFileErrors
-          resetErrors={handleErrorReset}
-          errorMessages={errorMessages}
-          addFileStatus={addAssetStatus}
-          deleteFileStatus={deleteAssetStatus}
-          updateFileStatus={updateAssetStatus}
-          loadingStatus={loadingStatus}
-        />
+        <FilesPageErrors loadingStatus={loadingStatus} />
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_FILES]}
         />

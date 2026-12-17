@@ -1,31 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { isEmpty } from 'lodash';
 import { Button, Form, FormLabel } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import TypeaheadDropdown from '../../editors/sharedComponents/TypeaheadDropdown';
-import { getOrganizations } from '../../generic/data/selectors';
-import { fetchOrganizationsQuery } from '../../generic/data/thunks';
+import { useOrganizationListData } from '../../generic/data/apiHooks';
 import messages from '../messages';
 
 const OrganizationSection = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const fieldName = 'org';
   const searchParams = new URLSearchParams(location.search);
   const orgURLValue = searchParams.get(fieldName) || '';
   const [inputValue, setInputValue] = useState('');
-  const organizations = useSelector(getOrganizations);
-
-  useEffect(() => {
-    if (isEmpty(organizations)) {
-      dispatch(fetchOrganizationsQuery());
-    }
-  }, []);
+  const { data: organizations = [] } = useOrganizationListData();
 
   // We have to set value only after the list of organizations to be received to display the initial state correctly.
   useEffect(() => {
@@ -35,9 +25,13 @@ const OrganizationSection = () => {
   }, [orgURLValue, organizations]);
 
   const handleSubmit = () => {
+    // The course list keeps its filters in the URL too: keep them, but start again at the first page.
+    const newSearchParams = new URLSearchParams(location.search);
+    newSearchParams.set(fieldName, inputValue);
+    newSearchParams.delete('page');
     navigate({
       pathname: '/home',
-      search: `?${fieldName}=${inputValue}`,
+      search: `?${newSearchParams.toString()}`,
     });
   };
 

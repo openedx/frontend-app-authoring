@@ -78,6 +78,7 @@ const withCounts = (tree: CompetencyCriteriaTree): CompetencyCriteriaGroupsRespo
   ...tree,
   criteriaCount: tree.criteria.length,
   totalCriteriaCount: tree.criteria.length,
+  archivedCourseKeys: [],
 });
 
 const rootGroup = group(500, null, null, 0);
@@ -88,27 +89,20 @@ const courseBGroup = group(2, 500, courseB, 1);
 export const singleGroupResponse: CompetencyCriteriaGroupsResponse = withCounts({
   groups: [rootGroup, courseAGroup, group(10, 1, null, 0)],
   criteria: [criterion(900, 'existing-sub', 10)],
-  archivedCourseKeys: [],
 });
 
 /** Course A with two leaf groups (10 and 11). */
 export const twoGroupsResponse: CompetencyCriteriaGroupsResponse = withCounts({
   groups: [rootGroup, courseAGroup, group(10, 1, null, 0), group(11, 1, null, 1)],
   criteria: [],
-  archivedCourseKeys: [],
 });
 
-export const noGroupsResponse: CompetencyCriteriaGroupsResponse = withCounts({
-  groups: [],
-  criteria: [],
-  archivedCourseKeys: [],
-});
+export const noGroupsResponse: CompetencyCriteriaGroupsResponse = withCounts({ groups: [], criteria: [] });
 
 /** Course A (leaf 10) and course B (leaf 20). */
 export const twoCoursesResponse: CompetencyCriteriaGroupsResponse = withCounts({
   groups: [rootGroup, courseAGroup, group(10, 1, null, 0), courseBGroup, group(20, 2, null, 0)],
   criteria: [],
-  archivedCourseKeys: [],
 });
 
 /** Course A (leaf 10) and course B with leaves 21 (ordering 1) and 20 (ordering 0), listed
@@ -131,7 +125,6 @@ export const courseBGroupsResponse: CompetencyCriteriaGroupsResponse = withCount
       rulePayloadOverride: eqRule,
     }),
   ],
-  archivedCourseKeys: [],
 });
 
 /** `singleGroupResponse` with its leaf renamed to 30, so switching between the
@@ -140,5 +133,4 @@ export const courseBGroupsResponse: CompetencyCriteriaGroupsResponse = withCount
 export const otherSingleGroupResponse: CompetencyCriteriaGroupsResponse = withCounts({
   groups: singleGroupResponse.groups.map((item) => (item.id === 10 ? { ...item, id: 30 } : item)),
   criteria: [],
-  archivedCourseKeys: [],
 });

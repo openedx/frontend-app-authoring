@@ -7,11 +7,9 @@ import MockAdapter from 'axios-mock-adapter';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { uploadAssets, getUploadAssetsUrl } from './data/api';
-import initializeStore from '../../store';
 import ModalDropzone from './ModalDropzone';
 import messages from './messages';
 
-let store;
 let axiosMock;
 const courseId = 'course-123';
 const file = new File(['test'], 'test.png', { type: 'image/png' });
@@ -26,7 +24,7 @@ const mockOnSavingStatus = jest.fn();
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <AppProvider store={store}>
+    <AppProvider>
       <ModalDropzone {...props} />
     </AppProvider>
   </IntlProvider>
@@ -52,7 +50,6 @@ describe('<ModalDropzone />', () => {
       },
     });
 
-    store = initializeStore();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     jest.clearAllMocks();
   });

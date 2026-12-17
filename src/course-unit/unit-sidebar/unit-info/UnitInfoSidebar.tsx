@@ -1,6 +1,5 @@
 import { useContext, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { Tag } from '@openedx/paragon/icons';
 import { ComponentCountSnippet, getItemIcon } from '@src/generic/block-type-utils';
@@ -21,11 +20,14 @@ import {
   useCourseItemData,
   useDeleteCourseItem,
 } from '@src/course-outline/data/apiHooks';
-import { useConfigureUnitWithPageUpdates } from '@src/course-unit/data/apiHooks';
+import {
+  useConfigureUnitWithPageUpdates,
+  useCourseUnitXBlockInfo,
+  useCourseVerticalChildren,
+  useReloadCourseUnit,
+} from '@src/course-unit/data/apiHooks';
 import DeleteModal from '@src/generic/delete-modal/DeleteModal';
-import { getCourseUnitData, getCourseVerticalChildren } from '@src/course-unit/data/selectors';
 import { messageTypes } from '@src/course-unit/constants';
-import { fetchCourseSectionVerticalData } from '@src/course-unit/data/thunk';
 import { extractCourseUnitId } from '@src/course-unit/legacy-sidebar/utils';
 import { GenericUnitInfoSettings } from '@src/course-unit/unit-sidebar/unit-info/GenericUnitInfoSettings';
 import PublishControls from './PublishControls';
@@ -41,7 +43,7 @@ const UnitInfoDetails = () => {
   const intl = useIntl();
   const { blockId } = useParams();
   const { isVertical } = useUnitSidebarContext();
-  const courseVerticalChildren = useSelector(getCourseVerticalChildren);
+  const { data: courseVerticalChildren } = useCourseVerticalChildren(blockId);
 
   if (blockId === undefined) {
     // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
@@ -49,15 +51,14 @@ const UnitInfoDetails = () => {
   }
 
   const componentData: Record<string, number> = useMemo(() => (
-    // @ts-ignore
-    courseVerticalChildren.children.reduce<Record<string, number>>(
+    (courseVerticalChildren?.children ?? []).reduce<Record<string, number>>(
       (acc, { blockType }) => {
         acc[blockType] = (acc[blockType] ?? 0) + 1;
         return acc;
       },
       {},
     )
-  ), [courseVerticalChildren.children]);
+  ), [courseVerticalChildren?.children]);
 
   return (
     <SidebarContent>
@@ -87,6 +88,8 @@ const UnitInfoDetails = () => {
  */
 export const UnitInfoSettings = () => {
   const { sendMessageToIframe } = useIframe();
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
   const {
     id,
     visibilityState,
@@ -94,7 +97,7 @@ export const UnitInfoSettings = () => {
     hasExplicitStaffLock,
     discussionEnabled,
     userPartitionInfo,
-  } = useSelector(getCourseUnitData);
+  } = unitData ?? {};
 
   const updateCallback = () => {
     sendMessageToIframe(messageTypes.refreshXBlock, null);
@@ -120,9 +123,11 @@ export const UnitInfoSettings = () => {
 export const UnitInfoSidebar = () => {
   const intl = useIntl();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { copyToClipboard } = useClipboard();
-  const currentItemData = useSelector(getCourseUnitData);
+  const { blockId = '' } = useParams();
+  const { data: currentItemData = {} } = useCourseUnitXBlockInfo(blockId);
+  // Unlinking makes the unit editable: load the page again so that the XBlock iframe shows it.
+  const reloadCourseUnit = useReloadCourseUnit(blockId);
   const {
     currentTabKey,
     isVertical,
@@ -165,7 +170,7 @@ export const UnitInfoSidebar = () => {
     }, {
       onSuccess: () => {
         closeUnlinkModal();
-        dispatch(fetchCourseSectionVerticalData(currentItemData.id, subsectionId));
+        void reloadCourseUnit();
       },
     });
   };

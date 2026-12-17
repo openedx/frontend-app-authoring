@@ -1,56 +1,50 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
+import { screen, initializeMocks } from '@src/testUtils';
+import { renderWithProblemState, WithPendingImage } from '../../../problemEditorTestUtils';
 import ExplanationWidget from '.';
-
-jest.mock('@src/editors/data/redux', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  selectors: {
-    problem: {
-      settings: jest.fn(state => ({ question: state })),
-    },
-    app: {
-      learningContextId: jest.fn(state => ({ learningContextId: state })),
-      images: jest.fn(state => ({ images: state })),
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-      blockId: jest.fn(state => ({ blockId: state })),
-    },
-  },
-  thunkActions: {
-    video: {
-      importTranscript: jest.fn(),
-    },
-  },
-}));
-
-jest.mock('@src/editors/sharedComponents/TinyMceWidget/hooks', () => ({
-  ...jest.requireActual('@src/editors/sharedComponents/TinyMceWidget/hooks'),
-  useEditorRef: jest.fn(() => ({
-    refReady: true,
-    setEditorRef: jest.fn().mockName('useEditorRef.setEditorRef'),
-  })),
-}));
 
 jest.mock('@src/editors/sharedComponents/TinyMceWidget', () => ({
   __esModule: true,
-  default: () => <div>TinyMceWidget</div>,
+  default: ({ id, editorContentHtml, isLibrary, staticRootUrl, images }) => (
+    <div>
+      TinyMceWidget id={id} content={editorContentHtml} library={String(isLibrary)} root={String(staticRootUrl)}{' '}
+      images={Object.keys(images).join(',')}
+    </div>
+  ),
 }));
 
-describe('SolutionWidget', () => {
-  const props = {
-    settings: { solutionExplanation: 'This is my solution' },
-    learningContextId: 'course+org+run',
-    images: {},
-    isLibrary: false,
-    blockId: 'block-v1:Org+TS100+24+type@html+block@12345',
-  };
+describe('ExplanationWidget', () => {
   beforeEach(() => {
     initializeMocks();
   });
-  test('renders correct default', () => {
-    render(<ExplanationWidget {...props} />);
+
+  test('renders the explanation in a TinyMCE editor', async () => {
+    renderWithProblemState(<ExplanationWidget />, {
+      problemState: { settings: { solutionExplanation: 'This is my solution' } },
+    });
     expect(screen.getByText('Explanation')).toBeInTheDocument();
     expect(screen.getByText('Provide an explanation for the correct answer')).toBeInTheDocument();
-    expect(screen.getByText('TinyMceWidget')).toBeInTheDocument();
+    expect(await screen.findByText(/TinyMceWidget id=solution content=This is my solution library=false/))
+      .toBeInTheDocument();
+  });
+
+  test('points static assets at the library block', async () => {
+    const blockId = 'lb:Org:LIB:problem:test-block';
+    renderWithProblemState(<ExplanationWidget />, { learningContextId: 'lib:Org:LIB', blockId });
+    expect(await screen.findByText(new RegExp(`library=true root=.*/library_assets/blocks/${blockId}/`)))
+      .toBeInTheDocument();
+  });
+
+  test('offers the images picked while creating the problem', async () => {
+    renderWithProblemState(
+      <WithPendingImage name="picked.png">
+        <ExplanationWidget />
+      </WithPendingImage>,
+      {
+        learningContextId: 'lib:Org:LIB',
+        blockId: '',
+      },
+    );
+    expect(await screen.findByText(/images=picked\.png/)).toBeInTheDocument();
   });
 });

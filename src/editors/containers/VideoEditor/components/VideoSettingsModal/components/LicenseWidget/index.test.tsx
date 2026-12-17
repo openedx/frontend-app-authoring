@@ -1,55 +1,49 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
-import { formatMessage } from '../../../../../../testUtils';
-import { LicenseWidgetInternal as LicenseWidget } from '.';
+import {
+  fireEvent,
+  initializeMocks,
+  screen,
+} from '@src/testUtils';
+import * as urls from '@src/editors/data/services/cms/urls';
+import {
+  courseId,
+  libraryId,
+  renderWithVideoEditor,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import LicenseWidget from '.';
 
-jest.mock('../../../../../../data/redux', () => ({
-  actions: {
-    video: {
-      updateField: jest.fn().mockName('actions.video.updateField'),
-    },
-  },
-  selectors: {
-    app: {
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-    },
-    video: {
-      licenseType: jest.fn(state => ({ licenseType: state })),
-      licenseDetails: jest.fn(state => ({ licenseDetails: state })),
-      courseLicenseType: jest.fn(state => ({ courseLicenseType: state })),
-      courseLicenseDetails: jest.fn(state => ({ courseLicenseDetails: state })),
-    },
-  },
-}));
+let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
+const courseDetailsUrl = urls.courseDetailsUrl({ learningContextId: courseId });
 
 describe('LicenseWidget', () => {
-  const props = {
-    intl: { formatMessage },
-    isLibrary: false,
-    licenseType: '',
-    licenseDetails: {},
-    courseLicenseType: 'all-rights-reserved',
-    courseLicenseDetails: {},
-    updateField: jest.fn().mockName('args.updateField'),
-  };
-
   beforeEach(() => {
-    initializeMocks();
+    ({ axiosMock } = initializeMocks());
   });
 
-  test('renders as expected with default props', () => {
-    render(<LicenseWidget {...props} />);
+  it('shows the course license, and offers to add one for the video', async () => {
+    axiosMock.onGet(courseDetailsUrl).reply(200, { license: 'all-rights-reserved' });
+    renderWithVideoEditor(<LicenseWidget />);
     expect(screen.getByText('License')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox')).toBeDisabled();
+    expect(screen.getAllByText('All Rights Reserved').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Add a license for this video' })).toBeInTheDocument();
   });
-  test('renders as expected with isLibrary true', () => {
-    render(<LicenseWidget {...props} isLibrary licenseType="all-rights-reserved" />);
-    expect(screen.getByText('License')).toBeInTheDocument();
+
+  it('adds a license for the video', async () => {
+    axiosMock.onGet(courseDetailsUrl).reply(200, {});
+    renderWithVideoEditor(<LicenseWidget />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a license for this video' }));
+    expect(await screen.findByRole('combobox')).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Add a license for this video' })).not.toBeInTheDocument();
   });
-  test('renders as expected with licenseType defined', () => {
-    render(<LicenseWidget {...props} licenseType="all-rights-reserved" />);
+
+  it('shows the video license of a library video', () => {
+    renderWithVideoEditor(<LicenseWidget />, {
+      learningContextId: libraryId,
+      videoState: { licenseType: 'all-rights-reserved', licenseDetails: {} },
+    });
     expect(screen.getByText('License')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Add a license for this video' })).not.toBeInTheDocument();
   });
 });

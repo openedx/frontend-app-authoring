@@ -14,29 +14,12 @@ import {
   ShowAnswerTypesKeys,
   getProblemTypes,
 } from '@src/editors/data/constants/problem';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
 import messages from './messages';
 import { fetchEditorContent } from '../hooks';
 
-export const state = {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  showAdvanced: (val) => useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  cardCollapsed: (val) => useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  summary: (val) => useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  showAttempts: (val) => useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  attemptDisplayValue: (val) => useState(val),
-};
-
 export const showAdvancedSettingsCards = () => {
-  const [isAdvancedCardsVisible, setIsAdvancedCardsVisible] = module.state.showAdvanced(false);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [isAdvancedCardsVisible, setIsAdvancedCardsVisible] = useState(false);
   return {
     isAdvancedCardsVisible,
     showAdvancedCards: () => setIsAdvancedCardsVisible(true),
@@ -44,7 +27,8 @@ export const showAdvancedSettingsCards = () => {
 };
 
 export const showFullCard = (hasExpandableTextArea) => {
-  const [isCardCollapsibleOpen, setIsCardCollapsibleOpen] = module.state.cardCollapsed(hasExpandableTextArea);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [isCardCollapsibleOpen, setIsCardCollapsibleOpen] = useState(hasExpandableTextArea);
   return {
     isCardCollapsibleOpen,
     toggleCardCollapse: () => {
@@ -58,7 +42,8 @@ export const showFullCard = (hasExpandableTextArea) => {
 };
 
 export const hintsCardHooks = (hints, updateSettings) => {
-  const [summary, setSummary] = module.state.summary({ message: messages.noHintSummary, values: {} });
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [summary, setSummary] = useState({ message: messages.noHintSummary, values: {} });
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
   useEffect(() => {
@@ -126,7 +111,8 @@ export const scoringCardHooks = (scoring, updateSettings, defaultValue) => {
   } else if (loadedAttemptsNumber === defaultValue && isNil(defaultValue)) {
     loadedAttemptsNumber = '';
   }
-  const [attemptDisplayValue, setAttemptDisplayValue] = module.state.attemptDisplayValue(loadedAttemptsNumber);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [attemptDisplayValue, setAttemptDisplayValue] = useState(loadedAttemptsNumber);
 
   const handleUnlimitedChange = (event) => {
     const isUnlimited = event.target.checked;
@@ -193,7 +179,7 @@ export const scoringCardHooks = (scoring, updateSettings, defaultValue) => {
 };
 
 export const useAnswerSettings = (showAnswer, updateSettings) => {
-  const [showAttempts, setShowAttempts] = module.state.showAttempts(false);
+  const [showAttempts, setShowAttempts] = useState(false);
 
   const numberOfAttemptsChoice = [
     ShowAnswerTypesKeys.AFTER_SOME_NUMBER_OF_ATTEMPTS,

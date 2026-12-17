@@ -1,5 +1,4 @@
 import React from 'react';
-import { connect } from 'react-redux';
 import PropTypes from 'prop-types';
 
 import {
@@ -9,12 +8,13 @@ import {
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { getConfig } from '@edx/frontend-platform';
-import { actions, selectors } from '../../data/redux';
-import { RequestKeys } from '../../data/constants/requests';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { useEditorBlock } from '@src/editors/data/apiHooks';
 
 import EditorContainer from '../EditorContainer';
 import RawEditor from '../../sharedComponents/RawEditor';
 import * as hooks from './hooks';
+import { usePickableImages } from '@src/editors/sharedComponents/ImageUploadModal/usePickableImages';
 import messages from './messages';
 import TinyMceWidget from '../../sharedComponents/TinyMceWidget';
 import { useEditorRef, replaceStaticWithAsset } from '../../sharedComponents/TinyMceWidget/hooks';
@@ -22,20 +22,21 @@ import { useEditorRef, replaceStaticWithAsset } from '../../sharedComponents/Tin
 const TextEditor = ({
   onClose,
   returnFunction,
-  // redux
-  showRawEditor,
-  blockValue,
-  blockId,
-  blockFailed,
-  initializeEditor,
-  blockFinished,
-  learningContextId,
-  images,
-  isLibrary,
 }) => {
   const intl = useIntl();
+  const {
+    blockId,
+    learningContextId,
+    isLibrary,
+    shouldCreateBlock,
+  } = useEditorContext();
+  const block = useEditorBlock();
+  const images = usePickableImages();
   const { editorRef, refReady, setEditorRef } = useEditorRef();
-  const initialContent = blockValue ? blockValue.data.data : '';
+  const showRawEditor = block.data?.metadata?.editor === 'raw';
+  const blockFailed = block.isError;
+  const blockFinished = shouldCreateBlock || block.isSuccess || block.isError;
+  const initialContent = block.data?.data ?? '';
   const newContent = replaceStaticWithAsset({
     initialContent,
     learningContextId,
@@ -53,7 +54,7 @@ const TextEditor = ({
       return (
         <RawEditor
           editorRef={editorRef}
-          content={blockValue}
+          content={initialContent}
         />
       );
     }
@@ -65,7 +66,7 @@ const TextEditor = ({
         setEditorRef={setEditorRef}
         minHeight={500}
         maxHeight={500}
-        initializeEditor={initializeEditor}
+        initializeEditor={hooks.nullMethod}
         {...{
           images,
           isLibrary,
@@ -104,42 +105,11 @@ const TextEditor = ({
   );
 };
 TextEditor.defaultProps = {
-  blockValue: null,
-  blockFinished: null,
   returnFunction: null,
 };
 TextEditor.propTypes = {
   onClose: PropTypes.func.isRequired,
   returnFunction: PropTypes.func,
-  // redux
-  blockValue: PropTypes.shape({
-    data: PropTypes.shape({ data: PropTypes.string }),
-  }),
-  blockId: PropTypes.string,
-  blockFailed: PropTypes.bool.isRequired,
-  initializeEditor: PropTypes.func.isRequired,
-  showRawEditor: PropTypes.bool.isRequired,
-  blockFinished: PropTypes.bool,
-  learningContextId: PropTypes.string, // This should be required but is NULL when the store is in initial state :/
-  images: PropTypes.shape({}).isRequired,
-  isLibrary: PropTypes.bool.isRequired,
 };
 
-export const mapStateToProps = (state) => ({
-  blockValue: selectors.app.blockValue(state),
-  blockFailed: selectors.requests.isFailed(state, { requestKey: RequestKeys.fetchBlock }),
-  blockId: selectors.app.blockId(state),
-  showRawEditor: selectors.app.showRawEditor(state),
-  blockFinished: selectors.app.shouldCreateBlock(state)
-    || selectors.requests.isFinished(state, { requestKey: RequestKeys.fetchBlock }),
-  learningContextId: selectors.app.learningContextId(state),
-  images: selectors.app.images(state),
-  isLibrary: selectors.app.isLibrary(state),
-});
-
-export const mapDispatchToProps = {
-  initializeEditor: actions.app.initializeEditor,
-};
-
-export const TextEditorInternal = TextEditor; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(TextEditor);
+export default TextEditor;

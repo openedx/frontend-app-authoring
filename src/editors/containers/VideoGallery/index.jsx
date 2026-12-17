@@ -7,29 +7,23 @@ import {
   StandardModal,
 } from '@openedx/paragon';
 import { useSearchParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { selectors } from '../../data/redux';
+import { useVideos } from '@src/editors/data/apiHooks';
+import SelectionModal from '@src/editors/sharedComponents/SelectionModal';
+import videoThumbnail from '@src/editors/data/images/videoThumbnail.svg';
+import VideoUploadEditor from '@src/editors/containers/VideoUploadEditor';
+import VideoEditor from '@src/editors/containers/VideoEditor';
 import * as hooks from './hooks';
-import SelectionModal from '../../sharedComponents/SelectionModal';
 import { acceptedImgKeys } from './utils';
 import messages from './messages';
-import { RequestKeys } from '../../data/constants/requests';
-import videoThumbnail from '../../data/images/videoThumbnail.svg';
-import VideoUploadEditor from '../VideoUploadEditor';
-import VideoEditor from '../VideoEditor';
 
 const VideoGallery = ({ returnFunction, onCancel }) => {
   const intl = useIntl();
-  const rawVideos = useSelector(selectors.app.videos);
-  const isLoaded = useSelector(
-    (state) => selectors.requests.isFinished(state, { requestKey: RequestKeys.fetchVideos }),
-  );
-  const isFetchError = useSelector(
-    (state) => selectors.requests.isFailed(state, { requestKey: RequestKeys.fetchVideos }),
-  );
-  const isUploadError = useSelector(
-    (state) => selectors.requests.isFailed(state, { requestKey: RequestKeys.uploadVideo }),
-  );
+  const videosQuery = useVideos();
+  const rawVideos = videosQuery.data ?? [];
+  const isLoaded = videosQuery.isSuccess || videosQuery.isError;
+  const isFetchError = videosQuery.isError;
+  // Set by the upload modal: true once registering an upload with the course fails, false when the next one starts.
+  const [isUploadError, setIsUploadError] = React.useState(false);
   const videos = hooks.buildVideos({ rawVideos });
   const [isVideoUploadModalOpen, showVideoUploadModal, closeVideoUploadModal] = useToggle();
   const [isVideoEditorModalOpen, showVideoEditorModal, closeVideoEditorModal] = useToggle();
@@ -114,6 +108,7 @@ const VideoGallery = ({ returnFunction, onCancel }) => {
           <VideoUploadEditor
             onUpload={onVideoUpload}
             onClose={closeVideoUploadModal}
+            onUploadError={setIsUploadError}
           />
         </div>
       </StandardModal>

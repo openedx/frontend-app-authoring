@@ -1,21 +1,4 @@
-import { RequestStatus } from '../../data/constants';
-
 export const courseId = 'course-v1:edX+DemoX+Demo_Course';
-
-export const initialState = {
-  courseDetail: {
-    courseId,
-    status: 'sucessful',
-  },
-  courseChecklist: {
-    loadingStatus: {
-      launchChecklistStatus: RequestStatus.IN_PROGRESS,
-      bestPracticeChecklistStatus: RequestStatus.IN_PROGRESS,
-    },
-    launchData: {},
-    bestPracticesData: {},
-  },
-};
 
 export const generateCourseBestPracticesData = () => ({
   is_self_paced: false,

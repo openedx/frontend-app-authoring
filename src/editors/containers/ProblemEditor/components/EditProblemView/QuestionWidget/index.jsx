@@ -1,24 +1,20 @@
 import React from 'react';
-import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { getConfig } from '@edx/frontend-platform';
 
-import { selectors } from '@src/editors/data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { usePickableImages } from '@src/editors/sharedComponents/ImageUploadModal/usePickableImages';
 import TinyMceWidget from '@src/editors/sharedComponents/TinyMceWidget';
 import { useEditorRef, replaceStaticWithAsset } from '@src/editors/sharedComponents/TinyMceWidget/hooks';
 
+import { useProblemState } from '../../../ProblemStateContext';
 import messages from './messages';
 
-const QuestionWidget = ({
-  // redux
-  question,
-  learningContextId,
-  images,
-  isLibrary,
-  blockId,
-}) => {
+const QuestionWidget = () => {
   const intl = useIntl();
+  const { learningContextId, isLibrary, blockId } = useEditorContext();
+  const images = usePickableImages();
+  const { state: { question } } = useProblemState();
   const { editorRef, refReady, setEditorRef } = useEditorRef();
   const initialContent = question;
   const newContent = replaceStaticWithAsset({
@@ -55,21 +51,4 @@ const QuestionWidget = ({
   );
 };
 
-QuestionWidget.propTypes = {
-  // redux
-  question: PropTypes.string.isRequired,
-  learningContextId: PropTypes.string.isRequired,
-  images: PropTypes.shape({}).isRequired,
-  isLibrary: PropTypes.bool.isRequired,
-  blockId: PropTypes.string.isRequired,
-};
-export const mapStateToProps = (state) => ({
-  question: selectors.problem.question(state),
-  learningContextId: selectors.app.learningContextId(state),
-  images: selectors.app.images(state),
-  isLibrary: selectors.app.isLibrary(state),
-  blockId: selectors.app.blockId(state),
-});
-
-export const QuestionWidgetInternal = QuestionWidget; // For testing only
-export default connect(mapStateToProps)(QuestionWidget);
+export default QuestionWidget;

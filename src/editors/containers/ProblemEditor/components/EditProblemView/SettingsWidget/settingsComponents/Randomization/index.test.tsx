@@ -16,7 +16,8 @@ describe('RandomizationCard', () => {
   };
 
   const randomizationCardHooksProps = {
-    summary: { message: { id: 'defaultMessage', defaultMessage: 'sUmmary' } },
+    // The hook's summary is typed from its "Never" message, so a stand-in message needs a cast.
+    summary: { message: { id: 'defaultMessage', defaultMessage: 'sUmmary' } as any, values: {} },
     handleChange: jest.fn().mockName('randomizationCardHooks.handleChange'),
   };
 

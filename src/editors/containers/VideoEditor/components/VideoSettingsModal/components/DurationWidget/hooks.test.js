@@ -1,18 +1,7 @@
-import React from 'react';
+import { act, renderHook } from '@testing-library/react';
 
 import * as hooks from './hooks';
 import messages from '../messages';
-
-jest.mock('react', () => {
-  const updateState = jest.fn();
-  return {
-    ...jest.requireActual('react'),
-    updateState,
-    useState: jest.fn(val => [{ state: val }, (newVal) => updateState({ val, newVal })]),
-    useCallback: (cb, prereqs) => ({ useCallback: { cb, prereqs } }),
-    useEffect: jest.fn(),
-  };
-});
 
 let testMethod;
 const intl = {
@@ -34,116 +23,114 @@ const trickyDurations = [
   ['23:42:81', 23 * h + 42 * m + 81 * s],
 ];
 let props;
-const e = {
-  target: {
-    value: 'vAlUE',
-  },
-};
 
 describe('Video Settings DurationWidget hooks', () => {
   describe('durationWidget', () => {
-    const duration = {
-      startTime: '00:00:00',
-      stopTime: '00:00:10',
-    };
-    const updateField = jest.fn();
+    const duration = { startTime: 0, stopTime: 10000 };
+    let updateField;
+    const render = (initialDuration = duration) =>
+      renderHook(
+        ({ value }) => hooks.durationWidget({ duration: value, updateField }),
+        { initialProps: { value: initialDuration } },
+      );
+
     beforeEach(() => {
-      testMethod = hooks.durationWidget({ duration, updateField });
+      updateField = jest.fn();
+      document.activeElement.selectionStart = undefined;
     });
-    afterEach(() => {
-      jest.restoreAllMocks();
+
+    it('shows the duration as hh:mm:ss strings', () => {
+      const { result } = render();
+      expect(result.current.unsavedDuration).toEqual({ startTime: '00:00:00', stopTime: '00:00:10' });
     });
-    describe('behavior', () => {
-      describe('initialization', () => {
-        test('useEffect memoized on duration', () => {
-          hooks.durationWidget({ duration, updateField });
-          expect(React.useEffect).toHaveBeenCalled();
-          expect(React.useEffect.mock.calls[0][1]).toEqual([duration]);
-        });
-        test('calls setUnsavedDuration with durationString(duration)', () => {
-          hooks.durationWidget({ duration, updateField });
-          React.useEffect.mock.calls[0][0]();
-          expect(React.updateState).toHaveBeenCalled();
-        });
+    it('follows the duration when it changes', () => {
+      const { result, rerender } = render();
+      rerender({ value: { startTime: 5000, stopTime: 60000 } });
+      expect(result.current.unsavedDuration).toEqual({ startTime: '00:00:05', stopTime: '00:01:00' });
+    });
+    it('keeps typed input unsaved until blur', () => {
+      const { result } = render();
+      act(() => {
+        result.current.onChange('startTime')({ target: { value: '00:00:0' } });
       });
+      expect(result.current.unsavedDuration).toEqual({ startTime: '00:00:0', stopTime: '00:00:10' });
+      expect(updateField).not.toHaveBeenCalled();
     });
-    describe('returns', () => {
+    it('ignores typed input that is not a duration', () => {
+      const { result } = render();
+      act(() => {
+        result.current.onChange('startTime')({ target: { value: 'abc' } });
+      });
+      expect(result.current.unsavedDuration).toEqual({ startTime: '00:00:00', stopTime: '00:00:10' });
+    });
+    it('saves the field on blur', () => {
+      const { result } = render();
+      act(() => {
+        result.current.onBlur('startTime')({ target: { value: '00:00:05' } });
+      });
+      expect(updateField).toHaveBeenCalledWith({ duration: { startTime: 5000, stopTime: 10000 } });
+      expect(result.current.unsavedDuration).toEqual({ startTime: '00:00:05', stopTime: '00:00:10' });
+    });
+    it('drops a trailing colon on backspace at the end of the field', () => {
+      const { result } = render();
+      act(() => {
+        result.current.onChange('stopTime')({ target: { value: '00:' } });
+      });
+      document.activeElement.selectionStart = 3;
+      act(() => {
+        result.current.onKeyDown('stopTime')({ key: 'Backspace' });
+      });
+      expect(result.current.unsavedDuration.stopTime).toEqual('00');
+    });
+    describe('getTotalLabel', () => {
+      let testLabel;
       beforeEach(() => {
-        testMethod = hooks.durationWidget({ duration, updateField });
+        testLabel = render().result.current.getTotalLabel;
       });
-      afterEach(() => {
-        jest.restoreAllMocks();
+      it('returns fullVideoLength message when no startTime and no stop Time are set', () => {
+        expect(testLabel({
+          durationString: {},
+          subtitle: true,
+          intl,
+        })).toEqual(messages.fullVideoLength);
       });
-      describe('unsavedDuration, defaulted to duration', () => {
-        it('should default unsavedDuration to duration', () => {
-          expect(testMethod.unsavedDuration).toEqual({ state: hooks.durationString(duration) });
-        });
+      it('returns startAt message for subtitle when only startTime is set', () => {
+        expect(testLabel({
+          durationString: {
+            startTime: '00:00:00',
+          },
+          subtitle: true,
+          intl,
+        })).toEqual(messages.startsAt);
       });
-      describe('onBlur', () => {
-        it('calls updateDuration on blur', () => {
-          jest.spyOn(hooks, 'updateDuration').mockImplementation(jest.fn());
-          testMethod.onBlur('IndEX')(e);
-          expect(hooks.updateDuration).toHaveBeenCalled();
-        });
+      it('returns null for widget (not subtitle) when there only startTime is set', () => {
+        expect(testLabel({
+          durationString: {
+            startTime: '00:00:00',
+          },
+          subtitle: false,
+          intl,
+        })).toEqual(null);
       });
-      describe('onChange', () => {
-        it('calls updateState on change', () => {
-          testMethod.onChange('IndEX')(e);
-          expect(React.updateState).toHaveBeenCalled();
-        });
+      it('returns total message when at least stopTime is set', () => {
+        expect(testLabel({
+          durationString: {
+            startTime: '00:00:00',
+            stopTime: '00:00:10',
+          },
+          subtitle: false,
+          intl,
+        })).toEqual(messages.total);
       });
-      describe('onKeyDown', () => {
-        it('calls updateState on key down', () => {
-          testMethod.onKeyDown('iNDex')(e);
-          expect(React.updateState).toHaveBeenCalled();
-        });
-      });
-      describe('getTotalLabel', () => {
-        it('returns fullVideoLength message when no startTime and no stop Time are set', () => {
-          expect(testMethod.getTotalLabel({
-            durationString: {},
-            subtitle: true,
-            intl,
-          })).toEqual(messages.fullVideoLength);
-        });
-        it('returns startAt message for subtitle when only startTime is set', () => {
-          expect(testMethod.getTotalLabel({
-            durationString: {
-              startTime: '00:00:00',
-            },
-            subtitle: true,
-            intl,
-          })).toEqual(messages.startsAt);
-        });
-        it('returns null for widget (not subtitle) when there only startTime is set', () => {
-          expect(testMethod.getTotalLabel({
-            durationString: {
-              startTime: '00:00:00',
-            },
-            subtitle: false,
-            intl,
-          })).toEqual(null);
-        });
-        it('returns total message when at least stopTime is set', () => {
-          expect(testMethod.getTotalLabel({
-            durationString: {
-              startTime: '00:00:00',
-              stopTime: '00:00:10',
-            },
-            subtitle: false,
-            intl,
-          })).toEqual(messages.total);
-        });
-        it('returns custom message when at least stopTime is set and subtitle is true', () => {
-          expect(testMethod.getTotalLabel({
-            durationString: {
-              startTime: '00:00:00',
-              stopTime: '00:00:10',
-            },
-            subtitle: true,
-            intl,
-          })).toEqual(messages.custom);
-        });
+      it('returns custom message when at least stopTime is set and subtitle is true', () => {
+        expect(testLabel({
+          durationString: {
+            startTime: '00:00:00',
+            stopTime: '00:00:10',
+          },
+          subtitle: true,
+          intl,
+        })).toEqual(messages.custom);
       });
     });
   });

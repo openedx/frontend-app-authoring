@@ -7,10 +7,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render } from '@testing-library/react';
 
 import { apiUrls } from '../data/api';
-import initializeStore from '../../store';
 import TaxonomyDetailPage from './TaxonomyDetailPage';
 
-let store;
 const mockNavigate = jest.fn();
 const mockMutate = jest.fn();
 let axiosMock;
@@ -33,7 +31,7 @@ jest.mock('../tag-list/TagListTable', () => jest.fn(() => <>Mock TagListTable</>
 const queryClient = new QueryClient();
 
 const RootWrapper = () => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <TaxonomyDetailPage />
@@ -52,7 +50,6 @@ describe('<TaxonomyDetailPage />', () => {
         roles: [],
       },
     });
-    store = initializeStore();
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });
 

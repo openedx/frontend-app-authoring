@@ -39,7 +39,7 @@ const noBlock = () => Promise.reject(new Error('No block id'));
 export const useGameSettings = (block: BlockRef | null) => {
   const mountId = React.useId();
   return useQuery({
-    queryKey: ['xblockGamesEditor', 'settings', block?.blockId, block?.studioEndpointUrl, mountId],
+    queryKey: ['xblockGamesEditor', 'settings', block?.blockId, mountId],
     queryFn: async () => (await api.getSettings(block as BlockRef)).data,
     enabled: !!block,
     networkMode,

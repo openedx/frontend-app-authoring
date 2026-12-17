@@ -15,7 +15,7 @@ describe('GeneralFeedbackCard', () => {
   };
 
   const randomizationCardHooksProps = {
-    summary: { message: { defaultMessage: 'sUmmary' } },
+    summary: { message: { id: 'sUmmary', defaultMessage: 'sUmmary', description: 'sUmmary' }, values: {}, intl: true },
     handleChange: jest.fn().mockName('randomizationCardHooks.handleChange'),
   };
 

@@ -196,11 +196,13 @@ export const hasValidDimensions = ({ width, height }) => {
   return true;
 };
 
+/** resampleFile({ file, videoId, addVideoThumbnail })
+ * Reads an image file and calls `addVideoThumbnail({ videoId, file })` with it,
+ * resampled first if its dimensions are not valid for a thumbnail.
+ */
 export const resampleFile = ({
   file,
-  dispatch,
   videoId,
-  courseId,
   addVideoThumbnail,
 }) => {
   const reader = new FileReader();
@@ -212,9 +214,9 @@ export const resampleFile = ({
       const height = image.naturalHeight;
       if (!hasValidDimensions({ width, height })) {
         const resampledFile = resampleImage({ image, filename: file.name });
-        dispatch(addVideoThumbnail({ courseId, videoId, file: resampledFile }));
+        addVideoThumbnail({ videoId, file: resampledFile });
       } else {
-        dispatch(addVideoThumbnail({ courseId, videoId, file }));
+        addVideoThumbnail({ videoId, file });
       }
     };
   };

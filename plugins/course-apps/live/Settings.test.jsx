@@ -3,6 +3,8 @@ import {
   act,
   fireEvent,
   waitFor,
+  screen,
+  within,
   queryByRole,
   queryByTestId,
   queryByText,
@@ -12,7 +14,7 @@ import {
 } from 'CourseAuthoring/testUtils';
 
 import ReactDOM from 'react-dom';
-import { executeThunk } from 'CourseAuthoring/utils';
+import userEvent from '@testing-library/user-event';
 import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
 
 import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
@@ -24,13 +26,13 @@ import {
   configurationProviders,
 } from './factories/mockApiResponses';
 
-import { fetchLiveConfiguration, fetchLiveProviders } from './data/thunks';
-import { providerConfigurationApiUrl, providersApiUrl } from './data/api';
+import { getLiveConfigurationUrl, getLiveProvidersUrl } from './data/api';
 import messages from './messages';
 
 let axiosMock;
+let queryClient;
 let container;
-let store;
+let onClose;
 const liveSettingsUrl = `/course/${courseId}/pages-and-resources/live/settings`;
 
 // Modal creates a portal. Overriding ReactDOM.createPortal allows portals to be tested in jest.
@@ -42,7 +44,7 @@ const renderComponent = () => {
   const wrapper = render(
     <CourseAuthoringProvider courseId={courseId}>
       <PagesAndResourcesProvider courseId={courseId}>
-        <LiveSettings onClose={() => {}} />
+        <LiveSettings onClose={onClose} />
       </PagesAndResourcesProvider>
     </CourseAuthoringProvider>,
     {
@@ -56,29 +58,28 @@ const renderComponent = () => {
     },
   );
   container = wrapper.container;
+  return wrapper;
 };
 
-const mockStore = async ({
+const mockLiveApi = ({
   usernameSharing = false,
   emailSharing = false,
   enabled = true,
   piiSharingAllowed = true,
 }) => {
-  const fetchProviderConfigUrl = `${providersApiUrl}/${courseId}/`;
-  const fetchLiveConfigUrl = `${providerConfigurationApiUrl}/${courseId}/`;
-
-  axiosMock.onGet(fetchProviderConfigUrl).reply(200, configurationProviders(emailSharing, usernameSharing));
-  axiosMock.onGet(fetchLiveConfigUrl).reply(200, generateLiveConfigurationApiResponse(enabled, piiSharingAllowed));
-
-  await executeThunk(fetchLiveProviders(courseId), store.dispatch);
-  await executeThunk(fetchLiveConfiguration(courseId), store.dispatch);
+  axiosMock.onGet(getLiveProvidersUrl(courseId)).reply(200, configurationProviders(emailSharing, usernameSharing));
+  axiosMock.onGet(getLiveConfigurationUrl(courseId)).reply(
+    200,
+    generateLiveConfigurationApiResponse(enabled, piiSharingAllowed),
+  );
 };
 
 describe('LiveSettings', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
-    store = mocks.reduxStore;
     axiosMock = mocks.axiosMock;
+    queryClient = mocks.queryClient;
+    onClose = jest.fn();
 
     axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, {
       courseId,
@@ -101,18 +102,20 @@ describe('LiveSettings', () => {
   });
 
   test('Live Configuration modal is visible', async () => {
+    mockLiveApi({});
     renderComponent();
     expect(queryByRole(container, 'dialog')).toBeVisible();
   });
 
   test('Displays "Configure Live" heading', async () => {
+    mockLiveApi({});
     renderComponent();
     const headingElement = queryByTestId(container, 'modal-title');
     expect(headingElement).toHaveTextContent(messages.heading.defaultMessage);
   });
 
   test('Displays title, helper text and badge when live configuration button is enabled', async () => {
-    await mockStore({ enabled: true });
+    mockLiveApi({ enabled: true });
     renderComponent();
 
     await waitFor(() => expect(container.querySelector('label[for="enable-live-toggle"]')).not.toBeNull());
@@ -126,7 +129,7 @@ describe('LiveSettings', () => {
   });
 
   test('Displays title, helper text and hides badge when live configuration button is disabled', async () => {
-    await mockStore({ enabled: false, piiSharingAllowed: false });
+    mockLiveApi({ enabled: false, piiSharingAllowed: false });
     renderComponent();
 
     await waitFor(() => expect(container.querySelector('label[for="enable-live-toggle"]')).not.toBeNull());
@@ -139,7 +142,7 @@ describe('LiveSettings', () => {
   });
 
   test('Displays provider heading, helper text and all providers', async () => {
-    await mockStore({
+    mockLiveApi({
       enabled: true,
       piiSharingAllowed: true,
       usernameSharing: false,
@@ -161,9 +164,7 @@ describe('LiveSettings', () => {
   });
 
   test('Unable to save error should be shown on submission if a field is empty', async () => {
-    const apiDefaultResponse = generateLiveConfigurationApiResponse(true, true);
-    apiDefaultResponse.lti_configuration.lti_1p1_client_key = '';
-    await mockStore({ emailSharing: false, piiSharingAllowed: false });
+    mockLiveApi({ emailSharing: false, piiSharingAllowed: false });
     renderComponent();
 
     const spinner = getByRole(container, 'status');
@@ -175,5 +176,109 @@ describe('LiveSettings', () => {
       await act(async () => fireEvent.click(saveButton));
       expect(queryByRole(container, 'alert')).toBeVisible();
     });
+  });
+
+  test.each([
+    ['providers', getLiveProvidersUrl],
+    ['configuration', getLiveConfigurationUrl],
+  ])('Shows an error and no form when the %s fail to load', async (_name, getFailingUrl) => {
+    mockLiveApi({});
+    axiosMock.onGet(getFailingUrl(courseId)).reply(500);
+    renderComponent();
+
+    const errorAlert = await screen.findByRole('alert');
+    expect(within(errorAlert).getByText(/We encountered a technical error when loading this page/)).toBeVisible();
+    expect(container.querySelector('input[name="consumerKey"]')).not.toBeInTheDocument();
+    expect(screen.queryByText('Save')).not.toBeInTheDocument();
+  });
+
+  test('Saves the settings and closes the modal', async () => {
+    const user = userEvent.setup();
+    mockLiveApi({ emailSharing: true });
+    axiosMock.onPost(getLiveConfigurationUrl(courseId)).reply(200, generateLiveConfigurationApiResponse(true, true));
+    renderComponent();
+
+    const consumerKey = await screen.findByDisplayValue('consumer_key');
+    await user.clear(consumerKey);
+    await user.type(consumerKey, 'new_key');
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(axiosMock.history.post).toHaveLength(1);
+    expect(JSON.parse(axiosMock.history.post[0].data)).toEqual({
+      enabled: true,
+      lti_configuration: {
+        lti_1p1_client_key: 'new_key',
+        lti_1p1_client_secret: 'secret_key',
+        lti_1p1_launch_url: 'https://launch-url.com',
+        lti_config: {
+          additional_parameters: {
+            custom_instructor_email: 'launch@email.com',
+          },
+        },
+        version: 'lti_1p1',
+      },
+      provider_type: 'zoom',
+      pii_sharing_allowed: true,
+      free_tier: false,
+    });
+  });
+
+  test('Shows an error and keeps the modal open when saving fails', async () => {
+    const user = userEvent.setup();
+    mockLiveApi({ emailSharing: true });
+    axiosMock.onPost(getLiveConfigurationUrl(courseId)).reply(500);
+    renderComponent();
+
+    await screen.findByDisplayValue('consumer_key');
+    await user.click(screen.getByText('Save'));
+
+    expect(await screen.findByText('We couldn\'t apply your changes.')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('consumer_key')).toBeInTheDocument();
+  });
+
+  test('Loads the settings again every time the modal is opened', async () => {
+    // Like the app, where queries stay fresh for an hour.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 60 * 60_000 } });
+    mockLiveApi({ enabled: true });
+    const { unmount } = renderComponent();
+    await screen.findByDisplayValue('consumer_key');
+    expect(screen.getByTestId('enable-badge')).toHaveTextContent('Enabled');
+    unmount();
+    // Let the cache drop the queries the closed modal no longer uses, as it does between closing and
+    // opening the modal again in the app.
+    await act(() =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      })
+    );
+
+    // Live can be turned off from another tab, or by another user.
+    mockLiveApi({ enabled: false });
+    renderComponent();
+
+    await screen.findByDisplayValue('consumer_key');
+    expect(screen.queryByTestId('enable-badge')).not.toBeInTheDocument();
+    expect(axiosMock.history.get.filter(({ url }) => url === getLiveConfigurationUrl(courseId))).toHaveLength(2);
+    expect(axiosMock.history.get.filter(({ url }) => url === getLiveProvidersUrl(courseId))).toHaveLength(2);
+  });
+
+  test('Keeps unsaved values when switching provider and back', async () => {
+    const user = userEvent.setup();
+    mockLiveApi({ emailSharing: true });
+    renderComponent();
+
+    const consumerKey = await screen.findByDisplayValue('consumer_key');
+    await user.clear(consumerKey);
+    await user.type(consumerKey, 'edited_key');
+
+    await user.click(screen.getByRole('button', { name: 'BigBlueButton' }));
+    expect(await screen.findByTestId('plansDropDown')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('edited_key')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Zoom' }));
+    expect(await screen.findByDisplayValue('edited_key')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('https://launch-url.com')).toBeInTheDocument();
   });
 });

@@ -1,65 +1,66 @@
 import React from 'react';
 import { screen, initializeMocks, within } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
-import { editorRender } from '@src/editors/editorTestRender';
-import { thunkActions } from '@src/editors/data/redux';
-import { ProblemEditorContextProvider } from '../../ProblemEditorContext';
+import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
+import { renderWithProblemState } from '../../../../problemEditorTestUtils';
 import SwitchEditorCard from './SwitchEditorCard';
 
-const switchEditorSpy = jest.spyOn(thunkActions.problem, 'switchEditor');
-
-describe('SwitchEditorCard - markdown', () => {
-  const baseProps = {
-    problemType: 'stringresponse',
-    editorType: 'markdown',
-  };
-  const editorRef = { current: null };
-
-  const renderSwitchEditorCard = (overrideProps = {}) =>
-    editorRender(
-      <ProblemEditorContextProvider editorRef={editorRef}>
-        <SwitchEditorCard {...baseProps} {...overrideProps} />
-      </ProblemEditorContextProvider>,
-    );
-
+describe('SwitchEditorCard', () => {
   beforeEach(() => {
     initializeMocks();
+    window.scrollTo = jest.fn();
   });
 
-  test('renders SwitchEditorCard', async () => {
-    // The markdown editor is not currently active (default)
+  describe('markdown', () => {
+    const renderSwitchEditorCard = (problemType: string = ProblemTypeKeys.TEXTINPUT) =>
+      renderWithProblemState(<SwitchEditorCard problemType={problemType} editorType="markdown" />, {
+        problemState: { problemType: problemType as any, rawMarkdown: '## Problem' },
+      });
 
-    renderSwitchEditorCard();
-    const user = userEvent.setup();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const switchButton = screen.getByRole('button', { name: 'Switch to markdown editor' });
-    expect(switchButton).toBeInTheDocument();
-    await user.click(switchButton);
-    // A confirmation dialog is shown:
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    test('asks for confirmation before switching', async () => {
+      const user = userEvent.setup();
+      renderSwitchEditorCard();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Switch to markdown editor' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    test('switches to the markdown editor when confirmed', async () => {
+      const user = userEvent.setup();
+      const { getProblemState } = renderSwitchEditorCard();
+      await user.click(screen.getByRole('button', { name: 'Switch to markdown editor' }));
+      const modal = screen.getByRole('dialog');
+      expect(getProblemState().isMarkdownEditorEnabled).toBe(false);
+      await user.click(within(modal).getByRole('button', { name: 'Switch to markdown editor' }));
+      expect(getProblemState().isMarkdownEditorEnabled).toBe(true);
+      expect(window.scrollTo).toHaveBeenCalled();
+    });
+
+    test('renders nothing for advanced problemType', () => {
+      renderSwitchEditorCard(ProblemTypeKeys.ADVANCED);
+      expect(screen.queryByRole('button', { name: 'Switch to markdown editor' })).not.toBeInTheDocument();
+    });
   });
 
-  test('calls switchEditor function when confirm button is clicked', async () => {
-    // The markdown editor is not currently active (default)
-
-    renderSwitchEditorCard();
-    const user = userEvent.setup();
-    const switchButton = screen.getByRole('button', { name: 'Switch to markdown editor' });
-    expect(switchButton).toBeInTheDocument();
-    await user.click(switchButton);
-
-    const modal = screen.getByRole('dialog');
-    const confirmButton = within(modal).getByRole('button', { name: 'Switch to markdown editor' });
-    expect(confirmButton).toBeInTheDocument();
-    expect(switchEditorSpy).not.toHaveBeenCalled();
-    await user.click(confirmButton);
-    expect(switchEditorSpy).toHaveBeenCalledWith('markdown', editorRef);
-    // Markdown editor would now be active.
-  });
-
-  test('renders nothing for advanced problemType', () => {
-    const { container } = renderSwitchEditorCard({ problemType: 'advanced' });
-    const reduxWrapper = container.firstChild as HTMLElement | null;
-    expect(reduxWrapper?.innerHTML).toBe('');
+  describe('advanced', () => {
+    test('switches from the markdown editor to the advanced editor, converting the markdown', async () => {
+      const user = userEvent.setup();
+      const editorRef = { current: { state: { doc: { toString: () => 'Some markdown' } } } };
+      const { getProblemState } = renderWithProblemState(
+        <SwitchEditorCard problemType={ProblemTypeKeys.TEXTINPUT} editorType="advanced" />,
+        {
+          editorRef,
+          problemState: { problemType: ProblemTypeKeys.TEXTINPUT, isMarkdownEditorEnabled: true },
+        },
+      );
+      await user.click(screen.getByRole('button', { name: 'Switch to advanced editor' }));
+      const modal = screen.getByRole('dialog');
+      await user.click(within(modal).getByRole('button', { name: 'Switch to advanced editor' }));
+      expect(getProblemState()).toEqual(expect.objectContaining({
+        problemType: ProblemTypeKeys.ADVANCED,
+        rawOLX: '<problem>\n<p>Some markdown</p>\n</problem>',
+        isMarkdownEditorEnabled: false,
+      }));
+    });
   });
 });

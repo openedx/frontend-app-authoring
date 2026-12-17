@@ -1,50 +1,25 @@
 // Note: there is no Editor.test.tsx. This component only works together with
 // <EditorPage> as its parent, so they are tested together in EditorPage.test.tsx
 import React from 'react';
-import { useDispatch } from 'react-redux';
-
-import * as hooks from './hooks';
 
 import supportedEditors from './supportedEditors';
 import type { EditorComponent } from './EditorComponent';
 import AdvancedEditor from './AdvancedEditor';
+import { PendingImagesProvider } from './sharedComponents/ImageUploadModal/PendingImagesContext';
 
 export interface Props extends EditorComponent {
   blockType: string;
-  blockId: string | null;
-  learningContextId: string | null;
-  lmsEndpointUrl: string | null;
-  studioEndpointUrl: string | null;
+  blockId: string;
 }
 
 const Editor: React.FC<Props> = ({
-  learningContextId,
   blockType,
   blockId,
-  lmsEndpointUrl,
-  studioEndpointUrl,
   onClose = null,
   returnFunction = null,
   extraProps,
 }) => {
-  const dispatch = useDispatch();
-  const loading = hooks.useInitializeApp({
-    dispatch,
-    data: {
-      blockId,
-      blockType,
-      learningContextId,
-      lmsEndpointUrl,
-      studioEndpointUrl,
-    },
-  });
-
   const EditorComponent = supportedEditors[blockType];
-
-  // Do not load editor until everything is initialized.
-  if (loading) {
-    return null;
-  }
 
   if (EditorComponent === undefined && blockId) {
     return (
@@ -55,7 +30,11 @@ const Editor: React.FC<Props> = ({
     );
   }
 
-  return <EditorComponent {...{ onClose, returnFunction, extraProps }} />;
+  return (
+    <PendingImagesProvider>
+      <EditorComponent {...{ onClose, returnFunction, extraProps }} />
+    </PendingImagesProvider>
+  );
 };
 
 export default Editor;

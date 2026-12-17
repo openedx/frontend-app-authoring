@@ -1,47 +1,32 @@
-import { useEffect } from 'react';
-import { MockUseState } from '../../../../../../../testUtils';
+import { renderHook } from '@testing-library/react';
 import messages from './messages';
 import * as hooks from './hooks';
 
-jest.mock('react', () => {
-  const updateState = jest.fn();
-  return {
-    updateState,
-    useEffect: jest.fn(),
-    useState: jest.fn(val => [{ state: val }, (newVal) => updateState({ val, newVal })]),
-  };
-});
-
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  defineMessages: m => m,
-}));
-
-const state = new MockUseState(hooks);
-
-describe('Problem settings hooks', () => {
-  let output;
+describe('generalFeedbackHooks', () => {
   let updateSettings;
-  let generalFeedback;
+  const render = (generalFeedback) =>
+    renderHook(
+      ({ value }) => hooks.generalFeedbackHooks(value, updateSettings),
+      { initialProps: { value: generalFeedback } },
+    );
+
   beforeEach(() => {
     updateSettings = jest.fn();
-    generalFeedback = 'sOmE_vAlUe';
-    state.mock();
   });
-  afterEach(() => {
-    state.restore();
-    useEffect.mockClear();
+
+  test('summarizes missing feedback with a message', () => {
+    const { result } = render('');
+    expect(result.current.summary).toEqual({ message: messages.noGeneralFeedbackSummary, values: {}, intl: true });
   });
-  describe('Show advanced settings', () => {
-    beforeEach(() => {
-      output = hooks.generalFeedbackHooks(generalFeedback, updateSettings);
-    });
-    test('default state is false', () => {
-      expect(output.summary.message).toEqual(messages.noGeneralFeedbackSummary);
-    });
-    test('showAdvancedCards sets state to true', () => {
-      const mockEvent = { target: { value: 'sOmE_otheR_ValUe' } };
-      output.handleChange(mockEvent);
-      expect(updateSettings).toHaveBeenCalledWith({ generalFeedback: mockEvent.target.value });
-    });
+  test('summarizes feedback with the feedback itself, following changes', () => {
+    const { result, rerender } = render('sOmE_vAlUe');
+    expect(result.current.summary).toEqual({ message: 'sOmE_vAlUe', values: {}, intl: false });
+    rerender({ value: '' });
+    expect(result.current.summary).toEqual({ message: messages.noGeneralFeedbackSummary, values: {}, intl: true });
+  });
+  test('handleChange saves the typed feedback', () => {
+    const { result } = render('sOmE_vAlUe');
+    result.current.handleChange({ target: { value: 'sOmE_otheR_ValUe' } });
+    expect(updateSettings).toHaveBeenCalledWith({ generalFeedback: 'sOmE_otheR_ValUe' });
   });
 });

@@ -6,8 +6,7 @@ import React, {
 } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSelector } from 'react-redux';
-import { selectors } from '@src/editors/data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
 import { useBlockHandlerData } from './api';
 
 export interface PdfState {
@@ -56,7 +55,7 @@ export const PdfBlockContextProvider: React.FC<{ blockId: string; children: Reac
     handlerName: 'load_pdf',
     defaultData,
   });
-  const isLibrary = useSelector(selectors.app.isLibrary);
+  const { isLibrary } = useEditorContext();
 
   const queryClient = useQueryClient();
   // Drop state on unmount so that when we open again we have revised state.
@@ -71,9 +70,8 @@ export const PdfBlockContextProvider: React.FC<{ blockId: string; children: Reac
     // before. Additionally, the stale flag won't get properly cleared due to the race
     // conditions for the remount.
     //
-    // We can't invalidate on mutation because the rest of the saving code still relies on
-    // thunks. That means the code that would invalidate this is squirreled away somewhere
-    // arcane where we can't pull the QueryClient from the context hook.
+    // Saving does not invalidate this query either: the editor shell saves through
+    // `useSaveBlock()`, which only invalidates the keys under `editorQueryKeys.block()`.
     //
     // Forcing a unique ID appears to be the most practical workaround.
     const queryKey = ['blockHandlerData', blockId, uniqueId, 'load_pdf'];

@@ -8,8 +8,6 @@ import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { courseSectionVerticalMock } from '@src/course-unit/__mocks__';
 import { getCourseSectionVerticalApiUrl } from '@src/course-unit/data/api';
-import { fetchCourseSectionVerticalData } from '@src/course-unit/data/thunk';
-import { executeThunk } from '@src/utils';
 import { AddSidebar } from './AddSidebar';
 import { UnitSidebarProvider } from './UnitSidebarContext';
 
@@ -51,19 +49,12 @@ const blockId = courseSectionVerticalMock.xblock_info.id;
 const renderComponent = async (customSectionVerticalMock?: any) => {
   const mocks = initializeMocks();
   const axiosMock = mocks.axiosMock;
-  const store = mocks.reduxStore;
 
   const mockData = customSectionVerticalMock || courseSectionVerticalMock;
 
   axiosMock
     .onGet(getCourseSectionVerticalApiUrl(blockId))
     .reply(200, mockData);
-
-  // Execute the thunk to populate the Redux store
-  await executeThunk(
-    fetchCourseSectionVerticalData(blockId, courseId),
-    store.dispatch,
-  );
 
   return render(
     <IframeProvider>

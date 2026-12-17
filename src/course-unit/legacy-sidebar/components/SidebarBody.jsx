@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import { Card, Stack } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import classNames from 'classnames';
-import { getCourseUnitData } from '../../data/selectors';
+import { useCourseUnitXBlockInfo } from '../../data/apiHooks';
 import { getPublishInfo } from '../utils';
 import messages from '../messages';
 import ReleaseInfoComponent from './ReleaseInfoComponent';
@@ -16,13 +16,15 @@ const SidebarBody = ({
   visibleToStaffOnly,
 }) => {
   const intl = useIntl();
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
   const {
     editedOn,
     editedBy,
     hasChanges,
     publishedBy,
     publishedOn,
-  } = useSelector(getCourseUnitData);
+  } = unitData ?? {};
 
   return (
     <Card.Body

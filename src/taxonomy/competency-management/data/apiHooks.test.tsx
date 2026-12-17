@@ -35,7 +35,7 @@ const courseKeys = ['course-v1:OrgX+CS101+2024', 'course-v1:OrgX+CS102+2024'];
 
 /** The criteria-groups wire body for no groups, and what the hook hands back for it once camel-cased. */
 const emptyGroupsBody = { groups: [], criteria: [], criteria_count: 0, total_criteria_count: 0 };
-const emptyGroupsData = { groups: [], criteria: [], criteriaCount: 0, totalCriteriaCount: 0 };
+const emptyGroupsData = { groups: [], criteria: [], archivedCourseKeys: [], criteriaCount: 0, totalCriteriaCount: 0 };
 
 // Any criteria-groups request, whatever its tag id.
 const criteriaGroupsRequests = (axiosMock: ReturnType<typeof initializeMocks>['axiosMock']) => (
@@ -415,6 +415,27 @@ describe('useDeleteCompetencyCriterion', () => {
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
   });
 
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the delete %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const deleteRequest = axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 101));
+    if (status) {
+      deleteRequest.reply(status);
+    } else {
+      deleteRequest.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyCriterion);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, criterionId: 101 })).rejects.toBeDefined();
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
+  });
+
   it('drops an inactive scoped page from the cache, so a page revisited later cannot show the removed criterion', async () => {
     const { axiosMock, queryClient } = initializeMocks();
     const otherPageKey = competencyQueryKeys.competencyCriteriaGroups(tagId, ['course-v1:OrgX+CS201+2024']);
@@ -456,6 +477,27 @@ describe('useDeleteCompetencyCriteriaGroup', () => {
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the delete %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const deleteRequest = axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10));
+    if (status) {
+      deleteRequest.reply(status);
+    } else {
+      deleteRequest.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyCriteriaGroup);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10 })).rejects.toBeDefined();
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
   });
 
   it('stays pending until the refetch of an active groups query has landed', async () => {
@@ -622,6 +664,49 @@ describe('useDeleteCompetencyRuleBox', () => {
 
     await act(async () => {
       await result.current.mutation.mutateAsync({ tagId, criterionIds: [101] }).catch(() => {});
+    });
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the first delete %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const deleteRequest = axiosMock.onDelete(deleteUrl(101));
+    if (status) {
+      deleteRequest.reply(status);
+    } else {
+      deleteRequest.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyRuleBox);
+
+    await act(async () => {
+      await result.current.mutation.mutateAsync({ tagId, criterionIds: [101, 102] }).catch(() => {});
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('refetches the groups when a later delete %s, after the first criterion was removed', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onDelete(deleteUrl(101)).reply(200, { id: 101, archived: false });
+    const secondDelete = axiosMock.onDelete(deleteUrl(102));
+    if (status) {
+      secondDelete.reply(status);
+    } else {
+      secondDelete.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyRuleBox);
+
+    await act(async () => {
+      await result.current.mutation.mutateAsync({ tagId, criterionIds: [101, 102] }).catch(() => {});
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));

@@ -1,21 +1,16 @@
-import { useSelector } from 'react-redux';
-
 import {
   initializeMocks,
   fireEvent,
   render,
+  screen,
   waitFor,
 } from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
+import { getCourseRerunUrl, getOrganizationsUrl } from '@src/generic/data/api';
+import createOrRerunMessages from '@src/generic/create-or-rerun-course/messages';
 import { getStudioHomeApiUrl } from '../studio-home/data/api';
-import { RequestStatus } from '../data/constants';
 import messages from './messages';
 import CourseRerun from '.';
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 const mockNavigate = jest.fn();
 
@@ -24,22 +19,50 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-describe('<CourseRerun />', () => {
-  beforeEach(() => {
-    const { axiosMock } = initializeMocks();
-    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
-    useSelector.mockReturnValue(studioHomeMock);
+const courseId = 'course-v1:edX+DemoX+Demo_Course';
+const courseRerunData = {
+  allow_unicode_course_id: false,
+  course_creator_status: 'granted',
+  display_name: 'Demonstration Course',
+  number: 'DemoX',
+  org: 'edX',
+  run: 'Demo_Course',
+};
+
+let axiosMock;
+
+const renderComponent = () =>
+  render(<CourseRerun />, {
+    path: '/course/:courseId/course_rerun',
+    params: { courseId },
   });
 
-  it('should render successfully', () => {
-    const { getByText, getAllByRole } = render(<CourseRerun />);
-    expect(getByText(messages.rerunTitle.defaultMessage)).toBeInTheDocument();
-    expect(getAllByRole('button', { name: messages.cancelButton.defaultMessage }).length).toBe(2);
+describe('<CourseRerun />', () => {
+  beforeEach(() => {
+    const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
+    axiosMock.onGet(getOrganizationsUrl()).reply(200, ['edX', 'org']);
+    axiosMock.onGet(getCourseRerunUrl(courseId)).reply(200, courseRerunData);
+  });
+
+  it('should render successfully, with the original course data', async () => {
+    renderComponent();
+    expect(await screen.findByText(`${messages.rerunTitle.defaultMessage} Demonstration Course`)).toBeInTheDocument();
+    expect(screen.getByText('edX DemoX Demo_Course')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: messages.cancelButton.defaultMessage }).length).toBe(2);
+    // The form starts with the original course values, except for the run
+    expect(screen.getByPlaceholderText(createOrRerunMessages.courseDisplayNamePlaceholder.defaultMessage))
+      .toHaveValue('Demonstration Course');
+    expect(screen.getByPlaceholderText(createOrRerunMessages.courseNumberPlaceholder.defaultMessage))
+      .toHaveValue('DemoX');
+    expect(screen.getByPlaceholderText(createOrRerunMessages.courseRunPlaceholder.defaultMessage))
+      .toHaveValue('');
   });
 
   it('should navigate to /home on cancel button click', async () => {
-    const { getAllByRole } = render(<CourseRerun />);
-    const cancelButton = getAllByRole('button', { name: messages.cancelButton.defaultMessage })[0];
+    renderComponent();
+    const cancelButton = (await screen.findAllByRole('button', { name: messages.cancelButton.defaultMessage }))[0];
 
     fireEvent.click(cancelButton);
     await waitFor(() => {
@@ -47,18 +70,18 @@ describe('<CourseRerun />', () => {
     });
   });
 
-  it('shows the spinner before the query is complete', async () => {
-    useSelector.mockReturnValue({ organizationLoadingStatus: RequestStatus.IN_PROGRESS });
+  it('shows the spinner before the organizations are loaded', async () => {
+    axiosMock.onGet(getOrganizationsUrl()).reply(() => new Promise(() => {}));
 
-    const { findByRole } = render(<CourseRerun />);
-    const spinner = await findByRole('status');
+    renderComponent();
+    const spinner = await screen.findByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
   });
 
   it('should show footer', async () => {
-    const { findByText } = render(<CourseRerun />);
-    await findByText('Looking for help with Studio?');
-    const lmsElement = await findByText('LMS');
+    renderComponent();
+    await screen.findByText('Looking for help with Studio?');
+    const lmsElement = await screen.findByText('LMS');
     expect(lmsElement).toHaveAttribute('href', process.env.LMS_BASE_URL);
   });
 });

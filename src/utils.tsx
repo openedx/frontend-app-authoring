@@ -5,7 +5,6 @@ import { snakeCase } from 'lodash/string';
 import moment from 'moment';
 import { getConfig, getPath } from '@edx/frontend-platform';
 
-import type { Dispatch, AnyAction } from 'redux';
 import type { TypeOfShape } from 'yup/lib/object';
 import {
   hasValidDateFormat,
@@ -17,15 +16,6 @@ import {
 import { DATE_TIME_FORMAT } from './constants';
 import { useCourseAdvancedSettings } from './data/apiHooks';
 import { useCourseAuthoringContext } from './CourseAuthoringContext';
-
-export const executeThunk = async (
-  thunk: (dispatch: any, state?: any) => Promise<any>,
-  dispatch: Dispatch<AnyAction>,
-  getState?: any,
-) => {
-  await thunk(dispatch, getState);
-  await new Promise(setImmediate);
-};
 
 export function useIsMobile() {
   return useMediaQuery({ query: '(max-width: 767.98px)' });

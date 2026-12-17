@@ -1,15 +1,14 @@
 import React, { createContext, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { useDispatch } from 'react-redux';
-import { updateValidationStatus } from '../../../data/slice';
+import { useDiscussionsContext } from '@src/pages-and-resources/discussions/DiscussionsProvider';
 
 export const OpenedXConfigFormContext = createContext({});
 
 const OpenedXConfigFormProvider = ({ children, value }) => {
-  const dispatch = useDispatch();
+  const { setHasValidationError } = useDiscussionsContext();
 
   useEffect(() => {
-    dispatch(updateValidationStatus({ hasError: value.isFormInvalid }));
+    setHasValidationError(!!value.isFormInvalid);
   }, [value.isFormInvalid]);
 
   return (

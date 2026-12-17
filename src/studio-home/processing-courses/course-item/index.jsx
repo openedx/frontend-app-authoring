@@ -1,5 +1,4 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import {
@@ -15,12 +14,12 @@ import {
 } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { handleDeleteNotificationQuery } from '../../data/thunks';
+import { useDeleteCourseNotification } from '../../data/apiHooks';
 import messages from './messages';
 
 const CourseItem = ({ course }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
+  const deleteNotification = useDeleteCourseNotification();
   const {
     displayName,
     org,
@@ -78,7 +77,7 @@ const CourseItem = ({ course }) => {
           <Card.Footer className="p-3.5 small text-gray-700 bg-danger-100 align-content-between">
             <span className="w-75 mr-auto">{intl.formatMessage(messages.itemFailedFooterText)}</span>
             <Button
-              onClick={() => dispatch(handleDeleteNotificationQuery(dismissLink))}
+              onClick={() => deleteNotification.mutate(dismissLink)}
               iconBefore={CloseIcon}
               variant="tertiary"
               size="sm"
