@@ -140,18 +140,21 @@ describe('<CriteriaAssociationsSection />', () => {
   const group10With70And80PercentRuleBoxesResponse: CompetencyCriteriaGroupsResponse = {
     groups: hierarchy,
     criteria: [defaultRuleCriterion, eightyPercentCriterion],
+    archivedCourseKeys: [],
     criteriaCount: 2,
     totalCriteriaCount: 2,
   };
   const group10With70PercentRuleBoxResponse: CompetencyCriteriaGroupsResponse = {
     groups: hierarchy,
     criteria: [defaultRuleCriterion],
+    archivedCourseKeys: [],
     criteriaCount: 1,
     totalCriteriaCount: 1,
   };
   const noGroupsOrCriteriaResponse: CompetencyCriteriaGroupsResponse = {
     groups: [],
     criteria: [],
+    archivedCourseKeys: [],
     criteriaCount: 0,
     totalCriteriaCount: 0,
   };
@@ -361,6 +364,7 @@ describe('<CriteriaAssociationsSection />', () => {
     const group10WithOnlySubsectionCResponse: CompetencyCriteriaGroupsResponse = {
       groups: hierarchy,
       criteria: [eightyPercentCriterion],
+      archivedCourseKeys: [],
       criteriaCount: 1,
       totalCriteriaCount: 1,
     };
@@ -566,6 +570,7 @@ describe('<CriteriaAssociationsSection />', () => {
       const ruleGroups10And11WithOneAssociationEachResponse: CompetencyCriteriaGroupsResponse = {
         groups: [...hierarchy, ruleGroup11InDemoCourse],
         criteria: [defaultRuleCriterion, subsectionDCriterionInRuleGroup11],
+        archivedCourseKeys: [],
         criteriaCount: 2,
         totalCriteriaCount: 2,
       };

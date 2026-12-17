@@ -73,6 +73,10 @@ export interface CompetencyCriteriaGroupsResponse extends CompetencyCriteriaTree
   criteriaCount: number;
   /** The competency's non-archived criteria across the whole instance, ignoring `course_keys` (`#682`). */
   totalCriteriaCount: number;
+  /** Course run keys whose course-level group for this competency is archived (`#840`). `getCompetencyCriteriaGroups`
+   * sets `[]` when the backend's response has no such field.
+   */
+  archivedCourseKeys: string[];
 }
 
 export interface CompetencyRuleProfile {

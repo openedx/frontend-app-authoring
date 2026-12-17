@@ -11,6 +11,7 @@ import {
   associatedObjectIds,
   bottomTierGroupsForCourse,
   buildCompetencyCriteriaGroupsIndex,
+  courseKeyOfGroup,
   effectiveRuleOf,
   selectionTargetAfterRemoval,
   isRuleTakenInGroup,
@@ -364,6 +365,28 @@ describe('visibleCourseGroups', () => {
     const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
     expect(visibleCourseGroups(index, new Set())).toEqual([]);
     expect(visibleCourseGroups(index, new Set(['course-v1:SomeOtherCourse+1']))).toEqual([]);
+  });
+});
+
+describe('courseKeyOfGroup', () => {
+  it('returns the course key of the course-level group above a leaf group', () => {
+    const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
+    expect(courseKeyOfGroup(index, 10)).toBe('course-v1:OrgX+CS101+2024');
+  });
+
+  it('returns null for a group id that is not in the index', () => {
+    const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
+    expect(courseKeyOfGroup(index, 999)).toBeNull();
+  });
+
+  it('returns null for a group with no parent', () => {
+    const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
+    expect(courseKeyOfGroup(index, 100)).toBeNull();
+  });
+
+  it('returns null for a course-level group', () => {
+    const index = buildCompetencyCriteriaGroupsIndex(fixtureResponse);
+    expect(courseKeyOfGroup(index, 1)).toBeNull();
   });
 });
 
