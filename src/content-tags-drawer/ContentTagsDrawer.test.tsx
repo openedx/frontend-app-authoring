@@ -1099,8 +1099,14 @@ describe('<ContentTagsDrawer />', () => {
           screen.getByText(taxonomyName).closest('.taxonomy-tags-collapsible')!.querySelectorAll(
             '[data-icon="competency"]',
           );
-        expect(iconsIn('Critical Thinking').length).toBeGreaterThan(0);
+        expect(iconsIn('Critical Thinking')).toHaveLength(1);
         expect(iconsIn('Taxonomy 1')).toHaveLength(0);
+        const countChipIconsOf = (taxonomyName: string) =>
+          screen.getByText(taxonomyName).closest('.taxonomy-tags-collapsible')!.parentElement!.querySelectorAll(
+            '.taxonomy-tags-count-chip [data-icon="competency"]',
+          );
+        expect(countChipIconsOf('Critical Thinking')).toHaveLength(1);
+        expect(countChipIconsOf('Taxonomy 1')).toHaveLength(0);
       });
 
       it('should announce the competency icon once per explicit tag, not once per tree node', async () => {

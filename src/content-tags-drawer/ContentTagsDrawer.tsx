@@ -403,7 +403,7 @@ const ContentTagsDrawer = ({
                 <Hyperlink
                   destination={competencyManagementHref}
                   target="_blank"
-                  className="text-info-500 d-inline-block mb-3"
+                  className="text-info-500 mb-3"
                 >
                   {intl.formatMessage(messages.competencyTagsLink)}
                 </Hyperlink>
