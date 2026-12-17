@@ -222,6 +222,7 @@ export const buildInitialVideoState = ({
       total: rawVideoData.duration || 0, // TODO can we get total duration? if not, probably dropping from widget
     },
     handout: rawVideoData.handout,
+    handoutUrl: rawVideoData.handout ? block?.handout_url : null,
     licenseType,
     licenseDetails: licenseDetailsFromOptions(licenseOptions),
     thumbnail: rawVideoData.thumbnail,
