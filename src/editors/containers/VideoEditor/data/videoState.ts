@@ -152,4 +152,8 @@ export const buildTranscriptUrl = ({ transcriptUrl }: {
 export const getHandoutDownloadUrl = ({ handout, handoutUrl }: {
   handout?: string | null;
   handoutUrl?: string | null;
-}): string => downloadVideoHandoutUrl({ handout: (handoutUrl ?? handout) as string });
+}): string => {
+  const url = (handoutUrl ?? handout) as string;
+  // A full or CDN (//host/...) URL is already complete: only Studio paths need the Studio host.
+  return /^(https?:)?\/\//.test(url) ? url : downloadVideoHandoutUrl({ handout: url });
+};

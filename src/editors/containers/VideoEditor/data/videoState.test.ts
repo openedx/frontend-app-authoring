@@ -99,4 +99,11 @@ describe('download urls', () => {
     expect(getHandoutDownloadUrl({ handout: '/static/h.pdf', handoutUrl: '/asset-v1:x+type@asset+block/h.pdf' }))
       .toEqual(`${studioBaseUrl()}/asset-v1:x+type@asset+block/h.pdf`);
   });
+
+  it.each([
+    '//cdn.example.com/asset-v1:x+type@asset+block/h.pdf',
+    'https://example.com/h.pdf',
+  ])('uses a full handout url as is: %s', (handoutUrl) => {
+    expect(getHandoutDownloadUrl({ handout: '/static/h.pdf', handoutUrl })).toEqual(handoutUrl);
+  });
 });
