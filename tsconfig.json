@@ -5,7 +5,11 @@
     "outDir": "dist",
     "paths": {
       "@src/*": ["./src/*"],
-      "CourseAuthoring/*": ["./src/*"]
+      "CourseAuthoring/*": ["./src/*"],
+      // These packages declare their types only through "exports", which "moduleResolution": "node" ignores.
+      // No extension: TypeScript picks the .d.ts and webpack (which also reads these paths) the .js.
+      "@meilisearch/instant-meilisearch": ["./node_modules/@meilisearch/instant-meilisearch/dist/index"],
+      "meilisearch": ["./node_modules/meilisearch/dist/index"]
     },
     "types": ["jest", "@testing-library/jest-dom"]
   },

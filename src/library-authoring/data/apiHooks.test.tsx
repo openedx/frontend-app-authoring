@@ -3,11 +3,12 @@ import React from 'react';
 import { initializeMockApp } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type Query, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MockAdapter from 'axios-mock-adapter';
 import fetchMock from 'fetch-mock-jest';
 import * as searchApi from '@src/search-manager/data/api';
 import { hydrateSearchResult, mockContentSearchConfig } from '@src/search-manager/data/api.mock';
+import { buildSearchQueryKey, searchFilter } from '@src/search-manager';
 import {
   getCommitLibraryChangesUrl,
   getCreateLibraryBlockUrl,
@@ -37,6 +38,7 @@ import {
   useRemoveContainerChildren,
   usePublishContainer,
   useContentFromSearchIndex,
+  libraryQueryPredicate,
 } from './apiHooks';
 
 let axiosMock;
@@ -380,5 +382,24 @@ describe('library api hooks', () => {
       const body = JSON.parse(fetchMock.lastCall()![1]!.body as string);
       expect(body.queries[0].indexUid).toEqual(expectedIndex);
     });
+  });
+
+  it('libraryQueryPredicate matches the search results of the library', () => {
+    const queryOf = (libraryId: string) =>
+      ({
+        queryKey: buildSearchQueryKey({
+          indexName: 'studio',
+          extraFilter: searchFilter().eq('context_key', libraryId).build(),
+          searchKeywords: '',
+          blockTypesFilter: [],
+          problemTypesFilter: [],
+          publishStatusFilter: [],
+          tagsFilter: [],
+          sort: [],
+        }),
+      }) as unknown as Query;
+
+    expect(libraryQueryPredicate(queryOf('lib:org:lib1'), 'lib:org:lib1')).toBe(true);
+    expect(libraryQueryPredicate(queryOf('lib:org:lib2'), 'lib:org:lib1')).toBe(false);
   });
 });

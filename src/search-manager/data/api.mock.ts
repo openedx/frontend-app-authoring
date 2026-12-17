@@ -34,11 +34,12 @@ mockContentSearchConfig.applyMock = () => (
  */
 /**
  * Returns the values that a Meilisearch query filters `field` by (e.g. `usage_key`), wherever they are in the
- * filter, so search mocks don't depend on the position or format of each condition.
+ * filter, so search mocks don't depend on the position of each condition. `instant-meilisearch` writes each
+ * condition as `"field"="value"`.
  */
 export function getFilterValues(query: { filter?: unknown; } | undefined, field: string): string[] {
   const conditions = [query?.filter ?? []].flat(2);
-  const prefix = `${field} = `;
+  const prefix = `${JSON.stringify(field)}=`;
   return conditions
     .filter((condition): condition is string => typeof condition === 'string' && condition.startsWith(prefix))
     .map((condition) => JSON.parse(condition.slice(prefix.length)));
@@ -126,7 +127,7 @@ mockFetchIndexDocuments.applyMock = () => {
 export function mockGetContentHits(
   mockResponse: 'noHits' | 'someHits',
 ) {
-  fetchMock.post(mockContentSearchConfig.searchEndpointUrl, () => {
+  fetchMock.post(mockContentSearchConfig.multisearchEndpointUrl, () => {
     const mockResponseMap = {
       noHits: {
         hits: [],
@@ -137,6 +138,6 @@ export function mockGetContentHits(
         estimatedTotalHits: 2,
       },
     };
-    return mockResponseMap[mockResponse];
+    return { results: [{ indexUid: 'studio', ...mockResponseMap[mockResponse] }] };
   });
 }

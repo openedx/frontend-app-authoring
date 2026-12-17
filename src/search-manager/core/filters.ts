@@ -7,6 +7,8 @@
  *   - an inner array is an OR group;
  *   - a value starting with `-` is a negation (the builder adds it only in the `not()` and `noneOf()` methods;
  *     `eq()`/`anyOf()` escape a leading `-` in the value as `\-`).
+ *
+ * `instant-meilisearch` supports negations since 0.31.6.
  */
 
 /** A single condition (`"field:value"`) or an OR group of conditions. */

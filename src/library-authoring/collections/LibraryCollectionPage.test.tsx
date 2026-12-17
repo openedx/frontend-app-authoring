@@ -77,11 +77,11 @@ describe('<LibraryCollectionPage />', () => {
           return new Promise<any>(() => {});
         case mockCollection.collectionEmpty:
           mockResultCopy.results[0].hits = [];
-          mockResultCopy.results[0].totalHits = 0;
+          mockResultCopy.results[0].estimatedTotalHits = 0;
           break;
         case mockCollection.collectionNoComponents:
           mockResultCopy.results[0].hits = [];
-          mockResultCopy.results[0].totalHits = 0;
+          mockResultCopy.results[0].estimatedTotalHits = 0;
           mockResultCopy.results[1].facetDistribution.block_type = {};
           break;
         default:
@@ -284,14 +284,15 @@ describe('<LibraryCollectionPage />', () => {
       if (Array.isArray(sortBy)) {
         bodyText = `"sort":[${sortBy.map(item => `"${item}"`).join(',')}]`;
       } else {
-        bodyText = sortBy ? `"sort":["${sortBy}"]` : '"sort":[]';
+        bodyText = `"sort":["${sortBy}"]`;
       }
       await waitFor(() => {
-        expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-          body: expect.stringContaining(bodyText),
-          method: 'POST',
-          headers: expect.anything(),
-        });
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          new URL(searchEndpoint),
+          expect.objectContaining({
+            body: expect.stringContaining(bodyText),
+          }),
+        );
       });
 
       // Is the sort option stored in the query string?
@@ -323,11 +324,12 @@ describe('<LibraryCollectionPage />', () => {
     // Default sort option changes to "Most Relevant"
     expect((await screen.findAllByText('Most Relevant')).length).toEqual(2);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('"sort":[]'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining('"sort"'),
+        }),
+      );
     });
   });
 

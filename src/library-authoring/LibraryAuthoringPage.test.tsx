@@ -366,14 +366,15 @@ describe('<LibraryAuthoringPage />', () => {
       if (Array.isArray(sortBy)) {
         bodyText = `"sort":[${sortBy.map(item => `"${item}"`).join(',')}]`;
       } else {
-        bodyText = sortBy ? `"sort":["${sortBy}"]` : '"sort":[]';
+        bodyText = `"sort":["${sortBy}"]`;
       }
       await waitFor(() => {
-        expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-          body: expect.stringContaining(bodyText),
-          method: 'POST',
-          headers: expect.anything(),
-        });
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          new URL(searchEndpoint),
+          expect.objectContaining({
+            body: expect.stringContaining(bodyText),
+          }),
+        );
       });
 
       // Is the sort option stored in the query string?
@@ -405,11 +406,13 @@ describe('<LibraryAuthoringPage />', () => {
     // Default sort option changes to "Most Relevant"
     expect((await screen.findAllByText('Most Relevant')).length).toEqual(2);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('"sort":[]'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      // Relevance is the engine's default order, so no sort is sent
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining('"sort"'),
+        }),
+      );
     });
   }, 10000);
 
@@ -581,20 +584,22 @@ describe('<LibraryAuthoringPage />', () => {
     fireEvent.click(submenu);
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining(`content.problem_types = \\"${problemTypes[submenuText]}\\"`),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.stringContaining(`\\"content.problem_types\\"=\\"${problemTypes[submenuText]}\\"`),
+        }),
+      );
     });
 
     fireEvent.click(submenu);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining(`content.problem_types = \\"${problemTypes[submenuText]}\\"`),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining(`\\"content.problem_types\\"=\\"${problemTypes[submenuText]}\\"`),
+        }),
+      );
     });
   });
 
@@ -613,20 +618,22 @@ describe('<LibraryAuthoringPage />', () => {
     expect(problemMenu).toBeInTheDocument();
     fireEvent.click(problemMenu);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('block_type = \\"problem\\"'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.stringContaining('\\"block_type\\"=\\"problem\\"'),
+        }),
+      );
     });
 
     fireEvent.click(problemMenu);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining('block_type = \\"problem\\"'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining('\\"block_type\\"=\\"problem\\"'),
+        }),
+      );
     });
 
     // Validate clear filters
@@ -635,11 +642,12 @@ describe('<LibraryAuthoringPage />', () => {
     const clearFitlersButton = screen.getByText('Clear Filters');
     fireEvent.click(clearFitlersButton);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining('block_type = \\"problem\\"'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining('\\"block_type\\"=\\"problem\\"'),
+        }),
+      );
     });
   });
 
@@ -948,11 +956,12 @@ describe('<LibraryAuthoringPage />', () => {
       },
     });
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining(mockXBlockFields.usageKeyHtml),
-        headers: expect.anything(),
-        method: 'POST',
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.stringContaining(mockXBlockFields.usageKeyHtml),
+        }),
+      );
     });
     expect(screen.queryByPlaceholderText('Displaying single block, clear filters to search')).toBeInTheDocument();
     const { displayName } = mockXBlockFields.dataHtml;
@@ -966,11 +975,12 @@ describe('<LibraryAuthoringPage />', () => {
     const clearFitlersButton = screen.getByRole('button', { name: /clear filters/i });
     fireEvent.click(clearFitlersButton);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining(mockXBlockFields.usageKeyHtml),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining(mockXBlockFields.usageKeyHtml),
+        }),
+      );
     });
   });
 
@@ -995,11 +1005,12 @@ describe('<LibraryAuthoringPage />', () => {
     // Wait for both the API call and the UI update
     await waitFor(() => {
       // Check that the API was called with the correct filter
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('publish_status = \\"published\\"'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.stringContaining('\\"publish_status\\"=\\"published\\"'),
+        }),
+      );
     });
 
     // Wait for the clear filters button to appear
@@ -1011,32 +1022,35 @@ describe('<LibraryAuthoringPage />', () => {
     // Test Modified filter
     fireEvent.click(modifiedCheckbox);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('publish_status = \\"modified\\"'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.stringContaining('\\"publish_status\\"=\\"modified\\"'),
+        }),
+      );
     });
 
     // Test Never Published filter
     fireEvent.click(neverPublishedCheckbox);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.stringContaining('publish_status = \\"never\\"'),
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.stringContaining('\\"publish_status\\"=\\"never\\"'),
+        }),
+      );
     });
 
     // Test clearing filters
     const clearFiltersButton = screen.getByText('Clear Filters');
     fireEvent.click(clearFiltersButton);
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenLastCalledWith(searchEndpoint, {
-        body: expect.not.stringContaining('publish_status = '), // No publish status filter
-        method: 'POST',
-        headers: expect.anything(),
-      });
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        new URL(searchEndpoint),
+        expect.objectContaining({
+          body: expect.not.stringContaining('\\"publish_status\\"='), // No publish status filter
+        }),
+      );
     });
   });
 

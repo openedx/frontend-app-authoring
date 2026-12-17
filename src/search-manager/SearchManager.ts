@@ -5,7 +5,6 @@
  * https://github.com/algolia/instantsearch/issues/1658
  */
 import React from 'react';
-import { MeiliSearch } from 'meilisearch';
 import { union } from 'lodash';
 
 import {
@@ -17,10 +16,11 @@ import {
 import { TypesFilterData, useStateOrUrlSearchParam } from './hooks';
 import { useContentSearchConnection, useContentSearchResults } from './data/apiHooks';
 import { getBlockType } from '../generic/key-utils';
+import type { IndexSearchClient } from './core/client';
 import { searchFilter, type SearchFilter } from './core/filters';
 
 export interface SearchContextData {
-  client?: MeiliSearch;
+  client?: IndexSearchClient;
   indexName?: string;
   searchKeywords: string;
   setSearchKeywords: React.Dispatch<React.SetStateAction<string>>;

@@ -5,8 +5,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { MeiliSearch } from 'meilisearch';
-
+import { createSearchClient, type IndexSearchClient } from '../core/client';
 import type { SearchFilter } from '../core/filters';
 
 import {
@@ -28,7 +27,7 @@ import {
  * client from it.
  */
 export const useContentSearchConnection = (indexType: SearchIndexType): {
-  client?: MeiliSearch;
+  client?: IndexSearchClient;
   indexName?: string;
   hasConnectionError: boolean;
 } => {
@@ -43,19 +42,15 @@ export const useContentSearchConnection = (indexType: SearchIndexType): {
   });
 
   const credential = connectionDetails?.[indexType];
-  const client = React.useMemo(() => {
-    if (credential?.apiKey === undefined || credential?.url === undefined) {
-      return undefined;
-    }
-    return new MeiliSearch({ host: credential.url, apiKey: credential.apiKey });
-  }, [credential?.apiKey, credential?.url]);
+  // A new credential (React Query keeps the same object while it doesn't change) gets a new client, so the key is
+  // not kept anywhere else.
+  const client = React.useMemo(() => (credential ? createSearchClient(credential) : undefined), [credential]);
   const indexName = credential?.indexName;
 
   return { client, indexName, hasConnectionError };
 };
 
 export const buildSearchQueryKey = ({
-  client,
   indexName,
   extraFilter,
   searchKeywords,
@@ -65,7 +60,6 @@ export const buildSearchQueryKey = ({
   tagsFilter,
   sort,
 }: {
-  client?: MeiliSearch;
   indexName?: string;
   extraFilter?: SearchFilter;
   searchKeywords: string;
@@ -77,8 +71,6 @@ export const buildSearchQueryKey = ({
 }) => [
   'content_search',
   'results',
-  client?.config.apiKey,
-  client?.config.host,
   indexName,
   extraFilter,
   searchKeywords,
@@ -106,8 +98,8 @@ export const useContentSearchResults = ({
   limit,
   enabled = true,
 }: {
-  /** The Meilisearch API client */
-  client?: MeiliSearch;
+  /** The search client of the index */
+  client?: IndexSearchClient;
   /** Which search index contains the content data */
   indexName?: string;
   /** Other filters to apply to the search, e.g. course ID */
@@ -133,7 +125,6 @@ export const useContentSearchResults = ({
   const query = useInfiniteQuery({
     enabled: enabled && client !== undefined && indexName !== undefined,
     queryKey: buildSearchQueryKey({
-      client,
       indexName,
       extraFilter,
       searchKeywords,
@@ -145,13 +136,12 @@ export const useContentSearchResults = ({
     }),
     queryFn: ({ pageParam }) => {
       // istanbul ignore if: this should never happen
-      if (client === undefined || indexName === undefined) {
+      if (client === undefined) {
         throw new Error('Required data unexpectedly undefined. Check "enable" condition of useQuery.');
       }
       return fetchSearchResults({
         client,
         extraFilter,
-        indexName,
         searchKeywords,
         blockTypesFilter,
         problemTypesFilter,
@@ -209,8 +199,8 @@ export const useContentSearchResults = ({
  * Also the user can use a keyword search to find specific tags.
  */
 export const useTagFilterOptions = (args: {
-  /** The Meilisearch client instance */
-  client?: MeiliSearch;
+  /** The search client of the index */
+  client?: IndexSearchClient;
   /** Which index to search */
   indexName?: string;
   /** Overall query string for the search; may be empty */
@@ -229,8 +219,6 @@ export const useTagFilterOptions = (args: {
     queryKey: [
       'content_search',
       'tag_filter_options',
-      args.client?.config.apiKey,
-      args.client?.config.host,
       args.indexName,
       args.extraFilter,
       args.searchKeywords,
@@ -238,12 +226,12 @@ export const useTagFilterOptions = (args: {
       args.parentTagPath,
     ],
     queryFn: () => {
-      const { client, indexName } = args;
+      const { client } = args;
       // istanbul ignore if: this should never happen
-      if (client === undefined || indexName === undefined) {
+      if (client === undefined) {
         throw new Error('Required data unexpectedly undefined. Check "enable" condition of useQuery.');
       }
-      return fetchAvailableTagOptions({ ...args, client, indexName });
+      return fetchAvailableTagOptions({ ...args, client });
     },
     // Avoid flickering results when user is typing... keep old results until new is available.
     placeholderData: keepPreviousData,
@@ -255,20 +243,18 @@ export const useTagFilterOptions = (args: {
     queryKey: [
       'content_search',
       'tags_keyword_search_data',
-      args.client?.config.apiKey,
-      args.client?.config.host,
       args.indexName,
       args.extraFilter,
       args.blockTypesFilter,
       args.tagSearchKeywords,
     ],
     queryFn: () => {
-      const { client, indexName } = args;
+      const { client } = args;
       // istanbul ignore if: this should never happen
-      if (client === undefined || indexName === undefined) {
+      if (client === undefined) {
         throw new Error('Required data unexpectedly undefined. Check "enable" condition of useQuery.');
       }
-      return fetchTagsThatMatchKeyword({ ...args, client, indexName });
+      return fetchTagsThatMatchKeyword({ ...args, client });
     },
     // Avoid flickering results when user is typing... keep old results until new is available.
     placeholderData: keepPreviousData,
@@ -306,13 +292,11 @@ export const useGetBlockTypes = (extraFilters: SearchFilter, indexType: SearchIn
     enabled: client !== undefined && indexName !== undefined,
     queryKey: [
       'content_search',
-      client?.config.apiKey,
-      client?.config.host,
       indexName,
       extraFilters,
       'block_types',
     ],
-    queryFn: enabled ? () => fetchBlockTypes(client!, indexName!, extraFilters) : skipToken,
+    queryFn: enabled ? () => fetchBlockTypes(client!, extraFilters) : skipToken,
     refetchOnMount: 'always',
   });
 };
@@ -330,8 +314,6 @@ export const useGetContentHits = (
     enabled: client !== undefined && indexName !== undefined,
     queryKey: [
       'content_search',
-      client?.config.apiKey,
-      client?.config.host,
       indexName,
       extraFilters,
     ],
@@ -339,7 +321,6 @@ export const useGetContentHits = (
       () =>
         fetchContentHits(
           client!,
-          indexName!,
           extraFilters,
           limit,
           attributesToRetrieve,

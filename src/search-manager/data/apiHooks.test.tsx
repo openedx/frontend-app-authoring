@@ -74,7 +74,6 @@ describe('search manager api hooks', () => {
     });
     const expectedData = {
       hits: [{ usage_key: 'some-key' }, { usage_key: 'other-key' }],
-      estimatedTotalHits: 2,
     };
     expect(result.current.data).toEqual(expectedData);
   });
@@ -102,15 +101,13 @@ describe('search manager api hooks', () => {
     ] as const,
   )('useGetContentHits searches the %s index', async (indexType, expectedIndex) => {
     mockSplitIndexes();
-    fetchMock.post(`http://mock.meilisearch.local/indexes/${expectedIndex}/search`, {
-      hits: [],
-      estimatedTotalHits: 0,
-    });
+    mockGetContentHits('noHits');
     const { result } = renderHook(() => useGetContentHits(testFilter, indexType), { wrapper });
     await waitFor(() => {
       expect(result.current.isSuccess).toBeTruthy();
     });
-    expect(fetchMock.calls().length).toEqual(1);
+    const body = JSON.parse(fetchMock.lastCall()![1]!.body as string);
+    expect(body.queries.map((q) => q.indexUid)).toEqual([expectedIndex]);
   });
 
   it.each(
@@ -121,7 +118,7 @@ describe('search manager api hooks', () => {
   )('searches the %s index with its own key', async (indexType, expectedKey) => {
     mockSplitIndexes();
     fetchMockResponse();
-    const { result } = renderHook(() => useGetBlockTypes('filter', indexType), { wrapper });
+    const { result } = renderHook(() => useGetBlockTypes(testFilter, indexType), { wrapper });
     await waitFor(() => {
       expect(result.current.isPending).toBeFalsy();
     });

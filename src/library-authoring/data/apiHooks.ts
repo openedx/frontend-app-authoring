@@ -11,7 +11,6 @@ import {
   UseQueryResult,
 } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { type MeiliSearch } from 'meilisearch';
 
 import { getBlockType, getLibraryId } from '@src/generic/key-utils';
 import * as api from './api';
@@ -31,7 +30,8 @@ export const libraryQueryPredicate = (query: Query, libraryId: string): boolean 
   // queries, and not just the ones for this library, because items from
   // this library could be included in an "all courses and libraries"
   // search. For now we only allow searching individual libraries.
-  const extraFilter = query.queryKey[5]; // extraFilter contains library id
+  // The `extraFilter` of the `results` and `tag_filter_options` queries, which contains the library id
+  const extraFilter = query.queryKey[3];
   if (!(Array.isArray(extraFilter) || typeof extraFilter === 'string')) {
     return false;
   }
@@ -857,11 +857,9 @@ export const useContainerChildren = <
  */
 const getSearchQueryKeyFromContent = (
   contentIds: string[],
-  client?: MeiliSearch,
   indexName?: string,
 ) => (
   buildSearchQueryKey({
-    client,
     indexName,
     extraFilter: searchFilter().anyOf('usage_key', contentIds).build(),
     searchKeywords: '',
@@ -878,7 +876,7 @@ const getSearchQueryKeyFromContent = (
  */
 export const useAddItemsToContainer = (containerId?: string) => {
   const queryClient = useQueryClient();
-  const { client, indexName } = useContentSearchConnection('library');
+  const { indexName } = useContentSearchConnection('library');
   return useMutation({
     mutationFn: async (itemIds: string[]) => {
       // istanbul ignore if: this should never happen
@@ -911,7 +909,7 @@ export const useAddItemsToContainer = (containerId?: string) => {
         // This because the subsection page calls this query individually.
         variables.forEach((itemId) => {
           queryClient.invalidateQueries({
-            queryKey: getSearchQueryKeyFromContent([itemId], client, indexName),
+            queryKey: getSearchQueryKeyFromContent([itemId], indexName),
           });
         });
       }

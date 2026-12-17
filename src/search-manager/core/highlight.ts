@@ -46,3 +46,28 @@ export const splitHighlightedText = (text: string): TextSegment[] => {
   });
   return segments;
 };
+
+/**
+ * Returns the highlighted text of `field` in a search hit (a dot path, e.g. `published.display_name`), or `undefined`
+ * if the field is not a text or the hit has no highlight for it. A snippet (from `attributesToSnippet`) is preferred
+ * to the full highlighted value.
+ *
+ * InstantSearch search clients return them in `_snippetResult` and `_highlightResult`, which hold the document's
+ * fields with each text value in `{ value }`. Other values are there as text too (`instant-meilisearch` turns a
+ * `null` into `"null"`), so only text fields are read.
+ */
+export const highlightedValue = (hit: Record<string, any>, field: string): string | undefined => {
+  const path = field.split('.');
+  const at = (root: any) => path.reduce((parent, key) => parent?.[key], root);
+  if (typeof at(hit) !== 'string') {
+    return undefined;
+  }
+  // eslint-disable-next-line no-underscore-dangle
+  for (const result of [hit._snippetResult, hit._highlightResult]) {
+    const node = at(result);
+    if (typeof node?.value === 'string') {
+      return node.value;
+    }
+  }
+  return undefined;
+};
