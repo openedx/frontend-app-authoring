@@ -4,8 +4,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Breadcrumb,
