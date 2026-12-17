@@ -99,9 +99,11 @@ interface TagsTreeProps {
   removeTagHandler?: (value: string) => void;
   /** Optional component to render after the tags components. */
   afterTagsComponent?: React.ReactNode;
-  /** Icon rendered in front of each tag. */
   tagIcon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  /** Screen reader text for the tag icon. The icon is decorative when omitted. */
+  /**
+   * Screen reader text for the tag icon, announced once per explicitly applied tag.
+   * The icon is decorative when omitted.
+   */
   tagIconScreenReaderText?: string;
 }
 

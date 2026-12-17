@@ -340,7 +340,7 @@ mockContentTaxonomyTagsData.competencyOtherTags = {
     {
       name: 'Nursing Competencies',
       taxonomyId: 322,
-      canTagObject: false,
+      canTagObject: true,
       taxonomyType: 'competency',
       tags: [
         {

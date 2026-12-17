@@ -55,7 +55,6 @@ const TaxonomyList = ({ contentId }: TaxonomyListProps) => {
     isTaxonomyListLoaded,
     isContentTaxonomyTagsLoaded,
     tagsByTaxonomy,
-    competencyTaxonomies,
   } = React.useContext(ContentTagsDrawerContext);
 
   if (isTaxonomyListLoaded && isContentTaxonomyTagsLoaded) {
@@ -65,11 +64,6 @@ const TaxonomyList = ({ contentId }: TaxonomyListProps) => {
           <TaxonomyCollapsibles contentId={contentId} taxonomies={tagsByTaxonomy} />
         </div>
       );
-    }
-
-    // The competency section is the drawer content here, so the enable-taxonomies prompt would be wrong.
-    if (competencyTaxonomies.length !== 0) {
-      return null;
     }
 
     return (
@@ -290,7 +284,7 @@ const ContentTagsDrawer = ({
   } = context;
 
   // A taxonomy the author cannot open would redirect or show an error, so only a taxonomy
-  // the author can tag with gets a deep link. The taxonomies list lets the author pick instead.
+  // the author can tag with gets a deep link.
   const competencyManagementPath =
     competencyTaxonomies.length === 1 && competencyTaxonomies[0].canOpenCompetencyManagement
       ? `/taxonomy/${competencyTaxonomies[0].id}/competencies`
@@ -394,9 +388,9 @@ const ContentTagsDrawer = ({
             <TaxonomyList contentId={contentId} />
             {competencyTaxonomies.length !== 0 && isTaxonomyListLoaded && isContentTaxonomyTagsLoaded && (
               <div>
-                <p className="h4 text-gray-500 font-weight-bold">
+                <h3 className="h4 text-gray-500 font-weight-bold">
                   {intl.formatMessage(messages.competencyTagsHeader)}
-                </p>
+                </h3>
                 <p className="other-description text-gray-500">
                   {intl.formatMessage(messages.competencyTagsDescription)}
                 </p>

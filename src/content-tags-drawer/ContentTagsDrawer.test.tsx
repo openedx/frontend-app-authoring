@@ -901,6 +901,10 @@ describe('<ContentTagsDrawer />', () => {
     const collapsibleOf = (taxonomyName: string) =>
       within(screen.getByText(taxonomyName).closest('.taxonomy-tags-collapsible') as HTMLElement);
 
+    // Counts rendered delete controls in the DOM, including any hidden from the accessibility tree.
+    const deleteControlsIn = (taxonomyName: string) =>
+      screen.getByText(taxonomyName).closest('.taxonomy-tags-collapsible')!.querySelectorAll('[aria-label="Delete"]');
+
     const sectionHeading = () => screen.getByText(messages.competencyTagsHeader.defaultMessage);
     const sectionOf = () => within(sectionHeading().parentElement as HTMLElement);
     const linkName = new RegExp(messages.competencyTagsLink.defaultMessage);
@@ -914,12 +918,13 @@ describe('<ContentTagsDrawer />', () => {
     };
 
     it.each([
-      [competencyTagsId, 'Critical Thinking', 'Inference'],
-      [competencyOtherTagsId, 'Nursing Competencies', 'Triage'],
-      [untypedCompetencyTagsId, 'Critical Thinking', 'Inference'],
-      [listUntypedCompetencyTagsId, 'Critical Thinking', 'Inference'],
-      [conflictingTypeCompetencyTagsId, 'Critical Thinking', 'Inference'],
-    ])('should list a competency tag in the section without a remove control (case %#)', async (
+      ['both payloads say competency', competencyTagsId, 'Critical Thinking', 'Inference'],
+      ['taxonomy missing from the taxonomy list', competencyOtherTagsId, 'Nursing Competencies', 'Triage'],
+      ['only the taxonomy list says competency', untypedCompetencyTagsId, 'Critical Thinking', 'Inference'],
+      ['only the object tags say competency', listUntypedCompetencyTagsId, 'Critical Thinking', 'Inference'],
+      ['list says tags, object tags say competency', conflictingTypeCompetencyTagsId, 'Critical Thinking', 'Inference'],
+    ])('should list a competency tag in the section without a remove control (%s)', async (
+      _description,
       contentId,
       taxonomyName,
       tagName,
@@ -927,12 +932,13 @@ describe('<ContentTagsDrawer />', () => {
       await renderInEditMode(contentId, taxonomyName);
       expect(sectionOf().getByText(taxonomyName)).toBeInTheDocument();
       expect(sectionOf().getByText(tagName)).toBeInTheDocument();
-      expect(collapsibleOf(taxonomyName).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+      expect(deleteControlsIn(taxonomyName)).toHaveLength(0);
     });
 
     it('should keep the remove control on ordinary tags of the same object', async () => {
       await renderInEditMode(competencyTagsId, 'Critical Thinking');
       expect(collapsibleOf('Taxonomy 1').getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+      expect(deleteControlsIn('Taxonomy 1')).toHaveLength(1);
     });
 
     it('should not offer an add control on a competency taxonomy', async () => {
@@ -941,6 +947,11 @@ describe('<ContentTagsDrawer />', () => {
       await user.click(collapsibleOf('Taxonomy 1').getByText(addTagPlaceholder));
       expect(collapsibleOf('Taxonomy 1').getByRole('button', { name: /add tags/i })).toBeInTheDocument();
       expect(collapsibleOf('Critical Thinking').queryByRole('button', { name: /add tags/i })).not.toBeInTheDocument();
+    });
+
+    it('should not offer an add control on a competency taxonomy that is not in the taxonomy list', async () => {
+      await renderInEditMode(competencyOtherTagsId, 'Nursing Competencies');
+      expect(collapsibleOf('Nursing Competencies').queryByText(addTagPlaceholder)).not.toBeInTheDocument();
     });
 
     it('should hide a competency taxonomy that has no tags on the object', async () => {
@@ -995,7 +1006,6 @@ describe('<ContentTagsDrawer />', () => {
       await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
       const { tagsData } = JSON.parse(axiosMock.history.put[0].data);
       expect(tagsData).toEqual([{ taxonomy: 123, tags: [] }]);
-      expect(tagsData.map((entry: { taxonomy: number; }) => entry.taxonomy)).not.toContain(321);
     });
 
     describe('competency tags section', () => {
@@ -1003,6 +1013,8 @@ describe('<ContentTagsDrawer />', () => {
         renderDrawer(competencyTagsId);
         expect(await screen.findByText('Critical Thinking')).toBeInTheDocument();
         expect(sectionHeading()).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: messages.competencyTagsHeader.defaultMessage }))
+          .toBeInTheDocument();
         expect(screen.getByText(messages.competencyTagsDescription.defaultMessage)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: linkName })).toBeInTheDocument();
       });
@@ -1079,11 +1091,12 @@ describe('<ContentTagsDrawer />', () => {
         expect(screen.getByRole('link', { name: linkName }).getAttribute('href')).toMatch(/\/taxonomies$/);
       });
 
-      it('should not show the empty drawer message when only competency taxonomies exist', async () => {
+      it('should show the empty drawer message and the section when only competency taxonomies exist', async () => {
         renderDrawer(twoCompetencyTagsId);
         expect(await screen.findByText('Problem Solving')).toBeInTheDocument();
         const [emptyDrawerText] = messages.emptyDrawerContent.defaultMessage.split('{link}');
-        expect(screen.queryByText(emptyDrawerText, { exact: false })).not.toBeInTheDocument();
+        expect(screen.getByText(emptyDrawerText, { exact: false })).toBeInTheDocument();
+        expect(sectionOf().getByText('Problem Solving')).toBeInTheDocument();
       });
 
       it('should show the target icon on competency tags only', async () => {
@@ -1128,7 +1141,6 @@ describe('<ContentTagsDrawer />', () => {
         renderDrawer(competencyTagsId);
         expect(await screen.findByText('Critical Thinking')).toBeInTheDocument();
         expect(sectionOf().queryByRole('alert')).not.toBeInTheDocument();
-        expect(sectionOf().getByText('Critical Thinking')).toBeVisible();
       });
     });
   });

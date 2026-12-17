@@ -84,8 +84,8 @@ export interface StagedTagData {
 export interface DrawerTaxonomy extends Pick<TaxonomyData, 'id' | 'name' | 'canTagObject' | 'taxonomyType'> {
   contentTags: Tag[];
   /**
-   * True for a competency taxonomy from the taxonomy list that the author can tag with;
-   * the drawer deep-links only to such a taxonomy.
+   * Whether the taxonomy list lets the author apply this taxonomy's competencies,
+   * as the Competency Management page requires.
    */
   canOpenCompetencyManagement?: boolean;
 }
