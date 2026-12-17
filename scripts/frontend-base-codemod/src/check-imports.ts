@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import jscodeshift from 'jscodeshift';
+import { usedAsValue } from './context.ts';
 import { findFrontendBaseEntry, listExports } from './exports.ts';
 import { parserFor } from './parser.ts';
 import { FRONTEND_BASE, SOURCE_EXTENSIONS } from './tables.ts';
@@ -68,7 +69,8 @@ function main() {
       continue;
     }
     const j = jscodeshift.withParser(parserFor(file));
-    j(source).find(j.ImportDeclaration, { source: { value: FRONTEND_BASE } }).forEach((p) => {
+    const root = j(source);
+    root.find(j.ImportDeclaration, { source: { value: FRONTEND_BASE } }).forEach((p) => {
       const declaration = p.node;
       for (const specifier of declaration.specifiers ?? []) {
         if (specifier.type !== 'ImportSpecifier') {
@@ -81,8 +83,8 @@ function main() {
           (specifier as { importKind?: string; }).importKind === 'type';
         if (!info) {
           problems.push(`${file}: ${name} is not exported by frontend-base`);
-        } else if (!asType && !info.isValue) {
-          problems.push(`${file}: ${name} is only a type in frontend-base, but is imported as a value`);
+        } else if (!asType && !info.isValue && usedAsValue(root, specifier.local!.name as string)) {
+          problems.push(`${file}: ${name} is only a type in frontend-base, but is used as a value`);
         }
       }
     });

@@ -35,6 +35,8 @@ Options:
 
 It processes `.js`, `.jsx`, `.ts` and `.tsx` files (tests and mocks included) and skips what other chunks delete or rebuild: `src/index.jsx`, `src/head/`, `src/stubs/`, `src/setupTest.js`, `src/testUtils.tsx`, `src/editors/editorTestRender.tsx`, `src/editors/setupEditorTest.js`, `src/i18n/`, `scripts/`, and anything under `node_modules` or `dist`. Changed files are formatted the way `npm run lint:fix` does it, `messages.{js,ts}` files with `dprint.messages.json`, and parsed once more after formatting.
 
+Some rules treat tests differently. A test is what Jest collects (`*.test.*`, `*.spec.*`, anything under `__tests__/`) or what only tests load: anything under `__mocks__/`, `*.mock.*` and `*.mocks.*`, `setupTest*`, and the helpers named `testUtils`, `<name>TestUtils`, `<name>TestRender` and `<name>TestData`. A production file whose name merely contains `Test` (`SplitTestSidebarInfo.tsx`) is not one.
+
 The report gives, per rule, how many files it changed and how many markers it added, then every marker present in the processed files with its count, overall and by area.
 
 ### Checking the result
@@ -45,7 +47,7 @@ npm --prefix scripts/frontend-base-codemod run types
 node scripts/frontend-base-codemod/src/check-imports.ts [--frontend-base <dir>] [paths...]
 ```
 
-`check-imports` checks that every name imported from `@openedx/frontend-base` under `src` is one of its root exports, and a value where it is imported as one. It reads frontend-base from `node_modules/@openedx/frontend-base`, or from `--frontend-base`, which takes a checkout (its built `dist/index.d.ts`, or `index.ts`) or an unpacked package. The unit tests run the same check over the name table below when `FRONTEND_BASE=<dir>` is set or the package is installed, and skip it otherwise.
+`check-imports` checks that every name imported from `@openedx/frontend-base` under `src` is one of its root exports, and a value where it is used as one (a type imported without `type` and only used as a type is fine: `isolatedModules` allows it, and the compilers drop the import). It reads frontend-base from `node_modules/@openedx/frontend-base`, or from `--frontend-base`, which takes a checkout (its built `dist/index.d.ts`, or `index.ts`) or an unpacked package. The unit tests run the same check over the name table below when `FRONTEND_BASE=<dir>` is set or the package is installed, and skip it otherwise.
 
 ## Markers
 
@@ -59,7 +61,7 @@ Anything a rule cannot fully rewrite gets a comment on its own line directly abo
 {/* FB-TODO(course-libraries): PUBLIC_PATH is gone: build this link as a router path */}
 ```
 
-The area is the first directory under `src/`, `src` for files directly in it, and `plugins` for everything under `plugins/`. Each feature chunk owns the markers in its area: `rg "FB-TODO" src/<area>` is empty when it is done. A JSX element whose text children carry meaningful edge whitespace gets its marker on the enclosing statement instead, since reprinting its children would change what renders.
+The area is the first directory under `src/`, `src` for files directly in it, and `plugins` for everything under `plugins/`. Each feature chunk owns the markers in its area: `rg "FB-TODO" src/<area>` is empty when it is done. A marker that is already there counts whatever its area, so a re-run after a directory was renamed does not add the same marker again under the new name. A JSX element whose text children carry meaningful edge whitespace gets its marker on the enclosing statement instead, since reprinting its children would change what renders.
 
 ## Rules
 

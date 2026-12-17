@@ -61,12 +61,20 @@ export function areaFor(relPath: string): string {
   return segments[0] || 'src';
 }
 
+/**
+ * Whether a file is a test or only loaded by tests: what Jest collects (`*.test.*`, `*.spec.*`, `__tests__/`), mocks
+ * (`__mocks__/`, `*.mock.*`, `*.mocks.*`), the setup files, and the shared test helpers (`testUtils`,
+ * `problemEditorTestUtils`, `editorTestRender`, `editorTestData`, ...). A production name that merely contains `Test`
+ * (`SplitTestSidebarInfo`, after the split_test block) is not one.
+ */
 export function isTestFile(relPath: string): boolean {
   if (/(^|\/)(__mocks__|__tests__)\//.test(relPath)) {
     return true;
   }
   const base = path.basename(relPath);
-  return /(^|[^a-z])test|Test|\.spec\.|\.mock\./.test(base);
+  return /\.(test|spec|mocks?)\.[cm]?[jt]sx?$/.test(base)
+    || /^setupTest/.test(base)
+    || /^(test|[a-z][A-Za-z]*Test)(Utils|Render|Data)\.[cm]?[jt]sx?$/.test(base);
 }
 
 const STATEMENT_LIKE = new Set([
@@ -176,7 +184,7 @@ export class Context {
         continue;
       }
       if (sibling.type === 'JSXExpressionContainer' && sibling.expression.type === 'JSXEmptyExpression') {
-        if (allComments(sibling.expression).some((comment) => comment.value.trim() === full)) {
+        if (allComments(sibling.expression).some((comment) => isSameMarker(comment, full))) {
           return false;
         }
         continue;
@@ -277,8 +285,19 @@ export function allComments(node: Node): Node[] {
   ];
 }
 
+const MARKER_AREA = new RegExp(`^${MARKER_TAG}\\([^)]*\\): `);
+
+/**
+ * Whether a comment is the marker `full`, whatever its area: a marker left before a directory was renamed stands for
+ * the same thing as one under the new area name.
+ */
+export function isSameMarker(comment: Node, full: string): boolean {
+  const value: string = comment.value.trim();
+  return MARKER_AREA.test(value) && value.replace(MARKER_AREA, '') === full.replace(MARKER_AREA, '');
+}
+
 export function hasMarker(node: Node, full: string): boolean {
-  return allComments(node).some((comment) => comment.value.trim() === full);
+  return allComments(node).some((comment) => isSameMarker(comment, full));
 }
 
 function addLineMarker(j: JSCodeshift, node: Node, full: string): boolean {
@@ -386,6 +405,37 @@ export function findReferences(ctx: Context, name: string): Path[] {
       found.push(p);
     }
   });
+  return found;
+}
+
+/** Where an identifier names a type, however deep inside it sits (`Foo[]`, `Pick<Foo, 'x'>`, `implements Foo`). */
+const TYPE_CONTEXTS = new Set([
+  'TSTypeReference',
+  'TSExpressionWithTypeArguments',
+  'TSInterfaceHeritage',
+  'TSClassImplements',
+  'TSImportType',
+]);
+
+/**
+ * Whether a local name is used anywhere but as a type. A type imported without `type` and only used as one is fine:
+ * TypeScript and Babel drop the import, and `isolatedModules` allows it.
+ */
+export function usedAsValue(root: Collection<Node>, local: string): boolean {
+  let found = false;
+  const visit = (p: Path) => {
+    if (found || !isReference(p)) {
+      return;
+    }
+    for (let current = p.parent; current; current = current.parent) {
+      if (TYPE_CONTEXTS.has(current.node.type)) {
+        return;
+      }
+    }
+    found = true;
+  };
+  root.find(jscodeshift.Identifier, { name: local }).forEach(visit);
+  root.find(jscodeshift.JSXIdentifier, { name: local }).forEach(visit);
   return found;
 }
 

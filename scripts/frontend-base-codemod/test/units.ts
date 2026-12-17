@@ -6,9 +6,11 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { areaFor, isTestFile, scanMarkers } from '../src/context.ts';
+import jscodeshift from 'jscodeshift';
+import { areaFor, isSameMarker, isTestFile, scanMarkers, usedAsValue } from '../src/context.ts';
 import { findFrontendBaseEntry, listExports } from '../src/exports.ts';
 import { isSkipped } from '../src/files.ts';
+import { parserFor } from '../src/parser.ts';
 import { classifyKey, mapPlatformName, PLATFORM_NAMES } from '../src/tables.ts';
 import { transformSource } from '../src/transform.ts';
 
@@ -56,8 +58,27 @@ void describe('files and markers', () => {
     assert.equal(isTestFile('src/a/B.test.tsx'), true);
     assert.equal(isTestFile('src/a/__mocks__/b.js'), true);
     assert.equal(isTestFile('src/editors/containers/VideoEditor/videoEditorTestRender.tsx'), true);
+    assert.equal(isTestFile('src/editors/containers/ProblemEditor/problemEditorTestUtils.tsx'), true);
+    assert.equal(isTestFile('src/editors/containers/ProblemEditor/data/mockData/olxTestData.js'), true);
+    assert.equal(isTestFile('src/testUtils.tsx'), true);
+    assert.equal(isTestFile('src/setupTestEnv.js'), true);
+    assert.equal(isTestFile('src/a/B.spec.ts'), true);
+    assert.equal(isTestFile('src/a/__tests__/b.ts'), true);
+    assert.equal(isTestFile('src/data/apiHooks.mock.ts'), true);
+    assert.equal(isTestFile('src/data/api.mocks.ts'), true);
     assert.equal(isTestFile('src/a/latest.ts'), false);
     assert.equal(isTestFile('src/a/B.tsx'), false);
+    // Production code named after the split_test block.
+    assert.equal(isTestFile('src/course-unit/legacy-sidebar/SplitTestSidebarInfo.tsx'), false);
+    assert.equal(isTestFile('src/a/contestant.ts'), false);
+  });
+  void test('isSameMarker ignores the area', () => {
+    const comment = (value: string) => ({ value });
+    const full = 'FB-TODO(widgets): port to the Slot API (F8)';
+    assert.equal(isSameMarker(comment(' FB-TODO(plugins): port to the Slot API (F8)'), full), true);
+    assert.equal(isSameMarker(comment(' FB-TODO(widgets): port to the Slot API (F8) '), full), true);
+    assert.equal(isSameMarker(comment(' FB-TODO(widgets): Studio header/footer is removed (F7)'), full), false);
+    assert.equal(isSameMarker(comment(' port to the Slot API (F8)'), full), false);
   });
   void test('isSkipped', () => {
     assert.equal(isSkipped('src/index.jsx'), true);
@@ -105,6 +126,30 @@ void describe('in-app-paths rule', () => {
     assert.equal(result.changed, true);
     assert.deepEqual(result.changedRules, ['in-app-paths']);
     assert.match(result.output, /redirect\(getAuthoringPath\('\/course\/abc'\)\)/);
+  });
+});
+
+void describe('usedAsValue', () => {
+  const parse = (source: string) => jscodeshift.withParser(parserFor('x.tsx'))(source);
+  void test('a name only used as a type is not used as a value', () => {
+    const root = parse([
+      'import { App, RoleRouteObject, SiteConfig } from \'@openedx/frontend-base\';',
+      'const app: App = {};',
+      'const routes: RoleRouteObject[] = [];',
+      'const pick: Pick<RoleRouteObject, \'loader\'> = {};',
+      'let cached: { siteConfig: SiteConfig; } | null = null;',
+      'interface X extends SiteConfig {}',
+    ].join('\n'));
+    assert.equal(usedAsValue(root, 'App'), false);
+    assert.equal(usedAsValue(root, 'RoleRouteObject'), false);
+    assert.equal(usedAsValue(root, 'SiteConfig'), false);
+  });
+  void test('a call, a JSX element, a re-export or a property value is a value use', () => {
+    assert.equal(usedAsValue(parse('import { App } from \'x\';\nApp();'), 'App'), true);
+    assert.equal(usedAsValue(parse('import { App } from \'x\';\nconst y = <App />;'), 'App'), true);
+    assert.equal(usedAsValue(parse('import { App } from \'x\';\nexport { App };'), 'App'), true);
+    assert.equal(usedAsValue(parse('import { App } from \'x\';\nconst y = { a: App };'), 'App'), true);
+    assert.equal(usedAsValue(parse('import { App } from \'x\';\nconst y = { App: 1 };'), 'App'), false);
   });
 });
 
