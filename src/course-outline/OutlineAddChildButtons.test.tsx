@@ -63,9 +63,9 @@ jest.mock('@src/course-outline/CourseOutlineContext', () => ({
   }),
 }));
 
-const startCurrentFlow = jest.fn();
-const openContainerInfoSidebar = jest.fn();
-let currentFlow: OutlineFlow | null = null;
+const mockStartCurrentFlow = jest.fn();
+const mockOpenContainerInfoSidebar = jest.fn();
+let mockCurrentFlow: OutlineFlow | null = null;
 jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual(
     '@src/course-outline/outline-sidebar/OutlineSidebarContext',
@@ -76,10 +76,10 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
         '@src/course-outline/outline-sidebar/OutlineSidebarContext',
       )
       .useOutlineSidebarContext(),
-    startCurrentFlow,
-    openContainerInfoSidebar,
-    currentFlow,
-    isCurrentFlowOn: !!currentFlow,
+    startCurrentFlow: mockStartCurrentFlow,
+    openContainerInfoSidebar: mockOpenContainerInfoSidebar,
+    currentFlow: mockCurrentFlow,
+    isCurrentFlowOn: !!mockCurrentFlow,
   }),
 }));
 
@@ -119,7 +119,7 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
       await waitFor(() => expect(newClickHandler).toHaveBeenCalled());
       await userEvent.click(useBtn);
 
-      expect(startCurrentFlow).toHaveBeenCalledWith({
+      expect(mockStartCurrentFlow).toHaveBeenCalledWith({
         flowType: containerType,
         parentLocator: '',
       });
@@ -166,7 +166,7 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
             })
           );
           await waitFor(() => {
-            expect(openContainerInfoSidebar).toHaveBeenCalledWith(
+            expect(mockOpenContainerInfoSidebar).toHaveBeenCalledWith(
               'new-section-id',
               undefined,
               'new-section-id',
@@ -183,7 +183,7 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
             })
           );
           await waitFor(() => {
-            expect(openContainerInfoSidebar).toHaveBeenCalledWith(
+            expect(mockOpenContainerInfoSidebar).toHaveBeenCalledWith(
               'new-subsection-id',
               'new-subsection-id',
               parentLocator,
@@ -220,7 +220,7 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
       expect(useBtn).toBeInTheDocument();
       await userEvent.click(useBtn);
       await waitFor(() =>
-        expect(startCurrentFlow).toHaveBeenCalledWith({
+        expect(mockStartCurrentFlow).toHaveBeenCalledWith({
           flowType: containerType,
           parentLocator,
         })
@@ -229,7 +229,7 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
 
     it('shows appropriate static placeholder', async () => {
       const parentLocator = `parent-of-${containerType}`;
-      currentFlow = {
+      mockCurrentFlow = {
         flowType: containerType,
         parentLocator,
       };
@@ -250,7 +250,7 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
 
     it('shows spinner when createBlock mutation is pending', async () => {
       const parentLocator = `parent-of-${containerType}`;
-      currentFlow = {
+      mockCurrentFlow = {
         flowType: containerType,
         parentLocator,
       };

@@ -1,5 +1,5 @@
 import { useCallback, useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useToggle } from '@openedx/paragon';
 
 import { ToastContext } from '@src/generic/toast-context';

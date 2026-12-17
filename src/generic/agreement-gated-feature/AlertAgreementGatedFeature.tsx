@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Alert, Button, Hyperlink } from '@openedx/paragon';
 import { Policy } from '@openedx/paragon/icons';
 import { AgreementGated } from '@src/constants';

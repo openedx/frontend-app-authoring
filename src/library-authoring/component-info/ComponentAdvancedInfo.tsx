@@ -7,7 +7,7 @@ import {
   OverlayTrigger,
   Tooltip,
 } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
 import { LoadingSpinner } from '../../generic/Loading';

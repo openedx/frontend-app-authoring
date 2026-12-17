@@ -3,6 +3,7 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 import { useParams, Navigate } from 'react-router-dom';
 import { useCourseItemData } from '@src/course-outline/data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import { XBlock } from '@src/data/types';
 
 const SubsectionUnitRedirect = () => {
@@ -19,15 +20,15 @@ const SubsectionUnitRedirect = () => {
 
   if (firstUnitId) {
     firstUnitId = encodeURIComponent(firstUnitId);
-    return <Navigate replace to={`/course/${courseId}/container/${firstUnitId}`} />;
+    return <Navigate replace to={getAuthoringPath(`/course/${courseId}/container/${firstUnitId}`)} />;
   }
   if (subsectionId) {
     // if no unit then navigate to the subsection outline
     subsectionId = encodeURIComponent(subsectionId);
-    return <Navigate replace to={`/course/${courseId}?show=${subsectionId}`} />;
+    return <Navigate replace to={getAuthoringPath(`/course/${courseId}?show=${subsectionId}`)} />;
   }
 
   // navigate to the course page if no subsectionId and no unitId
-  return <Navigate replace to={`/course/${courseId}`} />;
+  return <Navigate replace to={getAuthoringPath(`/course/${courseId}`)} />;
 };
 export default SubsectionUnitRedirect;

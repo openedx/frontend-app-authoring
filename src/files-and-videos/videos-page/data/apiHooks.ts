@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { camelCase, isEmpty } from 'lodash';
 import type { AxiosError } from 'axios';
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
+import { camelCaseObject, getSiteConfig } from '@openedx/frontend-base';
 import {
   queryOptions,
   useMutation,
@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 
 import { RequestStatus } from '@src/data/constants';
+import { authoringKey } from '@src/queryClient';
 
 import {
   addThumbnail,
@@ -65,7 +66,7 @@ export interface VideoUsage {
 }
 
 export const videosQueryKeys = {
-  all: ['videos'] as const,
+  all: authoringKey('videos'),
   course: (courseId: string) => [...videosQueryKeys.all, courseId] as const,
   /** The videos of a course and the page settings: one endpoint returns both. */
   page: (courseId: string) => [...videosQueryKeys.course(courseId), 'page'] as const,
@@ -240,7 +241,7 @@ export const useAddVideoThumbnail = (courseId: string) => {
   return useMutation({
     mutationFn: ({ videoId, file }: { videoId: string; file: Blob; }) => addThumbnail({ courseId, videoId, file }),
     onSuccess: ({ imageUrl }, { videoId }) => {
-      const thumbnail = imageUrl.startsWith('/') ? `${getConfig().STUDIO_BASE_URL}${imageUrl}` : imageUrl;
+      const thumbnail = imageUrl.startsWith('/') ? `${getSiteConfig().cmsBaseUrl}${imageUrl}` : imageUrl;
       updateVideo(queryClient, courseId, videoId, () => ({ thumbnail }));
     },
   });

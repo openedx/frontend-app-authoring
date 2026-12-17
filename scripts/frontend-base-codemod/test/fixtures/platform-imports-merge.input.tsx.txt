@@ -1,0 +1,30 @@
+// fixture: src/course-outline/Outline.tsx
+// A file header comment stays at the top.
+import React from 'react';
+import { getAuthenticatedHttpClient as client } from '@edx/frontend-platform/auth';
+import {
+  FormattedMessage,
+  useIntl,
+} from '@edx/frontend-platform/i18n';
+import type { IntlShape } from '@edx/frontend-platform/i18n';
+import { AppProvider, ErrorPage } from '@edx/frontend-platform/react';
+import { configure as configureLogging, logError } from '@edx/frontend-platform/logging';
+import { camelCaseObject } from '@edx/frontend-platform/utils';
+import { camelCaseObject as camel2, initializeMockApp } from '@edx/frontend-platform';
+import { Button } from '@openedx/paragon';
+
+export const Outline = ({ intl }: { intl: IntlShape }) => {
+  const { formatMessage } = useIntl();
+  configureLogging();
+  logError(camelCaseObject(camel2({})));
+  initializeMockApp();
+  return (
+    <AppProvider store={client()}>
+      <ErrorPage />
+      <FormattedMessage id="x" defaultMessage={formatMessage({ id: 'y' })} />
+      <Button>{intl.locale}</Button>
+    </AppProvider>
+  );
+};
+
+export const providers = { AppProvider };

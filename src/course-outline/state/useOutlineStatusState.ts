@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import moment from 'moment';
 
-import { logError } from '@edx/frontend-platform/logging';
+import { logError } from '@openedx/frontend-base';
 import { RequestStatus } from '@src/data/constants';
 import type { XBlock, XBlockActions } from '@src/data/types';
 import {

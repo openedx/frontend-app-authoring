@@ -9,8 +9,7 @@ import {
   Row,
 } from '@openedx/paragon';
 import { Add as AddIcon, Error, ManageAccounts } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useWaffleFlags } from '@src/data/apiHooks';
@@ -19,7 +18,6 @@ import { getViewTeamPermissions } from '@src/authz/permissionHelpers';
 import { getAdminConsoleUrl, isAdminConsoleEnabled } from '@src/authz/urls';
 import Loading from '../generic/Loading';
 import InternetConnectionAlert from '../generic/internet-connection-alert';
-import Header from '../header';
 import SubHeader from '../generic/sub-header/SubHeader';
 import HomeSidebar from './home-sidebar';
 import TabsSection from './tabs-section';
@@ -29,6 +27,7 @@ import CreateNewCourseForm from './create-new-course-form';
 import messages from './messages';
 import { useStudioHome } from './hooks';
 import AlertMessage from '../generic/alert-message';
+import { getAuthoringPath } from '@src/paths';
 import { CourseListProvider } from './tabs-section/courses-tab/CourseListContext';
 
 const StudioHomePage = () => {
@@ -83,7 +82,7 @@ const StudioHomePage = () => {
       );
     }
 
-    if (canViewConsoleTeams) {
+    if (canViewConsoleTeams && adminConsoleUrl) {
       headerButtons.push(
         <div
           className={classNames('mr-3 pr-4 py-2', {
@@ -122,7 +121,7 @@ const StudioHomePage = () => {
       headerButtons.push(
         <Button
           as={Link}
-          to="/library/create"
+          to={getAuthoringPath('/library/create')}
           variant="outline-primary"
           iconBefore={AddIcon}
           size="sm"
@@ -138,6 +137,7 @@ const StudioHomePage = () => {
     userIsActive,
     isFailedLoadingPage,
     canViewConsoleTeams,
+    adminConsoleUrl,
     hasAbilityToCreateNewCourse,
     canCreateNewLibrary,
   ]);
@@ -195,7 +195,6 @@ const StudioHomePage = () => {
 
   return (
     <>
-      <Header isHiddenMainMenu />
       <Container size="xl" className="p-4 mt-3">
         <section className="mb-4">
           <article className="studio-home-sub-header">
@@ -215,7 +214,6 @@ const StudioHomePage = () => {
           isQueryPending={anyQueryIsPending}
         />
       </div>
-      <StudioFooterSlot />
     </>
   );
 };

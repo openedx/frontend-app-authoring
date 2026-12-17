@@ -9,7 +9,7 @@ import {
   ActionRow,
 } from '@openedx/paragon';
 import { FileUpload, MoreHoriz } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import { useEditorContext } from '@src/editors/EditorContext';
 import { FileInput } from '@src/editors/sharedComponents/FileInput';

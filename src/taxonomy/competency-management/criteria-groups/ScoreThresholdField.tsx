@@ -4,7 +4,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon, ModalPopup } from '@openedx/paragon';
 import { ExpandMore } from '@openedx/paragon/icons';
 import type { GradeRulePayload } from '../data/types';
@@ -115,7 +115,7 @@ const ScoreThresholdField = ({
   }, [hintIsError, rejectionCount]);
 
   const handleCloseRequest = async () => {
-    const mayClose = discardOnOutsideClick || (await popoverRef.current?.commit() ?? true);
+    const mayClose = discardOnOutsideClick || ((await popoverRef.current?.commit()) ?? true);
     if (mayClose) {
       setIsOpen(false);
     }

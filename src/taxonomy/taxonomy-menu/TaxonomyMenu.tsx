@@ -1,5 +1,5 @@
 import React, { useCallback, useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   useToggle,
   Button,
@@ -19,6 +19,7 @@ import { ImportTagsWizard } from '../import-tags';
 import { ManageOrgsModal } from '../manage-orgs';
 import messages from './messages';
 import { canApplyCompetencies } from '@src/taxonomy/data/utils';
+import { getAuthoringPath } from '@src/paths';
 import type { TaxonomyData } from '@src/taxonomy/data/types';
 
 // Note: to make mocking easier for tests, the types below only specify the subset of TaxonomyData that we actually use.
@@ -66,7 +67,7 @@ const TaxonomyMenu = ({
         if (setToastMessage) {
           setToastMessage(intl.formatMessage(messages.taxonomyDeleteToast, { name: taxonomy.name }));
         }
-        navigate('/taxonomies');
+        navigate(getAuthoringPath('/taxonomies'));
       },
       onError: () => {
         // TODO: display the error to the user
@@ -102,7 +103,7 @@ const TaxonomyMenu = ({
     },
     applyCompetencies: {
       title: intl.formatMessage(messages.applyCompetenciesMenu),
-      action: () => navigate(`/taxonomy/${taxonomy.id}/competencies`),
+      action: () => navigate(getAuthoringPath(`/taxonomy/${taxonomy.id}/competencies`)),
       show: canApplyCompetencies(taxonomy),
     },
   };

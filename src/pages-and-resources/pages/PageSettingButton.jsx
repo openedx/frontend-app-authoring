@@ -1,13 +1,14 @@
 import { useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon, IconButton } from '@openedx/paragon';
 import { ArrowForward, Settings } from '@openedx/paragon/icons';
 import { useNavigate, Link } from 'react-router-dom';
 
 import { useCourseUserPermissions } from '../../authz/hooks';
 import { getAdvancedSettingsPermissions } from '../../authz/permissionHelpers';
+import { getAuthoringPath } from '@src/paths';
 import messages from '../messages';
 import { PagesAndResourcesContext } from '../PagesAndResourcesProvider';
 
@@ -24,7 +25,7 @@ const PageSettingButton = ({
 
   const determineLinkDestination = useMemo(() => (
     legacyLink?.includes('textbooks') || legacyLink?.includes('tabs')
-      ? `/course/${courseId}/${id.replace('_', '-')}`
+      ? getAuthoringPath(`/course/${courseId}/${id.replace('_', '-')}`)
       : null
   ), [legacyLink, courseId, id]);
 

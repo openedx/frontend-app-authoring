@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import type { Card, GameState } from './types';
 
 /** Why a field failed validation: missing text, or an image with no text beside it. */
@@ -26,7 +26,7 @@ export const fieldKey = (cardId: string, field: TextField) => `${cardId}_${field
  */
 export const imageDisplayUrl = (url: string): string => {
   if (!url || url.startsWith('http')) { return url; }
-  return `${getConfig().STUDIO_BASE_URL}${url}`;
+  return `${getSiteConfig().cmsBaseUrl}${url}`;
 };
 
 /**

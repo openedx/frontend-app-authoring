@@ -1,8 +1,7 @@
 import React, { useContext, useEffect } from 'react';
 import { isEmpty } from 'lodash';
 import { PropTypes } from 'prop-types';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Button,
   DataTableContext,
@@ -61,7 +60,7 @@ const TableActions = ({
               (
                 <Dropdown.Item
                   download
-                  href={`${getConfig().STUDIO_BASE_URL}${encodingsDownloadUrl}`}
+                  href={`${getSiteConfig().cmsBaseUrl}${encodingsDownloadUrl}`}
                 >
                   <FormattedMessage {...messages.downloadEncodingsTitle} />
                 </Dropdown.Item>

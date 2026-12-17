@@ -1,0 +1,10 @@
+// fixture: src/custom-pages/loaders.ts
+export const loadSortable = async () => {
+  const { verticalSortableListCollisionDetection } = await import('@src/generic/DraggableList/verticalSortableList');
+  return verticalSortableListCollisionDetection;
+};
+
+export const loadSettings = (appId: string) => import(`@src/pages-and-resources/${appId}/Settings`);
+
+export const loadRelative = () => import('./CustomPages');
+export const loadPackage = () => import('jszip');

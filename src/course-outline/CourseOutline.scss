@@ -1,11 +1,11 @@
-@import "./status-bar/StatusBar";
-@import "./OutlineNode";
-@import "./card-header/CardHeader";
-@import "./empty-placeholder/EmptyPlaceholder";
-@import "./highlights-modal/HighlightsModal";
-@import "./publish-modal/PublishModal";
-@import "./xblock-status/XBlockStatus";
-@import "./drag-helper/SortableItem";
+@use "./status-bar/StatusBar";
+@use "./OutlineNode";
+@use "./card-header/CardHeader";
+@use "./empty-placeholder/EmptyPlaceholder";
+@use "./highlights-modal/HighlightsModal";
+@use "./publish-modal/PublishModal";
+@use "./xblock-status/XBlockStatus";
+@use "./drag-helper/SortableItem";
 
 .border-dashed {
   border: dashed;

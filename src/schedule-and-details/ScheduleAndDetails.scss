@@ -1,14 +1,14 @@
-@import "./basic-section/BasicSection";
-@import "./credit-section/CreditSection";
-@import "./pacing-section/PacingSection";
-@import "./details-section/DetailsSection";
-@import "./introducing-section/IntroducingSection";
-@import "./schedule-section/ScheduleSection";
-@import "./schedule-section/certificate-display-row/CertificateDisplayRow";
-@import "./learning-outcomes-section/LearningOutcomes";
-@import "./instructors-section/InstructorsSection";
-@import "./requirements-section/RequirementsSection";
-@import "./license-section/LicenseSection";
+@use "./basic-section/BasicSection";
+@use "./credit-section/CreditSection";
+@use "./pacing-section/PacingSection";
+@use "./details-section/DetailsSection";
+@use "./introducing-section/IntroducingSection";
+@use "./schedule-section/ScheduleSection";
+@use "./schedule-section/certificate-display-row/CertificateDisplayRow";
+@use "./learning-outcomes-section/LearningOutcomes";
+@use "./instructors-section/InstructorsSection";
+@use "./requirements-section/RequirementsSection";
+@use "./license-section/LicenseSection";
 
 .schedule-and-details {
   .help-sidebar {

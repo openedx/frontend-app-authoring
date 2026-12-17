@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Stack } from '@openedx/paragon';
 import type { CompetencyGroupLogicOperator } from '../data/types';
 import LogicOperatorSelect from './LogicOperatorSelect';

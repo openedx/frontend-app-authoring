@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
 import { useContext } from 'react';
 import { InplaceTextEditor } from '../../generic/inplace-text-editor';

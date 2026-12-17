@@ -1,19 +1,22 @@
 {
-  "extends": "@edx/typescript-config",
+  "extends": "@openedx/frontend-base/tools/tsconfig.json",
   "compilerOptions": {
     "strict": true,
+    // JSON imports are test fixtures, typed loosely by `src/custom.d.ts`, as they were before frontend-base.
+    "resolveJsonModule": false,
+    "rootDir": ".",
     "outDir": "dist",
     "paths": {
-      "@src/*": ["./src/*"],
-      "CourseAuthoring/*": ["./src/*"]
+      "@src/*": ["./src/*"]
     },
     "types": ["jest", "@testing-library/jest-dom"]
   },
   "include": [
-    "*.js",
-    ".eslintrc.js",
     "src/**/*",
-    "plugins/**/*"
+    "app.d.ts",
+    "babel.config.js",
+    "jest.config.js",
+    "site.config.*.tsx"
   ],
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["dist", "node_modules", "packages"]
 }

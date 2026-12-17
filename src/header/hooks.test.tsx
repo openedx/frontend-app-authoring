@@ -1,4 +1,4 @@
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
@@ -8,6 +8,7 @@ import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
 import { initializeMocks } from '@src/testUtils';
 import messages from './messages';
+import { appId } from '@src/constants';
 import {
   useContentMenuItems,
   useToolsMenuItems,
@@ -16,8 +17,8 @@ import {
   useLibraryToolsMenuItems,
 } from './hooks';
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: jest.fn(message => message.defaultMessage),
   }),
@@ -84,8 +85,7 @@ describe('header utils', () => {
       mockStudioHomeData({
         librariesV2Enabled: false,
       });
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN: 'true',
       });
       const actualItems =
@@ -107,8 +107,7 @@ describe('header utils', () => {
       mockStudioHomeData({
         librariesV2Enabled: false,
       });
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN: 'false',
       });
       const actualItems =
@@ -266,8 +265,7 @@ describe('header utils', () => {
         enableAuthzCourseAuthoring: true,
         useNewVideoUploadsPage: false,
       });
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_VIDEO_UPLOAD_PAGE_LINK_IN_CONTENT_DROPDOWN: 'false',
       });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
@@ -313,8 +311,7 @@ describe('header utils', () => {
     });
 
     it('when certificate page enabled should include certificates option', () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_CERTIFICATE_PAGE: 'true',
       });
       const actualItems =
@@ -367,10 +364,26 @@ describe('header utils', () => {
       expect(rolesPermissionsItem).toBeUndefined();
     });
 
+    it('should include the course team option when authz is enabled but there is no admin console', () => {
+      mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+      jest.mocked(useCourseUserPermissions).mockReturnValue({
+        isLoading: false,
+        isAuthzEnabled: true,
+        canViewCourseTeam: true,
+      } as ReturnType<typeof useCourseUserPermissions>);
+      const actualItems =
+        renderHook(() => useSettingMenuItems('course-123'), { wrapper: createWrapper() }).result.current;
+      expect(actualItems.find(item => item.title === 'Course Team')).toEqual({
+        href: '/course/course-123/course_team',
+        title: 'Course Team',
+      });
+      expect(actualItems.find(item => item.title === 'Roles and Permissions')).toBeUndefined();
+    });
+
     it('should encode courseId in roles and permissions URL', () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'http://admin-console.example.com',
       });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
@@ -390,8 +403,8 @@ describe('header utils', () => {
 
     it('should open the roles and permissions link in a new tab when authz is enabled', () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'http://admin-console.example.com',
       });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
@@ -526,8 +539,8 @@ describe('header utils', () => {
         canViewScheduleAndDetails: true,
         canViewCourseTeam: true,
       } as ReturnType<typeof useCourseUserPermissions>);
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'http://admin-console.example.com',
       });
       const actualItems =
@@ -566,8 +579,7 @@ describe('header utils', () => {
 
     it('when authz flag is enabled and user lacks canViewCertificates should not include certificates option', () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_CERTIFICATE_PAGE: 'true',
       });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
@@ -595,8 +607,7 @@ describe('header utils', () => {
     });
 
     it('when tags enabled should include export tags option', () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       });
       const actualItemsHref = renderHook(() => useToolsMenuItems('course-123'), { wrapper: createWrapper() }).result
@@ -604,14 +615,13 @@ describe('header utils', () => {
       expect(actualItemsHref).toEqual([
         '/course/course-123/import',
         '/course/course-123/export',
-        `${getConfig().STUDIO_BASE_URL}/course/course-123#export-tags`,
+        `${getSiteConfig().cmsBaseUrl}/course/course-123#export-tags`,
         '/course/course-123/checklists',
         '/course/course-123/optimizer',
       ]);
     });
     it('when tags disabled should not include export tags option', () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
       });
       const actualItemsHref = renderHook(() => useToolsMenuItems('course-123'), { wrapper: createWrapper() }).result
@@ -636,8 +646,7 @@ describe('header utils', () => {
       mockWaffleFlags({
         enableAuthzCourseAuthoring: true,
       });
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
@@ -656,20 +665,14 @@ describe('header utils', () => {
   });
 
   describe('useLibrarySettingsMenuItems', () => {
-    let originalConfig: any;
-
-    beforeEach(() => {
-      originalConfig = { ...getConfig() };
-    });
-
     afterEach(() => {
-      setConfig(originalConfig);
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
     });
 
     it('should contain team access url', () => {
-      const configWithoutAdminConsole = { ...getConfig() };
-      delete configWithoutAdminConsole.ADMIN_CONSOLE_URL;
-      setConfig(configWithoutAdminConsole);
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
 
       const items =
         renderHook(() => useLibrarySettingsMenuItems('library-123', false), { wrapper: createWrapper() }).result
@@ -677,8 +680,8 @@ describe('header utils', () => {
       expect(items).toContainEqual({ title: 'Library Team', href: 'http://localhost/?sa=manage-team' });
     });
     it('should contain admin console url if set', () => {
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'http://admin-console.com',
       });
       const items =
@@ -690,8 +693,8 @@ describe('header utils', () => {
       });
     });
     it('should contain admin console url if set and readOnly is true', () => {
-      setConfig({
-        ...getConfig(),
+      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, {
         ADMIN_CONSOLE_URL: 'http://admin-console.com',
       });
       const items =

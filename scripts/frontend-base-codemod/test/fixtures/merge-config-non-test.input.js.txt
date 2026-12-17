@@ -1,0 +1,6 @@
+// fixture: src/generic/configure.js
+import { mergeConfig } from '@edx/frontend-platform';
+
+export const configure = () => {
+  mergeConfig({ SUPPORT_URL: process.env.SUPPORT_URL || null }, 'CourseAuthoringConfig');
+};

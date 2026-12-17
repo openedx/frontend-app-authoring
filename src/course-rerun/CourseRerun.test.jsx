@@ -77,11 +77,4 @@ describe('<CourseRerun />', () => {
     const spinner = await screen.findByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
   });
-
-  it('should show footer', async () => {
-    renderComponent();
-    await screen.findByText('Looking for help with Studio?');
-    const lmsElement = await screen.findByText('LMS');
-    expect(lmsElement).toHaveAttribute('href', process.env.LMS_BASE_URL);
-  });
 });

@@ -4,7 +4,7 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import {
   filterKeys,
@@ -18,10 +18,6 @@ import {
 } from '../ImageUploadModal/SelectImageModal/utils';
 import SearchSort from './SearchSort';
 import messages from './messages';
-
-jest.unmock('@edx/frontend-platform/i18n');
-jest.unmock('@openedx/paragon');
-jest.unmock('@openedx/paragon/icons');
 
 describe('SearchSort component', () => {
   const props = {

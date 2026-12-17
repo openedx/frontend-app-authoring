@@ -11,7 +11,7 @@ import {
   useSearchContext,
 } from '@src/search-manager';
 import { FilterList } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { useMultiLibraryContext } from '@src/library-authoring/common/context/MultiLibraryContext';
 import { LibraryDropdownFilter } from './LibraryDropdownFilter';
 import messages from './messages';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { FormattedMessage, FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, FormattedDate, useIntl } from '@openedx/frontend-base';
 import { Button, Stack } from '@openedx/paragon';
 import ErrorAlert from '../../../editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import SelectableBox from '../../../editors/sharedComponents/SelectableBox';

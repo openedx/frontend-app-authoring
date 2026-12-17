@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Alert,
   Button,
@@ -19,17 +18,19 @@ import { Link, useNavigate } from 'react-router-dom';
 import { usePasteFileNotices } from '@src/course-outline/data/apiHooks';
 import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature';
 import { AgreementGated } from '@src/constants';
-import CourseOutlinePageAlertsSlot from '@src/plugin-slots/CourseOutlinePageAlertsSlot';
+import CourseOutlinePageAlertsSlot from '@src/slots/CourseOutlinePageAlertsSlot';
 import advancedSettingsMessages from '@src/advanced-settings/messages';
 import { OutOfSyncAlert } from '@src/course-libraries/OutOfSyncAlert';
 import { RequestStatus } from '@src/data/constants';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getAdvancedSettingsPermissions, getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
 import { API_ERROR_TYPES } from '../constants';
-
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
+
 import AlertMessage from '@src/generic/alert-message';
 import AlertProctoringError from '@src/generic/AlertProctoringError';
+import { getAuthoringConfig } from '@src/config';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 const PageAlerts = ({
@@ -47,7 +48,7 @@ const PageAlerts = ({
   dismissError,
 }) => {
   const intl = useIntl();
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
   const discussionAlertDismissKey = `discussionAlertDismissed-${courseId}`;
   const [showConfigAlert, setShowConfigAlert] = useState(true);
   const [showDiscussionAlert, setShowDiscussionAlert] = useState(
@@ -62,10 +63,10 @@ const PageAlerts = ({
   });
 
   const getAssetsUrl = () => {
-    if (getConfig().ENABLE_ASSETS_PAGE === 'true') {
-      return `/course/${courseId}/assets/`;
+    if (getAuthoringConfig().ENABLE_ASSETS_PAGE) {
+      return getAuthoringPath(`/course/${courseId}/assets/`);
     }
-    return `${getConfig().STUDIO_BASE_URL}/assets/${courseId}`;
+    return `${getSiteConfig().cmsBaseUrl}/assets/${courseId}`;
   };
 
   const configurationErrors = () => {
@@ -121,7 +122,7 @@ const PageAlerts = ({
       >
         <div className="font-weight-normal text-gray mw-md">
           {intl.formatMessage(messages.discussionNotificationText, {
-            platformName: process.env.SITE_NAME,
+            platformName: getSiteConfig().siteName,
           })}
         </div>
       </Alert>
@@ -167,7 +168,7 @@ const PageAlerts = ({
                 <FormattedMessage
                   {...messages.deprecationWarningDeprecatedBlockText}
                   values={{
-                    platformName: process.env.SITE_NAME,
+                    platformName: getSiteConfig().siteName,
                     hyperlink: (
                       <Hyperlink
                         destination={`${studioBaseUrl}${deprecatedBlocksInfo.advanceSettingsUrl}`}
@@ -218,9 +219,9 @@ const PageAlerts = ({
                   {...messages.proctoringErrorText}
                   values={{
                     hyperlink: (
-                      // The URL is a path relative to the MFE root, so use a router Link to prepend the basename.
+                      // The URL is a path relative to Authoring's root, so use a router Link under the root path.
                       <Link
-                        to={mfeProctoredExamSettingsUrl}
+                        to={getAuthoringPath(mfeProctoredExamSettingsUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -366,7 +367,7 @@ const PageAlerts = ({
               const description = intl.formatMessage(messages.forbiddenAlertBody, {
                 LMS: (
                   <Hyperlink
-                    destination={`${getConfig().LMS_BASE_URL}`}
+                    destination={`${getSiteConfig().lmsBaseUrl}`}
                     target="_blank"
                     showLaunchIcon={false}
                   >
@@ -444,7 +445,7 @@ const PageAlerts = ({
   const renderOutOfSyncAlert = () => (
     <OutOfSyncAlert
       courseId={courseId}
-      onReview={() => navigate(`/course/${courseId}/libraries?tab=review`)}
+      onReview={() => navigate(getAuthoringPath(`/course/${courseId}/libraries?tab=review`))}
       showAlert={showOutOfSyncAlert}
       setShowAlert={setShowOutOfSyncAlert}
     />
@@ -467,7 +468,7 @@ const PageAlerts = ({
       <AlertAgreementGatedFeature
         gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_VIDEOS, AgreementGated.UPLOAD_FILES]}
       />
-      <CourseOutlinePageAlertsSlot />
+      <CourseOutlinePageAlertsSlot courseId={courseId} />
     </>
   );
 };

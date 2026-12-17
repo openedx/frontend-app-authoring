@@ -1,9 +1,8 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 import { deepConvertingKeysToCamelCase, deepConvertingKeysToSnakeCase } from '../../utils';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 export const getGradingSettingsApiUrl = (courseId) =>
   `${getApiBaseUrl()}/api/contentstore/v1/course_grading/${courseId}`;

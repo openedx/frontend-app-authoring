@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { ProblemTypeKeys, getProblemTypes } from '@src/editors/data/constants/problem';
 import SettingsOption from '../SettingsOption';

@@ -1,10 +1,11 @@
 // @ts-check
 import React from 'react'; // Required to use JSX syntax without type errors
 
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { authoringKey } from '@src/queryClient';
 import { initializeMocks } from '@src/testUtils';
 import { apiUrls } from './api';
 
@@ -90,8 +91,8 @@ describe('import taxonomy api calls', () => {
 
     await result.current.mutateAsync({ taxonomyId: 1, file: emptyFile });
     expect(axiosMock.history.put[0].url).toEqual(apiUrls.tagsImport(1));
-    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['taxonomies', 'taxonomy', 1, 'tags'] });
-    expect(mockSetQueryData).toHaveBeenCalledWith(['taxonomies', 'taxonomy', 1, 'metadata'], taxonomy);
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: authoringKey('taxonomies', 'taxonomy', 1, 'tags') });
+    expect(mockSetQueryData).toHaveBeenCalledWith(authoringKey('taxonomies', 'taxonomy', 1, 'metadata'), taxonomy);
   });
 
   it('should call plan import tags', async () => {

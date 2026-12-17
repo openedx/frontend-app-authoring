@@ -1,6 +1,5 @@
-@import "variables";
-@import "../assignment-section/AssignmentSection.scss";
-@import "../grading-scale/GradingScale.scss";
+@use "../assignment-section/AssignmentSection";
+@use "../grading-scale/GradingScale";
 
 .grading {
   .help-sidebar {

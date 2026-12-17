@@ -5,7 +5,6 @@ import MockAdapter from 'axios-mock-adapter/types';
 import {
   fireEvent,
   initializeMocks,
-  render,
   screen,
   waitFor,
   within,
@@ -19,7 +18,7 @@ import {
 } from '../data/api.mocks';
 import { mockContentSearchConfig, mockGetBlockTypes } from '../../search-manager/data/api.mock';
 import { mockClipboardEmpty } from '../../generic/data/api.mock';
-import { LibraryLayout } from '..';
+import { renderLibraryRoutes } from '../testUtils';
 import { ContentTagsDrawer } from '../../content-tags-drawer';
 import {
   getLibraryCollectionItemsApiUrl,
@@ -38,7 +37,6 @@ mockXBlockFields.applyMock();
 mockGetContainerMetadata.applyMock();
 
 const searchEndpoint = 'http://mock.meilisearch.local/multi-search';
-const path = '/library/:libraryId/*';
 const libraryTitle = mockContentLibrary.libraryData.title;
 const mockCollection = {
   collectionId: mockResult.results[0].hits[5].block_id,
@@ -94,12 +92,7 @@ describe('<LibraryCollectionPage />', () => {
   const renderLibraryCollectionPage = async (collectionId?: string, libraryId?: string) => {
     const libId = libraryId || mockContentLibrary.libraryId;
     const colId = collectionId || mockCollection.collectionId;
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [`/library/${libId}/collection/${colId}`],
-      },
-    });
+    renderLibraryRoutes(`/library/${libId}/collection/${colId}`);
 
     if (![mockCollection.collectionNeverLoads, mockCollection.collectionEmpty].includes(colId)) {
       await waitFor(() => {

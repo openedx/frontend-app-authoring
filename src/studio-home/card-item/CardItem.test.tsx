@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import {
   fireEvent,
@@ -64,7 +64,7 @@ describe('<CardItem />', () => {
     const props = { ...studioHomeMock.archivedCourses[0], isLibraries: true };
     render(<CardItem {...props} />);
     const courseTitleLink = screen.getByText(props.displayName);
-    expect(courseTitleLink).toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}${props.url}`);
+    expect(courseTitleLink).toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}${props.url}`);
     expect(screen.getByText(`${props.org} / ${props.number}`)).toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+
+import { makeTestUser } from '@src/testUtils';
 
 import {
   taxonomyTagsMock,
@@ -27,14 +28,7 @@ let axiosMock;
 
 describe('content tags drawer api calls', () => {
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
+    initializeMockApp({ authenticatedUser: makeTestUser({ administrator: true }) });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });
 

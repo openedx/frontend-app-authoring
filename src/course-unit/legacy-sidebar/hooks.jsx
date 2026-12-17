@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { getUnitReleaseStatus, UNIT_VISIBILITY_STATES } from '../constants';
 import messages from './messages';

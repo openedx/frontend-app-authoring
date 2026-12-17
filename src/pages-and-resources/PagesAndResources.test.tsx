@@ -1,19 +1,33 @@
 import { Helmet } from 'react-helmet';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+import {
+  act,
   screen,
   waitFor,
   initializeMocks,
   render,
+  renderRoutes,
   userEvent,
+  addSlotOperations,
 } from '@src/testUtils';
 
-import { getConfig, setConfig } from '@edx/frontend-platform';
-import { PLUGIN_OPERATIONS, DIRECT_PLUGIN } from '@openedx/frontend-plugin-framework';
+import { getSiteConfig, mergeAppConfig, WidgetOperationTypes } from '@openedx/frontend-base';
+
+import { appId } from '@src/constants';
+
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { additionalCoursePluginSlotId } from '@src/slots/AdditionalCoursePluginSlot';
+import { additionalCourseContentPluginSlotId } from '@src/slots/AdditionalCourseContentPluginSlot';
 import { getCourseAdvancedSettingsApiUrl, getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useCourseUserPermissions } from '@src/authz/hooks';
+import { pagesAndResourcesRoutes } from '@src/routes';
 
 import { PagesAndResources, PagesAndResourcesAccess } from '.';
 import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from './discussions/data/api';
@@ -26,18 +40,11 @@ jest.mock('@src/authz/hooks', () => ({
   useCourseUserPermissions: jest.fn(),
 }));
 
-const mockPlugin = (identifier) => ({
-  plugins: [
-    {
-      op: PLUGIN_OPERATIONS.Insert,
-      widget: {
-        id: 'mock-plugin-1',
-        type: DIRECT_PLUGIN,
-        priority: 1,
-        RenderWidget: () => <div data-testid={identifier}>HELLO</div>,
-      },
-    },
-  ],
+const mockPlugin = (slotId: string, identifier: string) => ({
+  slotId,
+  id: 'org.example.widget.mockPlugin',
+  op: WidgetOperationTypes.APPEND as const,
+  element: <div data-testid={identifier}>HELLO</div>,
 });
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
@@ -58,15 +65,10 @@ describe('PagesAndResources', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    setConfig({
-      ...getConfig(),
-      pluginSlots: {
-        'org.openedx.frontend.authoring.additional_course_plugin.v1': mockPlugin('additional_course_plugin'),
-        'org.openedx.frontend.authoring.additional_course_content_plugin.v1': mockPlugin(
-          'additional_course_content_plugin',
-        ),
-      },
-    });
+    addSlotOperations([
+      mockPlugin(additionalCoursePluginSlotId, 'additional_course_plugin'),
+      mockPlugin(additionalCourseContentPluginSlotId, 'additional_course_content_plugin'),
+    ]);
 
     // Set up waffle flags to disable authz by default
     mockWaffleFlags({ enableAuthzCourseAuthoring: false });
@@ -99,8 +101,26 @@ describe('PagesAndResources', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${messages.heading.defaultMessage} | ${process.env.SITE_NAME}`);
+      expect(Helmet.peek().title).toEqual(`${messages.heading.defaultMessage} | ${getSiteConfig().siteName}`);
     });
+  });
+
+  it('links to the course in Learning', async () => {
+    // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
+    mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+    renderComponent();
+
+    expect(await screen.findByRole('link', { name: messages.viewLiveButton.defaultMessage })).toHaveAttribute(
+      'href',
+      `http://localhost:2000/course/${courseId}`,
+    );
+  });
+
+  it('has no "View live" button when it does not know where Learning is', async () => {
+    renderComponent();
+
+    expect(await screen.findByRole('heading', { name: messages.heading.defaultMessage })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: messages.viewLiveButton.defaultMessage })).not.toBeInTheDocument();
   });
 
   it('doesn\'t show content permissions section if relevant apps are not enabled', async () => {
@@ -201,23 +221,34 @@ describe('PagesAndResources', () => {
       );
     };
 
-    const renderSettingsRoute = (route: string, previousPath?: string) =>
-      render(
-        <CourseAuthoringProvider courseId={courseId}>
-          <Navigation />
-          <Routes>
-            <Route element={<PagesAndResourcesAccess />}>
-              <Route path="/course/:courseId/pages-and-resources/*" element={<PagesAndResources />} />
-            </Route>
-            <Route path="*" element={<p>Previous page</p>} />
-          </Routes>
-        </CourseAuthoringProvider>,
+    // The settings panels are child routes of the page in the route tree (`src/routes.tsx`), so render that part of
+    // the tree, under the access guard as in the site.
+    const renderSettingsRoute = async (route: string, previousPath?: string) => {
+      const settingsPath = `${listingPath}/${route}`;
+      const result = renderRoutes([
         {
-          routerProps: {
-            initialEntries: [...(previousPath ? [previousPath] : []), `${listingPath}/${route}`],
-          },
+          element: (
+            <CourseAuthoringProvider courseId={courseId}>
+              <Navigation />
+              <Outlet />
+            </CourseAuthoringProvider>
+          ),
+          children: [
+            {
+              path: '/course/:courseId',
+              children: [{ element: <PagesAndResourcesAccess />, children: pagesAndResourcesRoutes }],
+            },
+            { path: '*', element: <p>Previous page</p> },
+          ],
         },
-      );
+      ], previousPath ?? settingsPath);
+      if (previousPath) {
+        await act(async () => {
+          await result.router.navigate(settingsPath);
+        });
+      }
+      return result;
+    };
 
     const requested = (url: string) => axiosMock.history.get.some(request => request.url === url);
 
@@ -267,7 +298,7 @@ describe('PagesAndResources', () => {
       'discussion/configure/piazza',
     ])('redirects view-only users from %s without mounting settings', async route => {
       mockPermissions(true, false);
-      renderSettingsRoute(route);
+      await renderSettingsRoute(route);
 
       await waitFor(() => expect(screen.getByLabelText('Current location').textContent).toBe(listingPath));
       expect(await screen.findByRole('heading', { name: 'Pages & Resources' })).toBeVisible();
@@ -281,7 +312,7 @@ describe('PagesAndResources', () => {
     it('replaces the blocked settings history entry', async () => {
       mockPermissions(true, false);
       const user = userEvent.setup();
-      renderSettingsRoute('ora_settings/settings', '/previous');
+      await renderSettingsRoute('ora_settings/settings', '/previous');
 
       await waitFor(() => expect(screen.getByLabelText('Current location').textContent).toBe(listingPath));
       await user.click(screen.getByRole('button', { name: 'Go back' }));
@@ -296,14 +327,14 @@ describe('PagesAndResources', () => {
       ['discussion/configure/piazza', 'Configure discussions'],
     ])('lets managers open %s', async (route, title) => {
       mockPermissions(true, true);
-      renderSettingsRoute(route);
+      await renderSettingsRoute(route);
 
       expect(await screen.findByRole('dialog', { name: title })).toBeVisible();
       expect(screen.getByLabelText('Current location').textContent).toBe(`${listingPath}/${route}`);
     });
 
     it('keeps settings available with AuthZ disabled', async () => {
-      renderSettingsRoute('calculator/settings');
+      await renderSettingsRoute('calculator/settings');
 
       expect(await screen.findByRole('dialog', { name: 'Configure calculator' })).toBeVisible();
     });

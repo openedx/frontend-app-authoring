@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, Spinner } from '@openedx/paragon';
 import { Row } from '@tanstack/react-table';
 

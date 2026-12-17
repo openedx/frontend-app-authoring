@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { LicenseTypes } from '@src/editors/data/constants/licenses';
 import * as module from './hooks';
 import messages from './messages';

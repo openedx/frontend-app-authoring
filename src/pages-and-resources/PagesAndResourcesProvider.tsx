@@ -4,6 +4,7 @@ import { AxiosError } from 'axios';
 
 import { CourseAppData } from '@src/data/api';
 import { useSortedCourseApps } from '@src/data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 
 interface PagesAndResourcesContextData {
   courseId?: string;
@@ -39,7 +40,7 @@ const PagesAndResourcesProvider = ({
   const { courseApps, courseAppsStatus, courseAppsError } = useSortedCourseApps(courseId);
   const contextValue = useMemo(() => ({
     courseId,
-    path: `/course/${courseId}/pages-and-resources`,
+    path: getAuthoringPath(`/course/${courseId}/pages-and-resources`),
     isEditable,
     courseApps,
     courseAppsStatus,

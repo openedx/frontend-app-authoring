@@ -1,15 +1,15 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Container } from '@openedx/paragon';
 import React from 'react';
 import { Helmet } from 'react-helmet';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import CourseFilesSlot from '@src/plugin-slots/CourseFilesSlot';
+import CourseFilesSlot from '@src/slots/CourseFilesSlot';
 import Placeholder from '@src/editors/Placeholder';
 import { RequestStatus } from '@src/data/constants';
 import getPageHeadTitle from '@src/generic/utils';
-import EditFileAlertsSlot from '@src/plugin-slots/EditFileAlertsSlot';
+import EditFileAlertsSlot from '@src/slots/EditFileAlertsSlot';
 import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature';
 import { AgreementGated } from '@src/constants';
 
@@ -60,11 +60,11 @@ const FilesPage = () => {
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_FILES]}
         />
-        <EditFileAlertsSlot />
+        <EditFileAlertsSlot courseId={courseId} />
         <div className="h2">
           {intl.formatMessage(messages.heading)}
         </div>
-        {loadingStatus !== RequestStatus.FAILED && <CourseFilesSlot />}
+        {loadingStatus !== RequestStatus.FAILED && <CourseFilesSlot courseId={courseId} />}
       </Container>
     </FilesPageProvider>
   );

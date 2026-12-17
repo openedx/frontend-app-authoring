@@ -1,6 +1,6 @@
 import React from 'react';
 import { Stack, Button, Form } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import CertificateSection from '../certificate-section/CertificateSection';
 import Signatory from './signatory/Signatory';

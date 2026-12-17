@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Alert, Container } from '@openedx/paragon';
 
 import LibrariesV2List from '@src/studio-home/tabs-section/libraries-v2-tab';

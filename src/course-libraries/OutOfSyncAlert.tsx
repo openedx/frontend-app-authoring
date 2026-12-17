@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 import { Loop } from '@openedx/paragon/icons';
 import AlertMessage from '@src/generic/alert-message';

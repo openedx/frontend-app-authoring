@@ -18,8 +18,8 @@ const render = (libraryId: string = mockContentLibrary.libraryId) =>
 
 // Mocking i18n to prevent having to generate all dynamic translations for this specific test file
 // Other tests can still use the real implementation as needed
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
   }),

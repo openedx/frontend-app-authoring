@@ -1,8 +1,9 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import messages from './messages';
+import { getAuthoringConfig } from '@src/config';
 import CoursePromotionCard from './CoursePromotionCard';
 
 describe('<CoursePromotionCard />', () => {
@@ -38,7 +39,7 @@ describe('<CoursePromotionCard />', () => {
       name: messages.basicPromotionButton.defaultMessage,
     });
     expect(decodeURIComponent(inviteLink.href)).toEqual(
-      `mailto:${process.env.INVITE_STUDENTS_EMAIL_TO}?body=The course ${props.courseDisplayName}, provided by ${props.platformName}, is open for enrollment. Please navigate to this course at ${props.lmsLinkForAboutPage} to enroll.&subject=Enroll in ${props.courseDisplayName}.`,
+      `mailto:${getAuthoringConfig().INVITE_STUDENTS_EMAIL_TO}?body=The course ${props.courseDisplayName}, provided by ${props.platformName}, is open for enrollment. Please navigate to this course at ${props.lmsLinkForAboutPage} to enroll.&subject=Enroll in ${props.courseDisplayName}.`,
     );
   });
 

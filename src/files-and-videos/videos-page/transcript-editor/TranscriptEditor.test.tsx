@@ -1,5 +1,5 @@
 import type MockAdapter from 'axios-mock-adapter';
-import { logError } from '@edx/frontend-platform/logging';
+import { logError } from '@openedx/frontend-base';
 
 import {
   act,
@@ -12,7 +12,8 @@ import {
 import TranscriptEditor from './TranscriptEditor';
 import messages from './messages';
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 

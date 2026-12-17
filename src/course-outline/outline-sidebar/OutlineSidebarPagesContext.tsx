@@ -1,19 +1,19 @@
 import { createContext, useContext, useMemo } from 'react';
-import { getConfig } from '@edx/frontend-platform';
 import {
   HelpOutline,
   Info,
   Plus,
   Tag,
 } from '@openedx/paragon/icons';
-
 import type { SidebarPage } from '@src/generic/sidebar';
 
 import { AddSidebar } from './AddSidebar';
+
 import { OutlineAlignSidebar } from './OutlineAlignSidebar';
 import OutlineHelpSidebar from './OutlineHelpSidebar';
 import { InfoSidebar } from './info-sidebar/InfoSidebar';
 import messages from './messages';
+import { getAuthoringConfig } from '@src/config';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 export type OutlineSidebarPages = {
@@ -36,7 +36,7 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
       title: messages.sidebarButtonAdd,
     },
   }),
-  ...(getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && {
+  ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && {
     align: {
       component: OutlineAlignSidebar,
       icon: Tag,
@@ -53,15 +53,16 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
 /**
  * Context for the Outline Sidebar Pages.
  *
- * This could be used in plugins to add new pages to the sidebar.
+ * This could be used in plugins to add new pages to the sidebar: a layout that replaces the outline sidebar slot's
+ * layout provides a changed copy of the pages around the slot's widgets.
  *
  * @example
  *
  * ```tsx
- * export function CourseOutlineSidebarWrapper(
- *   { component, pluginProps }: { component: React.ReactNode, pluginProps: CourseOutlineAspectsPageProps },
- * ) {
- *   const AnalyticsPage = React.useCallback(() => <CourseOutlineAspectsPage {...pluginProps} />, [pluginProps]);
+ * export function CourseOutlineSidebarLayout() {
+ *   const widgets = useWidgets();
+ *   const { courseId } = useSlotContext() as CourseAuthoringOutlineSidebarSlotProps;
+ *   const AnalyticsPage = React.useCallback(() => <CourseOutlineAspectsPage courseId={courseId} />, [courseId]);
  *   const sidebarPages = useOutlineSidebarPagesContext();
  *
  *   const overridedPages = useMemo(() => ({
@@ -69,16 +70,19 @@ const getOutlineSidebarPages = (canEditCourseContent: boolean = false) => ({
  *     analytics: {
  *       component: AnalyticsPage,
  *       icon: AutoGraph,
- *        title: messages.analyticsLabel,
+ *       title: messages.analyticsLabel,
  *     },
  *   }), [sidebarPages, AnalyticsPage]);
  *
  *   return (
  *     <OutlineSidebarPagesContext.Provider value={overridedPages}>
- *       {component}
+ *       {widgets}
  *     </OutlineSidebarPagesContext.Provider>
  *   );
  * }
+ * ```
+ *
+ * See `src/slots/CourseAuthoringOutlineSidebarSlot/README.md`.
  */
 export const OutlineSidebarPagesContext = createContext<OutlineSidebarPages | undefined>(undefined);
 

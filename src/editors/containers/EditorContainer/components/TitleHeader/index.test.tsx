@@ -1,6 +1,6 @@
 import React from 'react';
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   screen,
   initializeMocks,
@@ -11,7 +11,7 @@ import { useBlockTitle, useEditorBlock } from '@src/editors/data/apiHooks';
 
 import TitleHeader from '.';
 
-const studioBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const studioBaseUrl = () => getSiteConfig().cmsBaseUrl;
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@test-block';
 const blockUrl = `${studioBaseUrl()}/xblock/${blockId}`;
 

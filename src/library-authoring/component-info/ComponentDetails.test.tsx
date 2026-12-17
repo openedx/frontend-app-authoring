@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   initializeMocks,
   render as baseRender,
@@ -91,17 +91,17 @@ describe('<ComponentDetails />', () => {
     expect(links[0]).toHaveTextContent('Unit 1');
     expect(links[0]).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/container/block-v1:org+course1+run+type@vertical+block@verticalId1`,
+      `${getSiteConfig().cmsBaseUrl}/container/block-v1:org+course1+run+type@vertical+block@verticalId1`,
     );
     expect(links[1]).toHaveTextContent('Unit 2');
     expect(links[1]).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/container/block-v1:org+course1+run+type@vertical+block@verticalId2`,
+      `${getSiteConfig().cmsBaseUrl}/container/block-v1:org+course1+run+type@vertical+block@verticalId2`,
     );
     expect(links[2]).toHaveTextContent('Problem Bank 3');
     expect(links[2]).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/container/block-v1:org+course2+run+type@itembank+block@itembankId3`,
+      `${getSiteConfig().cmsBaseUrl}/container/block-v1:org+course2+run+type@itembank+block@itembankId3`,
     );
   });
 

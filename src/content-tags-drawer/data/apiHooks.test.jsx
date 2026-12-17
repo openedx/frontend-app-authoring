@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueries } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
+import { authoringKey } from '@src/queryClient';
 import {
   useTaxonomyTagsData,
   useContentTaxonomyTagsData,
@@ -79,7 +80,7 @@ describe('useTaxonomyTagsData', () => {
     expect(useQueries).toHaveBeenCalledWith({
       queries: [
         {
-          queryKey: ['contentTags', 'taxonomyTags', taxonomyId, null, 1, ''],
+          queryKey: authoringKey('contentTags', 'taxonomyTags', taxonomyId, null, 1, ''),
           queryFn: expect.any(Function),
           staleTime: Infinity,
         },

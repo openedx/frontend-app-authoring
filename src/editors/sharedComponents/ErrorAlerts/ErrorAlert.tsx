@@ -3,7 +3,7 @@ import React, { PropsWithChildren } from 'react';
 import { Alert } from '@openedx/paragon';
 import { Error } from '@openedx/paragon/icons';
 
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import messages from './messages';
 
 export const hooks = {

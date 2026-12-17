@@ -1,8 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { IntlProvider, initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 
 import DeleteModal from './DeleteModal';
@@ -11,8 +9,8 @@ import messages from './messages';
 const onDeleteSubmitMock = jest.fn();
 const closeMock = jest.fn();
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
   }),
@@ -20,7 +18,7 @@ jest.mock('@edx/frontend-platform/i18n', () => ({
 
 const renderComponent = (props) =>
   render(
-    <AppProvider>
+    <SiteProvider>
       <IntlProvider locale="en">
         <DeleteModal
           isOpen
@@ -30,7 +28,7 @@ const renderComponent = (props) =>
           {...props}
         />
       </IntlProvider>,
-    </AppProvider>,
+    </SiteProvider>,
   );
 
 describe('<DeleteModal />', () => {

@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import Cookies from 'universal-cookie';
 
@@ -84,7 +84,7 @@ describe('<CourseExportPage />', () => {
     await waitFor(() => {
       const helmet = Helmet.peek();
       expect(helmet.title).toEqual(
-        `${messages.headingTitle.defaultMessage} | ${courseName} | ${process.env.SITE_NAME}`,
+        `${messages.headingTitle.defaultMessage} | ${courseName} | ${getSiteConfig().siteName}`,
       );
     });
   });
@@ -187,7 +187,7 @@ describe('<CourseExportPage />', () => {
     await user.click(startExportButton);
     const downloadButton = screen.getByText(stepperMessages.downloadCourseButtonTitle.defaultMessage);
     expect(downloadButton).toBeInTheDocument();
-    expect(downloadButton.getAttribute('href')).toEqual(`${getConfig().STUDIO_BASE_URL}/test-download-path.test`);
+    expect(downloadButton.getAttribute('href')).toEqual(`${getSiteConfig().cmsBaseUrl}/test-download-path.test`);
   });
 
   it('should show download path for absolute path', async () => {

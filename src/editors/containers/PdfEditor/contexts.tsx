@@ -7,6 +7,7 @@ import React, {
 import { v4 as uuidv4 } from 'uuid';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEditorContext } from '@src/editors/EditorContext';
+import { authoringKey } from '@src/queryClient';
 import { useBlockHandlerData } from './api';
 
 export interface PdfState {
@@ -74,7 +75,7 @@ export const PdfBlockContextProvider: React.FC<{ blockId: string; children: Reac
     // `useSaveBlock()`, which only invalidates the keys under `editorQueryKeys.block()`.
     //
     // Forcing a unique ID appears to be the most practical workaround.
-    const queryKey = ['blockHandlerData', blockId, uniqueId, 'load_pdf'];
+    const queryKey = authoringKey('blockHandlerData', blockId, uniqueId, 'load_pdf');
     queryClient.removeQueries({ queryKey });
   }, []);
 

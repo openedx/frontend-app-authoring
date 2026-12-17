@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   screen,
   initializeMocks,
@@ -46,7 +46,15 @@ describe('ShowAnswerCard', () => {
     editorRender(<ShowAnswerCard {...props} />, courseOptions);
     fireEvent.click(screen.getByText('Show answer'));
     expect(screen.getByRole('link', { name: /Set a default value in advanced settings/ }))
-      .toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}/settings/advanced/sOMEcouRseId#showanswer`);
+      .toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}/settings/advanced/sOMEcouRseId#showanswer`);
+  });
+
+  test('marks the default option', () => {
+    editorRender(<ShowAnswerCard {...props} />, courseOptions);
+    fireEvent.click(screen.getByText('Show answer'));
+    expect(screen.getByRole('option', { name: 'Finished (Default)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Always' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Always (Default)' })).not.toBeInTheDocument();
   });
 
   test('has no advanced settings link in a library', () => {

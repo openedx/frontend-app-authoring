@@ -1,14 +1,14 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { logError, getSiteConfig } from '@openedx/frontend-base';
 import { act, renderHook } from '@testing-library/react';
-import { logError } from '@edx/frontend-platform/logging';
 import { iframeMessageTypes } from '../../../constants';
 import { useIframeBehavior, iframeBehaviorState } from '../useIframeBehavior';
 import { useLoadBearingHook } from '../useLoadBearingHook';
 
 jest.useFakeTimers();
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
@@ -98,7 +98,7 @@ describe('useIframeBehavior', () => {
         method: 'xblock:cancel',
         someArgs: 'value',
       },
-      origin: getConfig().STUDIO_BASE_URL,
+      origin: getSiteConfig().cmsBaseUrl,
     });
 
     act(() => {

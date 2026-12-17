@@ -16,7 +16,8 @@ jest.mock('../data/api', () => ({
 
 const mockLogError = jest.fn();
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: (...args: any[]) => mockLogError(...args),
 }));
 

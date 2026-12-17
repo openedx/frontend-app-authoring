@@ -1,11 +1,12 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { AxiosError } from 'axios';
 import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 
 import { getImportStatus, startCourseImporting, type ImportStatusData } from './api';
 
 export const importQueryKeys = {
-  all: ['courseImport'],
+  all: authoringKey('courseImport'),
   /** Key for the import status of a specific file in a course */
   importStatus: (courseId: string, fileName: string) => [
     ...importQueryKeys.all,

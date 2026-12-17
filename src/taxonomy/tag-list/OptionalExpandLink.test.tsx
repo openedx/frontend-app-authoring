@@ -1,5 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import OptionalExpandLink from './OptionalExpandLink';
@@ -12,12 +12,11 @@ const createMockRow = ({
   canExpand = true,
   isExpanded = false,
   toggleHandler = jest.fn(),
-} = {}) =>
-  ({
-    getCanExpand: () => canExpand,
-    getIsExpanded: () => isExpanded,
-    getToggleExpandedHandler: () => toggleHandler,
-  }) as any;
+} = {}) => (({
+  getCanExpand: () => canExpand,
+  getIsExpanded: () => isExpanded,
+  getToggleExpandedHandler: () => toggleHandler,
+}) as any);
 
 describe('OptionalExpandLink', () => {
   it('hides expand button when row cannot expand', () => {

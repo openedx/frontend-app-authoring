@@ -3,13 +3,14 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 
 import { useMutationWithProcessingNotification } from '@src/generic/toast-notification/data/apiHooks';
 import * as api from './api';
 import { AvailableGroup, OnErrorCallbackFunc } from '../types';
 
 export const groupConfigurationsQueryKeys = {
-  all: ['groupConfigurations'],
+  all: authoringKey('groupConfigurations'),
   /**
    * Base key for data specific to a course
    */

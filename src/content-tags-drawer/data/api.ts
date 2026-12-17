@@ -1,13 +1,12 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 import type { TagListData } from '@src/taxonomy/data/types';
 
 import type { ContentData, ContentTaxonomyTagsData, UpdateTagsData } from './types';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
-interface GetTaxonomyTagsApiUrlOptions {
+export interface GetTaxonomyTagsApiUrlOptions {
   parentTag?: string;
   page?: number;
   searchTerm?: string;

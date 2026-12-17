@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Button,
   Container,
   Row,
   Col,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
 import messages from './messages';
 import { isLibraryV1Key } from '../../../generic/key-utils';
 import { navigateTo } from '../../hooks';
@@ -22,7 +21,7 @@ const ErrorPage = ({
 }) => {
   const intl = useIntl();
   const { data: ancestors } = useBlockAncestors();
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
   const outlineType = isLibraryV1Key(learningContextId) ? 'library' : 'course';
   const outlineUrl = `${studioBaseUrl}/${outlineType}/${learningContextId}`;
   const unitUrl = ancestors ? `${studioBaseUrl}/container/${ancestors.ancestors[0].id}` : null;

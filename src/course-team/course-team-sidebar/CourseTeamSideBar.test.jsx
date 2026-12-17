@@ -1,6 +1,7 @@
 // @ts-check
 import { initializeMocks, render } from '../../testUtils';
 import CourseTeamSidebar from './CourseTeamSidebar';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const courseId = 'course-123';
@@ -23,7 +24,7 @@ describe('<CourseTeamSidebar />', () => {
 
   it('renders CourseTeamSidebar component based on support email variable', () => {
     const { getByText } = renderComponent();
-    const courseTeamSupportEmail = process.env.COURSE_TEAM_SUPPORT_EMAIL;
+    const courseTeamSupportEmail = getAuthoringConfig().COURSE_TEAM_SUPPORT_EMAIL;
 
     if (courseTeamSupportEmail) {
       expect(getByText(messages.helpInfoSidebarTitle.defaultMessage)).toBeInTheDocument();

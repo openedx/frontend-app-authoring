@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { screen, initializeMocks, waitFor } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
 import TextEditor from '.';
@@ -8,7 +8,7 @@ jest.mock('../../sharedComponents/TinyMceWidget', () => 'TinyMceWidget');
 
 jest.mock('../EditorContainer', () => 'EditorContainer');
 
-const studio = getConfig().STUDIO_BASE_URL;
+const studio = getSiteConfig().cmsBaseUrl;
 const courseId = 'course+org+run';
 const blockId = 'block-v1:org+run+type@html+block@b1';
 const blockUrl = `${studio}/xblock/${blockId}`;

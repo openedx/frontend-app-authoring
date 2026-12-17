@@ -1,11 +1,10 @@
 import { camelCase, snakeCase } from 'lodash';
-import { camelCaseObject, getConfig, snakeCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { convertObjectToSnakeCase } from '@src/utils';
 
-const getStudioBaseUrl = () => getConfig().STUDIO_BASE_URL as string;
+const getStudioBaseUrl = () => getSiteConfig().cmsBaseUrl as string;
 export const getCourseDetailsUrl = (courseId: string, username: string) => (
-  `${getConfig().LMS_BASE_URL}/api/courses/v1/courses/${courseId}?username=${username}`
+  `${getSiteConfig().lmsBaseUrl}/api/courses/v1/courses/${courseId}?username=${username}`
 );
 
 export type CourseDetailsData = {
@@ -200,7 +199,7 @@ export async function getPreviewModulestoreMigration(
 }
 
 export const getUserAgreementRecordApi = (agreementType: string) =>
-  `${getConfig().LMS_BASE_URL}/api/agreements/v1/agreement_record/${agreementType}`;
+  `${getSiteConfig().lmsBaseUrl}/api/agreements/v1/agreement_record/${agreementType}`;
 
 export async function getUserAgreementRecord(agreementType: string) {
   const client = getAuthenticatedHttpClient();
@@ -215,7 +214,7 @@ export async function updateUserAgreementRecord(agreementType: string) {
 }
 
 export const getUserAgreementApi = (agreementType: string) =>
-  `${getConfig().LMS_BASE_URL}/api/agreements/v1/agreement/${agreementType}/`;
+  `${getSiteConfig().lmsBaseUrl}/api/agreements/v1/agreement/${agreementType}/`;
 
 export async function getUserAgreement(agreementType: string) {
   const client = getAuthenticatedHttpClient();

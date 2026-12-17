@@ -1,4 +1,4 @@
-@import "variables";
+@use "./variables" as *;
 
 .pgn__selectable_box-set {
   display: grid;

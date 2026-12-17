@@ -1,4 +1,4 @@
-import { getConfig, mergeConfig } from '@edx/frontend-platform';
+import { mergeSiteConfig, getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks } from '@src/testUtils';
 
 import * as api from './api';
@@ -8,7 +8,7 @@ const libraryBlockId = 'lb:org:lib:games:abc';
 
 describe('games block handler URLs', () => {
   let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-  const studio = () => getConfig().STUDIO_BASE_URL;
+  const studio = () => getSiteConfig().cmsBaseUrl;
   const resolverUrl = (handlerName: string) =>
     `${studio()}/api/xblock/v2/xblocks/${libraryBlockId}/handler_url/${handlerName}/`;
 
@@ -100,16 +100,16 @@ describe('buildSavePayload', () => {
 });
 
 describe('the Studio endpoint', () => {
-  const configuredStudio = getConfig().STUDIO_BASE_URL;
+  const configuredStudio = getSiteConfig().cmsBaseUrl;
   afterEach(() => {
-    mergeConfig({ STUDIO_BASE_URL: configuredStudio });
+    mergeSiteConfig({ cmsBaseUrl: configuredStudio });
   });
 
   // The setting is read when the request goes out, so a change made after the
   // module loaded still applies.
   it('builds the handler URL from the STUDIO_BASE_URL setting', async () => {
     const { axiosMock } = initializeMocks();
-    mergeConfig({ STUDIO_BASE_URL: 'http://other-studio' });
+    mergeSiteConfig({ cmsBaseUrl: 'http://other-studio' });
     axiosMock.onPost(`http://other-studio/xblock/${courseBlockId}/handler/get_settings`).reply(200, { cards: [] });
     const { data } = await api.getSettings({
       blockId: courseBlockId,

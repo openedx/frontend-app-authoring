@@ -7,7 +7,7 @@ import {
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -18,7 +18,6 @@ import {
   Stepper,
   useToggle,
 } from '@openedx/paragon';
-import Header from '@src/header';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import type { ContentLibrary } from '@src/library-authoring/data/api';
 import type { LibraryV1Data } from '@src/studio-home/data/api';
@@ -29,6 +28,7 @@ import { useBulkModulestoreMigrate } from '@src/data/apiHooks';
 import messages from './messages';
 import { SelectDestinationView } from './SelectDestinationView';
 import { ConfirmationView } from './ConfirmationView';
+import { getAuthoringPath } from '@src/paths';
 import { LegacyMigrationHelpSidebar } from './LegacyMigrationHelpSidebar';
 
 export type MigrationStep = 'select-libraries' | 'select-destination' | 'confirmation-view';
@@ -64,7 +64,7 @@ const ExitModal = ({
           <ModalDialog.CloseButton variant="tertiary">
             <FormattedMessage {...messages.exitModalCancelText} />
           </ModalDialog.CloseButton>
-          <Button onClick={() => navigate('/libraries')}>
+          <Button onClick={() => navigate(getAuthoringPath('/libraries'))}>
             <FormattedMessage {...messages.exitModalConfirmText} />
           </Button>
         </ActionRow>
@@ -97,7 +97,7 @@ export const LegacyLibMigrationPage = () => {
         showToast(intl.formatMessage(messages.migrationInProgress, {
           count: legacyLibraries.length,
         }));
-        navigate(`/library/${destinationLibrary.id}?migration_task=${migrationTask.uuid}`);
+        navigate(getAuthoringPath(`/library/${destinationLibrary.id}?migration_task=${migrationTask.uuid}`));
       } catch {
         showToast(intl.formatMessage(messages.migrationFailed));
       }
@@ -172,7 +172,6 @@ export const LegacyLibMigrationPage = () => {
           {intl.formatMessage(messages.siteTitle)}
         </title>
       </Helmet>
-      <Header isHiddenMainMenu />
       <div className="legacy-library-migration-page">
         <Layout
           xs={[{ span: 9 }, { span: 3 }]}

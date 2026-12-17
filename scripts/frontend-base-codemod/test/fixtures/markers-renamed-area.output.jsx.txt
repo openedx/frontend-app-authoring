@@ -1,0 +1,19 @@
+// fixture: src/widgets/course-apps/live/Settings.jsx
+// FB-TODO(plugins): port to the Slot API (F8)
+import { PluginSlot } from '@openedx/frontend-plugin-framework';
+import { getAuthoringConfig } from '@src/config';
+
+// FB-TODO(plugins): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+export const consoleUrl = () => getAuthoringConfig().ADMIN_CONSOLE_URL;
+
+export const Links = ({ courseId }) => (
+  <div>
+    <PluginSlot id="x" />
+    {/* FB-TODO(plugins): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL */}
+    <a href={`${getAuthoringConfig().ADMIN_CONSOLE_URL}/authz?scope=${courseId}`}>Manage</a>
+    {/* FB-TODO(widgets): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL */}
+    <a href={`${getAuthoringConfig().ADMIN_CONSOLE_URL}/authz`}>Console</a>
+    {/* FB-TODO(widgets): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL */}
+    <a href={getAuthoringConfig().ADMIN_CONSOLE_URL}>Home</a>
+  </div>
+);

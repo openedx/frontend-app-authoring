@@ -1,4 +1,4 @@
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 import { render, waitFor } from '@testing-library/react';
 

@@ -1,7 +1,7 @@
 import { UploadWidgetProps } from '@src/editors/sharedComponents/UploadWidget/UploadWidget';
 import { UploadWidget } from '@src/editors/sharedComponents/UploadWidget/index';
 import { Formik, FormikConfig } from 'formik';
-import { getConfig, mergeConfig } from '@edx/frontend-platform';
+import { mergeSiteConfig, getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
 import fileMessage from '@src/files-and-videos/generic/messages';
@@ -42,13 +42,13 @@ const renderWidget = ({ props, formikProps }: RenderOpts) =>
 
 describe('UploadWidget', () => {
   let axiosMock: MockAdapter;
-  const configuredStudio = getConfig().STUDIO_BASE_URL;
+  const configuredStudio = getSiteConfig().cmsBaseUrl;
   beforeEach(() => {
     axiosMock = initializeMocks().axiosMock;
-    mergeConfig({ STUDIO_BASE_URL: 'https://studio.local' });
+    mergeSiteConfig({ cmsBaseUrl: 'https://studio.local' });
   });
   afterEach(() => {
-    mergeConfig({ STUDIO_BASE_URL: configuredStudio });
+    mergeSiteConfig({ cmsBaseUrl: configuredStudio });
   });
   it('renders', () => {
     const screen = renderWidget({ props: defaultProps(), formikProps: defaultFormikProps() });

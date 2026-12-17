@@ -1,10 +1,13 @@
-import { AppProvider } from '@edx/frontend-platform/react';
+import {
+  SiteProvider,
+  initializeMockApp,
+  IntlProvider,
+  getAuthenticatedHttpClient,
+  getSiteConfig,
+} from '@openedx/frontend-base';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
 import MockAdapter from 'axios-mock-adapter';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
 import { uploadAssets, getUploadAssetsUrl } from './data/api';
 import ModalDropzone from './ModalDropzone';
@@ -15,7 +18,7 @@ const courseId = 'course-123';
 const file = new File(['test'], 'test.png', { type: 'image/png' });
 const fileData = new FormData();
 fileData.append('file', file);
-const baseUrl = process.env.STUDIO_BASE_URL || 'http://localhost:18010';
+const baseUrl = getSiteConfig().cmsBaseUrl || 'http://localhost:18010';
 
 const mockOnClose = jest.fn();
 const mockOnCancel = jest.fn();
@@ -24,9 +27,9 @@ const mockOnSavingStatus = jest.fn();
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <AppProvider>
+    <SiteProvider>
       <ModalDropzone {...props} />
-    </AppProvider>
+    </SiteProvider>
   </IntlProvider>
 );
 

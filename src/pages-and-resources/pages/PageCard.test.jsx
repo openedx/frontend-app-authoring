@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import { getApiWaffleFlagsUrl } from '@src/data/api';
 import {
@@ -18,12 +18,12 @@ const courseId = '123';
 const mockPageConfig = [
   {
     id: '1',
-    legacyLink: `${getConfig().STUDIO_BASE_URL}/tabs/course-v1:OpenedX+DemoX+DemoCourse`,
+    legacyLink: `${getSiteConfig().cmsBaseUrl}/tabs/course-v1:OpenedX+DemoX+DemoCourse`,
     name: 'Custom pages',
   },
   {
     id: '2',
-    legacyLink: `${getConfig().STUDIO_BASE_URL}/textbooks/course-v1:OpenedX+DemoX+DemoCourse`,
+    legacyLink: `${getSiteConfig().cmsBaseUrl}/textbooks/course-v1:OpenedX+DemoX+DemoCourse`,
     name: 'Textbook',
     enabled: true,
   },

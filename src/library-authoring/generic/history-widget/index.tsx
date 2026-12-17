@@ -1,4 +1,4 @@
-import { FormattedMessage, FormattedDate } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, FormattedDate } from '@openedx/frontend-base';
 import { Stack } from '@openedx/paragon';
 
 import messages from './messages';

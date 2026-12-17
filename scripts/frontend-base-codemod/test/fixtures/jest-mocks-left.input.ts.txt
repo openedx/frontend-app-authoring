@@ -1,0 +1,22 @@
+// fixture: src/utils.test.ts
+import { getConfig } from '@edx/frontend-platform';
+import { logError } from '@edx/frontend-platform/logging';
+
+jest.mock('@edx/frontend-platform', () => ({
+  getConfig: jest.fn(),
+  getPath: jest.fn(),
+}));
+
+jest.mock('@edx/frontend-platform/logging');
+
+jest.mock('@edx/frontend-platform/auth', () => {
+  const auth = jest.requireActual('@edx/frontend-platform/auth');
+  return { ...auth, getAuthenticatedUser: jest.fn() };
+});
+
+jest.unmock('@edx/frontend-platform/i18n');
+
+it('works', () => {
+  expect(getConfig).toBeDefined();
+  expect(logError).toBeDefined();
+});

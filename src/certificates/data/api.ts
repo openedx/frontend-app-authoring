@@ -1,9 +1,8 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 import { prepareCertificatePayload } from '../utils';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 export const getCertificatesApiUrl = (courseId: string) =>
   `${getApiBaseUrl()}/api/contentstore/v1/certificates/${courseId}`;

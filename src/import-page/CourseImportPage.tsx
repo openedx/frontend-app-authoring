@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Container,
   Layout,
@@ -59,7 +59,7 @@ const CourseImportPage = () => {
           {intl.formatMessage(messages.pageTitle, {
             headingTitle: intl.formatMessage(messages.headingTitle),
             courseName: courseDetails?.name,
-            siteName: process.env.SITE_NAME,
+            siteName: getSiteConfig().siteName,
           })}
         </title>
       </Helmet>

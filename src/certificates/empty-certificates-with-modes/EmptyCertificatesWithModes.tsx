@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, ActionRow, Card } from '@openedx/paragon';
 import { Add as AddIcon } from '@openedx/paragon/icons';
 

@@ -1,4 +1,4 @@
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent } from '@openedx/frontend-base';
 import { useEditorContext } from '@src/editors/EditorContext';
 import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import { analyticsEvents } from './constants';

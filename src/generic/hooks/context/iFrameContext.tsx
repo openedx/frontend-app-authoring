@@ -6,7 +6,7 @@ import React, {
   useMemo,
   ReactNode,
 } from 'react';
-import { logError } from '@edx/frontend-platform/logging';
+import { logError } from '@openedx/frontend-base';
 
 export interface IframeContextType {
   iframeRef: MutableRefObject<HTMLIFrameElement | null>;

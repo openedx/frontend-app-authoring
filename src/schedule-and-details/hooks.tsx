@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { validateScheduleAndDetails, updateWithDefaultValues } from './utils';
 import { useUpdateCourseDetails } from './data/apiHooks';

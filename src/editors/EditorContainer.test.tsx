@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   render,
   screen,
@@ -80,7 +80,7 @@ describe('EditorContainer', () => {
         type: 'xblock-event',
         eventName: 'cancel',
       },
-      origin: getConfig().STUDIO_BASE_URL,
+      origin: getSiteConfig().cmsBaseUrl,
     });
 
     act(() => {

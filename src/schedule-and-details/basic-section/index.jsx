@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import PageBannerSlot from '@src/plugin-slots/PageBannerSlot';
+import PageBannerSlot from '@src/slots/PageBannerSlot';
 
 import SectionSubHeader from '../../generic/section-sub-header';
 import CoursePromotionCard from './CoursePromotionCard';

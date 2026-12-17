@@ -1,6 +1,6 @@
-@import "./course-handouts/CourseHandouts";
-@import "./course-update/CourseUpdate";
-@import "./update-form/UpdateForm";
+@use "./course-handouts/CourseHandouts";
+@use "./course-update/CourseUpdate";
+@use "./update-form/UpdateForm";
 
 .updates-container {
   box-shadow: var(--pgn-elevation-box-shadow-centered-1);

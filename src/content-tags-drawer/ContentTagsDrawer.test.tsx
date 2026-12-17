@@ -17,6 +17,7 @@ import {
   mockTaxonomyTagsData,
 } from './data/api.mocks';
 import { getContentTaxonomyTagsApiUrl } from './data/api';
+import { authoringKey } from '@src/queryClient';
 
 const path = '/content/:contentId?/*';
 const mockOnClose = jest.fn();
@@ -756,14 +757,14 @@ describe('<ContentTagsDrawer />', () => {
       await waitFor(() => expect(axiosMock.history.put[0].url).toEqual(url));
       expect(mockInvalidateQueries).toHaveBeenCalledTimes(5);
       expect(mockInvalidateQueries).toHaveBeenNthCalledWith(5, {
-        queryKey: [
+        queryKey: authoringKey(
           'contentLibrary',
           'lib:org:lib',
           'content',
           'container',
           containerId,
           'children',
-        ],
+        ),
       });
     });
   });

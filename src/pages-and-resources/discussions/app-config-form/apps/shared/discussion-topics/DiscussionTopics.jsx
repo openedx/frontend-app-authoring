@@ -1,7 +1,7 @@
 import React, { useContext, useCallback } from 'react';
 import { Add } from '@openedx/paragon/icons';
 import { Button } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { FieldArray, useFormikContext } from 'formik';
 import { v4 as uuid } from 'uuid';
 import { remove as removeElements, uniq, uniqBy } from 'lodash';

@@ -1,0 +1,10 @@
+// fixture: src/course-unit/legacy-sidebar/SplitTestSidebarInfo.tsx
+import { Link, useNavigate } from 'react-router-dom';
+
+const SplitTestSidebarInfo = () => {
+  const navigate = useNavigate();
+  navigate('/course/abc');
+  return <Link to="/home">home</Link>;
+};
+
+export default SplitTestSidebarInfo;

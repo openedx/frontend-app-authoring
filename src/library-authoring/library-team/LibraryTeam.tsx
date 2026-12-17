@@ -1,6 +1,5 @@
 import React, { useCallback, useContext } from 'react';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
+import { FormattedMessage, useIntl, getAuthenticatedUser } from '@openedx/frontend-base';
 import {
   Button,
   Container,

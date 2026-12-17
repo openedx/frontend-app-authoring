@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Form, FormLabel } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import TypeaheadDropdown from '../../editors/sharedComponents/TypeaheadDropdown';
 import { useOrganizationListData } from '../../generic/data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import messages from '../messages';
 
 const OrganizationSection = () => {
@@ -30,7 +31,7 @@ const OrganizationSection = () => {
     newSearchParams.set(fieldName, inputValue);
     newSearchParams.delete('page');
     navigate({
-      pathname: '/home',
+      pathname: getAuthoringPath('/home'),
       search: `?${newSearchParams.toString()}`,
     });
   };

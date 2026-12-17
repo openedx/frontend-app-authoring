@@ -6,7 +6,6 @@ import { act } from 'react';
 import {
   initializeMocks,
   fireEvent,
-  render,
   screen,
   waitFor,
 } from '../../testUtils';
@@ -24,12 +23,11 @@ import {
 } from '../data/api.mocks';
 import { mockContentSearchConfig, mockGetBlockTypes, mockSearchResult } from '../../search-manager/data/api.mock';
 import { mockClipboardEmpty } from '../../generic/data/api.mock';
-import LibraryLayout from '../LibraryLayout';
+import { renderLibraryRoutes } from '../testUtils';
 import { ToastActionData } from '../../generic/toast-context';
 import mockResult from '../__mocks__/subsection-single.json';
 import { ContainerType } from '../../generic/key-utils';
 
-const path = '/library/:libraryId/*';
 const libraryTitle = mockContentLibrary.libraryData.title;
 
 let axiosMock: MockAdapter;
@@ -58,14 +56,14 @@ const searchFilterfn = (requestData: any) => {
 };
 mockSearchResult(mockResult, searchFilterfn);
 
-const verticalSortableListCollisionDetection = jest.fn();
+const mockVerticalSortableListCollisionDetection = jest.fn();
 jest.mock('../../generic/DraggableList/verticalSortableList', () => ({
   ...jest.requireActual('../../generic/DraggableList/verticalSortableList'),
   // Since jsdom (used by jest) does not support getBoundingClientRect function
   // which is required for drag-n-drop calculations, we mock closestCorners fn
   // from dnd-kit to return collided elements as per the test. This allows us to
   // test all drag-n-drop handlers.
-  verticalSortableListCollisionDetection: () => verticalSortableListCollisionDetection(),
+  verticalSortableListCollisionDetection: () => mockVerticalSortableListCollisionDetection(),
 }));
 
 describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
@@ -89,16 +87,11 @@ describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
       ? mockGetContainerMetadata.sectionId
       : mockGetContainerMetadata.subsectionId;
     const cId = containerId || defaultId;
-    render(<LibraryLayout />, {
-      path,
-      routerProps: {
-        initialEntries: [
-          childId
-            ? `/library/${libId}/${cType}/${cId}/${childId}`
-            : `/library/${libId}/${cType}/${cId}`,
-        ],
-      },
-    });
+    renderLibraryRoutes(
+      childId
+        ? `/library/${libId}/${cType}/${cId}/${childId}`
+        : `/library/${libId}/${cType}/${cId}`,
+    );
   };
 
   [
@@ -335,7 +328,7 @@ describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
       axiosMock
         .onPatch(getLibraryContainerChildrenApiUrl(cId))
         .reply(200);
-      verticalSortableListCollisionDetection.mockReturnValue([{
+      mockVerticalSortableListCollisionDetection.mockReturnValue([{
         id: `${typeNamespace}:org1:Demo_course_generated:${childType}:${childType}-1----1`,
       }]);
       await act(async () => {
@@ -354,7 +347,7 @@ describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
       axiosMock
         .onPatch(getLibraryContainerChildrenApiUrl(cId))
         .reply(200);
-      verticalSortableListCollisionDetection.mockReturnValue([{
+      mockVerticalSortableListCollisionDetection.mockReturnValue([{
         id: `${typeNamespace}:org1:Demo_course_generated:${childType}:${childType}-1----1`,
       }]);
       await act(async () => {
@@ -373,7 +366,7 @@ describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
       axiosMock
         .onPatch(getLibraryContainerChildrenApiUrl(cId))
         .reply(500);
-      verticalSortableListCollisionDetection.mockReturnValue([{
+      mockVerticalSortableListCollisionDetection.mockReturnValue([{
         id: `${typeNamespace}:org1:Demo_course_generated:${childType}:${childType}-1----1`,
       }]);
       await act(async () => {

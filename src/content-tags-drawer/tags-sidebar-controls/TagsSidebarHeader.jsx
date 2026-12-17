@@ -2,7 +2,7 @@
 import React from 'react';
 import { Stack } from '@openedx/paragon';
 import { useParams } from 'react-router-dom';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useContentTagsCount } from '../../generic/data/apiHooks';
 import messages from '../messages';

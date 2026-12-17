@@ -1,10 +1,10 @@
 import { useParams, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 
-import { CourseAuthoringProvider } from 'CourseAuthoring/CourseAuthoringContext';
-import PagesAndResourcesProvider from 'CourseAuthoring/pages-and-resources/PagesAndResourcesProvider';
-import { getCourseAppsApiUrl, getCourseDetailsUrl } from 'CourseAuthoring/data/api';
-import { initializeMocks, render, screen, waitFor } from 'CourseAuthoring/testUtils';
+import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
+import { initializeMocks, render, screen, waitFor } from '@src/testUtils';
 import SettingsComponent from './SettingsComponent';
 
 jest.mock('react-router-dom', () => ({
@@ -12,8 +12,8 @@ jest.mock('react-router-dom', () => ({
   useParams: jest.fn(),
 }));
 
-jest.mock('CourseAuthoring/utils', () => ({
-  ...jest.requireActual('CourseAuthoring/utils'),
+jest.mock('@src/utils', () => ({
+  ...jest.requireActual('@src/utils'),
   useAppSetting: () => ({ value: false, isLoading: false, isError: false }),
   useIsMobile: () => false,
 }));

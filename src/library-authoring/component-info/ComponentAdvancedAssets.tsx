@@ -5,8 +5,7 @@ import {
   Dropzone,
 } from '@openedx/paragon';
 import { Delete } from '@openedx/paragon/icons';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { FormattedMessage, FormattedNumber, useIntl } from '@edx/frontend-platform/i18n';
+import { getAuthenticatedHttpClient, FormattedMessage, FormattedNumber, useIntl } from '@openedx/frontend-base';
 
 import { LoadingSpinner } from '../../generic/Loading';
 import DeleteModal from '../../generic/delete-modal/DeleteModal';

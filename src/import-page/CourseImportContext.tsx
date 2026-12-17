@@ -7,7 +7,7 @@ import {
 } from 'react';
 import moment from 'moment';
 import Cookies from 'universal-cookie';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 

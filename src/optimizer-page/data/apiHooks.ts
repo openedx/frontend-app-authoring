@@ -5,6 +5,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 
 import {
   getLinkCheckStatus,
@@ -27,7 +28,7 @@ import type { LinkCheckResult } from '../types';
 const POLLING_INTERVAL = 2000;
 
 export const courseOptimizerQueryKeys = {
-  all: ['courseOptimizer'] as const satisfies QueryKey,
+  all: authoringKey('courseOptimizer') satisfies QueryKey,
   linkCheckStatus: (courseId: string) => [...courseOptimizerQueryKeys.all, 'linkCheckStatus', courseId] as const,
   rerunLinkUpdateStatus: (courseId: string) =>
     [...courseOptimizerQueryKeys.all, 'rerunLinkUpdateStatus', courseId] as const,

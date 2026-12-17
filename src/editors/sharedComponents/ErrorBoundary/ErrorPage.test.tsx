@@ -1,12 +1,12 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { screen, initializeMocks } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
 import ErrorPage from './ErrorPage';
 
 const learningContextId = 'course-v1:edX+DemoX+Demo_Course';
 const blockId = 'block-v1:edX+DemoX+Demo_Course+type@html+block@abc';
-const ancestorsUrl = () => `${getConfig().STUDIO_BASE_URL}/xblock/${blockId}?fields=ancestorInfo`;
+const ancestorsUrl = () => `${getSiteConfig().cmsBaseUrl}/xblock/${blockId}?fields=ancestorInfo`;
 
 const renderPage = (props: { message?: string; } = {}) =>
   editorRender(

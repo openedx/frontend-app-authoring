@@ -1,5 +1,5 @@
 import { Button, Icon, ModalDialog, Stack } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import CompareChangesWidget from '@src/library-authoring/component-comparison/CompareChangesWidget';
 import { type VersionSpec } from '@src/library-authoring/LibraryBlock';

@@ -1,0 +1,12 @@
+// fixture: src/custom-pages/loaders.ts
+export const loadSortable = async () => {
+  // FB-TODO(custom-pages): use a relative path inside import(): tsc-alias does not rewrite @src there
+  const { verticalSortableListCollisionDetection } = await import('@src/generic/DraggableList/verticalSortableList');
+  return verticalSortableListCollisionDetection;
+};
+
+// FB-TODO(custom-pages): use a relative path inside import(): tsc-alias does not rewrite @src there
+export const loadSettings = (appId: string) => import(`@src/pages-and-resources/${appId}/Settings`);
+
+export const loadRelative = () => import('./CustomPages');
+export const loadPackage = () => import('jszip');

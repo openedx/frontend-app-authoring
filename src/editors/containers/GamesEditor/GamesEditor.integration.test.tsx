@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks, screen, waitFor } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
 
@@ -8,7 +8,7 @@ import GamesEditor from '.';
 // The editor through the real EditorContainer and the real API layer, with
 // only HTTP mocked, the way a course author meets it inside the editor modal.
 const blockId = 'block-v1:org+course+run+type@games+block@abc';
-const blockUrl = `${getConfig().STUDIO_BASE_URL}/xblock/${blockId}`;
+const blockUrl = `${getSiteConfig().cmsBaseUrl}/xblock/${blockId}`;
 const handlerUrl = (name: string) => `${blockUrl}/handler/${name}`;
 
 const renderEditor = (onClose = jest.fn()) => {
