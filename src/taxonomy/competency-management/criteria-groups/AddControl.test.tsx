@@ -168,6 +168,7 @@ describe('<AddControl />', () => {
     const button = screen.getByRole('button', { name: 'Add Rule' });
     await user.tab();
     expect(button).toHaveFocus();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     await user.keyboard('{Escape}');
 

@@ -35,9 +35,8 @@ const AddControl = ({
   const [show, setShow] = useState(false);
   const disabled = disabledReason !== null;
   const isTooltipOpen = disabled && show;
-  // Lets Escape dismiss the tooltip without moving focus (WCAG 1.4.13). Listening on `document` covers a
-  // tooltip opened by hover while focus is elsewhere, and the capture phase keeps the listener working when
-  // focus is inside an element that stops the key press.
+  // Escape closes the tooltip (WCAG 1.4.13). Listening on document in the capture phase also catches it when
+  // the tooltip opened on hover or the focused element stops the key press.
   useEffect(() => {
     if (!isTooltipOpen) { return undefined; }
     const closeOnEscape = (event: KeyboardEvent) => {
