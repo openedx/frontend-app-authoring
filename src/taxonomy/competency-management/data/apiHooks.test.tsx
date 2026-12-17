@@ -35,7 +35,7 @@ const courseKeys = ['course-v1:OrgX+CS101+2024', 'course-v1:OrgX+CS102+2024'];
 
 /** The criteria-groups wire body for no groups, and what the hook hands back for it once camel-cased. */
 const emptyGroupsBody = { groups: [], criteria: [], criteria_count: 0, total_criteria_count: 0 };
-const emptyGroupsData = { groups: [], criteria: [], criteriaCount: 0, totalCriteriaCount: 0 };
+const emptyGroupsData = { groups: [], criteria: [], archivedCourseKeys: [], criteriaCount: 0, totalCriteriaCount: 0 };
 
 // Any criteria-groups request, whatever its tag id.
 const criteriaGroupsRequests = (axiosMock: ReturnType<typeof initializeMocks>['axiosMock']) => (

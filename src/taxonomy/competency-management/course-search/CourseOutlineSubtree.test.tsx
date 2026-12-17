@@ -419,7 +419,7 @@ describe('<CourseOutlineSubtree />', () => {
       renderSubtreeWithAssociations({
         associatedObjectIds: new Set(['sub-1a']),
         isDeletingGroupOrRuleBoxOrCriterion: true,
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
       });
       await expandFirstSection();
@@ -434,7 +434,7 @@ describe('<CourseOutlineSubtree />', () => {
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
         associatedObjectIds: new Set(['sub-1a']),
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
       });
       await expandFirstSection();
@@ -450,7 +450,7 @@ describe('<CourseOutlineSubtree />', () => {
       const consumeKeyboardFocusRequest = jest.fn();
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
         competencyExternalId: 'EXT-042',
       });
@@ -697,7 +697,7 @@ describe('<CourseOutlineSubtree />', () => {
       renderSubtreeWithAssociations({
         conflictingCompetencyName: blockedIn(courseId),
         competencyExternalId: 'EXT-042',
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
       });
       await expandFirstSection();

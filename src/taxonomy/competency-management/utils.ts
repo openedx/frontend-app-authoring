@@ -192,6 +192,14 @@ export function lastBottomTierGroupForCourse(
   return sorted.length ? sorted[sorted.length - 1] : null;
 }
 
+/** The course run key of a leaf group, read from its parent course-level group. `null` when the group is not in the
+ * index or is not a leaf under a course-level group, which callers use to tell a live leaf group apart.
+ */
+export function courseKeyOfGroup(index: CompetencyCriteriaGroupsIndex, groupId: number): string | null {
+  const parentId = index.groupsById.get(groupId)?.parentId;
+  return parentId == null ? null : index.groupsById.get(parentId)?.courseKey ?? null;
+}
+
 /** The course-level groups whose course the author can see. The response can include courses
  * the author has no access to, and those must not render.
  */
@@ -262,16 +270,12 @@ export function summarizeRemoval(
   courseNamesByKey: Map<string, string>,
   subsectionNamesByUsageKey: Record<string, string>,
 ): RemovalSummary | null {
-  const courseKeyOf = (groupId: number): string | null => {
-    const parentId = index.groupsById.get(groupId)?.parentId;
-    return (parentId == null ? null : index.groupsById.get(parentId)?.courseKey) ?? null;
-  };
   // Counts saved criteria only, because a placeholder group has no criteria.
   const associationCountInCourse = (courseKey: string) =>
     bottomTierGroupsForCourse(index, courseKey)
       .reduce((total, group) => total + (index.criteriaByGroupId.get(group.id) ?? []).length, 0);
   const wouldEmptyCourse = (groupId: number, removedCount: number) => {
-    const courseKey = courseKeyOf(groupId);
+    const courseKey = courseKeyOfGroup(index, groupId);
     return courseKey !== null && associationCountInCourse(courseKey) === removedCount;
   };
 
@@ -289,7 +293,7 @@ export function summarizeRemoval(
     }
     case RemovalTargetKind.RuleGroup: {
       const associationCount = (index.criteriaByGroupId.get(target.groupId) ?? []).length;
-      return courseKeyOf(target.groupId) !== null
+      return courseKeyOfGroup(index, target.groupId) !== null
         ? {
           kind: RemovalTargetKind.RuleGroup,
           associationCount,
@@ -314,7 +318,7 @@ export function summarizeRemoval(
         criterionIdsToRemove.has(criterion.id)
       );
       const ruleBoxesInGroup = ruleBoxesForGroup(target.groupId, index, systemDefaultProfile);
-      return criteriaToRemoveStillInGroup.length > 0 && courseKeyOf(target.groupId) !== null
+      return criteriaToRemoveStillInGroup.length > 0 && courseKeyOfGroup(index, target.groupId) !== null
         ? {
           kind: RemovalTargetKind.RuleBox,
           contentNames: criteriaToRemoveStillInGroup.map((criterion) =>

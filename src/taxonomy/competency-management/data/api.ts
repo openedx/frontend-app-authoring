@@ -55,7 +55,8 @@ export async function getCompetencyCriteriaGroups(
   const { data } = await getAuthenticatedHttpClient().get(apiUrls.competencyCriteriaGroups(tagId), {
     params: { course_keys: courseKeys.join(',') },
   });
-  return camelCaseObject(data);
+  const response = camelCaseObject(data);
+  return { ...response, archivedCourseKeys: response.archivedCourseKeys ?? [] };
 }
 
 /**

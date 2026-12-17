@@ -69,6 +69,7 @@ import {
   associatedObjectIds,
   bottomTierGroupsForCourse,
   buildCompetencyCriteriaGroupsIndex,
+  courseKeyOfGroup,
   effectiveRuleOf,
   firstGroupOfNewCourse,
   selectionTargetAfterRemoval,
@@ -142,13 +143,17 @@ const initialCourseListParams: CourseListParams = { page: 1, search: '', dateRan
  * "no associations" message, `subsection` the content panel's row for `objectId`, and `ruleBox` the score settings
  * button of the rule box with that key.
  *
+ * A `subsection` request also names the course run (`courseKey`, `null` if the criterion's course group was not in
+ * the data). When the removal archived the course, the subsection row went with the outline, so the course row focuses
+ * its archived message.
+ *
  * `selectionMoved` on a `group` request is true when selection moved to the card, so the card does not scroll to itself
  * because its rule box does.
  */
 export type KeyboardFocusRequest =
   | { kind: 'group'; groupId: number; selectionMoved: boolean; }
   | { kind: 'empty'; }
-  | { kind: 'subsection'; objectId: string; }
+  | { kind: 'subsection'; objectId: string; courseKey: string | null; }
   | { kind: 'ruleBox'; groupId: number; ruleKey: string; };
 
 /** Where focus goes after one association is removed. A removal started from a Courses & Content row returns focus to
@@ -157,11 +162,12 @@ export type KeyboardFocusRequest =
 const focusRequestAfterAssociationRemoval = (
   returnFocusTo: 'group' | 'subsection',
   objectId: string,
+  courseKey: string | null,
   groupId: number,
   isGroupStillPresent: boolean,
 ): KeyboardFocusRequest | null => {
   if (returnFocusTo === 'subsection') {
-    return { kind: 'subsection', objectId };
+    return { kind: 'subsection', objectId, courseKey };
   }
   return isGroupStillPresent ? { kind: 'group', groupId, selectionMoved: false } : null;
 };
@@ -263,6 +269,11 @@ export interface CompetencyAssociationsContextBase {
    * (`courses.manage_tags`).
    */
   canEditCourse: (courseId: string) => boolean;
+  /** Whether this course run's course-level group for the active competency is archived, so no new association can be
+   * added there. It returns `false` until the criteria-groups response has loaded, including when that load failed, so
+   * check `status` before relying on a `false`.
+   */
+  isCourseGroupArchived: (courseId: string) => boolean;
   /** The ancestor or descendant competency that blocks the given listed course, or
    * `undefined` when the course is not blocked or the lookup is still
    * loading or failed, so selection fails open (the backend still rejects).
@@ -1010,6 +1021,15 @@ export const CompetencyAssociationsProvider = ({
     [permissionsByCourseId],
   );
 
+  const archivedCourseKeySet = useMemo(
+    () => new Set(groupsQuery.data?.archivedCourseKeys),
+    [groupsQuery.data],
+  );
+  const isCourseGroupArchived = useCallback(
+    (courseId: string) => archivedCourseKeySet.has(courseId),
+    [archivedCourseKeySet],
+  );
+
   const conflictingCompetencyName = useCallback(
     (courseId: string) => blockedCoursesQuery.data?.find((row) => row.courseKey === courseId)?.conflictingTagValue,
     [blockedCoursesQuery.data],
@@ -1230,6 +1250,7 @@ export const CompetencyAssociationsProvider = ({
     }
     const snapshot = snapshotPageOrder(groupsIndex, accessibleCourseGroups);
     const { groupId, objectId } = criterion;
+    const courseKey = courseKeyOfGroup(groupsIndex, groupId);
     try {
       await mutateDeleteCriterion({ tagId, criterionId });
     } catch (deleteError) {
@@ -1246,7 +1267,13 @@ export const CompetencyAssociationsProvider = ({
     );
     const isGroupStillPresent = groupsQueryState?.status === 'success'
       && groupsQueryState.data?.groups.some((group) => group.id === groupId) === true;
-    const focusRequest = focusRequestAfterAssociationRemoval(returnFocusTo, objectId, groupId, isGroupStillPresent);
+    const focusRequest = focusRequestAfterAssociationRemoval(
+      returnFocusTo,
+      objectId,
+      courseKey,
+      groupId,
+      isGroupStillPresent,
+    );
     if (focusRequest) {
       dispatch({ type: 'keyboardFocusRequested', generation, keyboardFocusRequest: focusRequest });
     }
@@ -1390,6 +1417,7 @@ export const CompetencyAssociationsProvider = ({
       expansionCountByCourseId,
       hasPermissionsError,
       canEditCourse,
+      isCourseGroupArchived,
       conflictingCompetencyName,
       associatedObjectIds: associatedIds,
       accessibleCourseGroups,
@@ -1441,6 +1469,7 @@ export const CompetencyAssociationsProvider = ({
     expansionCountByCourseId,
     hasPermissionsError,
     canEditCourse,
+    isCourseGroupArchived,
     conflictingCompetencyName,
     groupsIndex,
     systemDefaultProfile,

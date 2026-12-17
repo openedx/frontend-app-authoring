@@ -4,7 +4,7 @@ import type {
   CreateCompetencyCriterionPayload,
   GradeRulePayload,
 } from './data/types';
-import { isRuleTakenInGroup, isSameRulePayload, ruleBoxesForGroup } from './utils';
+import { courseKeyOfGroup, isRuleTakenInGroup, isSameRulePayload, ruleBoxesForGroup } from './utils';
 import type { CompetencyCriteriaGroupsIndex } from './utils';
 
 export type CreateCriterionFields = Omit<CreateCompetencyCriterionPayload, 'object_id'>;
@@ -19,14 +19,12 @@ export function courseKeyOfSelection(
   if (!selection) {
     return undefined;
   }
-  // A placeholder group has no real id, so its course comes from its parent group.
-  const courseGroupId = selection.groupId === null
-    ? placeholder.parentRuleGroupId
-    : index.groupsById.get(selection.groupId)?.parentId;
-  if (courseGroupId == null) {
-    return undefined;
+  if (selection.groupId === null) {
+    // A placeholder group has no real id, so its course comes from its parent group.
+    const courseGroupId = placeholder.parentRuleGroupId;
+    return courseGroupId == null ? undefined : index.groupsById.get(courseGroupId)?.courseKey ?? undefined;
   }
-  return index.groupsById.get(courseGroupId)?.courseKey ?? undefined;
+  return courseKeyOfGroup(index, selection.groupId) ?? undefined;
 }
 
 // openedx-core ADR 0002: the override pair is sent complete or not at all.
