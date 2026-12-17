@@ -65,7 +65,7 @@ describe('header utils', () => {
         isLoading: false,
         isAuthzEnabled: false,
         canViewCourse: true,
-        canManageLibraryUpdates: true,
+        canViewLibraryUpdates: true,
         canViewPagesAndResources: true,
         canManagePagesAndResources: true,
         canViewCourseUpdates: true,
@@ -161,7 +161,7 @@ describe('header utils', () => {
       jest.mocked(useCourseUserPermissions).mockReturnValue({
         isLoading: false,
         canViewCourse: true,
-        canManageLibraryUpdates: true,
+        canViewLibraryUpdates: true,
         canViewCourseUpdates: false,
       } as any);
       mockStudioHomeData({
@@ -272,7 +272,7 @@ describe('header utils', () => {
         isLoading: false,
         isAuthzEnabled: true,
         canViewCourse: false,
-        canManageLibraryUpdates: false,
+        canViewLibraryUpdates: false,
         canViewCourseUpdates: false,
         canViewPagesAndResources: false,
         canViewFiles: false,
@@ -717,7 +717,7 @@ describe('header utils', () => {
         isLoading: false,
         isAuthzEnabled: false,
         canViewCourse: true,
-        canManageLibraryUpdates: true,
+        canViewLibraryUpdates: true,
         canViewAdvancedSettings: true,
       } as ReturnType<typeof useCourseUserPermissions>);
     });

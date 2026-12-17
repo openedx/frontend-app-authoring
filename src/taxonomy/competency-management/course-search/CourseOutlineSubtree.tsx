@@ -75,6 +75,16 @@ const AddSubsectionPill = ({
   const [show, setShow] = useState(false);
   const isBlocked = conflictingCompetency !== undefined;
   const isTooltipOpen = isBlocked && show;
+  // Escape closes the tooltip (WCAG 1.4.13). Listening on document in the capture phase also catches it when
+  // the tooltip opened on hover or the focused element stops the key press.
+  useEffect(() => {
+    if (!isTooltipOpen) { return undefined; }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setShow(false); }
+    };
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => document.removeEventListener('keydown', closeOnEscape, true);
+  }, [isTooltipOpen]);
   const tooltipText = isBlocked
     ? intl.formatMessage(messages.hierarchyConflictTooltip, { competencyName: conflictingCompetency })
     : '';

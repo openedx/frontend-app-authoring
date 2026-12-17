@@ -9,10 +9,13 @@ import {
   Button,
   Icon,
   ModalDialog,
+  OverlayTrigger,
+  Popover,
   useToggle,
 } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
-import { useIntl, FormattedMessage } from '@openedx/frontend-base';
+import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import type { MessageDescriptor } from 'react-intl';
 
 import { ToastContext } from '@src/generic/toast-context';
 import Loading from '@src/generic/Loading';
@@ -24,6 +27,10 @@ import { useIframe } from '@src/generic/hooks/context/hooks';
 import { useEventListener } from '@src/generic/hooks';
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { CompareContainersWidget } from '@src/container-comparison/CompareContainersWidget';
+import { getCourseKey } from '@src/generic/key-utils';
+import { useLibraryUpdatesAccess } from '@src/authz/hooks';
+import { useCourseLibraryTitle } from '@src/course-libraries/data/apiHooks';
+import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 
 import { messageTypes } from '../constants';
 import { useAcceptLibraryBlockChanges, useIgnoreLibraryBlockChanges } from '../data/apiHooks';
@@ -115,6 +122,28 @@ export interface LibraryChangesMessageData {
   isReadyToSyncIndividually?: boolean;
 }
 
+/** Explains why library update previews and actions are hidden when the user cannot view the source library. */
+export const LibraryPermissionNotice = ({
+  className,
+  message,
+  libraryName,
+}: {
+  className?: string;
+  /** Overrides the notice text for places that need different copy. */
+  message?: MessageDescriptor;
+  /** Title of the source library; the default notice names it when available. */
+  libraryName?: string;
+}) => {
+  const defaultMessage = libraryName
+    ? messages.libraryPermissionNotice
+    : messages.libraryPermissionNoticeUnknownLibrary;
+  return (
+    <ViewOnlyPermissionsAlert className={className}>
+      <FormattedMessage {...(message ?? defaultMessage)} values={{ libraryName }} />
+    </ViewOnlyPermissionsAlert>
+  );
+};
+
 export interface PreviewLibraryXBlockChangesProps {
   blockData: LibraryChangesMessageData;
   isModalOpen: boolean;
@@ -135,6 +164,19 @@ export const PreviewLibraryXBlockChanges = ({
   const { showToast } = useContext(ToastContext);
   const intl = useIntl();
 
+  const courseId = getCourseKey(blockData.downstreamBlockId);
+  const {
+    libraryKey,
+    isLoading: isLoadingPermissions,
+    canViewLibrary,
+    canManage,
+  } = useLibraryUpdatesAccess(courseId, blockData.upstreamBlockId);
+  const libraryName = useCourseLibraryTitle(
+    courseId,
+    !isLoadingPermissions && !canViewLibrary ? libraryKey : undefined,
+  );
+  const readOnly = !canManage;
+
   const [confirmationModalType, setConfirmationModalType] = useState<ConfirmationModalType>();
 
   const acceptChangesMutation = useAcceptLibraryBlockChanges();
@@ -143,10 +185,14 @@ export const PreviewLibraryXBlockChanges = ({
   const isTextWithLocalChanges = blockData.blockType === 'html' && blockData.isLocallyModified;
 
   const getBody = useCallback(() => {
-    if (!blockData) {
+    if (!blockData || isLoadingPermissions) {
       return <Loading />;
     }
+    const permissionNotice = !canViewLibrary && <LibraryPermissionNotice libraryName={libraryName} />;
     if (blockData.isContainer) {
+      if (permissionNotice) {
+        return permissionNotice;
+      }
       return (
         <CompareContainersWidget
           upstreamBlockId={blockData.upstreamBlockId}
@@ -165,9 +211,10 @@ export const PreviewLibraryXBlockChanges = ({
         newVersion="published"
         hasLocalChanges={isTextWithLocalChanges}
         showNewTitle={isTextWithLocalChanges}
+        newVersionPlaceholder={permissionNotice || undefined}
       />
     );
-  }, [blockData, isTextWithLocalChanges]);
+  }, [blockData, isTextWithLocalChanges, isLoadingPermissions, canViewLibrary, libraryName]);
 
   const updateAndRefresh = useCallback(async (accept: boolean, overrideCustomizations: boolean) => {
     // istanbul ignore if: this should never happen
@@ -192,6 +239,43 @@ export const PreviewLibraryXBlockChanges = ({
   }, [blockData]);
 
   const itemIcon = getItemIcon(blockData.blockType || '');
+
+  const acceptButton = isTextWithLocalChanges
+    ? (
+      <Button
+        variant="tertiary"
+        onClick={() => setConfirmationModalType('update')}
+        disabled={readOnly}
+      >
+        <FormattedMessage {...messages.updateToPublishedLibraryContentButton} />
+      </Button>
+    )
+    : (
+      <LoadingButton
+        onClick={() => updateAndRefresh(true, false)}
+        label={intl.formatMessage(messages.acceptChangesBtn)}
+        disabled={readOnly}
+      />
+    );
+
+  const ignoreButton = isTextWithLocalChanges
+    ? (
+      <Button
+        onClick={() => setConfirmationModalType('keep')}
+        disabled={readOnly}
+      >
+        <FormattedMessage {...messages.keepCourseContentButton} />
+      </Button>
+    )
+    : (
+      <Button
+        variant="tertiary"
+        onClick={() => setConfirmationModalType('ignore')}
+        disabled={readOnly}
+      >
+        <FormattedMessage {...messages.ignoreChangesBtn} />
+      </Button>
+    );
 
   // Build title
   const defaultTitle = intl.formatMessage(
@@ -255,39 +339,33 @@ export const PreviewLibraryXBlockChanges = ({
         {getBody()}
       </ModalDialog.Body>
       <ModalDialog.Footer>
-        <ActionRow>
-          {isTextWithLocalChanges ?
-            (
-              <Button
-                variant="tertiary"
-                onClick={() => setConfirmationModalType('update')}
+        {readOnly ?
+          (
+            <ActionRow>
+              <OverlayTrigger
+                trigger={['hover', 'focus']}
+                placement="top"
+                overlay={
+                  <Popover id="readonly-actions-popover">
+                    <Popover.Content className="text-left p-2">
+                      <FormattedMessage {...messages.readOnlyTooltip} />
+                    </Popover.Content>
+                  </Popover>
+                }
               >
-                <FormattedMessage {...messages.updateToPublishedLibraryContentButton} />
-              </Button>
-            ) :
-            (
-              <LoadingButton
-                onClick={() => updateAndRefresh(true, false)}
-                label={intl.formatMessage(messages.acceptChangesBtn)}
-              />
-            )}
-          {isTextWithLocalChanges ?
-            (
-              <Button
-                onClick={() => setConfirmationModalType('keep')}
-              >
-                <FormattedMessage {...messages.keepCourseContentButton} />
-              </Button>
-            ) :
-            (
-              <Button
-                variant="tertiary"
-                onClick={() => setConfirmationModalType('ignore')}
-              >
-                <FormattedMessage {...messages.ignoreChangesBtn} />
-              </Button>
-            )}
-        </ActionRow>
+                <span>
+                  {acceptButton}
+                  {ignoreButton}
+                </span>
+              </OverlayTrigger>
+            </ActionRow>
+          ) :
+          (
+            <ActionRow>
+              {acceptButton}
+              {ignoreButton}
+            </ActionRow>
+          )}
       </ModalDialog.Footer>
       <ConfirmationModal
         modalType={confirmationModalType}

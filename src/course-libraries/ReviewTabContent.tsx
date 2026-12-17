@@ -4,7 +4,8 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import {
   ActionRow,
   Breadcrumb,
@@ -35,7 +36,11 @@ import type { ContentHit } from '../search-manager/data/api';
 import { SearchSortOption } from '../search-manager/data/api';
 import Loading from '../generic/Loading';
 import { useAcceptLibraryBlockChanges, useIgnoreLibraryBlockChanges } from '../course-unit/data/apiHooks';
-import { PreviewLibraryXBlockChanges, LibraryChangesMessageData } from '../course-unit/preview-changes';
+import {
+  LibraryPermissionNotice,
+  PreviewLibraryXBlockChanges,
+  LibraryChangesMessageData,
+} from '@src/course-unit/preview-changes';
 import LoadingButton from '../generic/loading-button';
 import { ToastContext } from '../generic/toast-context';
 import { useLoadOnScroll } from '../hooks';
@@ -43,15 +48,19 @@ import DeleteModal from '../generic/delete-modal/DeleteModal';
 import { PublishableEntityLink } from './data/api';
 import AlertError from '../generic/alert-error';
 import NewsstandIcon from '../generic/NewsstandIcon';
+import { useLibraryViewPermissions } from '@src/authz/hooks';
 
 interface Props {
   courseId: string;
+  readOnly: boolean;
 }
 
 interface ItemCardProps {
   info: ContentHit;
   itemType: 'component' | 'container';
   actions?: React.ReactNode;
+  /** Shown between the item title and its location, e.g. a permission notice. */
+  notice?: React.ReactNode;
   libraryName?: string;
 }
 
@@ -59,6 +68,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
   info,
   itemType,
   actions,
+  notice,
   libraryName,
 }) => {
   const intl = useIntl();
@@ -100,6 +110,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
                 <Highlight text={info.formatted?.displayName ?? ''} />
               </strong>
             </Stack>
+            {notice}
             <Stack direction="horizontal" className="micro" gap={3}>
               {libraryName && (
                 <Stack direction="horizontal" gap={2}>
@@ -136,8 +147,10 @@ const ItemCard: React.FC<ItemCardProps> = ({
 
 const ItemReviewList = ({
   outOfSyncItems,
+  readOnly,
 }: {
   outOfSyncItems: PublishableEntityLink[];
+  readOnly: boolean;
 }) => {
   const intl = useIntl();
   const { showToast } = useContext(ToastContext);
@@ -177,6 +190,18 @@ const ItemReviewList = ({
     (hit) => outOfSyncItemsByKey[hit.usageKey],
   );
   const queryClient = useQueryClient();
+
+  // Library updates can only be reviewed with permission to view the source library.
+  const libraryKeys = useMemo(
+    () => [...new Set(outOfSyncItems.map((link) => link.upstreamContextKey))],
+    [outOfSyncItems],
+  );
+  const {
+    data: libraryViewPermissions,
+    isLoading: isLoadingLibraryPermissions,
+  } = useLibraryViewPermissions(libraryKeys);
+  const canViewSourceLibrary = (usageKey: string) =>
+    !!libraryViewPermissions?.[outOfSyncItemsByKey[usageKey]?.upstreamContextKey];
 
   const setSelectedBlockData = useCallback((info: ContentHit) => {
     setBlockData({
@@ -268,6 +293,39 @@ const ItemReviewList = ({
     }
   }, [blockData]);
 
+  const renderActions = (info: ContentHit) => (
+    <ActionRow>
+      <Button
+        size="sm"
+        variant="outline-primary border-light-300"
+        onClick={() => onReview(info)}
+        iconBefore={Loop}
+        className="mr-2"
+      >
+        <FormattedMessage {...messages.cardReviewContentBtn} />
+      </Button>
+      {!readOnly && (
+        <>
+          <span className="border border-dark py-3 ml-4 mr-3" />
+          <Button
+            variant="tertiary"
+            size="sm"
+            onClick={() => onIgnoreClick(info)}
+          >
+            <FormattedMessage {...messages.cardIgnoreContentBtn} />
+          </Button>
+          <LoadingButton
+            label={intl.formatMessage(messages.cardUpdateContentBtn)}
+            variant="primary"
+            size="sm"
+            onClick={() => updateBlock(info)}
+            className="rounded-0"
+          />
+        </>
+      )}
+    </ActionRow>
+  );
+
   if (isIndexDataPending) {
     return <Loading />;
   }
@@ -284,34 +342,13 @@ const ItemReviewList = ({
           info={info}
           itemType={outOfSyncItemsByKey[info.usageKey]?.upstreamType}
           libraryName={outOfSyncItemsByKey[info.usageKey]?.upstreamContextTitle}
-          actions={
-            <ActionRow>
-              <Button
-                size="sm"
-                variant="outline-primary border-light-300"
-                onClick={() => onReview(info)}
-                iconBefore={Loop}
-                className="mr-2"
-              >
-                {intl.formatMessage(messages.cardReviewContentBtn)}
-              </Button>
-              <span className="border border-dark py-3 ml-4 mr-3" />
-              <Button
-                variant="tertiary"
-                size="sm"
-                onClick={() => onIgnoreClick(info)}
-              >
-                {intl.formatMessage(messages.cardIgnoreContentBtn)}
-              </Button>
-              <LoadingButton
-                label={intl.formatMessage(messages.cardUpdateContentBtn)}
-                variant="primary"
-                size="sm"
-                onClick={() => updateBlock(info)}
-                className="rounded-0"
-              />
-            </ActionRow>
-          }
+          actions={canViewSourceLibrary(info.usageKey) ? renderActions(info) : undefined}
+          notice={!isLoadingLibraryPermissions && !canViewSourceLibrary(info.usageKey) && (
+            <LibraryPermissionNotice
+              className="small my-2.5 py-2.5 px-3"
+              message={previewChangesMessages.reviewItemLibraryPermissionNotice}
+            />
+          )}
         />
       ))}
       {blockData && (
@@ -335,7 +372,7 @@ const ItemReviewList = ({
   );
 };
 
-const ReviewTabContent = ({ courseId }: Props) => {
+const ReviewTabContent = ({ courseId, readOnly }: Props) => {
   const intl = useIntl();
   const {
     data: outOfSyncItems,
@@ -384,6 +421,7 @@ const ReviewTabContent = ({ courseId }: Props) => {
       </ActionRow>
       <ItemReviewList
         outOfSyncItems={outOfSyncItems}
+        readOnly={readOnly}
       />
     </SearchContextProvider>
   );
