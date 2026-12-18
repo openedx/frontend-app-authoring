@@ -1,6 +1,4 @@
 import React from 'react';
-import { connect, useDispatch } from 'react-redux';
-import PropTypes from 'prop-types';
 import {
   FormattedMessage,
   useIntl,
@@ -15,13 +13,15 @@ import {
 } from '@openedx/paragon';
 import { DeleteOutline, FileUpload } from '@openedx/paragon/icons';
 
-import { selectors } from '@src/editors/data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { useVideoFeatures } from '@src/editors/data/apiHooks';
 import { isEdxVideo } from '@src/editors/data/services/cms/api';
 
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
 import { FileInput } from '@src/editors/sharedComponents/FileInput';
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import { ErrorContext } from '@src/editors/containers/VideoEditor/hooks';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import messages from './messages';
 import * as hooks from './hooks';
 import { acceptedImgKeys } from './constants';
@@ -29,15 +29,11 @@ import { acceptedImgKeys } from './constants';
 /**
  * Collapsible Form widget controlling video thumbnail
  */
-const ThumbnailWidget = ({
-  // redux
-  isLibrary,
-  allowThumbnailUpload,
-  thumbnail,
-  videoId,
-}) => {
+const ThumbnailWidget = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
+  const { isLibrary } = useEditorContext();
+  const { state: { thumbnail, videoId }, updateField, uploadThumbnail } = useVideoEditor();
+  const allowThumbnailUpload = useVideoFeatures().data?.allowThumbnailUpload;
   const [error] = React.useContext(ErrorContext).thumbnail;
   const imgRef = React.useRef();
   const [thumbnailSrc, setThumbnailSrc] = React.useState(thumbnail);
@@ -46,9 +42,11 @@ const ThumbnailWidget = ({
     setThumbnailSrc,
     imgRef,
     fileSizeError,
+    updateField,
+    uploadThumbnail,
   });
   const edxVideo = isEdxVideo(videoId);
-  const deleteThumbnail = hooks.deleteThumbnail({ dispatch });
+  const deleteThumbnail = hooks.deleteThumbnail({ updateField, uploadThumbnail });
   const getSubtitle = () => {
     if (edxVideo) {
       if (thumbnail) {
@@ -126,21 +124,4 @@ const ThumbnailWidget = ({
     null);
 };
 
-ThumbnailWidget.propTypes = {
-  // redux
-  isLibrary: PropTypes.bool.isRequired,
-  allowThumbnailUpload: PropTypes.bool.isRequired,
-  thumbnail: PropTypes.string.isRequired,
-  videoId: PropTypes.string.isRequired,
-};
-export const mapStateToProps = (state) => ({
-  isLibrary: selectors.app.isLibrary(state),
-  allowThumbnailUpload: selectors.video.allowThumbnailUpload(state),
-  thumbnail: selectors.video.thumbnail(state),
-  videoId: selectors.video.videoId(state),
-});
-
-export const mapDispatchToProps = {};
-
-export const ThumbnailWidgetInternal = ThumbnailWidget; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(ThumbnailWidget);
+export default ThumbnailWidget;

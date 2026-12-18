@@ -5,16 +5,12 @@ import {
   initializeMocks,
   fireEvent,
 } from '@src/testUtils';
-import { executeThunk } from '@src/utils';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import PagesAndResourcesProvider from '../../PagesAndResourcesProvider';
 import AppCard from './AppCard';
 import messages from './messages';
 import appMessages from '../app-config-form/messages';
-import { getDiscussionsProvidersUrl } from '../data/api';
-import { fetchProviders } from '../data/thunks';
-import { legacyApiResponse } from '../factories/mockApiResponses';
 
 const courseId = 'course-v1:edX+TestX+Test_Course';
 const selected = true;
@@ -25,20 +21,11 @@ const app = {
 };
 
 describe('AppCard', () => {
-  let axiosMock;
-  let store;
   let container;
 
-  beforeEach(async () => {
-    const mocks = initializeMocks();
-    store = mocks.reduxStore;
-    axiosMock = mocks.axiosMock;
+  beforeEach(() => {
+    initializeMocks();
   });
-
-  const mockStore = async (mockResponse) => {
-    axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, mockResponse);
-    await executeThunk(fetchProviders(courseId), store.dispatch);
-  };
 
   const createComponent = (data, { isEditable = false } = {}) => {
     const wrapper = render(
@@ -60,7 +47,6 @@ describe('AppCard', () => {
   test('checkbox input is checked when AppCard is selected', async () => {
     const labelText = `Select ${appMessages[`appName-${app.id}`].defaultMessage}`;
 
-    await mockStore(legacyApiResponse);
     createComponent(app);
 
     expect(container.querySelector('[role="radio"]')).toBeChecked();
@@ -75,7 +61,6 @@ describe('AppCard', () => {
     const title = appMessages[`appName-${appWithCustomSupport.id}`].defaultMessage;
     const text = messages[`appDescription-${appWithCustomSupport.id}`].defaultMessage;
 
-    await mockStore(legacyApiResponse);
     createComponent(appWithCustomSupport);
 
     expect(queryByTestId(container, 'card-title')).toHaveTextContent(title);
@@ -85,7 +70,6 @@ describe('AppCard', () => {
   test('full support subtitle shown when hasFullSupport is true', async () => {
     const subtitle = messages.appFullSupport.defaultMessage;
 
-    await mockStore(legacyApiResponse);
     createComponent(app);
 
     expect(queryByTestId(container, 'card-subtitle')).toHaveTextContent(subtitle);
@@ -95,7 +79,6 @@ describe('AppCard', () => {
     const appWithBasicSupport = { ...app, hasFullSupport: false };
     const subtitle = messages.appBasicSupport.defaultMessage;
 
-    await mockStore(legacyApiResponse);
     createComponent(appWithBasicSupport);
 
     expect(queryByTestId(container, 'card-subtitle')).toHaveTextContent(subtitle);
@@ -104,7 +87,6 @@ describe('AppCard', () => {
   describe('isEditable integration', () => {
     test('card responds to click when isEditable=true', async () => {
       const handleClick = jest.fn();
-      await mockStore(legacyApiResponse);
 
       const wrapper = render(
         <CourseAuthoringProvider courseId={courseId}>
@@ -127,7 +109,6 @@ describe('AppCard', () => {
 
     test('card does NOT respond to click when isEditable=false', async () => {
       const handleClick = jest.fn();
-      await mockStore(legacyApiResponse);
 
       const wrapper = render(
         <CourseAuthoringProvider courseId={courseId}>
@@ -150,7 +131,6 @@ describe('AppCard', () => {
 
     test('card responds to keyDown Enter when isEditable=true', async () => {
       const handleClick = jest.fn();
-      await mockStore(legacyApiResponse);
 
       const wrapper = render(
         <CourseAuthoringProvider courseId={courseId}>
@@ -173,7 +153,6 @@ describe('AppCard', () => {
 
     test('card does NOT respond to keyDown when isEditable=false', async () => {
       const handleClick = jest.fn();
-      await mockStore(legacyApiResponse);
 
       const wrapper = render(
         <CourseAuthoringProvider courseId={courseId}>

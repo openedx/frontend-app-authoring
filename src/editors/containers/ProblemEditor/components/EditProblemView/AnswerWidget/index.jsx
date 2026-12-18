@@ -6,9 +6,7 @@ import { getProblemTypes } from '@src/editors/data/constants/problem';
 import messages from './messages';
 import AnswersContainer from './AnswersContainer';
 
-// This widget should be connected, grab all answers from store, update them as needed.
 const AnswerWidget = ({
-  // Redux
   problemType,
 }) => {
   const intl = useIntl();

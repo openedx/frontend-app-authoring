@@ -1,17 +1,11 @@
-import React, { useState, useContext, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useState, useEffect } from 'react';
 import { useMediaQuery } from 'react-responsive';
 import * as Yup from 'yup';
 import { snakeCase } from 'lodash/string';
 import moment from 'moment';
 import { getConfig, getPath } from '@edx/frontend-platform';
 
-import type { Dispatch, AnyAction } from 'redux';
 import type { TypeOfShape } from 'yup/lib/object';
-import { RequestStatus } from './data/constants';
-import { getCourseAppSettingValue, getLoadingStatus } from './pages-and-resources/data/selectors';
-import { fetchCourseAppSettings, updateCourseAppSetting } from './pages-and-resources/data/thunks';
-import { PagesAndResourcesContext } from './pages-and-resources/PagesAndResourcesProvider';
 import {
   hasValidDateFormat,
   hasValidTimeFormat,
@@ -20,15 +14,8 @@ import {
   startOfDayTime,
 } from './pages-and-resources/discussions/app-config-form/utils';
 import { DATE_TIME_FORMAT } from './constants';
-
-export const executeThunk = async (
-  thunk: (dispatch: any, state?: any) => Promise<any>,
-  dispatch: Dispatch<AnyAction>,
-  getState?: any,
-) => {
-  await thunk(dispatch, getState);
-  await new Promise(setImmediate);
-};
+import { useCourseAdvancedSettings } from './data/apiHooks';
+import { useCourseAuthoringContext } from './CourseAuthoringContext';
 
 export function useIsMobile() {
   return useMediaQuery({ query: '(max-width: 767.98px)' });
@@ -132,22 +119,26 @@ export function getPagePath(courseId: string | undefined, isMfePageEnabled: stri
   return `${getConfig().STUDIO_BASE_URL}/${urlParameter}/${courseId}`;
 }
 
-export function useAppSetting(settingName: string) {
-  const dispatch = useDispatch();
-  const { courseId } = useContext(PagesAndResourcesContext);
-  const settingValue = useSelector(getCourseAppSettingValue(settingName));
-  const loadingStatus = useSelector(getLoadingStatus);
-  useEffect(() => {
-    if ([RequestStatus.DENIED, RequestStatus.FAILED].includes(loadingStatus)) {
-      return;
-    }
-    if (settingValue === undefined || settingValue === null) {
-      dispatch(fetchCourseAppSettings(courseId, [settingName]));
-    }
-  }, [courseId]);
+/**
+ * Get the value of an advanced setting used by a course app, and whether it's
+ * still loading or failed to load.
+ *
+ * `value` is undefined in both of those cases, so check them before saving:
+ * otherwise the real setting gets overwritten.
+ */
+export function useAppSetting(settingName: string): { value: any; isLoading: boolean; isError: boolean; } {
+  const { courseId } = useCourseAuthoringContext();
 
-  const saveSetting = async (value: any) => dispatch(updateCourseAppSetting(courseId, settingName, value));
-  return [settingValue, saveSetting];
+  const {
+    data: settingValue,
+    isPending,
+    isError,
+  } = useCourseAdvancedSettings(courseId, [settingName]);
+  return {
+    value: settingValue?.[settingName]?.value,
+    isLoading: isPending,
+    isError,
+  };
 }
 
 export const getLabelById = (options: any[], id: any) => {

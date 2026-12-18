@@ -1,16 +1,18 @@
-import { useSelector } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import useCourseUnitData from './hooks';
-import { getCourseUnitData } from '../data/selectors';
+import { useCourseUnitXBlockInfo } from '../data/apiHooks';
 import { SidebarBody, SidebarFooter, SidebarHeader } from './components';
 
 const LocationInfo = () => {
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
   const {
     title,
     locationId,
     releaseLabel,
     visibilityState,
     visibleToStaffOnly,
-  } = useCourseUnitData(useSelector(getCourseUnitData));
+  } = useCourseUnitData(unitData ?? {});
 
   return (
     <>

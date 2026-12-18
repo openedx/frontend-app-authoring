@@ -1,8 +1,10 @@
 import {
+  act,
   initializeMocks,
   render,
   screen,
   userEvent,
+  waitFor,
   within,
 } from '@src/testUtils';
 import {
@@ -14,15 +16,22 @@ import {
 import type { MockCompetencyAssociationsOverrides } from '../__mocks__';
 import type { BottomTierCompetencyCriteriaGroup } from '../data/types';
 import { CompetencyAssociationsContext } from '../CompetencyAssociationsContext';
+import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import CriteriaGroupBox from './CriteriaGroupBox';
 
 const group = singleGroupResponse.groups.find(({ id }) => id === 10) as BottomTierCompetencyCriteriaGroup;
 
-const renderBox = (contextOverrides: MockCompetencyAssociationsOverrides = {}, canEdit: boolean = true) => (
+const allGroup: BottomTierCompetencyCriteriaGroup = { ...group, logicOperator: 'AND' };
+
+const renderBox = (
+  contextOverrides: MockCompetencyAssociationsOverrides = {},
+  canEdit: boolean = true,
+  boxGroup: BottomTierCompetencyCriteriaGroup = group,
+) => (
   render(
     <MockCompetencyAssociationsProvider value={contextOverrides}>
       <CriteriaGroupBox
-        group={group}
+        group={boxGroup}
         subsectionNamesByUsageKey={{}}
         canEdit={canEdit}
         position={2}
@@ -52,14 +61,183 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
     expect(container.querySelector('.dropdown-toggle')).not.toBeInTheDocument();
   });
 
-  it('calls updateGroupOperator with the group id and the selected operator when canEdit is true', async () => {
-    const updateGroupOperator = jest.fn();
-    renderBox({ updateGroupOperator });
+  // The open dialog marks the rest of the page `aria-hidden`, so the toggle is found with `hidden`.
+  const getToggle = (name: string) => (
+    screen.getAllByRole('button', { name, hidden: true }).find((el) => el.classList.contains('dropdown-toggle'))!
+  );
 
+  const getMenuItem = (name: string) => (
+    screen.getAllByRole('button', { name }).find((el) => !el.classList.contains('dropdown-toggle'))!
+  );
+
+  const chooseAll = async () => {
     await user.click(screen.getByRole('button', { name: 'any' }));
-    await user.click(screen.getByText('all'));
+    await user.click(screen.getByRole('button', { name: 'all' }));
+  };
 
-    expect(updateGroupOperator).toHaveBeenCalledWith(10, 'AND');
+  const chooseAnyOnAllGroup = async () => {
+    await user.click(screen.getByRole('button', { name: 'all' }));
+    await user.click(screen.getByRole('button', { name: 'any' }));
+  };
+
+  describe('any/all confirmation on a saved group', () => {
+    it.each([
+      [
+        'all',
+        'Require all content in this group?',
+        'Learners will need to meet the score on every content item in this group, not just one.',
+        group,
+        chooseAll,
+      ],
+      [
+        'any',
+        'Require any content in this group?',
+        'Learners will need to meet the score on just one content item in this group, not every one.',
+        allGroup,
+        chooseAnyOnAllGroup,
+      ],
+    ])('shows the confirmation for %s, with the dropdown at the pending value, and saves nothing', async (
+      pendingLabel,
+      title,
+      text,
+      savedGroup,
+      choose,
+    ) => {
+      const updateGroupOperator = jest.fn().mockResolvedValue(undefined);
+      renderBox({ updateGroupOperator }, true, savedGroup);
+
+      await choose();
+
+      const dialog = screen.getByRole('dialog', { name: title });
+      expect(dialog).toHaveTextContent(text);
+      expect(dialog).toHaveTextContent(
+        'This only affects future evaluations of Competency. Learners already evaluated keep the status they have.',
+      );
+      expect(within(dialog).getByText('Competency')).toHaveClass('font-weight-bold');
+      expect(getToggle(pendingLabel)).toBeInTheDocument();
+      expect(updateGroupOperator).not.toHaveBeenCalled();
+    });
+
+    it('saves the pending operator when confirmed, then closes the dialog', async () => {
+      const updateGroupOperator = jest.fn().mockResolvedValue(undefined);
+      renderBox({ updateGroupOperator });
+
+      await chooseAll();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(updateGroupOperator).toHaveBeenCalledWith(10, 'AND');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it.each([
+      ['cancelled', () => user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))],
+      ['dismissed with Escape', () => user.keyboard('{Escape}')],
+    ])('switches the dropdown back to the previous value when the dialog is %s, and saves nothing', async (
+      _name,
+      dismiss,
+    ) => {
+      const updateGroupOperator = jest.fn().mockResolvedValue(undefined);
+      renderBox({ updateGroupOperator });
+
+      await chooseAll();
+      await dismiss();
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(getToggle('any')).toBeInTheDocument();
+      expect(updateGroupOperator).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the value already in effect is chosen', async () => {
+      const updateGroupOperator = jest.fn().mockResolvedValue(undefined);
+      renderBox({ updateGroupOperator });
+
+      await user.click(screen.getByRole('button', { name: 'any' }));
+      await user.click(getMenuItem('any'));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(updateGroupOperator).not.toHaveBeenCalled();
+    });
+
+    it('shows the failure, keeps the pending value and allows a retry when the save is rejected', async () => {
+      const updateGroupOperator = jest.fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValueOnce(undefined);
+      renderBox({ updateGroupOperator });
+
+      await chooseAll();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+      expect(screen.getByText('This group is still set to any. Try again, or cancel to keep it as it is.'))
+        .toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(getToggle('all')).toBeInTheDocument();
+
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(updateGroupOperator).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('names the current value "all" in the failure text of an all group', async () => {
+      const updateGroupOperator = jest.fn().mockRejectedValue(new Error('boom'));
+      renderBox({ updateGroupOperator }, true, allGroup);
+
+      await chooseAnyOnAllGroup();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+      expect(await screen.findByText('This group is still set to all. Try again, or cancel to keep it as it is.'))
+        .toBeInTheDocument();
+    });
+
+    it('shows no stale error in a reopened confirmation after a refetch closed it', async () => {
+      const updateGroupOperator = jest.fn().mockRejectedValue(new Error('boom'));
+      const { rerender } = renderBox({ updateGroupOperator });
+
+      await chooseAll();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+      expect(await screen.findByText('Couldn\'t save this change')).toBeInTheDocument();
+
+      rerender(
+        <MockCompetencyAssociationsProvider value={{ updateGroupOperator }}>
+          <CriteriaGroupBox
+            group={allGroup}
+            subsectionNamesByUsageKey={{}}
+            canEdit
+            position={2}
+            courseName="Demo Course"
+          />
+        </MockCompetencyAssociationsProvider>,
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      await user.click(getToggle('all'));
+      await user.click(
+        screen.getAllByRole('button', { name: 'any' }).find((el) => !el.classList.contains('dropdown-toggle'))!,
+      );
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.queryByText('Couldn\'t save this change')).not.toBeInTheDocument();
+    });
+
+    it.each(['Cancel', 'Save changes'])('returns focus to the dropdown toggle after %s', async (buttonName) => {
+      const updateGroupOperator = jest.fn().mockResolvedValue(undefined);
+      renderBox({ updateGroupOperator });
+
+      await chooseAll();
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: buttonName }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(getToggle('any')).toHaveFocus());
+    });
+
+    it('moves focus into the confirmation', async () => {
+      renderBox();
+
+      await chooseAll();
+
+      expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    });
   });
 
   it('selects the group when its select button is clicked', async () => {
@@ -106,7 +284,7 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
     ],
     [
       'a group is being removed',
-      { isDeletingGroup: true },
+      { isDeletingGroupOrRuleBoxOrCriterion: true },
       'Wait for the removal to finish before adding another.',
     ],
     [
@@ -160,6 +338,7 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
 
       expect(setPlaceholderLogicOperator).toHaveBeenCalledWith(expected);
       expect(updateGroupOperator).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     },
   );
 
@@ -187,15 +366,16 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
       user.click(screen.getByRole('button', { name }))
     );
 
-    it('calls deleteGroup with its own id, without selecting the group, when Remove group is chosen', async () => {
-      const deleteGroup = jest.fn();
+    it('requests its own removal, without selecting the group, when Remove group is chosen', async () => {
+      const requestRemoval = jest.fn();
       const selectGroup = jest.fn();
-      renderBox({ deleteGroup, selectGroup });
+      renderBox({ requestRemoval, selectGroup });
 
       await openMenu();
       await user.click(screen.getByRole('button', { name: 'Remove group' }));
 
-      expect(deleteGroup).toHaveBeenCalledWith(10);
+      expect(requestRemoval).toHaveBeenCalledTimes(1);
+      expect(requestRemoval).toHaveBeenCalledWith({ kind: RemovalTargetKind.RuleGroup, groupId: 10 });
       expect(selectGroup).not.toHaveBeenCalled();
     });
 
@@ -207,7 +387,7 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
     });
 
     it.each([
-      ['a delete', { isDeletingGroup: true }],
+      ['a delete', { isDeletingGroupOrRuleBoxOrCriterion: true }],
       ['a create', { isAssociating: true }],
     ])('disables the menu button while %s is in flight', (_name, overrides) => {
       renderBox(overrides);
@@ -215,12 +395,12 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
       expect(screen.getByRole('button', { name: 'More actions for rule group 2 in Demo Course' })).toBeDisabled();
     });
 
-    it('lets the placeholder group\'s menu discard it without calling deleteGroup', async () => {
-      const deleteGroup = jest.fn();
+    it('lets the placeholder group\'s menu discard it without requesting a removal', async () => {
+      const requestRemoval = jest.fn();
       const discardPlaceholderGroup = jest.fn();
       render(
         <MockCompetencyAssociationsProvider
-          value={{ selection: { groupId: null, ruleKey: null }, deleteGroup, discardPlaceholderGroup }}
+          value={{ selection: { groupId: null, ruleKey: null }, requestRemoval, discardPlaceholderGroup }}
         >
           <CriteriaGroupBox subsectionNamesByUsageKey={{}} canEdit position={3} courseName="Demo Course" />
         </MockCompetencyAssociationsProvider>,
@@ -230,7 +410,21 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
       await user.click(screen.getByRole('button', { name: 'Remove group' }));
 
       expect(discardPlaceholderGroup).toHaveBeenCalledTimes(1);
-      expect(deleteGroup).not.toHaveBeenCalled();
+      expect(requestRemoval).not.toHaveBeenCalled();
+    });
+
+    it('gives the placeholder group\'s own rule box no menu, since the group\'s menu removes both', () => {
+      render(
+        <MockCompetencyAssociationsProvider value={{ selection: { groupId: null, ruleKey: null } }}>
+          <CriteriaGroupBox subsectionNamesByUsageKey={{}} canEdit position={3} courseName="Demo Course" />
+        </MockCompetencyAssociationsProvider>,
+      );
+
+      expect(screen.getByText('Select content below to add it here.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'More actions for the new rule group in Demo Course' }))
+        .toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^More actions for the (rule with|new rule$)/ })).not
+        .toBeInTheDocument();
     });
 
     it.each([
@@ -238,62 +432,69 @@ describe('<CriteriaGroupBox /> editing (#794)', () => {
       ['read-only', false],
     ])(
       'takes keyboard focus on its header button when a request names it, then consumes the request (%s)',
-      (_name, canEdit) => {
+      async (_name, canEdit) => {
         const consumeKeyboardFocusRequest = jest.fn();
         renderBox(
           { keyboardFocusRequest: { kind: 'group', groupId: 10, selectionMoved: true }, consumeKeyboardFocusRequest },
           canEdit,
         );
 
-        expect(screen.getByRole('button', { name: 'By completing any of the following' })).toHaveFocus();
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'By completing any of the following' })).toHaveFocus();
+        });
         expect(consumeKeyboardFocusRequest).toHaveBeenCalledTimes(1);
       },
     );
 
     it.each([true, false])(
       'focuses the select button, scrolling only when selection did not move (selectionMoved: %s)',
-      (selectionMoved) => {
+      async (selectionMoved) => {
         const focus = jest.spyOn(HTMLButtonElement.prototype, 'focus');
         renderBox({ keyboardFocusRequest: { kind: 'group', groupId: 10, selectionMoved } });
 
-        expect(focus).toHaveBeenCalledWith({ preventScroll: selectionMoved });
+        await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: selectionMoved }));
       },
     );
 
-    it('takes keyboard focus on its menu button when a menu request names it, then consumes the request', () => {
+    it('leaves focus in a text field when a finished delete asks the group to take focus, and still consumes the request', async () => {
       const consumeKeyboardFocusRequest = jest.fn();
-      renderBox({ keyboardFocusRequest: { kind: 'menu', groupId: 10 }, consumeKeyboardFocusRequest });
+      const { rerender } = renderBox();
+      await user.click(screen.getAllByRole('button', { name: /With a score of/ })[0]);
+      await user.click(screen.getByRole('textbox'));
+      const focus = jest.spyOn(HTMLButtonElement.prototype, 'focus');
 
-      expect(screen.getByRole('button', { name: 'More actions for rule group 2 in Demo Course' })).toHaveFocus();
+      rerender(
+        <MockCompetencyAssociationsProvider
+          value={{
+            keyboardFocusRequest: { kind: 'group', groupId: 10, selectionMoved: true },
+            consumeKeyboardFocusRequest,
+          }}
+        >
+          <CriteriaGroupBox
+            group={group}
+            subsectionNamesByUsageKey={{}}
+            canEdit
+            position={2}
+            courseName="Demo Course"
+          />
+        </MockCompetencyAssociationsProvider>,
+      );
+
+      await act(async () => {});
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      // The open score popover returns focus to the text field by itself, so the call that would take it is checked.
+      expect(focus).not.toHaveBeenCalledWith({ preventScroll: true });
       expect(consumeKeyboardFocusRequest).toHaveBeenCalledTimes(1);
     });
 
-    it('leaves a menu request pending while the menu button is still disabled', () => {
-      const consumeKeyboardFocusRequest = jest.fn();
-      renderBox({
-        keyboardFocusRequest: { kind: 'menu', groupId: 10 },
-        consumeKeyboardFocusRequest,
-        isDeletingGroup: true,
-      });
-
-      expect(consumeKeyboardFocusRequest).not.toHaveBeenCalled();
-    });
-
-    it('ignores a menu request that names another group', () => {
-      const consumeKeyboardFocusRequest = jest.fn();
-      renderBox({ keyboardFocusRequest: { kind: 'menu', groupId: 99 }, consumeKeyboardFocusRequest });
-
-      expect(screen.getByRole('button', { name: 'More actions for rule group 2 in Demo Course' })).not.toHaveFocus();
-      expect(consumeKeyboardFocusRequest).not.toHaveBeenCalled();
-    });
-
-    it('ignores a keyboard focus request that names another group', () => {
+    it('ignores a keyboard focus request that names another group', async () => {
       const consumeKeyboardFocusRequest = jest.fn();
       renderBox({
         keyboardFocusRequest: { kind: 'group', groupId: 99, selectionMoved: true },
         consumeKeyboardFocusRequest,
       });
 
+      await act(async () => {});
       expect(screen.getByRole('button', { name: 'By completing any of the following' })).not.toHaveFocus();
       expect(consumeKeyboardFocusRequest).not.toHaveBeenCalled();
     });

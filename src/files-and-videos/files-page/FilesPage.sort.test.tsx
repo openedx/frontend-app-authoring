@@ -6,15 +6,12 @@ import {
   initializeMocks,
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
-import { executeThunk } from '@src/utils';
-import { fetchAssets } from './data/thunks';
 import { getAssetsUrl } from './data/api';
-import { courseId, initialState } from './factories/mockApiResponses';
+import { courseId } from './factories/mockApiResponses';
 import FilesPage from './FilesPage';
 import messages from '@src/files-and-videos/generic/messages';
 
 let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-let store: ReturnType<typeof initializeMocks>['reduxStore'];
 
 jest.mock('@src/authz/hooks', () => ({
   useCourseUserPermissions: jest.fn().mockReturnValue({
@@ -118,7 +115,6 @@ const mockStoreWithCustomAssets = async (): Promise<void> => {
   axiosMock.onGet(nextPageUrl).reply(200, { assets: [] });
 
   renderComponent();
-  await executeThunk(fetchAssets(courseId), store.dispatch);
 
   await waitFor(() => {
     expect(screen.getAllByTestId(/^grid-card-/)).toHaveLength(4);
@@ -147,10 +143,11 @@ const openSortModalAndApply = async (sortOptionLabel: string): Promise<void> => 
 
 describe('FilesPage sort integration', () => {
   beforeEach(() => {
-    const mocks = initializeMocks({ initialState });
-    store = mocks.reduxStore;
+    const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
     global.localStorage.clear();
+    // The assertions read the order of the cards.
+    global.localStorage.setItem('filesCurrentView', 'card');
   });
 
   it('renders tied and non-tied files in correct, direction-consistent order', async () => {

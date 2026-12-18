@@ -9,14 +9,12 @@ import {
   FormControl,
 } from '@openedx/paragon';
 import { ArrowForward, FileUpload, Close } from '@openedx/paragon/icons';
-import { useDispatch } from 'react-redux';
-import { thunkActions } from '../../data/redux';
 import * as hooks from './hooks';
 import messages from './messages';
 
 const URLUploader = ({ onUpload }) => {
   const [textInputValue, setTextInputValue] = React.useState('');
-  const onURLUpload = hooks.onVideoUpload('selectedVideoUrl', onUpload);
+  const onURLUpload = hooks.useOnVideoUpload('selectedVideoUrl', onUpload);
   const intl = useIntl();
   return (
     <div className="d-flex flex-column">
@@ -66,17 +64,24 @@ const URLUploader = ({ onUpload }) => {
   );
 };
 
-export const VideoUploader = ({ setLoading, onUpload, onClose }) => {
-  const dispatch = useDispatch();
+export const VideoUploader = ({
+  setLoading,
+  onUpload,
+  onClose,
+  onUploadError,
+}) => {
   const intl = useIntl();
-  const goBack = onClose || hooks.useHistoryGoBack();
+  const historyGoBack = hooks.useHistoryGoBack();
+  const goBack = onClose || historyGoBack;
+  const uploadVideo = hooks.useUploadVideo({ onUploadError });
+  const onFileUploaded = hooks.useOnVideoUpload('selectedVideoId', onUpload);
 
   const handleProcessUpload = ({ fileData }) => {
-    dispatch(thunkActions.video.uploadVideo({
+    uploadVideo({
       supportedFiles: [fileData],
       setLoadSpinner: setLoading,
-      postUploadRedirect: hooks.onVideoUpload('selectedVideoId', onUpload),
-    }));
+      postUploadRedirect: onFileUploaded,
+    });
   };
 
   return (
@@ -107,6 +112,7 @@ VideoUploader.propTypes = {
   setLoading: PropTypes.func.isRequired,
   onUpload: PropTypes.func,
   onClose: PropTypes.func,
+  onUploadError: PropTypes.func,
 };
 
 export default VideoUploader;

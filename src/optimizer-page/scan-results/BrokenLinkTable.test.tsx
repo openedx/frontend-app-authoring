@@ -12,13 +12,10 @@ import { initializeMockApp } from '@edx/frontend-platform';
 import PropTypes from 'prop-types';
 import BrokenLinkTable from './BrokenLinkTable';
 import { Unit, Filters } from '../types';
-import initializeStore from '../../store';
 
 jest.mock('@src/CourseAuthoringContext', () => ({
   useCourseAuthoringContext: jest.fn(() => ({ courseId: 'course-v1:TestX+Test101+2024' })),
 }));
-
-let store: any;
 
 const mockOnUpdateLink = jest.fn();
 
@@ -73,7 +70,7 @@ const BrokenLinkTableWrapper: React.FC<BrokenLinkTableWrapperProps> = ({
   filters = { brokenLinks: true, lockedLinks: false, externalForbiddenLinks: false },
   ...props
 }) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <BrokenLinkTable
         unit={unit || createMockUnit([createMockBlock()])}
@@ -105,7 +102,6 @@ describe('BrokenLinkTable', () => {
         roles: [],
       },
     });
-    store = initializeStore();
   });
 
   const mockUnitWithPreviousRunLinks: Unit = {

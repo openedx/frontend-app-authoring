@@ -1,9 +1,20 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { makeQueryClientWrapper } from '@src/testUtils';
 import type { StudioHomeCoursesV2Response } from './api';
-import { getStudioHomeCoursesV2 } from './api';
-import { studioHomeQueryKeys, useStudioHomeCoursesV2 } from './apiHooks';
+import {
+  getStudioHomeCoursesV2,
+  getStudioHomeData,
+  handleCourseNotification,
+  sendRequestForCourseCreator,
+} from './api';
+import {
+  studioHomeQueryKeys,
+  useDeleteCourseNotification,
+  useRequestCourseCreator,
+  useStudioHomeCoursesV2,
+  useStudioHomeData,
+} from './apiHooks';
 
 jest.mock('./api');
 
@@ -120,5 +131,90 @@ describe('useStudioHomeCoursesV2', () => {
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(getStudioHomeCoursesV2).not.toHaveBeenCalled();
+  });
+
+  it('appends the raw query string from the page URL, and keys the cache on it', async () => {
+    const { wrapper, queryClient } = createWrapper();
+    const params = { page: 1 };
+
+    const { result } = renderHook(() => useStudioHomeCoursesV2(params, { urlQuery: '?org=edX' }), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(getStudioHomeCoursesV2).toHaveBeenCalledWith('?org=edX', params);
+    expect(queryClient.getQueryData(studioHomeQueryKeys.coursesV2(params, '?org=edX'))).toEqual(mockResponse);
+    expect(queryClient.getQueryData(studioHomeQueryKeys.coursesV2(params))).toBeUndefined();
+  });
+});
+
+describe('useStudioHomeData', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (getStudioHomeData as jest.Mock).mockResolvedValue({ librariesV2Enabled: true });
+  });
+
+  it('loads the Studio Home data once, for every reader', async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => [useStudioHomeData(), useStudioHomeData()], { wrapper });
+
+    await waitFor(() => {
+      expect(result.current[0].isSuccess).toBe(true);
+    });
+
+    expect(result.current[1].data).toEqual({ librariesV2Enabled: true });
+    expect(getStudioHomeData).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads the data on mount only when asked to', async () => {
+    const { wrapper, queryClient } = createWrapper();
+    queryClient.setQueryDefaults(studioHomeQueryKeys.home(), { staleTime: Infinity });
+    queryClient.setQueryData(studioHomeQueryKeys.home(), { librariesV2Enabled: false });
+
+    const cached = renderHook(() => useStudioHomeData(), { wrapper });
+    expect(cached.result.current.data).toEqual({ librariesV2Enabled: false });
+    expect(getStudioHomeData).not.toHaveBeenCalled();
+
+    const reloaded = renderHook(() => useStudioHomeData({ reloadOnMount: true }), { wrapper });
+    await waitFor(() => {
+      expect(reloaded.result.current.data).toEqual({ librariesV2Enabled: true });
+    });
+    expect(getStudioHomeData).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Studio Home mutations', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('useRequestCourseCreator sends the request and reloads the Studio Home data', async () => {
+    const { wrapper, queryClient } = createWrapper();
+    const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+    (sendRequestForCourseCreator as jest.Mock).mockResolvedValue({});
+
+    const { result } = renderHook(() => useRequestCourseCreator(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(sendRequestForCourseCreator).toHaveBeenCalledTimes(1);
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: studioHomeQueryKeys.home() });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: studioHomeQueryKeys.allCoursesV2() });
+  });
+
+  it('useDeleteCourseNotification sends the dismiss link and reloads the course list', async () => {
+    const { wrapper, queryClient } = createWrapper();
+    const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+    (handleCourseNotification as jest.Mock).mockResolvedValue({});
+
+    const { result } = renderHook(() => useDeleteCourseNotification(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync('/course_notifications/1');
+    });
+
+    expect(handleCourseNotification).toHaveBeenCalledWith('/course_notifications/1');
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: studioHomeQueryKeys.allCoursesV2() });
   });
 });

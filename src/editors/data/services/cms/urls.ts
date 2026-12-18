@@ -1,3 +1,4 @@
+import { getConfig } from '@edx/frontend-platform';
 import { isLibraryKey, isLibraryV1Key } from '../../../../generic/key-utils';
 import { getXBlockAssetsApiUrl } from '../../../../library-authoring/data/api';
 
@@ -7,16 +8,18 @@ import { getXBlockAssetsApiUrl } from '../../../../library-authoring/data/api';
  */
 type UrlFunction = (args: Record<string, string>) => string;
 
-export const libraryV1 = ({ studioEndpointUrl, learningContextId }) => (
-  `${studioEndpointUrl}/library/${learningContextId}`
+/** Read on every call, not at module load, so a config change made at runtime (or in a test) applies. */
+const studioBaseUrl = (): string => getConfig().STUDIO_BASE_URL;
+
+export const libraryV1 = ({ learningContextId }) => (
+  `${studioBaseUrl()}/library/${learningContextId}`
 );
 
-export const unit = ({ studioEndpointUrl, unitUrl, blockId }) => (
-  `${studioEndpointUrl}/container/${unitUrl.data.ancestors[0]?.id}#${blockId}`
+export const unit = ({ unitUrl, blockId }) => (
+  `${studioBaseUrl()}/container/${unitUrl.data.ancestors[0]?.id}#${blockId}`
 );
 
 export const returnUrl = ({
-  studioEndpointUrl,
   unitUrl,
   learningContextId,
   blockId,
@@ -24,7 +27,7 @@ export const returnUrl = ({
   // Is this a v1 library?
   if (isLibraryV1Key(learningContextId)) {
     // when the learning context is a v1 library, return to the library page
-    return libraryV1({ studioEndpointUrl, learningContextId });
+    return libraryV1({ learningContextId });
   }
   // Is this a v2 library?
   if (isLibraryKey(learningContextId)) {
@@ -37,32 +40,32 @@ export const returnUrl = ({
   // when the learning context is a course, return to the unit page
   // only do this for v1 blocks
   if (unitUrl && blockId.includes('block-v1')) {
-    return unit({ studioEndpointUrl, unitUrl, blockId });
+    return unit({ unitUrl, blockId });
   }
   return '';
 };
 
-export const block = (({ studioEndpointUrl, blockId }) => (
+export const block = (({ blockId }) => (
   blockId.startsWith('lb:')
-    ? `${studioEndpointUrl}/api/xblock/v2/xblocks/${blockId}/fields/`
-    : `${studioEndpointUrl}/xblock/${blockId}`
+    ? `${studioBaseUrl()}/api/xblock/v2/xblocks/${blockId}/fields/`
+    : `${studioBaseUrl()}/xblock/${blockId}`
 )) satisfies UrlFunction;
 
-export const blockAncestor = (({ studioEndpointUrl, blockId }) => {
+export const blockAncestor = (({ blockId }) => {
   if (blockId.includes('block-v1')) {
-    return `${block({ studioEndpointUrl, blockId })}?fields=ancestorInfo`;
+    return `${block({ blockId })}?fields=ancestorInfo`;
   }
   throw new Error('Block ancestor not available (and not needed) for V2 blocks');
 }) satisfies UrlFunction;
 
-export const blockStudioView = (({ studioEndpointUrl, blockId }) => (
+export const blockStudioView = (({ blockId }) => (
   blockId.includes('block-v1')
-    ? `${block({ studioEndpointUrl, blockId })}/studio_view`
-    : `${studioEndpointUrl}/api/xblock/v2/xblocks/${blockId}/view/studio_view/`
+    ? `${block({ blockId })}/studio_view`
+    : `${studioBaseUrl()}/api/xblock/v2/xblocks/${blockId}/view/studio_view/`
 )) satisfies UrlFunction;
 
-export const courseAssets = (({ studioEndpointUrl, learningContextId }) => (
-  `${studioEndpointUrl}/assets/${learningContextId}/`
+export const courseAssets = (({ learningContextId }) => (
+  `${studioBaseUrl()}/assets/${learningContextId}/`
 )) satisfies UrlFunction;
 
 export const libraryAssets = (({ blockId, assetName }) => (
@@ -71,16 +74,16 @@ export const libraryAssets = (({ blockId, assetName }) => (
     : `${getXBlockAssetsApiUrl(blockId)}`
 )) satisfies UrlFunction;
 
-export const thumbnailUpload = (({ studioEndpointUrl, learningContextId, videoId }) => (
-  `${studioEndpointUrl}/video_images/${learningContextId}/${videoId}`
+export const thumbnailUpload = (({ learningContextId, videoId }) => (
+  `${studioBaseUrl()}/video_images/${learningContextId}/${videoId}`
 )) satisfies UrlFunction;
 
-export const videoTranscripts = (({ studioEndpointUrl, blockId }) => (
-  `${block({ studioEndpointUrl, blockId })}/handler/studio_transcript/translation`
+export const videoTranscripts = (({ blockId }) => (
+  `${block({ blockId })}/handler/studio_transcript/translation`
 )) satisfies UrlFunction;
 
-export const downloadVideoTranscriptURL = (({ studioEndpointUrl, blockId, language }) => (
-  `${videoTranscripts({ studioEndpointUrl, blockId })}?language_code=${language}`
+export const downloadVideoTranscriptURL = (({ blockId, language }) => (
+  `${videoTranscripts({ blockId })}?language_code=${language}`
 )) satisfies UrlFunction;
 
 export const transcriptXblockV2 = (({ transcriptHandlerUrl }) => (
@@ -91,46 +94,42 @@ export const downloadVideoTranscriptURLV2 = (({ transcriptHandlerUrl, language }
   `${transcriptXblockV2({ transcriptHandlerUrl })}?language_code=${language}`
 )) satisfies UrlFunction;
 
-export const mediaTranscriptURL = (({ studioEndpointUrl, transcriptUrl }) => (
-  `${studioEndpointUrl}${transcriptUrl}`
+export const mediaTranscriptURL = (({ transcriptUrl }) => (
+  `${studioBaseUrl()}${transcriptUrl}`
 )) satisfies UrlFunction;
 
-export const downloadVideoHandoutUrl = (({ studioEndpointUrl, handout }) => (
-  `${studioEndpointUrl}${handout}`
+export const downloadVideoHandoutUrl = (({ handout }) => (
+  `${studioBaseUrl()}${handout}`
 )) satisfies UrlFunction;
 
-export const courseDetailsUrl = (({ studioEndpointUrl, learningContextId }) => (
-  `${studioEndpointUrl}/settings/details/${learningContextId}`
+export const courseDetailsUrl = (({ learningContextId }) => (
+  `${studioBaseUrl()}/settings/details/${learningContextId}`
 )) satisfies UrlFunction;
 
-export const checkTranscriptsForImport = (({ studioEndpointUrl, parameters }) => (
-  `${studioEndpointUrl}/transcripts/check?data=${parameters}`
+export const checkTranscriptsForImport = (({ parameters }) => (
+  `${studioBaseUrl()}/transcripts/check?data=${parameters}`
 )) satisfies UrlFunction;
 
-export const replaceTranscript = (({ studioEndpointUrl, parameters }) => (
-  `${studioEndpointUrl}/transcripts/replace?data=${parameters}`
+export const replaceTranscript = (({ parameters }) => (
+  `${studioBaseUrl()}/transcripts/replace?data=${parameters}`
 )) satisfies UrlFunction;
 
-export const courseAdvanceSettings = (({ studioEndpointUrl, learningContextId }) => (
-  `${studioEndpointUrl}/api/contentstore/v0/advanced_settings/${learningContextId}`
+export const courseAdvanceSettings = (({ learningContextId }) => (
+  `${studioBaseUrl()}/api/contentstore/v0/advanced_settings/${learningContextId}`
 )) satisfies UrlFunction;
 
-export const videoFeatures = (({ studioEndpointUrl }) => (
-  `${studioEndpointUrl}/video_features/`
+export const videoFeatures = (): string => `${studioBaseUrl()}/video_features/`;
+
+export const courseVideos = (({ learningContextId }) => (
+  `${studioBaseUrl()}/videos/${learningContextId}`
 )) satisfies UrlFunction;
 
-export const courseVideos = (({ studioEndpointUrl, learningContextId }) => (
-  `${studioEndpointUrl}/videos/${learningContextId}`
+export const boundHandlerUrl = (({ blockId, handlerName }) => (
+  `${studioBaseUrl()}/api/xblock/v2/xblocks/${blockId}/handler_url/${handlerName}/`
 )) satisfies UrlFunction;
 
-export const boundHandlerUrl = (({ studioEndpointUrl, blockId, handlerName }) => (
-  `${studioEndpointUrl}/api/xblock/v2/xblocks/${blockId}/handler_url/${handlerName}/`
-)) satisfies UrlFunction;
+export const validateNumericInputUrl = (): string => `${studioBaseUrl()}/api/contentstore/v2/validate/numerical-input/`;
 
-export const validateNumericInputUrl = (({ studioEndpointUrl }) => (
-  `${studioEndpointUrl}/api/contentstore/v2/validate/numerical-input/`
-)) satisfies UrlFunction;
-
-export const handlerUrl = (({ studioEndpointUrl, blockId, handlerName }) => (
-  `${studioEndpointUrl}/xblock/${blockId}/handler/${handlerName}`
+export const handlerUrl = (({ blockId, handlerName }) => (
+  `${studioBaseUrl()}/xblock/${blockId}/handler/${handlerName}`
 )) satisfies UrlFunction;

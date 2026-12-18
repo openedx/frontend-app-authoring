@@ -1,89 +1,66 @@
 import React from 'react';
 import {
-  render,
   fireEvent,
-  screen,
   initializeMocks,
+  screen,
 } from '@src/testUtils';
-import { LicenseSelectorInternal } from './LicenseSelector';
-import * as hooks from './hooks';
+import type { VideoState } from '@src/editors/containers/VideoEditor/data/videoState';
+import { renderWithVideoEditor } from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import LicenseSelector from './LicenseSelector';
 
-jest.mock('./hooks', () => ({
-  determineText: jest.fn(() => ({ levelDescription: 'Test level description' })),
-  onSelectLicense: jest.fn(() => jest.fn()),
-}));
-
-const LicenseTypes = {
-  select: 'select',
-  allRightsReserved: 'All Rights Reserved',
-  creativeCommons: 'Creative Commons',
+const renderSelector = (props: { license: string; level: string; }) => {
+  const stateRef = { current: null } as React.MutableRefObject<VideoState | null>;
+  renderWithVideoEditor(<LicenseSelector {...props} />, {
+    videoState: { licenseType: props.license, licenseDetails: {} },
+    stateRef,
+  });
+  return stateRef;
 };
-const LicenseLevel = { course: 'course', video: 'video' };
 
-describe('LicenseSelectorInternal', () => {
-  const updateField = jest.fn();
-  const onLicenseChange = jest.fn();
-  const props = {
-    license: LicenseTypes.select,
-    level: LicenseLevel.video,
-    courseLicenseType: LicenseTypes.select,
-    updateField,
-  };
-
+describe('LicenseSelector', () => {
   beforeEach(() => {
     initializeMocks();
-    (hooks.onSelectLicense as jest.Mock).mockReturnValue(onLicenseChange);
-    (hooks.determineText as jest.Mock).mockReturnValue({ levelDescription: 'Test level description' });
   });
 
-  it('renders select with correct options and default value', () => {
-    render(<LicenseSelectorInternal {...props} />);
-    const select = screen.getByRole('combobox');
-    expect(select).toBeInTheDocument();
-    expect((select as HTMLSelectElement).value).toBe(props.license);
-    expect(screen.getByText(LicenseTypes.allRightsReserved)).toBeInTheDocument();
-    expect(screen.getByText(LicenseTypes.creativeCommons)).toBeInTheDocument();
+  it('renders the license options with the current one selected', () => {
+    renderSelector({ license: 'all-rights-reserved', level: 'block' });
+    const select = screen.getByRole('combobox') as HTMLSelectElement;
+    expect(select.value).toBe('all-rights-reserved');
+    expect(screen.getByText('Creative Commons')).toBeInTheDocument();
   });
 
-  it('disables select when level is course', () => {
-    render(<LicenseSelectorInternal {...props} level={LicenseLevel.course} />);
+  it('is disabled, without a delete button, at the course level', () => {
+    renderSelector({ license: 'all-rights-reserved', level: 'course' });
     expect(screen.getByRole('combobox')).toBeDisabled();
-  });
-
-  it('shows delete button when level is not course', () => {
-    render(<LicenseSelectorInternal {...props} />);
-    expect(screen.getByRole('button')).toBeInTheDocument();
-  });
-
-  it('does not show delete button when level is course', () => {
-    render(<LicenseSelectorInternal {...props} level={LicenseLevel.course} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('calls onLicenseChange when select changes', () => {
-    render(<LicenseSelectorInternal {...props} />);
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: LicenseTypes.select } });
-    expect(onLicenseChange).toHaveBeenCalledWith(LicenseTypes.select);
+  it.each([
+    ['creative-commons', {
+      licenseType: 'creative-commons',
+      licenseDetails: {
+        attribution: true,
+        noncommercial: true,
+        noDerivatives: true,
+        shareAlike: false,
+      },
+    }],
+    ['all-rights-reserved', { licenseType: 'all-rights-reserved', licenseDetails: {} }],
+  ])('sets the license when %s is picked', (value, expected) => {
+    const stateRef = renderSelector({ license: 'select', level: 'block' });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value } });
+    expect(stateRef.current).toMatchObject(expected);
   });
 
-  it('calls updateField and resets select when delete button clicked', () => {
-    render(<LicenseSelectorInternal {...props} />);
+  it('goes back to picking a license for any other value', () => {
+    const stateRef = renderSelector({ license: 'all-rights-reserved', level: 'block' });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Select' } });
+    expect(stateRef.current?.licenseType).toEqual('select');
+  });
+
+  it('removes the video license when the delete button is clicked', () => {
+    const stateRef = renderSelector({ license: 'all-rights-reserved', level: 'block' });
     fireEvent.click(screen.getByRole('button'));
-    expect(updateField).toHaveBeenCalledWith({ licenseType: '', licenseDetails: {} });
-  });
-
-  it('renders level description', () => {
-    render(<LicenseSelectorInternal {...props} />);
-    expect(screen.getByText('Test level description')).toBeInTheDocument();
-  });
-
-  it('renders border when license is not select', () => {
-    const { container } = render(<LicenseSelectorInternal {...props} license={LicenseTypes.allRightsReserved} />);
-    expect(container.querySelector('.border-primary-100')).toBeInTheDocument();
-  });
-
-  it('does not render border when license is select', () => {
-    const { container } = render(<LicenseSelectorInternal {...props} license={LicenseTypes.select} />);
-    expect(container.querySelector('.border-primary-100')).not.toBeInTheDocument();
+    expect(stateRef.current).toMatchObject({ licenseType: '', licenseDetails: {} });
   });
 });

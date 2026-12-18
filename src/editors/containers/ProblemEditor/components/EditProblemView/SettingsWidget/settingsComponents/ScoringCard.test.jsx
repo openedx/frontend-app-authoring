@@ -1,15 +1,19 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import {
-  render,
   screen,
   initializeMocks,
   fireEvent,
 } from '@src/testUtils';
+import { editorRender } from '@src/editors/editorTestRender';
 import ScoringCard from './ScoringCard';
-import { selectors } from '../../../../../../data/redux';
 import { GradingMethodKeys } from '../../../../../../data/constants/problem';
 
-const { app } = selectors;
+const courseOptions = {
+  learningContextId: 'course-v1:Org+COURSE+RUN',
+  blockType: 'problem',
+};
+const render = (ui, options = courseOptions) => editorRender(ui, options);
 
 describe('ScoringCard', () => {
   const scoring = {
@@ -29,9 +33,6 @@ describe('ScoringCard', () => {
   };
 
   beforeEach(() => {
-    jest.spyOn(app, 'studioEndpointUrl').mockReturnValue('studioEndpointUrl');
-    jest.spyOn(app, 'learningContextId').mockReturnValue('learningContextId');
-    jest.spyOn(app, 'isLibrary').mockReturnValue(false);
     initializeMocks();
   });
 
@@ -41,17 +42,18 @@ describe('ScoringCard', () => {
   });
 
   test('should not render advance settings link when isLibrary is true', () => {
-    jest.spyOn(app, 'isLibrary').mockReturnValue(true);
-    render(<ScoringCard {...props} />);
+    render(<ScoringCard {...props} />, { learningContextId: 'lib:Org:LIB', blockType: 'problem' });
     fireEvent.click(screen.getByText('Scoring'));
     expect(screen.queryByText('Set a default value in advanced settings')).not.toBeInTheDocument();
   });
 
   test('should render advance settings link when isLibrary is false', () => {
-    jest.spyOn(app, 'isLibrary').mockReturnValue(false);
     render(<ScoringCard {...props} />);
     fireEvent.click(screen.getByText('Scoring'));
-    expect(screen.getByText('Set a default value in advanced settings')).toBeInTheDocument();
+    expect(screen.getByText('Set a default value in advanced settings').closest('a')).toHaveAttribute(
+      'href',
+      `${getConfig().STUDIO_BASE_URL}/settings/advanced/course-v1:Org+COURSE+RUN#max_attempts`,
+    );
   });
 
   test('should call updateSettings when clicking points button', () => {

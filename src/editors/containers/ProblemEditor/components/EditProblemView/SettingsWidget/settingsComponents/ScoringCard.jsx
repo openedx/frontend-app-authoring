@@ -1,10 +1,10 @@
 import React from 'react';
 import isNil from 'lodash/isNil';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
+import { getConfig } from '@edx/frontend-platform';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Form, Hyperlink } from '@openedx/paragon';
-import { selectors } from '../../../../../../data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
 import SettingsOption from '../SettingsOption';
 import messages from '../messages';
 import { scoringCardHooks } from '../hooks';
@@ -14,12 +14,9 @@ const ScoringCard = ({
   scoring,
   defaultValue,
   updateSettings,
-  // redux
-  studioEndpointUrl,
-  learningContextId,
-  isLibrary,
 }) => {
   const intl = useIntl();
+  const { learningContextId, isLibrary } = useEditorContext();
   const {
     handleUnlimitedChange,
     handleMaxAttemptChange,
@@ -124,7 +121,7 @@ const ScoringCard = ({
       </Form.Group>
       {!isLibrary && (
         <Hyperlink
-          destination={`${studioEndpointUrl}/settings/advanced/${learningContextId}#max_attempts`}
+          destination={`${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#max_attempts`}
           target="_blank"
         >
           <FormattedMessage {...messages.advancedSettingsLinkText} />
@@ -139,23 +136,10 @@ ScoringCard.propTypes = {
   scoring: PropTypes.any.isRequired,
   updateSettings: PropTypes.func.isRequired,
   defaultValue: PropTypes.number,
-  // redux
-  studioEndpointUrl: PropTypes.string.isRequired,
-  learningContextId: PropTypes.string,
-  isLibrary: PropTypes.bool.isRequired,
 };
 
 ScoringCard.defaultProps = {
-  learningContextId: null,
   defaultValue: null,
 };
 
-export const mapStateToProps = (state) => ({
-  studioEndpointUrl: selectors.app.studioEndpointUrl(state),
-  learningContextId: selectors.app.learningContextId(state),
-  isLibrary: selectors.app.isLibrary(state),
-});
-
-export const mapDispatchToProps = {};
-
-export default connect(mapStateToProps, mapDispatchToProps)(ScoringCard);
+export default ScoringCard;

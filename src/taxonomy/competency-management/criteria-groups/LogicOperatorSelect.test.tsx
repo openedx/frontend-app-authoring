@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import {
   initializeMocks,
   render,
@@ -34,6 +35,13 @@ describe('<LogicOperatorSelect />', () => {
     await user.click(screen.getByText('any'));
 
     expect(onChange).toHaveBeenCalledWith('OR');
+  });
+
+  it('exposes the toggle button through toggleRef', () => {
+    const toggleRef = createRef<HTMLButtonElement>();
+    render(<LogicOperatorSelect value="AND" labels={labels} onChange={jest.fn()} toggleRef={toggleRef} />);
+
+    expect(toggleRef.current).toBe(screen.getByRole('button', { name: 'all' }));
   });
 
   it('keeps showing the value\'s label after a rejected save, since the trigger renders from value', async () => {

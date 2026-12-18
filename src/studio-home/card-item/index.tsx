@@ -4,7 +4,6 @@ import React, {
   useEffect,
   useRef,
 } from 'react';
-import { useSelector } from 'react-redux';
 import {
   Button,
   Card,
@@ -23,7 +22,7 @@ import { Link } from 'react-router-dom';
 
 import { COURSE_CREATOR_STATES } from '@src/constants';
 import classNames from 'classnames';
-import { getStudioHomeData } from '../data/selectors';
+import { useStudioHomeData } from '../data/apiHooks';
 import messages from '../messages';
 
 export const PrevToNextName = ({ from, to }: { from: React.ReactNode; to?: React.ReactNode; }) => (
@@ -267,11 +266,12 @@ export const CardItem: React.FC<Props> = ({
   scrollIntoView = false,
   exportUrl,
 }) => {
+  const { data: studioHomeData } = useStudioHomeData();
   const {
     allowCourseReruns,
     courseCreatorStatus,
     rerunCreatorStatus,
-  } = useSelector(getStudioHomeData);
+  } = studioHomeData || {};
   const cardRef = useRef<HTMLDivElement>(null);
 
   const destinationUrl: string = path ?? (

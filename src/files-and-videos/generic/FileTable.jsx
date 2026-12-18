@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 import isEmpty from 'lodash/isEmpty';
 import { useIntl } from '@edx/frontend-platform/i18n';
@@ -55,6 +54,7 @@ const FileTable = ({
     canDeleteFiles: true,
     canEditFiles: true,
   },
+  defaultView = 'list',
 }) => {
   const intl = useIntl();
   const pageCount = Math.ceil(files.length / 50);
@@ -65,7 +65,6 @@ const FileTable = ({
     lg: 3,
     xl: 2,
   };
-  const { defaultView } = useSelector((state) => state.videos);
   const [isDeleteOpen, setDeleteOpen, setDeleteClose] = useToggle(false);
   const [isDownloadOpen, setDownloadOpen, setDownloadClose] = useToggle(false);
   const [isAssetInfoOpen, openAssetInfo, closeAssetinfo] = useToggle(false);
@@ -391,6 +390,8 @@ FileTable.propTypes = {
     canDeleteFiles: PropTypes.bool,
     canEditFiles: PropTypes.bool,
   }),
+  // The view to show ('list' or 'card') when the user has not picked one yet.
+  defaultView: PropTypes.string,
 };
 
 FileTable.defaultProps = {

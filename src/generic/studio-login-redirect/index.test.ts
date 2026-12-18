@@ -592,8 +592,10 @@ describe('studio login redirect', () => {
       axiosMock.onGet(studioUrl('/xblock/block-1')).reply(401);
       track(get('/xblock/block-1'));
       await waitFor(() => expect(getSignInPromptStatus()).toEqual('signedOut'));
-      const now = Date.now();
       cancelSignIn();
+      // Read the clock after cancelling: the pause runs from the cancel, so
+      // a reading taken before it can land inside the pause.
+      const now = Date.now();
       const dateNow = jest.spyOn(Date, 'now').mockReturnValue(now + SIGN_IN_PROMPT_PAUSE_MS);
 
       try {

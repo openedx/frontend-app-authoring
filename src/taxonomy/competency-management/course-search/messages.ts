@@ -75,6 +75,21 @@ const messages = defineMessages({
       + 'the author\'s permission to manage competency associations fails. The "Associate" controls are hidden '
       + 'until it succeeds.',
   },
+  archivedCourseRulesMessage: {
+    id: 'course-authoring.competency-management.course-search.archived-course-rules-message',
+    defaultMessage: 'This course\'s rules for this competency were archived, so no new competency criteria '
+      + 'associations can be added. This applies only to this course run. Learners\' recorded progress is kept.',
+    description: 'Message shown in an expanded course row, in place of its outline, when the active competency\'s '
+      + 'rules for that course run were archived.',
+  },
+  hierarchyConflictTooltip: {
+    id: 'course-authoring.competency-management.course-search.hierarchy-conflict-tooltip',
+    defaultMessage: 'Already associated with {competencyName} in this course',
+    description: 'Tooltip on the disabled associate button of a graded subsection, explaining why it cannot be '
+      + 'associated with the selected competency. {competencyName} is a different competency (an ancestor or '
+      + 'descendant of the selected one) that already has content associated in this course, which blocks the '
+      + 'selected one here.',
+  },
   dateRangeLabel: {
     id: 'course-authoring.competency-management.course-search.date-range-label',
     defaultMessage: 'Start Date',

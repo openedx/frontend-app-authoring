@@ -1,62 +1,53 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
-import { formatMessage } from '@src/editors/testUtils';
-import { QuestionWidgetInternal as QuestionWidget } from '.';
+import { screen, initializeMocks } from '@src/testUtils';
+import { renderWithProblemState, WithPendingImage } from '../../../problemEditorTestUtils';
+import QuestionWidget from '.';
 
-jest.mock('@src/editors/data/redux', () => ({
+jest.mock('@src/editors/sharedComponents/TinyMceWidget', () => ({
   __esModule: true,
-  default: jest.fn(),
-  actions: {
-    problem: {
-      updateQuestion: jest.fn().mockName('actions.problem.updateQuestion'),
-    },
-  },
-  selectors: {
-    app: {
-      learningContextId: jest.fn(state => ({ learningContextId: state })),
-      images: jest.fn(state => ({ images: state })),
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-      blockId: jest.fn(state => ({ blockId: state })),
-    },
-    problem: {
-      question: jest.fn(state => ({ question: state })),
-    },
-  },
-  thunkActions: {
-    video: {
-      importTranscript: jest.fn(),
-    },
-  },
+  default: ({ id, editorContentHtml, staticRootUrl, isLibrary, images }) => (
+    <div>
+      TinyMceWidget id={id} content={editorContentHtml} library={String(isLibrary)} root={String(staticRootUrl)}{' '}
+      images={Object.keys(images).join(',')}
+    </div>
+  ),
 }));
-
-jest.mock('@src/editors/sharedComponents/TinyMceWidget/hooks', () => ({
-  ...jest.requireActual('@src/editors/sharedComponents/TinyMceWidget/hooks'),
-  useEditorRef: jest.fn(() => ({
-    refReady: true,
-    setEditorRef: jest.fn().mockName('useEditorRef.setEditorRef'),
-  })),
-}));
-
-jest.mock('@src/editors/sharedComponents/TinyMceWidget', () => ('TinyMceWidget'));
 
 describe('QuestionWidget', () => {
-  const props = {
-    question: 'This is my question',
-    updateQuestion: jest.fn(),
-    learningContextId: 'course+org+run',
-    images: {},
-    isLibrary: false,
-    blockId: '',
-    // injected
-    intl: { formatMessage },
-  };
-  describe('render', () => {
-    beforeEach(() => {
-      initializeMocks();
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  test('renders the question in a TinyMCE editor', async () => {
+    renderWithProblemState(<QuestionWidget />, { problemState: { question: 'This is my question' } });
+    expect(screen.getByText('Question')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/TinyMceWidget id=question content=This is my question library=false root=undefined/),
+    )
+      .toBeInTheDocument();
+  });
+
+  test('points static assets at the library block', async () => {
+    const blockId = 'lb:Org:LIB:problem:test-block';
+    renderWithProblemState(<QuestionWidget />, {
+      learningContextId: 'lib:Org:LIB',
+      blockId,
+      problemState: { question: 'Q' },
     });
-    test('renders correct default', () => {
-      render(<QuestionWidget {...props} />);
-      expect(screen.getByText('Question')).toBeInTheDocument();
-    });
+    expect(await screen.findByText(new RegExp(`library=true root=.*/library_assets/blocks/${blockId}/`)))
+      .toBeInTheDocument();
+  });
+
+  test('offers the images picked while creating the problem', async () => {
+    renderWithProblemState(
+      <WithPendingImage name="picked.png">
+        <QuestionWidget />
+      </WithPendingImage>,
+      {
+        learningContextId: 'lib:Org:LIB',
+        blockId: '',
+      },
+    );
+    expect(await screen.findByText(/images=picked\.png/)).toBeInTheDocument();
   });
 });

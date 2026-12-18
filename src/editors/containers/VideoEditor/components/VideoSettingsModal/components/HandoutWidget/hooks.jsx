@@ -1,16 +1,4 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
-import { thunkActions } from '../../../../../../data/redux';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
-
-export const state = {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  showSizeError: (args) => React.useState(args),
-};
 
 export const parseHandoutName = ({ handout }) => {
   if (handout) {
@@ -32,25 +20,21 @@ export const checkValidFileSize = ({
   return true;
 };
 
-export const fileInput = ({ fileSizeError }) => {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
+export const fileInput = ({ fileSizeError, uploadHandout }) => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const ref = React.useRef();
   const click = () => ref.current.click();
   const addFile = (e) => {
     const file = e.target.files[0];
     if (
-      file && module.checkValidFileSize({
+      file && checkValidFileSize({
         file,
         onSizeFail: () => {
           fileSizeError.set();
         },
       })
     ) {
-      dispatch(thunkActions.video.uploadHandout({
-        file,
-      }));
+      uploadHandout({ file });
     }
   };
   return {
@@ -61,7 +45,8 @@ export const fileInput = ({ fileSizeError }) => {
 };
 
 export const fileSizeError = () => {
-  const [showSizeError, setShowSizeError] = module.state.showSizeError(false);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [showSizeError, setShowSizeError] = React.useState(false);
   return {
     fileSizeError: {
       show: showSizeError,

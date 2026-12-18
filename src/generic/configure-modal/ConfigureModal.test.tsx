@@ -9,7 +9,6 @@ import { AccessManagedXBlockDataTypes } from '@src/data/types';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import * as authzApi from '@src/authz/data/api';
-import initializeStore from '../../store';
 import ConfigureModal from './ConfigureModal';
 import {
   currentSectionMock,
@@ -19,14 +18,8 @@ import {
 } from './__mocks__';
 import messages from './messages';
 
-let store;
 let queryClient;
 const mockPathname = '/foo-bar';
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
@@ -53,7 +46,6 @@ const setupMocks = () => {
       roles: [],
     },
   });
-  store = initializeStore();
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   mockWaffleFlags();
 };
@@ -61,7 +53,7 @@ const setupMocks = () => {
 // AppProvider supplies the Router that CourseAuthoringProvider (useNavigate) needs; the
 // QueryClientProvider is required for the course-details/permissions queries it runs.
 const withProviders = (ui: React.ReactNode) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en">
       <QueryClientProvider client={queryClient}>
         <CourseAuthoringProvider courseId={'courseId'}>
@@ -72,7 +64,7 @@ const withProviders = (ui: React.ReactNode) => (
   </AppProvider>
 );
 
-const renderComponent = () =>
+const renderComponent = (props?: object) =>
   render(withProviders(
     <ConfigureModal
       isOpen
@@ -80,6 +72,7 @@ const renderComponent = () =>
       onConfigureSubmit={onConfigureSubmitMock}
       currentItemData={currentSectionMock as unknown as AccessManagedXBlockDataTypes}
       isSelfPaced={false}
+      {...props}
     />,
   ));
 
@@ -107,6 +100,13 @@ describe('<ConfigureModal /> for Section', () => {
     await user.click(visibilityTab);
     expect(getByText('Section visibility')).toBeInTheDocument();
     expect(getByText(messages.hideFromLearners.defaultMessage)).toBeInTheDocument();
+  });
+
+  it('hides the empty Basic tab in self-paced courses', () => {
+    const { queryByRole, getByText, queryByText } = renderComponent({ isSelfPaced: true });
+    expect(queryByRole('tab', { name: messages.basicTabTitle.defaultMessage })).not.toBeInTheDocument();
+    expect(queryByText(messages.releaseDate.defaultMessage)).not.toBeInTheDocument();
+    expect(getByText('Section visibility')).toBeInTheDocument();
   });
 });
 
@@ -258,6 +258,64 @@ describe('<ConfigureModal /> for Unit', () => {
     expect(queryByText(messages.discussionEnabledCheckbox.defaultMessage)).toBeInTheDocument();
     expect(queryByText(messages.discussionEnabledDescription.defaultMessage)).toBeInTheDocument();
   });
+
+  describe('when a parent section or subsection hides the unit', () => {
+    beforeEach(() => {
+      onConfigureSubmitMock.mockClear();
+    });
+
+    const renderHiddenByParent = (hasExplicitStaffLock: boolean) =>
+      renderUnitComponent({
+        currentItemData: {
+          ...currentUnitMock,
+          visibilityState: 'staff_only',
+          ancestorHasStaffLock: true,
+          hasExplicitStaffLock,
+        } as unknown as AccessManagedXBlockDataTypes,
+      });
+
+    it('leaves "Hide from learners" unticked, explains why, and does not add a lock on save', async () => {
+      const user = userEvent.setup();
+      const { getByRole, getByText } = renderHiddenByParent(false);
+
+      expect(getByRole('checkbox', { name: messages.hideFromLearners.defaultMessage })).not.toBeChecked();
+      expect(getByText(messages.unitHiddenByParent.defaultMessage)).toBeInTheDocument();
+
+      await user.click(getByRole('button', { name: messages.saveButton.defaultMessage }));
+      await waitFor(() =>
+        expect(onConfigureSubmitMock).toHaveBeenCalledWith(expect.objectContaining({ isVisibleToStaffOnly: false }))
+      );
+    });
+
+    it('ticks "Hide from learners" when the unit also has its own lock, and lets the author remove it', async () => {
+      const user = userEvent.setup();
+      const { getByRole, getByText } = renderHiddenByParent(true);
+
+      const checkbox = getByRole('checkbox', { name: messages.hideFromLearners.defaultMessage });
+      expect(checkbox).toBeChecked();
+      expect(getByText(messages.unitHiddenByParent.defaultMessage)).toBeInTheDocument();
+
+      await user.click(checkbox);
+      await user.click(getByRole('button', { name: messages.saveButton.defaultMessage }));
+      await waitFor(() =>
+        expect(onConfigureSubmitMock).toHaveBeenCalledWith(expect.objectContaining({ isVisibleToStaffOnly: false }))
+      );
+    });
+  });
+
+  it('ticks "Hide from learners" for a unit with its own lock and no hidden parent', () => {
+    const { getByRole, queryByText } = renderUnitComponent({
+      currentItemData: {
+        ...currentUnitMock,
+        visibilityState: 'staff_only',
+        ancestorHasStaffLock: false,
+        hasExplicitStaffLock: true,
+      } as unknown as AccessManagedXBlockDataTypes,
+    });
+
+    expect(getByRole('checkbox', { name: messages.hideFromLearners.defaultMessage })).toBeChecked();
+    expect(queryByText(messages.unitHiddenByParent.defaultMessage)).not.toBeInTheDocument();
+  });
 });
 
 const renderXBlockComponent = (props?: object) =>
@@ -314,6 +372,52 @@ describe('<ConfigureModal /> for XBlock', () => {
     expect(queryByText(messages.discussionEnabledSectionTitle.defaultMessage)).not.toBeInTheDocument();
     expect(queryByText(messages.discussionEnabledCheckbox.defaultMessage)).not.toBeInTheDocument();
     expect(queryByText(messages.discussionEnabledDescription.defaultMessage)).not.toBeInTheDocument();
+  });
+
+  it('explains how to enable restrictions when the course has no groups to restrict by', () => {
+    const { getByText, getByRole, queryByRole } = renderXBlockComponent({
+      currentItemData: {
+        ...currentXBlockMock,
+        userPartitionInfo: { selectablePartitions: [], selectedPartitionIndex: -1, selectedGroupsLabel: '' },
+      },
+    });
+    expect(getByRole('heading', { name: messages.accessNotRestrictedTitle.defaultMessage })).toBeInTheDocument();
+    expect(getByText(messages.componentAccessNotRestrictedDescription.defaultMessage)).toBeInTheDocument();
+    expect(getByRole('link', { name: messages.manageContentGroupsLink.defaultMessage }))
+      .toHaveAttribute('href', '/course/courseId/group_configurations');
+    expect(queryByRole('combobox')).not.toBeInTheDocument();
+    expect(getByRole('button', { name: messages.saveButton.defaultMessage })).toBeDisabled();
+  });
+
+  it('does not show the not-restricted message when groups are available', () => {
+    const { queryByRole, getByRole } = renderXBlockComponent();
+    expect(queryByRole('heading', { name: messages.accessNotRestrictedTitle.defaultMessage })).not.toBeInTheDocument();
+    expect(getByRole('combobox')).toBeInTheDocument();
+    expect(getByRole('button', { name: messages.saveButton.defaultMessage })).toBeEnabled();
+  });
+});
+
+describe('<ConfigureModal /> for Unit with no groups to restrict by', () => {
+  beforeEach(() => {
+    setupMocks();
+  });
+
+  it('shows the unit-specific not-restricted message', () => {
+    const { getByText, getByRole } = render(withProviders(
+      <ConfigureModal
+        isOpen
+        onClose={onCloseMock}
+        onConfigureSubmit={onConfigureSubmitMock}
+        currentItemData={{
+          ...currentUnitMock,
+          userPartitionInfo: { selectablePartitions: [], selectedPartitionIndex: -1, selectedGroupsLabel: '' },
+        } as unknown as AccessManagedXBlockDataTypes}
+      />,
+    ));
+    expect(getByRole('heading', { name: messages.accessNotRestrictedTitle.defaultMessage })).toBeInTheDocument();
+    expect(getByText(messages.unitAccessNotRestrictedDescription.defaultMessage)).toBeInTheDocument();
+    // Units still have visibility and discussion settings to save.
+    expect(getByRole('button', { name: messages.saveButton.defaultMessage })).toBeEnabled();
   });
 });
 

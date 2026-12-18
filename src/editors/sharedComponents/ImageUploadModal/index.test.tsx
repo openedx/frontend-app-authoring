@@ -1,19 +1,10 @@
-/* eslint-disable no-import-assign */
 import React from 'react';
-import { render, initializeMocks } from '@src/testUtils';
-import { keyStore } from '../../utils';
+import { getConfig } from '@edx/frontend-platform';
+import { render, screen, initializeMocks } from '@src/testUtils';
+import userEvent from '@testing-library/user-event';
 import * as tinyMCEKeys from '../../data/constants/tinyMCE';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
 import { ImageUploadModalInternal as ImageUploadModal, hooks, propsString } from '.';
 import * as tinyMceHooks from '../TinyMceWidget/hooks';
-
-jest.mock('./ImageSettingsModal', () => 'ImageSettingsModal');
-jest.mock('./SelectImageModal', () => 'SelectImageModal');
-
-const hookKeys = keyStore(hooks);
 
 const settings = {
   altText: 'aLt tExt',
@@ -24,6 +15,17 @@ const settings = {
   },
   classList: [],
 };
+
+// The settings modal stands in with two buttons, so tests can drive the callbacks this component hands it.
+const mockImageSettingsModal = ({ close, saveToEditor }) => (
+  <div data-testid="image-settings-modal">
+    <button type="button" onClick={close}>Close settings</button>
+    <button type="button" onClick={() => saveToEditor(settings)}>Save settings</button>
+  </div>
+);
+const mockSelectImageModal = () => <div data-testid="select-image-modal" />;
+jest.mock('./ImageSettingsModal', () => (props) => mockImageSettingsModal(props));
+jest.mock('./SelectImageModal', () => () => mockSelectImageModal());
 
 const mockImage = {
   displayName: 'DALL·E 2023-03-10.png',
@@ -50,7 +52,8 @@ describe('ImageUploadModal', () => {
 
   describe('hooks', () => {
     describe('imgTag', () => {
-      const selection = { externalUrl: 'sOmEuRl.cOm' };
+      // The configured LMS is stripped off the front, leaving the relative URL.
+      const selection = { externalUrl: `${getConfig().LMS_BASE_URL}uRl.cOm` };
       const url = 'uRl.cOm';
       const expected = {
         src: url,
@@ -63,7 +66,6 @@ describe('ImageUploadModal', () => {
         const output = hooks.imgTag({
           settings,
           selection,
-          lmsEndpointUrl: 'sOmE',
           editorType: 'tinyMCE',
           isLibrary: true,
         });
@@ -88,7 +90,6 @@ describe('ImageUploadModal', () => {
       const editorRef = { current: { some: 'dATa', execCommand: execCommandMock } };
       const setSelection = jest.fn();
       const selection = { externalUrl: 'sOmEuRl.cOm' };
-      const lmsEndpointUrl = 'sOmE';
       const images = mockImagesRef;
       let output;
       const newImage = {
@@ -106,7 +107,6 @@ describe('ImageUploadModal', () => {
           editorRef,
           setSelection,
           selection,
-          lmsEndpointUrl,
         });
       });
       afterEach(() => {
@@ -116,13 +116,7 @@ describe('ImageUploadModal', () => {
         `It creates a callback, that when called, inserts to the editor, sets the selection to the current element,
         adds new image to the images ref, and calls close`,
         () => {
-          const imgTagResult = '<img src="sOmEuRl.cOm" alt="aLt tExt" />';
-          jest.spyOn(hooks, hookKeys.imgTag)
-            .mockImplementationOnce((props) => {
-              if (!props) { return ''; }
-              // Return a string as the real imgTag would
-              return `<img src="${props.selection?.externalUrl ?? ''}" alt="${props.settings?.altText ?? ''}" />`;
-            });
+          const imgTagResult = '<img src="sOmEuRl.cOm" alt="aLt tExt" width="2022" height="1619" class="" />';
 
           expect(execCommandMock).not.toBeCalled();
           expect(setSelection).not.toBeCalled();
@@ -163,36 +157,52 @@ describe('ImageUploadModal', () => {
   });
 
   describe('component', () => {
-    const props = {
-      editorRef: { current: null },
-      isOpen: false,
-      close: jest.fn().mockName('props.close'),
-      clearSelection: jest.fn().mockName('props.clearSelection'),
-      selection: { some: 'images', externalUrl: 'sOmEuRl.cOm' },
-      setSelection: jest.fn().mockName('props.setSelection'),
-      lmsEndpointUrl: 'sOmE',
-      images: {
-        current: [mockImage],
-      },
-    };
+    let props;
     beforeEach(() => {
       initializeMocks();
+      props = {
+        editorRef: { current: { execCommand: jest.fn() } },
+        isOpen: false,
+        close: jest.fn().mockName('props.close'),
+        clearSelection: jest.fn().mockName('props.clearSelection'),
+        selection: { some: 'images', externalUrl: 'sOmEuRl.cOm' },
+        setSelection: jest.fn().mockName('props.setSelection'),
+        images: {
+          current: [mockImage],
+        },
+      };
     });
-    beforeAll(() => {
-      jest.spyOn(hooks, 'createSaveCallback').mockImplementation(jest.fn().mockName('hooks.createSaveCallback'));
-      jest.spyOn(hooks, 'onClose').mockImplementation(jest.fn().mockName('hooks.onClose'));
+    test('shows the settings modal when an image is selected', () => {
+      render(<ImageUploadModal {...props} selection={{ externalUrl: 'url.url' }} />);
+      expect(screen.getByTestId('image-settings-modal')).toBeInTheDocument();
+      expect(screen.queryByTestId('select-image-modal')).not.toBeInTheDocument();
     });
-    test('snapshot: with selection content (ImageSettingsUpload)', () => {
-      const { container } = render(<ImageUploadModal {...props} selection={{ externalUrl: 'url.url' }} />);
-      expect(container.querySelector('ImageSettingsModal')).toBeInTheDocument();
+    test('shows the image picker when the selection has no externalUrl', () => {
+      render(<ImageUploadModal {...props} selection={{}} />);
+      expect(screen.getByTestId('select-image-modal')).toBeInTheDocument();
     });
-    test('snapshot: selection has no externalUrl (Select Image Modal)', () => {
-      const { container } = render(<ImageUploadModal {...props} selection={{}} />);
-      expect(container.querySelector('SelectImageModal')).toBeInTheDocument();
+    test('shows the image picker when nothing is selected', () => {
+      render(<ImageUploadModal {...props} selection={null} />);
+      expect(screen.getByTestId('select-image-modal')).toBeInTheDocument();
     });
-    test('snapshot: no selection (Select Image Modal)', () => {
-      const { container } = render(<ImageUploadModal {...props} selection={null} />);
-      expect(container.querySelector('SelectImageModal')).toBeInTheDocument();
+    test('closing the settings modal clears the selection and closes', async () => {
+      const user = userEvent.setup();
+      render(<ImageUploadModal {...props} />);
+      await user.click(screen.getByRole('button', { name: 'Close settings' }));
+      expect(props.clearSelection).toHaveBeenCalled();
+      expect(props.close).toHaveBeenCalled();
+    });
+    test('saving the settings inserts the image into the editor and closes', async () => {
+      const user = userEvent.setup();
+      render(<ImageUploadModal {...props} />);
+      await user.click(screen.getByRole('button', { name: 'Save settings' }));
+      expect(props.editorRef.current.execCommand).toHaveBeenCalledWith(
+        tinyMCEKeys.commands.insertContent,
+        false,
+        '<img src="sOmEuRl.cOm" alt="aLt tExt" width="2022" height="1619" class="" />',
+      );
+      expect(props.close).toHaveBeenCalled();
+      expect(props.setSelection).toHaveBeenLastCalledWith(null);
     });
   });
   describe('propsString', () => {

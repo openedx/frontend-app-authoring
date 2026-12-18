@@ -17,7 +17,27 @@ const messages = defineMessages({
   removeRuleGroupMenuItem: {
     id: 'course-authoring.competency-management.criteria-groups.remove-rule-group-menu-item',
     defaultMessage: 'Remove group',
-    description: 'Menu item that removes a rule group, or discards the unsaved one, with its rule boxes.',
+    description: 'Menu item that opens the confirmation for removing a rule group with its rule boxes, or discards '
+      + 'the unsaved one.',
+  },
+  ruleBoxMoreActionsLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.rule-box-more-actions-label',
+    defaultMessage: 'More actions for the rule with a score of {score} in rule group {position} in {courseName}',
+    description: 'Accessible label for the ⋮ button that opens a saved rule box\'s actions menu. {score} is the '
+      + 'box\'s score with its comparison, such as "75% or higher", {position} is the 1-based position of the '
+      + 'box\'s rule group among the rule groups of its course group, and {courseName} is the name of the course '
+      + 'the group belongs to.',
+  },
+  placeholderRuleBoxMoreActionsLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.placeholder-rule-box-more-actions-label',
+    defaultMessage: 'More actions for the new rule',
+    description: 'Accessible label for the ⋮ button on a new, not-yet-saved rule box.',
+  },
+  removeRuleBoxMenuItem: {
+    id: 'course-authoring.competency-management.criteria-groups.remove-rule-box-menu-item',
+    defaultMessage: 'Remove rule',
+    description: 'Menu item that opens the confirmation for removing a rule box and all of its content, or discards '
+      + 'the unsaved one.',
   },
   courseGroupMoreActionsLabel: {
     id: 'course-authoring.competency-management.criteria-groups.course-group-more-actions-label',
@@ -28,7 +48,8 @@ const messages = defineMessages({
   removeFromCompetencyMenuItem: {
     id: 'course-authoring.competency-management.criteria-groups.remove-from-competency-menu-item',
     defaultMessage: 'Remove from {competencyName}',
-    description: 'Menu item that removes a course group, with all its rule groups, from the active competency. '
+    description: 'Menu item that opens the confirmation for removing a course group, with all its rule groups, from '
+      + 'the active competency. '
       + '{competencyName} is the name of that competency.',
   },
   logicOperatorAnyLabel: {
@@ -78,8 +99,14 @@ const messages = defineMessages({
   unknownSubsectionLabel: {
     id: 'course-authoring.competency-management.criteria-groups.unknown-subsection-label',
     defaultMessage: 'Content unavailable',
-    description: 'Fallback chip text for a criterion whose associated subsection isn\'t found in its '
-      + 'course\'s outline (deleted content or search-index lag, not a permission boundary).',
+    description: 'Label for a criterion whose subsection isn\'t found in its course\'s outline. It is the chip text, '
+      + 'and the name of that content in the list of content names in the rule box removal dialog.',
+  },
+  unavailableCriterionAccessibleLabel: {
+    id: 'course-authoring.competency-management.criteria-groups.unavailable-criterion-accessible-label',
+    defaultMessage: 'Content unavailable in {courseName}',
+    description: 'Screen-reader text for a criterion chip whose subsection can\'t be found in its course\'s '
+      + 'outline. {courseName} is the name of the course the chip belongs to.',
   },
   fromWithinCourseLabel: {
     id: 'course-authoring.competency-management.criteria-groups.from-within-course-label',
@@ -104,6 +131,12 @@ const messages = defineMessages({
     defaultMessage: 'There was a problem loading this competency\'s associations. Please try again.',
     description: 'Inline error message shown when loading a competency\'s existing criteria groups, or the '
       + 'system default rule profile, fails.',
+  },
+  courseGroupListRefreshErrorMessage: {
+    id: 'course-authoring.competency-management.criteria-groups.course-group-list-refresh-error-message',
+    defaultMessage: 'There was a problem refreshing this competency\'s associations, so this list may be out of date. Please refresh the page.',
+    description: 'Inline error message shown above the groups still listed when refreshing them after a change '
+      + 'fails. The change may have been saved, so the list may not show it.',
   },
   noAssociationsMessage: {
     id: 'course-authoring.competency-management.criteria-groups.no-associations-message',
@@ -251,6 +284,94 @@ const messages = defineMessages({
     defaultMessage: '{op, select, gte {>= or higher} lte {<= or lower} other {= equal to}}',
     description: 'Text of one item in the comparison menu: the symbol followed by its meaning in words. '
       + '"{op}" is the comparison: gte (at least), lte (at most) or any other value for an exact match.',
+  },
+  scoreSettingsCancelButton: {
+    id: 'course-authoring.competency-management.criteria-groups.score-settings-cancel-button',
+    defaultMessage: 'Cancel',
+    description: 'Button in the score settings popover that discards the edit and closes the popover.',
+  },
+  scoreSettingsSaveButton: {
+    id: 'course-authoring.competency-management.criteria-groups.score-settings-save-button',
+    defaultMessage: 'Save',
+    description: 'Primary button in the score settings popover that submits the edited comparison and score.',
+  },
+  editConfirmationSaveButton: {
+    id: 'course-authoring.competency-management.criteria-groups.edit-confirmation-save-button',
+    defaultMessage: 'Save changes',
+    description: 'Primary button of the dialog that confirms an edit to a saved rule or rule group.',
+  },
+  editConfirmationErrorHeading: {
+    id: 'course-authoring.competency-management.criteria-groups.edit-confirmation-error-heading',
+    defaultMessage: 'Couldn\'t save this change',
+    description: 'Heading of the error alert shown in the edit confirmation dialog when saving fails.',
+  },
+  scoreChangeConfirmationTitle: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-title',
+    defaultMessage: 'Change this rule to {newScore}?',
+    description: 'Title of the dialog that confirms a new score for a saved rule. "{newScore}" is the new score '
+      + 'with its comparison, such as "80% or higher".',
+  },
+  scoreChangeConfirmationItemsText: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-items-text',
+    defaultMessage: 'The new score applies to the <b>{count, plural, one {# content item} other {# content items}}'
+      + '</b> in this rule.',
+    description: 'Text in the score change dialog that says how many content items the new score applies to. '
+      + '"{count}" is the number of content items in the rule.',
+  },
+  scoreChangeConfirmationFutureText: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-confirmation-future-text',
+    defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
+      + 'against {oldScore} keep the status they have.',
+    description: 'Text in the score change dialog that says the change affects only future evaluations and not learners '
+      + 'already evaluated. "{competencyName}" is the competency being edited '
+      + 'and "{oldScore}" is the score before the change, with its comparison, such as "70% or higher".',
+  },
+  scoreChangeFailedText: {
+    id: 'course-authoring.competency-management.criteria-groups.score-change-failed-text',
+    defaultMessage: 'The rule is still {oldScore}. Try again, or cancel to keep editing.',
+    description: 'Text of the error alert in the score change dialog when saving fails. "{oldScore}" is the score '
+      + 'the rule still has, with its comparison, such as "70% or higher".',
+  },
+  requireAllConfirmationTitle: {
+    id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-title',
+    defaultMessage: 'Require all content in this group?',
+    description: 'Title of the dialog confirming a change of a saved group from "any" to "all".',
+  },
+  requireAllConfirmationText: {
+    id: 'course-authoring.competency-management.criteria-groups.require-all-confirmation-text',
+    defaultMessage: 'Learners will need to meet the score on every content item in this group, not just one.',
+    description: 'Text in the dialog confirming a change of a saved group from "any" to "all" that says what '
+      + 'learners will then need to do.',
+  },
+  requireAnyConfirmationTitle: {
+    id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-title',
+    defaultMessage: 'Require any content in this group?',
+    description: 'Title of the dialog confirming a change of a saved group from "all" to "any".',
+  },
+  requireAnyConfirmationText: {
+    id: 'course-authoring.competency-management.criteria-groups.require-any-confirmation-text',
+    defaultMessage: 'Learners will need to meet the score on just one content item in this group, not every one.',
+    description: 'Text in the dialog confirming a change of a saved group from "all" to "any" that says what '
+      + 'learners will then need to do.',
+  },
+  logicChangeFutureText: {
+    id: 'course-authoring.competency-management.criteria-groups.logic-change-future-text',
+    defaultMessage: 'This only affects future evaluations of <b>{competencyName}</b>. Learners already evaluated '
+      + 'keep the status they have.',
+    description: 'Text in the any/all change dialog that says the change affects only future evaluations and not '
+      + 'learners already evaluated. "{competencyName}" is the competency being edited.',
+  },
+  groupStillSetToAnyText: {
+    id: 'course-authoring.competency-management.criteria-groups.group-still-set-to-any-text',
+    defaultMessage: 'This group is still set to any. Try again, or cancel to keep it as it is.',
+    description: 'Text of the error alert in the any/all change dialog when saving fails and the group is still '
+      + 'set to "any".',
+  },
+  groupStillSetToAllText: {
+    id: 'course-authoring.competency-management.criteria-groups.group-still-set-to-all-text',
+    defaultMessage: 'This group is still set to all. Try again, or cancel to keep it as it is.',
+    description: 'Text of the error alert in the any/all change dialog when saving fails and the group is still '
+      + 'set to "all".',
   },
 });
 

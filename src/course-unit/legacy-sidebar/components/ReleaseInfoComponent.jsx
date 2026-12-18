@@ -1,15 +1,17 @@
-import { useSelector } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { getCourseUnitData } from '../../data/selectors';
+import { useCourseUnitXBlockInfo } from '../../data/apiHooks';
 import { getReleaseInfo } from '../utils';
 
 const ReleaseInfoComponent = () => {
   const intl = useIntl();
+  const { blockId } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
   const {
     releaseDate,
     releaseDateFrom,
-  } = useSelector(getCourseUnitData);
+  } = unitData ?? {};
   const releaseInfo = getReleaseInfo(intl, releaseDate, releaseDateFrom);
 
   if (releaseInfo.isScheduled) {

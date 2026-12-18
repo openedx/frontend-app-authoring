@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
-import { useSelector } from 'react-redux';
 import classNames from 'classnames';
 import { breakpoints, useWindowSize } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import Loading from '@src/generic/Loading';
 
-import { RequestStatus } from '../../data/constants';
+import { useCourseSectionVertical } from '../data/apiHooks';
 import SequenceNavigation from './sequence-navigation/SequenceNavigation';
 import messages from './messages';
 
@@ -18,9 +17,9 @@ const Sequence = ({
   showPasteUnit,
 }) => {
   const intl = useIntl();
-  const { IN_PROGRESS, FAILED, SUCCESSFUL } = RequestStatus;
   const shouldDisplayNotificationTriggerInSequence = useWindowSize().width < breakpoints.small.minWidth;
-  const { sequenceStatus, sequenceMightBeUnit } = useSelector(state => state.courseUnit);
+  // The subsection and its units come with the unit's data.
+  const { data, isLoading } = useCourseSectionVertical(unitId);
 
   const defaultContent = (
     <div className="sequence-container d-inline-flex flex-row">
@@ -38,9 +37,6 @@ const Sequence = ({
     </div>
   );
 
-  // If sequence might be a unit, we want to keep showing a spinner - the courseware container will redirect us when
-  // it knows which sequence to actually go to.
-  const isLoading = sequenceStatus === IN_PROGRESS || (sequenceStatus === FAILED && sequenceMightBeUnit);
   if (isLoading) {
     if (!sequenceId) {
       return <div>{intl.formatMessage(messages.sequenceNoContent)}</div>;
@@ -49,7 +45,7 @@ const Sequence = ({
     return <Loading />;
   }
 
-  if (sequenceStatus === SUCCESSFUL) {
+  if (data) {
     return defaultContent;
   }
 

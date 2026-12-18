@@ -1,6 +1,4 @@
 import React from 'react';
-import { connect } from 'react-redux';
-import PropTypes from 'prop-types';
 import {
   FormattedMessage,
   useIntl,
@@ -11,29 +9,29 @@ import {
   Form,
 } from '@openedx/paragon';
 
-import { selectors, actions } from '@src/editors/data/redux';
+import { useEditorContext } from '@src/editors/EditorContext';
+import { useEditorBlock, useVideoFeatures } from '@src/editors/data/apiHooks';
 import CollapsibleFormWidget from '@src/editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
+import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import messages from './messages';
 import * as hooks from './hooks';
+
+const defaultVideoSharing = { level: 'block', value: false };
 
 /**
  * Collapsible Form widget controlling video thumbnail
  */
-const SocialShareWidget = ({
-  // redux
-  allowVideoSharing,
-  isLibrary,
-  videoSharingEnabledForAll,
-  videoSharingEnabledForCourse,
-  videoSharingLearnMoreLink,
-  updateField,
-}) => {
+const SocialShareWidget = () => {
   const intl = useIntl();
+  const { isLibrary } = useEditorContext();
+  const { state: { allowVideoSharing = defaultVideoSharing } } = useVideoEditor();
+  const { data: block } = useEditorBlock();
+  const { data: videoFeatures } = useVideoFeatures();
   const isSetByCourse = allowVideoSharing.level === 'course';
-  const videoSharingEnabled = isLibrary ? videoSharingEnabledForAll : videoSharingEnabledForCourse;
-  const learnMoreLink = videoSharingLearnMoreLink ||
+  const videoSharingEnabled = isLibrary ? !!videoFeatures?.videoSharingEnabled : !!block?.video_sharing_enabled;
+  const learnMoreLink = block?.video_sharing_doc_url ||
     getExternalLinkUrl('https://docs.openedx.org/en/latest/educators/how-tos/course_development/social_sharing.html');
-  const onSocialSharingCheckboxChange = hooks.useTrackSocialSharingChange({ updateField });
+  const onSocialSharingCheckboxChange = hooks.useTrackSocialSharingChange();
 
   const getSubtitle = () => {
     if (allowVideoSharing.value) {
@@ -82,39 +80,4 @@ const SocialShareWidget = ({
     null);
 };
 
-SocialShareWidget.defaultProps = {
-  allowVideoSharing: {
-    level: 'block',
-    value: false,
-  },
-  videoSharingEnabledForCourse: false,
-  videoSharingEnabledForAll: false,
-};
-
-SocialShareWidget.propTypes = {
-  // redux
-  allowVideoSharing: PropTypes.shape({
-    level: PropTypes.string.isRequired,
-    value: PropTypes.bool.isRequired,
-  }),
-  isLibrary: PropTypes.bool.isRequired,
-  videoSharingEnabledForAll: PropTypes.bool,
-  videoSharingEnabledForCourse: PropTypes.bool,
-  videoSharingLearnMoreLink: PropTypes.string.isRequired,
-  updateField: PropTypes.func.isRequired,
-};
-
-export const mapStateToProps = (state) => ({
-  allowVideoSharing: selectors.video.allowVideoSharing(state),
-  isLibrary: selectors.app.isLibrary(state),
-  videoSharingLearnMoreLink: selectors.video.videoSharingLearnMoreLink(state),
-  videoSharingEnabledForAll: selectors.video.videoSharingEnabledForAll(state),
-  videoSharingEnabledForCourse: selectors.video.videoSharingEnabledForCourse(state),
-});
-
-export const mapDispatchToProps = (dispatch) => ({
-  updateField: (stateUpdate) => dispatch(actions.video.updateField(stateUpdate)),
-});
-
-export const SocialShareWidgetInternal = SocialShareWidget; // For testing only
-export default connect(mapStateToProps, mapDispatchToProps)(SocialShareWidget);
+export default SocialShareWidget;

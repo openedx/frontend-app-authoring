@@ -14,10 +14,19 @@ import messages from './messages';
 
 export interface ScoreThresholdFieldProps {
   rulePayload: GradeRulePayload;
-  /** When given, the label is a button that opens the score settings popover. Returns a `Promise` so a
-   * rejected save reverts the popover's form; the mutation itself lives in `CompetencyAssociationsContext`.
+  /** When given, the label is a button that opens the score settings popover. The author's changed payload is
+   * passed to it from the popover's Save button, from Enter, and from a click outside unless
+   * `discardOnOutsideClick` is set. The popover awaits the returned `Promise` before it closes.
    */
   onChange?: (rulePayload: GradeRulePayload) => Promise<void>;
+  /** An unsaved edit the popover starts from, in place of `rulePayload`. */
+  initialDraft?: GradeRulePayload;
+  /** Whether the popover is open, for an owner that opens it itself. Without it, the field keeps its own state. */
+  isOpen?: boolean;
+  /** Called with the open state the author asks for, by clicking the score settings button or closing the popover. */
+  onOpenChange?: (isOpen: boolean) => void;
+  /** Makes a click outside the popover discard the edit, as Escape does, instead of committing it. */
+  discardOnOutsideClick?: boolean;
   /** Called with the payload about to be saved. A non-empty result blocks the save and is shown in the popover. */
   getInlineValidationMessage?: (candidate: GradeRulePayload) => string;
   /** Opens the popover on mount, with focus in the percentage input. */
@@ -43,6 +52,10 @@ export interface ScoreThresholdFieldProps {
 const ScoreThresholdField = ({
   rulePayload,
   onChange,
+  initialDraft,
+  isOpen: isOpenProp,
+  onOpenChange,
+  discardOnOutsideClick = false,
   getInlineValidationMessage,
   autoOpen = false,
   focusButtonOnMount = false,
@@ -52,7 +65,12 @@ const ScoreThresholdField = ({
   scoreSuggestion,
 }: ScoreThresholdFieldProps) => {
   const intl = useIntl();
-  const [isOpen, setIsOpen] = useState(hintIsError);
+  const [isOpenState, setIsOpenState] = useState(hintIsError);
+  const isOpen = isOpenProp ?? isOpenState;
+  const setIsOpen = (open: boolean) => {
+    setIsOpenState(open);
+    onOpenChange?.(open);
+  };
   // Held in state rather than a ref, because `ModalPopup` needs the anchor element on the first render when
   // `hintIsError` opens the popover there, and a ref object is still null then.
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
@@ -97,7 +115,7 @@ const ScoreThresholdField = ({
   }, [hintIsError, rejectionCount]);
 
   const handleCloseRequest = async () => {
-    const mayClose = await popoverRef.current?.commit() ?? true;
+    const mayClose = discardOnOutsideClick || (await popoverRef.current?.commit() ?? true);
     if (mayClose) {
       setIsOpen(false);
     }
@@ -131,7 +149,7 @@ const ScoreThresholdField = ({
         className="score-threshold-field__sentence score-threshold-field__score-settings-button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => setIsOpen(!isOpen)}
       >
         <span className="score-threshold-field__label">{scoreThresholdLabel}</span>
         <Icon src={ExpandMore} size="xs" />
@@ -151,6 +169,7 @@ const ScoreThresholdField = ({
             <ScoreSettingsPopover
               key={`${rulePayload.op}:${rulePayload.value}`}
               rulePayload={rulePayload}
+              initialDraft={initialDraft}
               onCommit={onChange}
               onRequestClose={() => setIsOpen(false)}
               getInlineValidationMessage={getInlineValidationMessage}

@@ -45,7 +45,9 @@ VIII. How to create, configure, and enable a new editor experience will exist in
 Status
 ------
 
-Adopted
+Adopted. The Redux parts (the requests layer in VI and "Use Redux for global state management" in VII) are
+superseded by `docs/decisions/0003-react-query.rst <../../../docs/decisions/0003-react-query.rst>`_: the editors
+no longer use Redux.
 
 Context
 -------

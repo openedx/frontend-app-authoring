@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -26,11 +27,14 @@ import { useStudioHomeCoursesV2 } from '@src/studio-home/data/apiHooks';
 
 import {
   competencyQueryKeys,
+  useCompetencyBlockedCourses,
   useCompetencyCriteriaGroups,
   useCourseTaggingPermissions,
   useCreateCompetencyCriterion,
   useDefaultCompetencyRuleProfile,
   useDeleteCompetencyCriteriaGroup,
+  useDeleteCompetencyCriterion,
+  useDeleteCompetencyRuleBox,
   useUpdateCompetencyCriteriaGroupOperator,
   useUpdateCompetencyCriteriaRule,
 } from './data/apiHooks';
@@ -42,6 +46,7 @@ import type {
   CreateCompetencyCriterionPayload,
   GradeRulePayload,
 } from './data/types';
+import type { RemovalFailure } from './constants';
 import { courseKeyOfSelection, resolveCreateTarget } from './criterionTarget';
 import messages from './messages';
 import {
@@ -53,17 +58,25 @@ import {
   usePlaceholderActions,
 } from './placeholderState';
 import type { CriteriaPlaceholder, PlaceholderAction } from './placeholderState';
-import type { CompetencyCriteriaGroupsIndex, PageOrderSnapshot } from './utils';
+import { useRemovalConfirmation } from './useRemovalConfirmation';
+import type {
+  CompetencyCriteriaGroupsIndex,
+  PageOrderSnapshot,
+  RemovalSummary,
+  RemovalTarget,
+} from './utils';
 import {
   associatedObjectIds,
   bottomTierGroupsForCourse,
   buildCompetencyCriteriaGroupsIndex,
+  courseKeyOfGroup,
   effectiveRuleOf,
   firstGroupOfNewCourse,
   selectionTargetAfterRemoval,
   lastBottomTierGroupForCourse,
   lastRuleKeyIn,
   ruleBoxesForGroup,
+  ruleKeyAfterRemoval,
   ruleKeyOf,
   snapshotPageOrder,
   visibleCourseGroups,
@@ -125,21 +138,52 @@ interface CourseListParams {
 }
 
 const initialCourseListParams: CourseListParams = { page: 1, search: '', dateRange: [null, null] };
-/** A one-shot request for the browser's keyboard focus, left by a delete whose menu toggle is gone or disabled. `group`
- * names the bottom-tier card that takes it, `menu` the group whose menu toggle takes it after a failed delete, and
- * `empty` the "no associations" message.
+/** A one-shot request for the browser's keyboard focus, left by a delete whose control is gone or disabled, or by a
+ * confirmed score save whose dialog held the focus. `group` names the bottom-tier card that takes it, `empty` the
+ * "no associations" message, `subsection` the content panel's row for `objectId`, and `ruleBox` the score settings
+ * button of the rule box with that key.
+ *
+ * A `subsection` request also names the course run (`courseKey`, `null` if the criterion's course group was not in
+ * the data). When the removal archived the course, the subsection row went with the outline, so the course row focuses
+ * its archived message.
  *
  * `selectionMoved` on a `group` request is true when selection moved to the card, so the card does not scroll to itself
  * because its rule box does.
  */
 export type KeyboardFocusRequest =
   | { kind: 'group'; groupId: number; selectionMoved: boolean; }
-  | { kind: 'menu'; groupId: number; }
-  | { kind: 'empty'; };
+  | { kind: 'empty'; }
+  | { kind: 'subsection'; objectId: string; courseKey: string | null; }
+  | { kind: 'ruleBox'; groupId: number; ruleKey: string; };
+
+/** Where focus goes after one association is removed. A removal started from a Courses & Content row returns focus to
+ * that row. Any other removal sends focus to the header of the association's group while that group still exists.
+ * `null` leaves the request `resolveSelectionAfterDelete` made in place. */
+const focusRequestAfterAssociationRemoval = (
+  returnFocusTo: 'group' | 'subsection',
+  objectId: string,
+  courseKey: string | null,
+  groupId: number,
+  isGroupStillPresent: boolean,
+): KeyboardFocusRequest | null => {
+  if (returnFocusTo === 'subsection') {
+    return { kind: 'subsection', objectId, courseKey };
+  }
+  return isGroupStillPresent ? { kind: 'group', groupId, selectionMoved: false } : null;
+};
+
+/** The state of the removal dialog. It stays in place after a failure, so the dialog shows the failure and Remove
+ * retries.
+ */
+export interface RemovalDialogState {
+  target: RemovalTarget;
+  summary: RemovalSummary;
+  failure: RemovalFailure | null;
+}
 
 export interface CompetencyAssociationsContextBase {
-  /** The course list, groups or profile failure, or the first course-outline failure other
-   * than a 403 or 404, behind `status === 'error'`.
+  /** The error behind `status === 'error'`: the course list or profile failure, a groups failure before any groups
+   * loaded, or the first course-outline failure other than a 403 or 404.
    */
   error: Error | null;
   selection: CriteriaSelection | null;
@@ -164,16 +208,27 @@ export interface CompetencyAssociationsContextBase {
   placeholderDuplicateRejectionCount: number;
   /** Drops the placeholder by clearing `selection`. */
   discardPlaceholder: () => void;
-  /** Deletes a bottom-tier or course-level group, then moves selection per `selectionTargetAfterRemoval` once the refetch
-   * lands. Dropped while another delete is in flight. A 404 counts as success; any other failure shows a toast.
+  /** True while a group, rule box, or criterion is being deleted, or while the refetch after the delete is in flight.
+   * It disables every delete control, the "+ Rule" and "+ Rule Group" controls, and the content panel's subsection pills.
    */
-  deleteGroup: (groupId: number) => void;
-  /** True while a delete request or its refetch is in flight, which disables every delete control, the "+ Rule" and
-   * "+ Rule Group" controls, and the content panel's subsection pills.
+  isDeletingGroupOrRuleBoxOrCriterion: boolean;
+  /** What the removal dialog is drawn from, or `null` while no dialog is open. */
+  removalDialogState: RemovalDialogState | null;
+  /** Opens the confirmation for one removal without sending a request. Ignored while a delete is in flight or an
+   * association is being created, or when the loaded data no longer has the target.
    */
-  isDeletingGroup: boolean;
+  requestRemoval: (target: RemovalTarget) => void;
+  /** Runs the removal the dialog shows. It closes the dialog when the removal succeeds. When it fails, the dialog stays
+   * open with `failure` set, and calling it again retries. Ignored while a delete is in flight or an association is
+   * being created.
+   */
+  confirmRemoval: () => Promise<void>;
+  /** Closes the confirmation without a request. */
+  cancelRemoval: () => void;
   /** Discards the placeholder group without a request and selects the last saved group in its course group. */
   discardPlaceholderGroup: () => void;
+  /** Discards a saved group's placeholder rule box without a request; selection returns to the box above it. */
+  discardPlaceholderRuleBox: () => void;
   keyboardFocusRequest: KeyboardFocusRequest | null;
   /** Clears `keyboardFocusRequest` once the component it names has taken it. */
   consumeKeyboardFocusRequest: () => void;
@@ -193,10 +248,12 @@ export interface CompetencyAssociationsContextBase {
    * associated or the groups tree or default profile has not loaded.
    */
   associateSubsection: (objectId: string, courseId: string) => void;
-  /** Updates a bottom-tier group's any/all combining logic. A rejected save only shows a failure toast. */
-  updateGroupOperator: (groupId: number, logicOperator: CompetencyGroupLogicOperator) => void;
-  /** Updates a rule box's score threshold across `criterionIds`, keeping the box's current rule type.
-   * Rejects on failure so `ScoreThresholdField` can revert its local input.
+  /** Updates a bottom-tier group's any/all combining logic. Resolves once the groups have refetched, and rejects on
+   * failure without a toast, so the confirmation dialog can show the error.
+   */
+  updateGroupOperator: (groupId: number, logicOperator: CompetencyGroupLogicOperator) => Promise<void>;
+  /** Updates a rule box's score threshold across `criterionIds`, keeping the box's current rule type. Resolves once
+   * the groups have refetched, and rejects on failure without a toast, so the confirmation dialog can show the error.
    */
   updateRuleScore: (groupId: number, criterionIds: number[], rulePayload: GradeRulePayload) => Promise<void>;
   isAssociating: boolean;
@@ -212,6 +269,16 @@ export interface CompetencyAssociationsContextBase {
    * (`courses.manage_tags`).
    */
   canEditCourse: (courseId: string) => boolean;
+  /** Whether this course run's course-level group for the active competency is archived, so no new association can be
+   * added there. It returns `false` until the criteria-groups response has loaded, including when that load failed, so
+   * check `status` before relying on a `false`.
+   */
+  isCourseGroupArchived: (courseId: string) => boolean;
+  /** The ancestor or descendant competency that blocks the given listed course, or
+   * `undefined` when the course is not blocked or the lookup is still
+   * loading or failed, so selection fails open (the backend still rejects).
+   */
+  conflictingCompetencyName: (courseId: string) => string | undefined;
   /** The `objectId` of every criterion in the listed courses, for the duplicate guard
    * and the content panel's "already associated" marking. Content can only be picked
    * from a listed course, so the guard needs nothing outside them.
@@ -243,17 +310,23 @@ export interface CompetencyAssociationsContextBase {
   criteriaCounts: Pick<CompetencyCriteriaGroupsResponse, 'criteriaCount' | 'totalCriteriaCount'> | undefined;
   /** The active competency's name, for the course group menu's "Remove from" item. */
   competencyName: string;
+  /** True while the groups query is in its failed state with groups still loaded, as when the refetch after a write
+   * fails. The loaded groups stay listed with an alert above them, because they may not reflect the write.
+   */
+  hasGroupsRefreshError: boolean;
 }
 
 /** Discriminated on `status`. `groupsIndex` and `systemDefaultProfile` are
  * always defined when `status` is `'success'`, and may be missing otherwise.
  *
  * `'pending'` until the course list, the groups, the default rule profile and
- * every course outline have settled, then `'success'` until the competency or the set of
+ * every course outline have settled. Then `'success'` until the competency or the set of
  * listed courses changes, even when a later groups refetch adds a course whose
- * outline has not loaded yet. `'error'` if the course list, the groups, the profile
- * or any course outline failed, including a failure after `'success'`. An outline that
- * fails with a 403 or 404 only hides its course and does not affect `status`.
+ * outline has not loaded yet. `'error'` if the course list, the profile or any course
+ * outline failed, including a failure after `'success'`, or if the groups failed before
+ * any groups data loaded. A groups refetch that fails after data loaded keeps the last
+ * loaded groups and the current `status`, and sets `hasGroupsRefreshError`. An outline that fails with a 403 or 404
+ * only hides its course and does not affect `status`.
  */
 export type CompetencyAssociationsContextValue =
   & CompetencyAssociationsContextBase
@@ -379,18 +452,22 @@ export type ProviderAction =
     /** The course keys, among those in `freshIndex`, whose course outline has loaded. */
     accessibleCourseKeys: ReadonlySet<string>;
     deletedGroupId: number;
-    deleteFailed: boolean;
     /** Whether a course group added since the snapshot has an outline that is neither loaded nor failed. */
     hasUnsettledNewCourse: boolean;
     systemDefaultProfile: CompetencyRuleProfile;
+    /** True when the browser dropped keyboard focus, whether or not the group survives: the dialog that held focus
+     * closed after a successful rule box delete, and the ⋮ toggle that opened it is disabled while the delete runs.
+     */
+    triggerLosesKeyboardFocus: boolean;
   }
   | { type: 'deleteRefetchFailed'; generation: number; }
   | {
-    type: 'placeholderGroupDiscarded';
+    type: 'placeholderDiscarded';
     selection: CriteriaSelection | null;
     keyboardFocusRequest: KeyboardFocusRequest | null;
   }
   | { type: 'keyboardFocusRequestConsumed'; }
+  | { type: 'keyboardFocusRequested'; generation: number; keyboardFocusRequest: KeyboardFocusRequest; }
   | { type: 'ruleKeyResolved'; groupId: number; staleRuleKey: string | null; resolvedRuleKey: string | null; }
   | { type: 'createSucceeded'; generation: number; selection: CriteriaSelection; }
   | { type: 'courseExpandedBeforeLoad'; courseId: string; }
@@ -454,9 +531,9 @@ function reduceGroupDeleted(
     freshIndex,
     accessibleCourseKeys,
     deletedGroupId,
-    deleteFailed,
     hasUnsettledNewCourse,
     systemDefaultProfile,
+    triggerLosesKeyboardFocus,
   } = action;
   const target = selectionTargetAfterRemoval(
     snapshot,
@@ -466,21 +543,18 @@ function reduceGroupDeleted(
     accessibleCourseKeys,
   );
   const isDeletedGroupGone = !freshIndex.groupsById.has(deletedGroupId);
-  // A vanished group strands the browser's focus. A failed delete keeps its menu toggle, which was disabled during the
-  // request and may have lost focus.
-  const menuRequest: KeyboardFocusRequest | null = deleteFailed && !isDeletedGroupGone
-    ? { kind: 'menu', groupId: deletedGroupId }
-    : null;
+  // Keyboard focus is lost when the group is gone, and also when the trigger that held it is disabled.
+  const isKeyboardFocusLost = isDeletedGroupGone || triggerLosesKeyboardFocus;
   const requestWithoutSelectionMove = () => (
-    isDeletedGroupGone
+    isKeyboardFocusLost
       ? keyboardRequestWithoutSelectionMove(snapshot, freshIndex, accessibleCourseKeys, deletedGroupId)
-      : menuRequest
+      : null
   );
 
   if (target === 'keep-current') {
-    const selectedGroupId = state.selection?.groupId ?? null;
-    if (isDeletedGroupGone && selectedGroupId !== null) {
-      return { ...state, keyboardFocusRequest: { kind: 'group', groupId: selectedGroupId, selectionMoved: false } };
+    const keyboardGroupId = state.selection?.groupId ?? (isDeletedGroupGone ? null : deletedGroupId);
+    if (isKeyboardFocusLost && keyboardGroupId !== null) {
+      return { ...state, keyboardFocusRequest: { kind: 'group', groupId: keyboardGroupId, selectionMoved: false } };
     }
     const keyboardFocusRequest = requestWithoutSelectionMove();
     return keyboardFocusRequest ? { ...state, keyboardFocusRequest } : state;
@@ -497,7 +571,7 @@ function reduceGroupDeleted(
   return moveSelection(
     state,
     selectionOnFirstRuleBox(target, freshIndex, systemDefaultProfile),
-    isDeletedGroupGone ? { kind: 'group', groupId: target, selectionMoved: true } : menuRequest,
+    isKeyboardFocusLost ? { kind: 'group', groupId: target, selectionMoved: true } : null,
   );
 }
 
@@ -555,12 +629,16 @@ function reduceProviderState(state: ProviderState, action: ProviderAction): Prov
     case 'groupDeleted':
       return action.generation === state.generation ? reduceGroupDeleted(state, action) : state;
     case 'deleteRefetchFailed':
-      // The tree is not rendered while it is in error, so no card shows the selection.
+      // The loaded groups may predate the delete, so selection is cleared instead of resolved against them.
       return action.generation === state.generation ? moveSelection(state, null, null) : state;
-    case 'placeholderGroupDiscarded':
+    case 'placeholderDiscarded':
       return moveSelection(state, action.selection, action.keyboardFocusRequest);
     case 'keyboardFocusRequestConsumed':
       return { ...state, keyboardFocusRequest: null };
+    case 'keyboardFocusRequested':
+      return action.generation === state.generation
+        ? { ...state, keyboardFocusRequest: action.keyboardFocusRequest }
+        : state;
     case 'addPlaceholderRuleBox':
     case 'addPlaceholderGroup':
     case 'setPlaceholderLogicOperator':
@@ -643,6 +721,7 @@ export const CompetencyAssociationsProvider = ({
   children,
 }: CompetencyAssociationsProviderProps) => {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const { showToast } = useToastContext();
 
   const [state, dispatch] = useReducer(providerReducer, {
@@ -671,6 +750,7 @@ export const CompetencyAssociationsProvider = ({
     initialSelectionDone,
     settled,
   } = state;
+  const [removalDialogState, setRemovalDialogState] = useState<RemovalDialogState | null>(null);
   const [expandedCourseIds, setExpandedCourseIds] = useState<Set<string>>(new Set());
   const [expansionCountByCourseId, setExpansionCountByCourseId] = useState<Record<string, number>>({});
 
@@ -725,31 +805,48 @@ export const CompetencyAssociationsProvider = ({
   const competencyChanged = tagId !== state.tagId;
   if (competencyChanged) {
     dispatch({ type: 'competencyChanged', tagId });
+    setRemovalDialogState(null);
   }
   const scopeChanged = listedCourseKeys !== undefined && !isEqual(listedCourseKeys, state.scopeCourseKeys);
   if (scopeChanged) {
     dispatch({ type: 'scopeChanged', courseKeys: listedCourseKeys });
+    // The dialog names a target from the previous groups, which may not be loaded in the new scope.
+    setRemovalDialogState(null);
   }
   // The rest of this render reads state that is about to be replaced, so the effects-in-render below skip it; the
   // immediate re-render runs them.
   const isStateOutdated = competencyChanged || scopeChanged;
 
   const groupsQuery = useCompetencyCriteriaGroups(tagId, listedCourseKeys);
+  const blockedCoursesQuery = useCompetencyBlockedCourses(tagId, listedCourseKeys);
   const profileQuery = useDefaultCompetencyRuleProfile();
   const { mutateAsync: createCriterion, isPending: isCreatePending, variables } = useCreateCompetencyCriterion();
   const isAssociating = isCreatePending && variables?.tagId === tagId;
-  const { mutate: updateGroupOperatorMutate } = useUpdateCompetencyCriteriaGroupOperator();
+  const { mutateAsync: updateGroupOperatorMutateAsync } = useUpdateCompetencyCriteriaGroupOperator();
   const { mutateAsync: updateRuleScoreMutateAsync } = useUpdateCompetencyCriteriaRule();
   const {
-    mutate: mutateDeleteGroup,
-    isPending: isDeletePending,
-    variables: deleteVariables,
+    mutateAsync: mutateDeleteGroup,
+    isPending: isGroupDeletePending,
+    variables: groupDeleteVariables,
   } = useDeleteCompetencyCriteriaGroup();
-  const isDeletingGroup = isDeletePending && deleteVariables?.tagId === tagId;
-  const queryClient = useQueryClient();
-  // Closes the gap between a click and the render that disables the delete menus. Holds the generation that started
-  // the delete, so a delete still pending for the previous competency does not block this one.
-  const deleteInFlightGenerationRef = useRef<number | null>(null);
+  const {
+    mutateAsync: mutateDeleteCriterion,
+    isPending: isCriterionDeletePending,
+    variables: criterionDeleteVariables,
+  } = useDeleteCompetencyCriterion();
+  const {
+    mutateAsync: mutateDeleteRuleBox,
+    isPending: isRuleBoxDeletePending,
+    variables: ruleBoxDeleteVariables,
+  } = useDeleteCompetencyRuleBox();
+  const isDeletingGroupOrRuleBoxOrCriterion = (isGroupDeletePending && groupDeleteVariables?.tagId === tagId)
+    || (isCriterionDeletePending && criterionDeleteVariables?.tagId === tagId)
+    || (isRuleBoxDeletePending && ruleBoxDeleteVariables?.tagId === tagId);
+  // The latest generation, so a removal that settles after a competency switch can tell it is stale.
+  const generationRef = useRef(generation);
+  useLayoutEffect(() => {
+    generationRef.current = generation;
+  }, [generation]);
 
   const groupsIndex = useMemo(
     () => (groupsQuery.data ? buildCompetencyCriteriaGroupsIndex(groupsQuery.data) : undefined),
@@ -760,9 +857,11 @@ export const CompetencyAssociationsProvider = ({
     () => (groupsQuery.data ? associatedObjectIds(groupsQuery.data) : new Set<string>()),
     [groupsQuery.data],
   );
-  // `data` outlives a failed refetch under the same key, so after a write
-  // whose refetch failed it holds the pre-write counts beside the panel's error.
+  // A failed refetch leaves the old `data` under the same key, so after a write whose refetch failed it still holds the
+  // pre-write counts. The counts are dropped because the empty states they choose between could describe data the
+  // write changed. An empty list of groups then shows the load error, and a list with groups shows the refresh alert.
   const countsData = groupsQuery.isError ? undefined : groupsQuery.data;
+  const hasGroupsRefreshError = groupsQuery.isError && groupsQuery.data !== undefined;
   const criteriaCount = countsData?.criteriaCount;
   const totalCriteriaCount = countsData?.totalCriteriaCount;
   const criteriaCounts = useMemo(
@@ -839,7 +938,12 @@ export const CompetencyAssociationsProvider = ({
 
   // A failed list hides the panel, and `status` follows it. A list that failed with no data leaves
   // `listedCourseKeys` undefined and the groups query skipped, which would otherwise read as `'pending'` for good.
-  const error = courseListQuery.error ?? groupsQuery.error ?? profileQuery.error ?? outlines.error;
+  // A groups error counts only before any groups data loaded. After a failed refetch the loaded groups stay listed, so
+  // an item whose delete failed stays visible behind the removal dialog.
+  const error = courseListQuery.error
+    ?? (groupsQuery.data ? null : groupsQuery.error)
+    ?? profileQuery.error
+    ?? outlines.error;
   let status: 'pending' | 'error' | 'success' = 'success';
   if (error) {
     status = 'error';
@@ -917,6 +1021,20 @@ export const CompetencyAssociationsProvider = ({
     [permissionsByCourseId],
   );
 
+  const archivedCourseKeySet = useMemo(
+    () => new Set(groupsQuery.data?.archivedCourseKeys),
+    [groupsQuery.data],
+  );
+  const isCourseGroupArchived = useCallback(
+    (courseId: string) => archivedCourseKeySet.has(courseId),
+    [archivedCourseKeySet],
+  );
+
+  const conflictingCompetencyName = useCallback(
+    (courseId: string) => blockedCoursesQuery.data?.find((row) => row.courseKey === courseId)?.conflictingTagValue,
+    [blockedCoursesQuery.data],
+  );
+
   const associateSubsection = useCallback((objectId: string, courseId: string) => {
     if (associatedIds.has(objectId)) {
       showToast(intl.formatMessage(messages.alreadyAssociatedToastMessage), undefined, undefined, InfoOutline);
@@ -955,12 +1073,16 @@ export const CompetencyAssociationsProvider = ({
         });
       },
       (createError: AxiosError) => {
-        // A 400 with a `tag_id` field error is the backend's hierarchy
-        // dominance check: an ancestor or descendant competency already has
-        // criteria in this course.
+        // A 400 with a `tag_id` field error is the backend's hierarchy check:
+        // an ancestor or descendant competency already has criteria in this course.
         const { response } = createError;
         const isHierarchyConflict = response?.status === 400
           && typeof response.data === 'object' && response.data !== null && 'tag_id' in response.data;
+        if (isHierarchyConflict) {
+          // The lookup missed this block (it failed, or the association was added after it loaded),
+          // so ask again to disable the course's associate buttons.
+          queryClient.invalidateQueries({ queryKey: competencyQueryKeys.competencyBlockedCourses(tagId) });
+        }
         showToast(
           intl.formatMessage(
             isHierarchyConflict
@@ -982,18 +1104,18 @@ export const CompetencyAssociationsProvider = ({
     tagId,
     generation,
     createCriterion,
+    queryClient,
     showToast,
     intl,
   ]);
 
-  const updateGroupOperator = useCallback((groupId: number, logicOperator: CompetencyGroupLogicOperator) => {
-    updateGroupOperatorMutate({ tagId, groupId, logicOperator }, {
-      // `LogicOperatorSelect` renders from `group.logicOperator`, which a rejected mutation never touches.
-      onError: () => {
-        showToast(intl.formatMessage(messages.updateGroupOperatorFailedToastMessage), undefined, undefined, ErrorIcon);
-      },
-    });
-  }, [tagId, updateGroupOperatorMutate, showToast, intl]);
+  // A bottom-tier group's `logic_operator`: "AND" means every rule box must be met ("all"), "OR" means any one
+  // of them ("any").
+  const updateGroupOperator = useCallback(
+    (groupId: number, logicOperator: CompetencyGroupLogicOperator): Promise<void> =>
+      updateGroupOperatorMutateAsync({ tagId, groupId, logicOperator }).then(() => undefined),
+    [tagId, updateGroupOperatorMutateAsync],
+  );
 
   const updateRuleScore = useCallback((
     groupId: number,
@@ -1016,30 +1138,45 @@ export const CompetencyAssociationsProvider = ({
 
     return updateRuleScoreMutateAsync({ tagId, groupId, criterionIds, ruleType, rulePayload })
       .then((updatedCriteria) => {
+        // The author moved to another competency while the save ran, so that competency's selection and focus stay
+        // as they are.
+        if (generationRef.current !== generation) {
+          return;
+        }
         // Keyed from the response: a "reset to default" edit can echo back a shared profile reference.
         const [updatedCriterion] = updatedCriteria;
         if (updatedCriterion) {
+          const ruleKey = ruleKeyOf(updatedCriterion, systemDefaultProfile);
+          dispatch({ type: 'setSelection', selection: { groupId, ruleKey } });
+          // The confirmation dialog closes when the save resolves and focus is lost with it, so the rule box's score
+          // settings button is asked to take focus.
           dispatch({
-            type: 'setSelection',
-            selection: { groupId, ruleKey: ruleKeyOf(updatedCriterion, systemDefaultProfile) },
+            type: 'keyboardFocusRequested',
+            generation,
+            keyboardFocusRequest: { kind: 'ruleBox', groupId, ruleKey },
           });
         }
-      })
-      .catch((updateError) => {
-        showToast(intl.formatMessage(messages.updateRuleScoreFailedToastMessage), undefined, undefined, ErrorIcon);
-        throw updateError;
       });
-  }, [groupsIndex, systemDefaultProfile, tagId, updateRuleScoreMutateAsync, showToast, intl]);
+  }, [groupsIndex, systemDefaultProfile, tagId, generation, updateRuleScoreMutateAsync]);
 
   const consumeKeyboardFocusRequest = useCallback(() => {
     dispatch({ type: 'keyboardFocusRequestConsumed' });
   }, []);
 
+  /**
+   * Moves selection and keyboard focus after a delete, reading the groups cache once the delete's refetch has landed.
+   * @param deletedGroupId The group that was deleted, or the group that held the deleted criterion or rule box.
+   * @param snapshot The page order captured at click time, which decides where selection moves if the group is gone.
+   * @param profile The system default rule profile, used to derive rule boxes from the fresh criteria.
+   * @param triggerLosesKeyboardFocus Whether the browser dropped keyboard focus because the control that started the
+   * delete was disabled while it ran, even though its group may survive. When true, focus goes to the group, or to a
+   * neighbor or the empty state when the group is gone.
+   */
   const resolveSelectionAfterDelete = useCallback((
     deletedGroupId: number,
     snapshot: PageOrderSnapshot,
-    deleteFailed: boolean,
     profile: CompetencyRuleProfile,
+    triggerLosesKeyboardFocus = false,
   ) => {
     const queryKey = competencyQueryKeys.competencyCriteriaGroups(tagId, listedCourseKeys);
     const freshData = queryClient.getQueryData<CompetencyCriteriaGroupsResponse>(queryKey);
@@ -1071,43 +1208,149 @@ export const CompetencyAssociationsProvider = ({
       freshIndex,
       accessibleCourseKeys,
       deletedGroupId,
-      deleteFailed,
       hasUnsettledNewCourse,
       systemDefaultProfile: profile,
+      triggerLosesKeyboardFocus,
     });
   }, [queryClient, tagId, listedCourseKeys, generation]);
 
-  const deleteGroup = useCallback((groupId: number) => {
-    if (deleteInFlightGenerationRef.current === generation || !groupsIndex || !systemDefaultProfile) {
+  const deleteGroup = useCallback(async (groupId: number): Promise<void> => {
+    if (!groupsIndex || !systemDefaultProfile) {
       return;
     }
-    deleteInFlightGenerationRef.current = generation;
     const snapshot = snapshotPageOrder(groupsIndex, accessibleCourseGroups);
-    mutateDeleteGroup({ tagId, groupId }, {
+    try {
+      await mutateDeleteGroup({ tagId, groupId });
+    } catch (deleteError) {
       // 404: the group is already gone, which is what the author asked for.
-      onError: (deleteError) => {
-        if (deleteError.response?.status !== 404) {
-          showToast(intl.formatMessage(messages.deleteGroupFailedToastMessage), undefined, undefined, ErrorIcon);
-        }
-      },
-      onSettled: (_data, deleteError) => {
-        if (deleteInFlightGenerationRef.current === generation) {
-          deleteInFlightGenerationRef.current = null;
-        }
-        resolveSelectionAfterDelete(groupId, snapshot, deleteError !== null, systemDefaultProfile);
-      },
-    });
+      if (!isAxiosError(deleteError) || deleteError.response?.status !== 404) {
+        throw deleteError;
+      }
+    } finally {
+      resolveSelectionAfterDelete(groupId, snapshot, systemDefaultProfile);
+    }
   }, [
     groupsIndex,
     systemDefaultProfile,
     accessibleCourseGroups,
     tagId,
-    generation,
     mutateDeleteGroup,
     resolveSelectionAfterDelete,
-    showToast,
-    intl,
   ]);
+
+  // Focus returns to the group's card or the subsection row, whichever `returnFocusTo` names. When the group is gone
+  // too, `selectionTargetAfterRemoval` picks the neighbor that takes focus.
+  const removeCriterion = useCallback(async (
+    criterionId: number,
+    returnFocusTo: 'group' | 'subsection',
+  ): Promise<void> => {
+    const criterion = groupsQuery.data?.criteria.find((c) => c.id === criterionId);
+    if (!groupsIndex || !systemDefaultProfile || !criterion) {
+      return;
+    }
+    const snapshot = snapshotPageOrder(groupsIndex, accessibleCourseGroups);
+    const { groupId, objectId } = criterion;
+    const courseKey = courseKeyOfGroup(groupsIndex, groupId);
+    try {
+      await mutateDeleteCriterion({ tagId, criterionId });
+    } catch (deleteError) {
+      // 404: the criterion is already gone, which is what the author asked for.
+      if (!isAxiosError(deleteError) || deleteError.response?.status !== 404) {
+        throw deleteError;
+      }
+    } finally {
+      resolveSelectionAfterDelete(groupId, snapshot, systemDefaultProfile);
+    }
+    // The query key here is the one captured at click time. It only decides where focus lands.
+    const groupsQueryState = queryClient.getQueryState<CompetencyCriteriaGroupsResponse>(
+      competencyQueryKeys.competencyCriteriaGroups(tagId, listedCourseKeys),
+    );
+    const isGroupStillPresent = groupsQueryState?.status === 'success'
+      && groupsQueryState.data?.groups.some((group) => group.id === groupId) === true;
+    const focusRequest = focusRequestAfterAssociationRemoval(
+      returnFocusTo,
+      objectId,
+      courseKey,
+      groupId,
+      isGroupStillPresent,
+    );
+    if (focusRequest) {
+      dispatch({ type: 'keyboardFocusRequested', generation, keyboardFocusRequest: focusRequest });
+    }
+  }, [
+    groupsQuery.data,
+    groupsIndex,
+    systemDefaultProfile,
+    accessibleCourseGroups,
+    tagId,
+    listedCourseKeys,
+    generation,
+    mutateDeleteCriterion,
+    resolveSelectionAfterDelete,
+    queryClient,
+  ]);
+
+  // `criterionIds` are exactly the criteria the dialog listed, so content added to the box since then is not sent.
+  const deleteRuleBox = useCallback(async (groupId: number, criterionIds: number[]): Promise<void> => {
+    if (!groupsIndex || !systemDefaultProfile) {
+      return;
+    }
+    const boxesBeforeDelete = ruleBoxesForGroup(groupId, groupsIndex, systemDefaultProfile);
+    const ruleKeysBeforeDelete = boxesBeforeDelete.map((candidate) => candidate.key);
+    // Every criterion in a box shares its rule key, so any listed one names the box.
+    const ruleKey = boxesBeforeDelete.find((box) => box.criteria.some((c) => criterionIds.includes(c.id)))?.key
+      ?? null;
+    const snapshot = snapshotPageOrder(groupsIndex, accessibleCourseGroups);
+    let isDeleted = false;
+    try {
+      await mutateDeleteRuleBox({ tagId, criterionIds });
+      isDeleted = true;
+    } finally {
+      // After a successful delete the dialog closes and the ⋮ toggle that opened it is disabled, so keyboard focus is
+      // lost. After a failure the dialog stays open and keeps focus.
+      resolveSelectionAfterDelete(groupId, snapshot, systemDefaultProfile, isDeleted);
+      const dataAfterDelete = queryClient.getQueryData<CompetencyCriteriaGroupsResponse>(
+        competencyQueryKeys.competencyCriteriaGroups(tagId, listedCourseKeys),
+      );
+      const indexAfterDelete = dataAfterDelete && buildCompetencyCriteriaGroupsIndex(dataAfterDelete);
+      if (indexAfterDelete?.groupsById.has(groupId) && ruleKey !== null) {
+        // Rule boxes are derived from criteria, so a selection still on the vanished box names no box. Left to the
+        // render that re-resolves a stale key, selection would land on the group's last box instead of a neighbor.
+        const ruleKeysAfterDelete = ruleBoxesForGroup(groupId, indexAfterDelete, systemDefaultProfile)
+          .map((candidate) => candidate.key);
+        if (!ruleKeysAfterDelete.includes(ruleKey)) {
+          dispatch({
+            type: 'ruleKeyResolved',
+            groupId,
+            staleRuleKey: ruleKey,
+            resolvedRuleKey: ruleKeyAfterRemoval(ruleKeysBeforeDelete, ruleKey, ruleKeysAfterDelete),
+          });
+        }
+      }
+    }
+  }, [
+    groupsIndex,
+    systemDefaultProfile,
+    accessibleCourseGroups,
+    tagId,
+    listedCourseKeys,
+    mutateDeleteRuleBox,
+    resolveSelectionAfterDelete,
+    queryClient,
+  ]);
+
+  const discardPlaceholderRuleBox = useCallback(() => {
+    const groupId = selection?.ruleKey === null ? selection.groupId : null;
+    if (groupId === null || !groupsIndex || !systemDefaultProfile) {
+      return;
+    }
+    const ruleKey = lastRuleKeyIn(groupId, groupsIndex, systemDefaultProfile);
+    dispatch({
+      type: 'placeholderDiscarded',
+      selection: ruleKey !== null ? { groupId, ruleKey } : null,
+      keyboardFocusRequest: { kind: 'group', groupId, selectionMoved: ruleKey !== null },
+    });
+  }, [selection, groupsIndex, systemDefaultProfile]);
 
   const discardPlaceholderGroup = useCallback(() => {
     const { parentRuleGroupId } = placeholder;
@@ -1117,14 +1360,30 @@ export const CompetencyAssociationsProvider = ({
       : null;
     if (groupsIndex && systemDefaultProfile && lastGroup) {
       dispatch({
-        type: 'placeholderGroupDiscarded',
+        type: 'placeholderDiscarded',
         selection: selectionOnFirstRuleBox(lastGroup.id, groupsIndex, systemDefaultProfile),
         keyboardFocusRequest: { kind: 'group', groupId: lastGroup.id, selectionMoved: true },
       });
     } else {
-      dispatch({ type: 'placeholderGroupDiscarded', selection: null, keyboardFocusRequest: null });
+      dispatch({ type: 'placeholderDiscarded', selection: null, keyboardFocusRequest: null });
     }
   }, [placeholder, groupsIndex, systemDefaultProfile]);
+
+  const { requestRemoval, confirmRemoval, cancelRemoval } = useRemovalConfirmation({
+    tagId,
+    listedCourseKeys,
+    index: groupsIndex,
+    systemDefaultProfile,
+    courseIdsWithGroups,
+    removalDialogState,
+    setRemovalDialogState,
+    isDeletingGroupOrRuleBoxOrCriterion,
+    isAssociating,
+    generationRef,
+    removeCriterion,
+    deleteRuleBox,
+    deleteGroup,
+  });
 
   const contextValue = useMemo<CompetencyAssociationsContextValue>(() => {
     const shared: CompetencyAssociationsContextBase = {
@@ -1145,15 +1404,21 @@ export const CompetencyAssociationsProvider = ({
       associateSubsection,
       updateGroupOperator,
       updateRuleScore,
-      deleteGroup,
-      isDeletingGroup,
+      isDeletingGroupOrRuleBoxOrCriterion,
+      removalDialogState,
+      requestRemoval,
+      confirmRemoval,
+      cancelRemoval,
       discardPlaceholderGroup,
+      discardPlaceholderRuleBox,
       keyboardFocusRequest,
       consumeKeyboardFocusRequest,
       isAssociating,
       expansionCountByCourseId,
       hasPermissionsError,
       canEditCourse,
+      isCourseGroupArchived,
+      conflictingCompetencyName,
       associatedObjectIds: associatedIds,
       accessibleCourseGroups,
       competencyExternalId,
@@ -1166,6 +1431,7 @@ export const CompetencyAssociationsProvider = ({
       setCourseDateRange,
       criteriaCounts,
       competencyName,
+      hasGroupsRefreshError,
     };
     if (status === 'success' && groupsIndex && systemDefaultProfile) {
       return { ...shared, status, groupsIndex, systemDefaultProfile };
@@ -1190,15 +1456,21 @@ export const CompetencyAssociationsProvider = ({
     associateSubsection,
     updateGroupOperator,
     updateRuleScore,
-    deleteGroup,
-    isDeletingGroup,
+    isDeletingGroupOrRuleBoxOrCriterion,
+    removalDialogState,
+    requestRemoval,
+    confirmRemoval,
+    cancelRemoval,
     discardPlaceholderGroup,
+    discardPlaceholderRuleBox,
     keyboardFocusRequest,
     consumeKeyboardFocusRequest,
     isAssociating,
     expansionCountByCourseId,
     hasPermissionsError,
     canEditCourse,
+    isCourseGroupArchived,
+    conflictingCompetencyName,
     groupsIndex,
     systemDefaultProfile,
     associatedIds,
@@ -1213,6 +1485,7 @@ export const CompetencyAssociationsProvider = ({
     setCourseDateRange,
     criteriaCounts,
     competencyName,
+    hasGroupsRefreshError,
   ]);
 
   return (

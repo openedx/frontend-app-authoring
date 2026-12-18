@@ -4,16 +4,13 @@ import { fireEvent, render } from '@testing-library/react';
 import { initializeMockApp } from '@edx/frontend-platform';
 import { IntlProvider } from '@edx/frontend-platform/i18n';
 
-import initializeStore from '../../store';
 import messages from './messages';
 import CourseUploadImage from '.';
-
-let store;
 
 const onChangeMock = jest.fn();
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <AppProvider store={store}>
+    <AppProvider>
       <CourseUploadImage {...props} />
     </AppProvider>
   </IntlProvider>
@@ -41,8 +38,6 @@ describe('<CourseUploadImage />', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders successfully', () => {

@@ -1,6 +1,6 @@
 import { VIDEO_SHARING_OPTIONS } from '@src/course-outline/constants';
 import { CourseOutlineStatusBar } from '@src/course-outline/data/types';
-import { initializeMocks, render, screen } from '@src/testUtils';
+import { initializeMocks, render, screen, waitFor } from '@src/testUtils';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { StatusBar, StatusBarProps } from './StatusBar';
 import messages from './messages';
@@ -106,9 +106,9 @@ describe('<StatusBar />', () => {
   });
 
   it('not render component when isLoading is true', async () => {
-    renderComponent({ isLoading: true });
+    const { container } = renderComponent({ isLoading: true });
 
-    expect(await screen.findByTestId('redux-provider')).toBeEmptyDOMElement();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it('renders unpublished badge', async () => {

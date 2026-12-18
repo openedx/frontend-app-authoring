@@ -1,84 +1,46 @@
 import React from 'react';
 import {
-  render,
-  screen,
+  fireEvent,
   initializeMocks,
+  screen,
+  userEvent,
+  waitFor,
 } from '@src/testUtils';
-import * as reactredux from 'react-redux';
-
-import { RequestKeys } from '../../../../../../data/constants/requests';
-
-import { formatMessage } from '../../../../../../testUtils';
-import { actions, selectors } from '../../../../../../data/redux';
+import { createIntl } from 'react-intl';
+import * as urls from '@src/editors/data/services/cms/urls';
+import type { VideoState } from '@src/editors/containers/VideoEditor/data/videoState';
 import {
-  TranscriptWidgetInternal as TranscriptWidget,
-  mapStateToProps,
-  mapDispatchToProps,
-  hooks,
-} from './index';
+  courseBlockId,
+  libraryId,
+  renderWithVideoEditor,
+} from '@src/editors/containers/VideoEditor/videoEditorTestRender';
+import TranscriptWidget, { hooks } from './index';
 
-jest.mock('../../../../../../data/redux', () => ({
-  actions: {
-    video: {
-      updateField: jest.fn().mockName('actions.video.updateField'),
-    },
-  },
-  thunkActions: {
-    video: {
-      deleteTranscript: jest.fn().mockName('thunkActions.video.deleteTranscript'),
-      updateTranscriptHandlerUrl: jest.fn().mockName('thunkActions.video.updateTranscriptHandlerUrl'),
-    },
-  },
+let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
+const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
+const intl = createIntl({ locale: 'en', messages: {} });
 
-  selectors: {
-    app: {
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-      shouldCreateBlock: jest.fn(() => false),
-    },
-    video: {
-      transcripts: jest.fn(state => ({ transcripts: state })),
-      selectedVideoTranscriptUrls: jest.fn(state => ({ selectedVideoTranscriptUrls: state })),
-      allowTranscriptDownloads: jest.fn(state => ({ allowTranscriptDownloads: state })),
-      showTranscriptByDefault: jest.fn(state => ({ showTranscriptByDefault: state })),
-      allowTranscriptImport: jest.fn(state => ({ allowTranscriptImport: state })),
-    },
-    requests: {
-      isFailed: jest.fn(state => ({ isFailed: state })),
-    },
-  },
-}));
-jest.mock(
-  '../../../../../../sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget',
-  () => 'CollapsibleFormWidget',
-);
-jest.mock('./Transcript', () => 'Transcript');
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useDispatch: jest.fn(() => jest.fn()),
-  useSelector: jest.fn(),
-}));
-
-jest.spyOn(reactredux, 'useSelector').mockImplementation((selectorFn) => selectorFn({}));
+const renderWidget = (videoState: Partial<VideoState> = {}, options: Record<string, any> = {}) => {
+  const stateRef = { current: null } as React.MutableRefObject<VideoState | null>;
+  const result = renderWithVideoEditor(<TranscriptWidget />, { videoState, stateRef, ...options });
+  return { ...result, stateRef };
+};
 
 describe('TranscriptWidget', () => {
   beforeEach(() => {
-    jest.spyOn(selectors.app, 'shouldCreateBlock').mockReset();
+    ({ axiosMock } = initializeMocks());
   });
 
   describe('hooks', () => {
     describe('transcriptLanguages', () => {
-      test('empty list of transcripts returns', () => {
-        expect(hooks.transcriptLanguages([])).toEqual('None');
+      test('empty list of transcripts returns None', () => {
+        expect(hooks.transcriptLanguages([], intl)).toEqual('None');
       });
-      test('unset gives none', () => {
-        expect(hooks.transcriptLanguages(['', ''])).toEqual('');
+      test('unset gives an empty string', () => {
+        expect(hooks.transcriptLanguages(['', ''], intl)).toEqual('');
       });
-      test('en gives English', () => {
-        expect(hooks.transcriptLanguages(['en'])).toEqual('English');
-      });
-      test('en, FR gives English, French', () => {
-        expect(hooks.transcriptLanguages(['en', 'fr'])).toEqual('English, French');
+      test('en, fr gives English, French', () => {
+        expect(hooks.transcriptLanguages(['en', 'fr'], intl)).toEqual('English, French');
       });
     });
     describe('hasTranscripts', () => {
@@ -93,145 +55,103 @@ describe('TranscriptWidget', () => {
       });
     });
     describe('onAddNewTranscript', () => {
-      const mockUpdateField = jest.fn();
+      const updateField = jest.fn();
       test('null returns [empty string]', () => {
-        hooks.onAddNewTranscript({ transcripts: null, updateField: mockUpdateField });
-        expect(mockUpdateField).toHaveBeenCalledWith({ transcripts: [''] });
+        hooks.onAddNewTranscript({ transcripts: null, updateField });
+        expect(updateField).toHaveBeenCalledWith({ transcripts: [''] });
       });
       test('transcripts return list with blank added', () => {
-        const mocklist = ['en', 'fr', 3];
-        hooks.onAddNewTranscript({ transcripts: mocklist, updateField: mockUpdateField });
-
-        expect(mockUpdateField).toHaveBeenCalledWith({ transcripts: ['en', 'fr', 3, ''] });
+        hooks.onAddNewTranscript({ transcripts: ['en', 'fr'], updateField });
+        expect(updateField).toHaveBeenCalledWith({ transcripts: ['en', 'fr', ''] });
       });
     });
   });
 
   describe('component', () => {
-    const props = {
-      error: {},
-      subtitle: 'SuBTItle',
-      title: 'tiTLE',
-      intl: { formatMessage },
-      transcripts: [],
-      selectedVideoTranscriptUrls: {},
-      allowTranscriptDownloads: false,
-      showTranscriptByDefault: false,
-      allowTranscriptImport: false,
-      updateField: jest.fn().mockName('args.updateField'),
-      isUploadError: false,
-      isDeleteError: false,
-    };
-
-    beforeEach(() => {
-      initializeMocks();
+    it('invites adding a first transcript when there is none', () => {
+      renderWidget();
+      expect(screen.getByText('Add video transcripts (.srt files only) for improved accessibility.'))
+        .toBeInTheDocument();
+      expect(screen.queryByText(/We found transcript for this video on YouTube/)).not.toBeInTheDocument();
     });
 
-    describe('render component', () => {
-      test('renders as expected with default props', () => {
-        const { container } = render(<TranscriptWidget {...props} />);
-        expect(container.querySelector('collapsibleformwidget')).toBeInTheDocument();
-        expect(screen.getByText('Add video transcripts (.srt files only) for improved accessibility.'))
-          .toBeInTheDocument();
-      });
-
-      test('renders as expected with allowTranscriptImport true', () => {
-        render(<TranscriptWidget {...props} allowTranscriptImport />);
-        expect(screen.getByText('We found transcript for this video on YouTube. Would you like to import it now?'))
-          .toBeInTheDocument();
-      });
-
-      test('renders as expected with transcripts', () => {
-        const { container } = render(<TranscriptWidget {...props} transcripts={['en']} />);
-        expect(container.querySelector('transcript')).toBeInTheDocument();
-        expect(container.querySelector('transcript')).toHaveAttribute('language', 'en');
-      });
-
-      test('renders as expected with transcripts and urls', () => {
-        const { container } = render(
-          <TranscriptWidget {...props} transcripts={['en']} selectedVideoTranscriptUrls={{ en: 'url' }} />,
-        );
-        expect(container.querySelector('transcript')).toBeInTheDocument();
-        expect(container.querySelector('transcript')).toHaveAttribute('language', 'en');
-        expect(container.querySelector('transcript')).toHaveAttribute('transcriptUrl', 'url');
-      });
-
-      test('renders as expected with allowTranscriptDownloads true', () => {
-        const { container } = render(<TranscriptWidget {...props} allowTranscriptDownloads transcripts={['en']} />);
-        expect(container.querySelector('transcript')).toBeInTheDocument();
-        expect(container.querySelector('transcript')).toHaveAttribute('language', 'en');
-        const checkbox = screen.getByRole('checkbox', { name: 'Allow transcript downloads' });
-        expect(checkbox).toBeInTheDocument();
-        expect(checkbox).toBeChecked();
-      });
-
-      test('renders as expected with showTranscriptByDefault true', () => {
-        render(<TranscriptWidget {...props} showTranscriptByDefault transcripts={['en']} />);
-        const checkbox = screen.getByRole('checkbox', { name: 'Show transcript in the video player by default' });
-        expect(checkbox).toBeInTheDocument();
-        expect(checkbox).toBeChecked();
-      });
-
-      test('snapshot: renders ErrorAlert with upload error message', () => {
-        render(<TranscriptWidget {...props} isUploadError transcripts={['en', 'fr']} />);
-        expect(screen.getByText('Failed to upload transcript. Please try again.')).toBeInTheDocument();
-      });
-
-      test('snapshot: renders ErrorAlert with delete error message', () => {
-        render(<TranscriptWidget {...props} isDeleteError transcripts={['en']} />);
-        expect(screen.getByText('Failed to delete transcript. Please try again.')).toBeInTheDocument();
-      });
-
-      test('snapshot: render when `isCreateWorkflow` is `True`', () => {
-        jest.spyOn(selectors.app, 'shouldCreateBlock').mockReturnValue(true);
-        render(<TranscriptWidget {...props} />);
-        expect(screen.getByText('Transcripts')).toBeInTheDocument();
-        expect(screen.getByText('To add transcripts, save and reopen this video')).toBeInTheDocument();
-      });
+    it('offers to import the YouTube transcript when it can be imported, and the offer can be dismissed', () => {
+      const { container } = renderWidget({ allowTranscriptImport: true });
+      expect(screen.getByText('We found transcript for this video on YouTube. Would you like to import it now?'))
+        .toBeInTheDocument();
+      fireEvent.click(container.querySelector('.btn-icon-primary')!);
+      expect(screen.queryByText(/We found transcript for this video on YouTube/)).not.toBeInTheDocument();
     });
-    describe('mapStateToProps', () => {
-      const testState = { A: 'pple', B: 'anana', C: 'ucumber' };
-      test('transcripts from video.transcript', () => {
-        expect(
-          mapStateToProps(testState).transcripts,
-          // @ts-ignore
-        ).toEqual(selectors.video.transcripts(testState));
+
+    it('lists the transcripts, and sets the download and show-by-default options', () => {
+      const { stateRef } = renderWidget({
+        transcripts: ['en'],
+        allowTranscriptDownloads: false,
+        showTranscriptByDefault: true,
       });
-      test('allowTranscriptDownloads from video.allowTranscriptDownloads', () => {
-        expect(
-          mapStateToProps(testState).allowTranscriptDownloads,
-          // @ts-ignore
-        ).toEqual(selectors.video.allowTranscriptDownloads(testState));
-      });
-      test('showTranscriptByDefault from video.showTranscriptByDefault', () => {
-        expect(
-          mapStateToProps(testState).showTranscriptByDefault,
-          // @ts-ignore
-        ).toEqual(selectors.video.showTranscriptByDefault(testState));
-      });
-      test('allowTranscriptImport from video.allowTranscriptImport', () => {
-        expect(
-          mapStateToProps(testState).allowTranscriptImport,
-          // @ts-ignore
-        ).toEqual(selectors.video.allowTranscriptImport(testState));
-      });
-      test('isUploadError from requests.isFinished', () => {
-        expect(
-          mapStateToProps(testState).isUploadError,
-        ).toEqual(selectors.requests.isFailed(testState, { requestKey: RequestKeys.uploadTranscript }));
-      });
-      test('isDeleteError from requests.isFinished', () => {
-        expect(
-          mapStateToProps(testState).isDeleteError,
-        ).toEqual(selectors.requests.isFailed(testState, { requestKey: RequestKeys.deleteTranscript }));
-      });
+      expect(screen.getAllByText('English').length).toBeGreaterThan(0);
+      const downloads = screen.getByRole('checkbox', { name: 'Allow transcript downloads' });
+      const showByDefault = screen.getByRole('checkbox', { name: 'Show transcript in the video player by default' });
+      expect(downloads).not.toBeChecked();
+      expect(showByDefault).toBeChecked();
+      fireEvent.click(downloads);
+      fireEvent.click(showByDefault);
+      expect(stateRef.current).toMatchObject({ allowTranscriptDownloads: true, showTranscriptByDefault: false });
     });
-    describe('mapDispatchToProps', () => {
-      const dispatch = jest.fn();
-      test('updateField from actions.video.updateField', () => {
-        // @ts-ignore
-        expect(mapDispatchToProps.updateField).toEqual(dispatch(actions.video.updateField));
-      });
+
+    it('adds a transcript row without a language', () => {
+      const { stateRef } = renderWidget({ transcripts: ['en'] });
+      fireEvent.click(screen.getByRole('button', { name: 'Add a transcript' }));
+      expect(stateRef.current?.transcripts).toEqual(['en', '']);
+      expect(screen.getByText('Select Language')).toBeInTheDocument();
+    });
+
+    it('uploads a transcript for the language picked for a new row', async () => {
+      axiosMock.onPost(transcriptUrl).reply(200, { edx_video_id: 'vid' });
+      const pickerClick = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+      const user = userEvent.setup();
+      const { container, stateRef } = renderWidget({ videoId: 'vid', transcripts: [''] });
+      await user.click(screen.getByRole('button', { name: 'Languages' }));
+      await user.click(screen.getByRole('button', { name: 'French' }));
+      const input = container.querySelector('input.upload[type="file"]') as HTMLInputElement;
+      await user.upload(input, new File(['1'], 'fr.srt'));
+      await waitFor(() => expect(stateRef.current?.transcripts).toEqual(['fr']));
+      pickerClick.mockRestore();
+    });
+
+    it('shows an error when an upload fails', async () => {
+      axiosMock.onPost(transcriptUrl).reply(500);
+      const pickerClick = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+      const user = userEvent.setup();
+      const { container } = renderWidget({ videoId: 'vid', transcripts: [''] });
+      await user.click(screen.getByRole('button', { name: 'Languages' }));
+      await user.click(screen.getByRole('button', { name: 'French' }));
+      const input = container.querySelector('input.upload[type="file"]') as HTMLInputElement;
+      await user.upload(input, new File(['1'], 'fr.srt'));
+      expect(await screen.findByText('Failed to upload transcript. Please try again.')).toBeInTheDocument();
+      pickerClick.mockRestore();
+    });
+
+    it('deletes a transcript once confirmed, and shows an error when that fails', async () => {
+      axiosMock.onDelete(transcriptUrl).replyOnce(500).onDelete(transcriptUrl).reply(200);
+      const { stateRef } = renderWidget({ videoId: 'vid', transcripts: ['en'] });
+      const deleteOnce = async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Actions dropdown' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+        expect(screen.getByText('Are you sure you want to delete this transcript?')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      };
+      await deleteOnce();
+      expect(await screen.findByText('Failed to delete transcript. Please try again.')).toBeInTheDocument();
+      expect(stateRef.current?.transcripts).toEqual(['en']);
+      await deleteOnce();
+      await waitFor(() => expect(stateRef.current?.transcripts).toEqual([]));
+    });
+
+    it('asks to save first when creating a block', () => {
+      renderWidget({}, { learningContextId: libraryId, blockId: '' });
+      expect(screen.getByText('Transcripts')).toBeInTheDocument();
+      expect(screen.getByText('To add transcripts, save and reopen this video')).toBeInTheDocument();
     });
   });
 });

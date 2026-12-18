@@ -1,5 +1,5 @@
-import { connect } from 'react-redux';
 import PropTypes from 'prop-types';
+import { getConfig } from '@edx/frontend-platform';
 import {
   Button,
   Container,
@@ -10,7 +10,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import messages from './messages';
 import { isLibraryV1Key } from '../../../generic/key-utils';
 import { navigateTo } from '../../hooks';
-import { selectors } from '../../data/redux';
+import { useBlockAncestors } from '../../data/apiHooks';
 
 /**
  * An error page that displays a generic message for unexpected errors.  Also contains a "Try
@@ -18,15 +18,14 @@ import { selectors } from '../../data/redux';
  */
 const ErrorPage = ({
   message,
-  studioEndpointUrl,
   learningContextId,
-  // redux
-  unitData,
 }) => {
   const intl = useIntl();
+  const { data: ancestors } = useBlockAncestors();
+  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
   const outlineType = isLibraryV1Key(learningContextId) ? 'library' : 'course';
-  const outlineUrl = `${studioEndpointUrl}/${outlineType}/${learningContextId}`;
-  const unitUrl = unitData?.data ? `${studioEndpointUrl}/container/${unitData?.data.ancestors[0].id}` : null;
+  const outlineUrl = `${studioBaseUrl}/${outlineType}/${learningContextId}`;
+  const unitUrl = ancestors ? `${studioBaseUrl}/container/${ancestors.ancestors[0].id}` : null;
 
   return (
     <Container fluid className="py-5 justify-content-center align-items-start text-center">
@@ -65,27 +64,10 @@ const ErrorPage = ({
 ErrorPage.propTypes = {
   message: PropTypes.string,
   learningContextId: PropTypes.string.isRequired,
-  studioEndpointUrl: PropTypes.string.isRequired,
-  // redux
-  unitData: PropTypes.shape({
-    data: PropTypes.shape({
-      ancestors: PropTypes.arrayOf(
-        PropTypes.shape({
-          id: PropTypes.string,
-        }),
-      ),
-    }),
-  }),
 };
 
 ErrorPage.defaultProps = {
   message: null,
-  unitData: null,
 };
 
-export const mapStateToProps = (state) => ({
-  unitData: selectors.app.unitUrl(state),
-});
-
-export const ErrorPageInternal = ErrorPage; // For testing only
-export default connect(mapStateToProps)(ErrorPage);
+export default ErrorPage;

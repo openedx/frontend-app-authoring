@@ -7,16 +7,24 @@ import {
 } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { Button, Dropdown, Form } from '@openedx/paragon';
+import {
+  ActionRow,
+  Button,
+  Dropdown,
+  Form,
+} from '@openedx/paragon';
 import type { GradeRulePayload } from '../data/types';
 import { formatScoreSummary } from './formatScoreSummary';
 import messages from './messages';
 
 export interface ScoreSettingsPopoverProps {
   rulePayload: GradeRulePayload;
-  /** Commits a changed, valid payload. A rejection reverts the form. */
+  /** An unsaved edit to start from, in place of `rulePayload`. Cancel and Escape still revert to `rulePayload`. */
+  initialDraft?: GradeRulePayload;
+  /** Receives a changed, valid payload when the author saves it. The promise is awaited, and the popover stays
+   * busy until it settles. */
   onCommit: (rulePayload: GradeRulePayload) => Promise<void>;
-  /** Asks the owner to close. Called after a commit, an Enter with nothing changed, or Escape. */
+  /** Asks the owner to close. Called after a commit, a save with nothing changed, Cancel, or Escape. */
   onRequestClose: () => void;
   /** Called with the payload about to be committed. A non-empty result blocks the commit and is shown inline. */
   getInlineValidationMessage?: (candidate: GradeRulePayload) => string;
@@ -37,16 +45,17 @@ const OPERATOR_SYMBOLS: Record<GradeRulePayload['op'], string> = { gte: '>=', lt
 
 export interface ScoreSettingsPopoverHandle {
   /** Resolves `true` when the owner may close (committed, or nothing changed) and `false` when
-   * validation failed, a commit is already in flight, or the commit was rejected.
+   * validation failed or a commit is already in flight.
    */
   commit: () => Promise<boolean>;
 }
 
-/** Body of the popover that edits a rule box's comparison and score. Validates and commits on Enter,
- * or when the owner calls `commit` on the ref.
+/** Body of the popover that edits a rule box's comparison and score. Validates and commits on Enter or the Save
+ * button, or when the owner calls `commit` on the ref. The Cancel button and Escape discard the edit.
  */
 const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSettingsPopoverProps>(({
   rulePayload,
+  initialDraft,
   onCommit,
   onRequestClose,
   getInlineValidationMessage,
@@ -59,9 +68,10 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
   const headingId = useId();
   const inputId = useId();
   const toggleId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const [inputValue, setInputValue] = useState(() => percentOf(rulePayload));
-  const [localOp, setLocalOp] = useState(rulePayload.op);
+  const [inputValue, setInputValue] = useState(() => percentOf(initialDraft ?? rulePayload));
+  const [localOp, setLocalOp] = useState((initialDraft ?? rulePayload).op);
   const [validationMessage, setValidationMessage] = useState('');
   // A ref, so a second commit in the same tick sees it before React re-renders and cannot race the first.
   const commitInFlight = useRef(false);
@@ -107,9 +117,6 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
     try {
       await onCommit({ ...rulePayload, op: localOp, value: numericPercent / 100 });
       return true;
-    } catch {
-      revertToLastPersisted();
-      return false;
     } finally {
       commitInFlight.current = false;
       setIsSaving(false);
@@ -129,6 +136,23 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
     }
   };
 
+  const handleSaveClick = async () => {
+    if (await commit()) {
+      onRequestClose();
+    } else {
+      // The button holds focus, but the validation message belongs to the input.
+      inputRef.current?.focus();
+    }
+  };
+
+  const discard = () => {
+    if (commitInFlight.current) {
+      return;
+    }
+    revertToLastPersisted();
+    onRequestClose();
+  };
+
   // On the root, so Escape discards the edit from any focused element, not only the input.
   const handleEscape = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Escape' || isMenuOpen) {
@@ -136,11 +160,7 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
     }
     // Keeps the owner's own Escape handler from committing the edit this keypress is discarding.
     event.stopPropagation();
-    if (commitInFlight.current) {
-      return;
-    }
-    revertToLastPersisted();
-    onRequestClose();
+    discard();
   };
 
   // The commit-time message wins over the score-taken hint when both would show.
@@ -196,6 +216,7 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
             </Dropdown.Menu>
           </Dropdown>
           <Form.Control
+            ref={inputRef}
             type="text"
             inputMode="numeric"
             size="sm"
@@ -237,6 +258,14 @@ const ScoreSettingsPopover = forwardRef<ScoreSettingsPopoverHandle, ScoreSetting
           })}
         </Button>
       )}
+      <ActionRow className="mt-3">
+        <Button variant="tertiary" size="sm" disabled={isSaving} onClick={discard}>
+          {intl.formatMessage(messages.scoreSettingsCancelButton)}
+        </Button>
+        <Button size="sm" disabled={isSaving} onClick={handleSaveClick}>
+          {intl.formatMessage(messages.scoreSettingsSaveButton)}
+        </Button>
+      </ActionRow>
     </div>
   );
 });

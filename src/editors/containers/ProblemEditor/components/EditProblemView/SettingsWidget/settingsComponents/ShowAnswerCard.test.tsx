@@ -1,78 +1,57 @@
 import React from 'react';
+import { getConfig } from '@edx/frontend-platform';
 import {
-  render,
   screen,
   initializeMocks,
+  fireEvent,
 } from '@src/testUtils';
-import { selectors } from '../../../../../../data/redux';
-import { ShowAnswerCardInternal as ShowAnswerCard, mapStateToProps, mapDispatchToProps } from './ShowAnswerCard';
+import { editorRender } from '@src/editors/editorTestRender';
+import ShowAnswerCard from './ShowAnswerCard';
 import * as hooks from '../hooks';
-
-jest.mock('../../../../../../data/redux', () => ({
-  selectors: {
-    app: {
-      studioEndpointUrl: jest.fn(state => ({ studioEndpointUrl: state })),
-      learningContextId: jest.fn(state => ({ learningContextId: state })),
-      isLibrary: jest.fn(state => ({ isLibrary: state })),
-    },
-  },
-  thunkActions: {
-    video: jest.fn(),
-  },
-}));
 
 describe('ShowAnswerCard', () => {
   const showAnswer = {
     on: 'after_attempts',
     afterAttempts: 5,
-    updateSettings: jest.fn().mockName('args.updateSettings'),
   };
 
   const props = {
     showAnswer,
     defaultValue: 'finished',
     updateSettings: jest.fn(),
-    // redux
-    studioEndpointUrl: 'SoMEeNDpOinT',
+  };
+  const courseOptions = {
     learningContextId: 'sOMEcouRseId',
-    isLibrary: false,
+    blockId: 'block-v1:Org+COURSE+RUN+type@problem+block@test-block',
+    blockType: 'problem',
   };
 
-  describe('renders', () => {
-    beforeEach(() => {
-      initializeMocks();
-    });
-
-    test('show answer setting card', () => {
-      render(<ShowAnswerCard {...props} />);
-      expect(screen.getByText('Show answer')).toBeInTheDocument();
-    });
-
-    test('calls useAnswerSettings when initialized', () => {
-      jest.spyOn(hooks, 'useAnswerSettings');
-      render(<ShowAnswerCard {...props} />);
-      expect(screen.getByText('Show answer')).toBeInTheDocument();
-      expect(hooks.useAnswerSettings).toHaveBeenCalledWith(showAnswer, props.updateSettings);
-    });
+  beforeEach(() => {
+    initializeMocks();
   });
-  describe('mapStateToProps', () => {
-    const testState = { A: 'pple', B: 'anana', C: 'ucumber' };
-    test('studioEndpointUrl from app.studioEndpointUrl', () => {
-      expect(
-        mapStateToProps(testState).studioEndpointUrl,
-        // @ts-ignore
-      ).toEqual(selectors.app.studioEndpointUrl(testState));
-    });
-    test('learningContextId from app.learningContextId', () => {
-      expect(
-        mapStateToProps(testState).learningContextId,
-        // @ts-ignore
-      ).toEqual(selectors.app.learningContextId(testState));
-    });
+
+  test('show answer setting card', () => {
+    editorRender(<ShowAnswerCard {...props} />, courseOptions);
+    expect(screen.getByText('Show answer')).toBeInTheDocument();
   });
-  describe('mapDispatchToProps', () => {
-    test('equal an empty object', () => {
-      expect(mapDispatchToProps).toEqual({});
-    });
+
+  test('calls useAnswerSettings when initialized', () => {
+    jest.spyOn(hooks, 'useAnswerSettings');
+    editorRender(<ShowAnswerCard {...props} />, courseOptions);
+    expect(screen.getByText('Show answer')).toBeInTheDocument();
+    expect(hooks.useAnswerSettings).toHaveBeenCalledWith(showAnswer, props.updateSettings);
+  });
+
+  test('links to the course advanced settings', () => {
+    editorRender(<ShowAnswerCard {...props} />, courseOptions);
+    fireEvent.click(screen.getByText('Show answer'));
+    expect(screen.getByRole('link', { name: /Set a default value in advanced settings/ }))
+      .toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}/settings/advanced/sOMEcouRseId#showanswer`);
+  });
+
+  test('has no advanced settings link in a library', () => {
+    editorRender(<ShowAnswerCard {...props} />, { learningContextId: 'lib:Org:LIB', blockType: 'problem' });
+    fireEvent.click(screen.getByText('Show answer'));
+    expect(screen.queryByRole('link', { name: /Set a default value in advanced settings/ })).not.toBeInTheDocument();
   });
 });

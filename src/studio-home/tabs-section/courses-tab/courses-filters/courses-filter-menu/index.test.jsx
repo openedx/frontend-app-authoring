@@ -1,13 +1,11 @@
-import React from 'react';
-import { useSelector } from 'react-redux';
-import { screen, fireEvent, render } from '@testing-library/react';
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  screen,
+} from '@src/testUtils';
 
 import CoursesFilterMenu from '.';
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 describe('CoursesFilterMenu', () => {
   const onCourseTypeSelectedMock = jest.fn();
@@ -41,15 +39,8 @@ describe('CoursesFilterMenu', () => {
     );
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    useSelector.mockReturnValue({
-      currentPage: 1,
-      order: 'display_name',
-      search: '',
-      activeOnly: false,
-      archivedOnly: false,
-      cleanFilters: false,
-    });
+    initializeMocks();
+    onCourseTypeSelectedMock.mockClear();
   });
 
   it('renders component', () => {
@@ -76,15 +67,19 @@ describe('CoursesFilterMenu', () => {
     expect(archiveCoursesMenuItem).toBeInTheDocument();
   });
 
-  it('should show an icon when a menu item is selected', () => {
-    renderComponent();
+  it('should show the selected item on the toggle, and an icon next to it in the menu', () => {
+    renderComponent({ selectedValue: 'upcoming-courses' });
     const courseFilterMenuToggle = screen.getByTestId('course-filter-menu-toggle');
-    expect(courseFilterMenuToggle).toBeInTheDocument();
+    expect(courseFilterMenuToggle).toHaveTextContent('Upcoming');
     fireEvent.click(courseFilterMenuToggle);
-    const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
-    fireEvent.click(activeCoursesMenuItem);
-    fireEvent.click(courseFilterMenuToggle);
-    expect(screen.getByTestId('menu-item-icon')).toBeInTheDocument();
+    expect(screen.getAllByTestId('menu-item-icon')).toHaveLength(1);
+    expect(screen.getByTestId('item-menu-upcoming-courses')).toContainElement(screen.getByTestId('menu-item-icon'));
+  });
+
+  it('should not show an icon when no item is selected', () => {
+    renderComponent();
+    fireEvent.click(screen.getByTestId('course-filter-menu-toggle'));
+    expect(screen.queryByTestId('menu-item-icon')).not.toBeInTheDocument();
   });
 
   it('should call onCourseTypeSelected function when a menu item is selected', () => {
@@ -94,6 +89,6 @@ describe('CoursesFilterMenu', () => {
     fireEvent.click(courseFilterMenuToggle);
     const activeCoursesMenuItem = screen.getByTestId('item-menu-active-courses');
     fireEvent.click(activeCoursesMenuItem);
-    expect(onCourseTypeSelectedMock).toHaveBeenCalled();
+    expect(onCourseTypeSelectedMock).toHaveBeenCalledWith('active-courses');
   });
 });

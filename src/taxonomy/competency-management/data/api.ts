@@ -1,6 +1,7 @@
 import { camelCaseObject, getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import type {
+  CompetencyBlockedCourse,
   CompetencyCriteriaGroup,
   CompetencyCriteriaGroupsResponse,
   CompetencyCriterion,
@@ -26,6 +27,8 @@ const makeCbeV1Url = (path: string): string => new URL(path, getCbeV1Endpoint())
 export const apiUrls = {
   /** GET: the course-level and bottom-tier criteria groups, plus criteria, for one competency (tag). */
   competencyCriteriaGroups: (tagId: number) => makeUrl(`${tagId}/criteria-groups/`),
+  /** GET: the paginated list of courses where an ancestor or descendant competency blocks this one. */
+  competencyBlockedCourses: (tagId: number) => makeUrl(`${tagId}/blocked-courses/`),
   /** GET: the paginated list of competency rule profiles (see `scopeType` on `CompetencyRuleProfile`). */
   defaultCompetencyRuleProfile: () => makeCbeV1Url('rule_profiles/'),
   /** POST: create a new criterion under this competency (tag). */
@@ -34,6 +37,8 @@ export const apiUrls = {
    * and DELETE removes a group and cascades to its descendants (`#709`).
    */
   competencyCriteriaGroup: (tagId: number, groupId: number) => makeUrl(`${tagId}/criteria-groups/${groupId}/`),
+  /** DELETE: remove one criterion (association). Backs `#674`. */
+  deleteCompetencyCriterion: (tagId: number, criterionId: number) => makeUrl(`${tagId}/criteria/${criterionId}/`),
   /** PATCH: batch-update a rule box's score across every criterion sharing it. Backs `#759`. */
   updateCompetencyCriteriaRule: (groupId: number) => makeCbeV1Url(`criteria-groups/${groupId}/criteria/bulk-update/`),
 } satisfies Record<string, (...args: any[]) => string>;
@@ -50,7 +55,25 @@ export async function getCompetencyCriteriaGroups(
   const { data } = await getAuthenticatedHttpClient().get(apiUrls.competencyCriteriaGroups(tagId), {
     params: { course_keys: courseKeys.join(',') },
   });
-  return camelCaseObject(data);
+  const response = camelCaseObject(data);
+  return { ...response, archivedCourseKeys: response.archivedCourseKeys ?? [] };
+}
+
+/**
+ * Get which of the given courses are blocked for a competency, because an ancestor or descendant of it already has associations there.
+ *
+ * Reads only the first page. The backend returns at most one row per requested
+ * course and pins its page size to 100, while `courseKeys` holds one page of the
+ * course list (`PAGE_SIZE`, 10). Follow `next` if either number changes.
+ */
+export async function getCompetencyBlockedCourses(
+  tagId: number,
+  courseKeys: string[],
+): Promise<CompetencyBlockedCourse[]> {
+  const { data } = await getAuthenticatedHttpClient().get(apiUrls.competencyBlockedCourses(tagId), {
+    params: { course_keys: courseKeys.join(',') },
+  });
+  return camelCaseObject(data.results);
 }
 
 /**
@@ -111,6 +134,17 @@ export async function updateCompetencyCriteriaGroupOperator(
  */
 export async function deleteCompetencyCriteriaGroup(tagId: number, groupId: number): Promise<void> {
   await getAuthenticatedHttpClient().delete(apiUrls.competencyCriteriaGroup(tagId, groupId));
+}
+
+/**
+ * Delete one criterion (`#710`). A group this empties no longer appears in the
+ * criteria-groups GET (it may be archived), cascading up through its ancestors,
+ * so callers re-read the groups.
+ * @param tagId The competency (tag) the criterion belongs to.
+ * @param criterionId The criterion to delete.
+ */
+export async function deleteCompetencyCriterion(tagId: number, criterionId: number): Promise<void> {
+  await getAuthenticatedHttpClient().delete(apiUrls.deleteCompetencyCriterion(tagId, criterionId));
 }
 
 /**

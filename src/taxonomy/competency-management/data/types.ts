@@ -73,6 +73,10 @@ export interface CompetencyCriteriaGroupsResponse extends CompetencyCriteriaTree
   criteriaCount: number;
   /** The competency's non-archived criteria across the whole instance, ignoring `course_keys` (`#682`). */
   totalCriteriaCount: number;
+  /** Course run keys whose course-level group for this competency is archived (`#840`). `getCompetencyCriteriaGroups`
+   * sets `[]` when the backend's response has no such field.
+   */
+  archivedCourseKeys: string[];
 }
 
 export interface CompetencyRuleProfile {
@@ -147,4 +151,13 @@ export interface UpdateCompetencyCriteriaRulePayload {
   criterion_ids: number[];
   rule_type_override: string;
   rule_payload_override: GradeRulePayload;
+}
+
+/** One row of the blocked-courses response: a course that an ancestor or
+ * descendant competency (`conflictingTag*`) blocks by already having criteria there.
+ */
+export interface CompetencyBlockedCourse {
+  courseKey: string;
+  conflictingTagId: number;
+  conflictingTagValue: string;
 }

@@ -55,20 +55,12 @@ const messages = defineMessages({
     description: 'Toast shown in place of the generic create-criterion failure when the backend rejects the '
       + 'new criterion because an ancestor or descendant competency already has criteria in the same course.',
   },
-  deleteGroupFailedToastMessage: {
-    id: 'course-authoring.competency-management.delete-group-failed-toast-message',
-    defaultMessage: 'There was a problem removing this group. Please try again.',
-    description: 'Toast shown when removing a course group or rule group fails.',
-  },
-  updateGroupOperatorFailedToastMessage: {
-    id: 'course-authoring.competency-management.update-group-operator-failed-toast-message',
-    defaultMessage: 'There was a problem updating this group\'s logic. Please try again.',
-    description: 'Toast shown when changing a bottom-tier group\'s any/all combining logic fails.',
-  },
-  updateRuleScoreFailedToastMessage: {
-    id: 'course-authoring.competency-management.update-rule-score-failed-toast-message',
-    defaultMessage: 'There was a problem updating this rule\'s score. Please try again.',
-    description: 'Toast shown when changing a rule box\'s score threshold fails.',
+  removeCriterionButtonLabel: {
+    id: 'course-authoring.competency-management.remove-criterion-button-label',
+    defaultMessage: 'Remove the association with {subsectionName}',
+    description: 'Accessible label for the "x" icon button that removes a subsection\'s association with the '
+      + 'competency, on a rule box chip and on a subsection row in the course list. {subsectionName} is the name of '
+      + 'the subsection.',
   },
 });
 

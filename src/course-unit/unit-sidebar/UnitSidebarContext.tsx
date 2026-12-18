@@ -9,9 +9,9 @@ import { SidebarPage } from '@src/generic/sidebar';
 import { useToggle } from '@openedx/paragon';
 import { useStateWithUrlSearchParam } from '@src/hooks';
 import { useIframe } from '@src/generic/hooks/context/hooks';
+import { useParams } from 'react-router-dom';
 import { messageTypes } from '../constants';
-import { useSelector } from 'react-redux';
-import { getCourseUnitData } from '../data/selectors';
+import { useCourseUnitXBlockInfo } from '../data/apiHooks';
 
 export type UnitSidebarPageKeys = 'info' | 'add' | 'align';
 export type UnitSidebarPages = Record<UnitSidebarPageKeys, SidebarPage>;
@@ -55,7 +55,8 @@ export const UnitSidebarProvider = ({
   const [selectedComponentId, setSelectedComponentId] = useState<string>();
   const [isOpen, open, , toggle] = useToggle(true);
 
-  const currentItemData = useSelector(getCourseUnitData);
+  const { blockId } = useParams();
+  const { data: currentItemData } = useCourseUnitXBlockInfo(blockId);
   const currentItemCategory = currentItemData?.category;
   const isVertical = currentItemCategory === 'vertical';
 

@@ -4,9 +4,13 @@ import {
   fireEvent,
   initializeMocks,
 } from '@src/testUtils';
-import { editorRender } from '@src/editors/editorTestRender';
+import { useBlockTitle } from '@src/editors/data/apiHooks';
+import { ProblemTypeKeys, ProblemTypes } from '@src/editors/data/constants/problem';
+import { renderWithProblemState } from '../../../problemEditorTestUtils';
 import SelectTypeWrapper from './index';
 import * as hooks from '../hooks';
+
+const BlockTitle = () => <div>title={useBlockTitle()}</div>;
 
 describe('SelectTypeWrapper', () => {
   const mockOnClose = jest.fn();
@@ -16,7 +20,7 @@ describe('SelectTypeWrapper', () => {
   });
 
   it('renders component with provided content', () => {
-    editorRender(
+    renderWithProblemState(
       <SelectTypeWrapper selected="foo" onClose={mockOnClose}>
         <div>Child Content</div>
       </SelectTypeWrapper>,
@@ -25,7 +29,7 @@ describe('SelectTypeWrapper', () => {
   });
 
   it('calls onClose when close button is clicked', () => {
-    editorRender(
+    renderWithProblemState(
       <SelectTypeWrapper selected="foo" onClose={mockOnClose}>
         <div />
       </SelectTypeWrapper>,
@@ -35,7 +39,7 @@ describe('SelectTypeWrapper', () => {
   });
 
   it('calls onClose when cancel button is clicked', () => {
-    editorRender(
+    renderWithProblemState(
       <SelectTypeWrapper selected="foo" onClose={mockOnClose}>
         <div />
       </SelectTypeWrapper>,
@@ -48,10 +52,11 @@ describe('SelectTypeWrapper', () => {
     const onSelectMock = jest.fn();
     jest.spyOn(hooks, 'onSelect').mockImplementation(onSelectMock);
 
-    editorRender(
+    renderWithProblemState(
       <SelectTypeWrapper selected="foo" onClose={mockOnClose}>
         <div />
       </SelectTypeWrapper>,
+      { problemState: { defaultSettings: { maxAttempts: 2 } } },
     );
     fireEvent.click(screen.getByRole('button', { name: 'Select' }));
     expect(hooks.onSelect).toHaveBeenCalledWith(
@@ -59,14 +64,31 @@ describe('SelectTypeWrapper', () => {
         selected: 'foo',
         updateField: expect.any(Function),
         setBlockTitle: expect.any(Function),
-        defaultSettings: expect.any(Object),
+        defaultSettings: { maxAttempts: 2 },
       }),
     );
     expect(onSelectMock).toHaveBeenCalled();
+    jest.mocked(hooks.onSelect).mockRestore();
+  });
+
+  it('applies the selected type to the problem and sets the block title', () => {
+    const { getProblemState } = renderWithProblemState(
+      <>
+        <SelectTypeWrapper selected={ProblemTypeKeys.NUMERIC} onClose={mockOnClose}>
+          <div />
+        </SelectTypeWrapper>
+        <BlockTitle />
+      </>,
+    );
+    expect(getProblemState().problemType).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    expect(getProblemState().problemType).toEqual(ProblemTypeKeys.NUMERIC);
+    expect(getProblemState().rawMarkdown).toEqual(ProblemTypes[ProblemTypeKeys.NUMERIC].markdownTemplate);
+    expect(screen.getByText(`title=${ProblemTypes[ProblemTypeKeys.NUMERIC].title}`)).toBeInTheDocument();
   });
 
   it('disables select button when selected is empty', () => {
-    editorRender(
+    renderWithProblemState(
       <SelectTypeWrapper selected="" onClose={mockOnClose}>
         <div />
       </SelectTypeWrapper>,
@@ -76,7 +98,7 @@ describe('SelectTypeWrapper', () => {
   });
 
   it('enables select button when selected is not empty', () => {
-    editorRender(
+    renderWithProblemState(
       <SelectTypeWrapper selected="bar" onClose={mockOnClose}>
         <div />
       </SelectTypeWrapper>,

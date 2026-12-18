@@ -1,15 +1,14 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Card } from '@openedx/paragon';
 import PropTypes from 'prop-types';
-import { thunkActions } from '@src/editors/data/redux';
 import BaseModal from '@src/editors/sharedComponents/BaseModal';
 import Button from '@src/editors/sharedComponents/Button';
 import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
 import messages from '../messages';
 import { handleConfirmEditorSwitch } from '../hooks';
 import { useProblemEditorContext } from '../../ProblemEditorContext';
+import { useProblemState } from '../../../../ProblemStateContext';
 
 const SwitchEditorCard = ({
   editorType,
@@ -17,7 +16,7 @@ const SwitchEditorCard = ({
 }) => {
   const intl = useIntl();
   const [isConfirmOpen, setConfirmOpen] = React.useState(false);
-  const dispatch = useDispatch();
+  const { switchEditor } = useProblemState();
   const { editorRef } = useProblemEditorContext();
   if (problemType === ProblemTypeKeys.ADVANCED) { return null; }
 
@@ -31,10 +30,9 @@ const SwitchEditorCard = ({
         title={intl.formatMessage(messages[`ConfirmSwitchMessageTitle-${editorType}`])}
         confirmAction={
           <Button
-            /* istanbul ignore next */
             onClick={() =>
               handleConfirmEditorSwitch({
-                switchEditor: () => dispatch(thunkActions.problem.switchEditor(editorType, editorRef)),
+                switchEditor: () => switchEditor(editorType, editorRef),
                 setConfirmOpen,
               })}
             variant="primary"

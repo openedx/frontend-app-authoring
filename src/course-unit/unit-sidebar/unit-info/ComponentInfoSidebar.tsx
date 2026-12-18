@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Tag } from '@openedx/paragon/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToggle } from '@openedx/paragon';
@@ -13,7 +12,7 @@ import { useIframe } from '@src/generic/hooks/context/hooks';
 import { messageTypes } from '@src/course-unit/constants';
 import { dispatchShowMoveXBlockModal } from '@src/course-unit/iframeEvents';
 import { LibraryReferenceCard } from '@src/generic/library-reference-card/LibraryReferenceCard';
-import { getCourseUnitData, getMovedXBlockParams } from '@src/course-unit/data/selectors';
+import { useCourseUnitContext } from '@src/course-unit/CourseUnitContext';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { courseOutlineQueryKeys } from '@src/course-outline/data/queryKeys';
 import { useCourseItemData } from '@src/course-outline/data/apiHooks';
@@ -23,10 +22,11 @@ import { useClipboard } from '@src/generic/clipboard';
 import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 import Loading from '@src/generic/Loading';
 import {
-  deleteUnitItemQuery,
-  duplicateUnitItemQuery,
-  fetchCourseVerticalChildrenData,
-} from '@src/course-unit/data/thunk';
+  useCourseUnitXBlockInfo,
+  useDeleteUnitItem,
+  useDuplicateUnitItem,
+  useReloadCourseUnit,
+} from '@src/course-unit/data/apiHooks';
 
 import { useUnitSidebarContext } from '../UnitSidebarContext';
 import messages from './messages';
@@ -38,10 +38,13 @@ export const ComponentInfoSidebar = () => {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { sendMessageToIframe } = useIframe();
   const { copyToClipboard } = useClipboard();
-  const unitData = useSelector(getCourseUnitData);
+  const { blockId = '' } = useParams();
+  const { data: unitData } = useCourseUnitXBlockInfo(blockId);
+  const deleteMutation = useDeleteUnitItem(blockId, { refetchChildren: false });
+  const duplicateMutation = useDuplicateUnitItem(blockId);
+  const reloadCourseUnit = useReloadCourseUnit(blockId);
   const { courseId } = useCourseAuthoringContext();
   const sectionId = unitData?.ancestorInfo?.ancestors?.find(
     (ancestor) => ancestor.category === 'chapter',
@@ -56,7 +59,7 @@ export const ComponentInfoSidebar = () => {
   const { mutateAsync: unlinkDownstream } = useUnlinkDownstream();
 
   const { data: componentItemData } = useCourseItemData(selectedComponentId ?? undefined);
-  const movedXBlockParams = useSelector(getMovedXBlockParams);
+  const { movedXBlockParams } = useCourseUnitContext();
 
   useEffect(() => {
     if (movedXBlockParams.isSuccess && movedXBlockParams.sourceLocator === selectedComponentId) {
@@ -90,29 +93,37 @@ export const ComponentInfoSidebar = () => {
     });
   };
 
-  const handleDuplicate = () => {
+  const handleDuplicate = async () => {
     if (selectedComponentId && unitData?.id) {
-      dispatch(duplicateUnitItemQuery(
-        unitData.id,
-        selectedComponentId,
-        (courseKey: string, locator: string) =>
-          sendMessageToIframe(
-            messageTypes.completeXBlockDuplicating,
-            { courseKey, locator },
-          ),
-      ));
+      // `mutateAsync()`, so that every duplicate tells the iframe about its copy (see
+      // `handleDuplicate` in `useCourseUnit()`).
+      let result: { courseKey: string; locator: string; };
+      try {
+        result = await duplicateMutation.mutateAsync(selectedComponentId);
+      } catch {
+        // The error alert shows the failure.
+        return;
+      }
+      sendMessageToIframe(
+        messageTypes.completeXBlockDuplicating,
+        { courseKey: result.courseKey, locator: result.locator },
+      );
     }
   };
 
   const handleDeleteSubmit = async () => {
     if (selectedComponentId && unitData?.id) {
-      // oxlint-disable-next-line typescript-eslint(await-thenable)
-      await dispatch(deleteUnitItemQuery(unitData.id, selectedComponentId, sendMessageToIframe));
+      try {
+        await deleteMutation.mutateAsync(selectedComponentId);
+        sendMessageToIframe(messageTypes.completeXBlockDeleting, { locator: selectedComponentId });
+      } catch {
+        // The error alert shows the failure.
+      }
       closeDeleteModal();
       setCurrentPageKey('info', null);
-      if (unitData?.id) {
-        dispatch(fetchCourseVerticalChildrenData(unitData.id, false));
-      }
+      // Load the children again from scratch, which also mounts the XBlock iframe again. The
+      // delete only refetches the unit's own data (`refetchChildren: false`).
+      void reloadCourseUnit('children');
     }
   };
 
@@ -126,9 +137,7 @@ export const ComponentInfoSidebar = () => {
           queryClient.invalidateQueries({
             queryKey: courseOutlineQueryKeys.courseItemId(selectedComponentId),
           });
-          if (unitData?.id) {
-            dispatch(fetchCourseVerticalChildrenData(unitData.id, false));
-          }
+          void reloadCourseUnit('children');
         },
       });
     }

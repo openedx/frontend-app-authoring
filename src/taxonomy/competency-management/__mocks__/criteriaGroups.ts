@@ -78,6 +78,7 @@ const withCounts = (tree: CompetencyCriteriaTree): CompetencyCriteriaGroupsRespo
   ...tree,
   criteriaCount: tree.criteria.length,
   totalCriteriaCount: tree.criteria.length,
+  archivedCourseKeys: [],
 });
 
 const rootGroup = group(500, null, null, 0);

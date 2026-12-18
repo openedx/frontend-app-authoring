@@ -7,24 +7,25 @@ import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { Card, Form, MailtoLink } from '@openedx/paragon';
 
 import { useFormik } from 'formik';
-import { useDispatch, useSelector } from 'react-redux';
 import * as Yup from 'yup';
 
-import { updateValidationStatus } from '../../../data/slice';
+import { useDiscussionsContext } from '@src/pages-and-resources/discussions/DiscussionsProvider';
+import { useDiscussionsProviders, useDiscussionsSettings } from '@src/pages-and-resources/discussions/data/apiHooks';
 import AppExternalLinks from '../shared/AppExternalLinks';
 import messages from './messages';
 import appMessages from '../../messages';
-import { useModel } from '../../../../../generic/model-store';
 
 ensureConfig(['SITE_NAME', 'SUPPORT_EMAIL'], 'LTI Config Form');
 
 const LtiConfigForm = ({ onSubmit, formRef }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
 
-  const { selectedAppId, piiConfig } = useSelector((state) => state.discussions);
-  const appConfig = useModel('appConfigs', selectedAppId);
-  const app = useModel('apps', selectedAppId);
+  const { courseId, selectedAppId, setHasValidationError } = useDiscussionsContext();
+  const { data: providers } = useDiscussionsProviders(courseId);
+  const { data: settings } = useDiscussionsSettings(courseId, selectedAppId);
+  const appConfig = settings?.appConfig;
+  const piiConfig = settings?.piiConfig ?? {};
+  const app = providers?.apps.find(({ id }) => id === selectedAppId);
   const providerName = intl.formatMessage(appMessages[`appName-${app?.id}`]);
   const ltiAppConfig = {
     consumerKey: appConfig?.consumerKey || '',
@@ -66,7 +67,7 @@ const LtiConfigForm = ({ onSubmit, formRef }) => {
   };
 
   useEffect(() => {
-    dispatch(updateValidationStatus({ hasError: Object.keys(errors).length > 0 }));
+    setHasValidationError(Object.keys(errors).length > 0);
   }, [errors]);
 
   return (

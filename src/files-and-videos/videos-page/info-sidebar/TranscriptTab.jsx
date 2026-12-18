@@ -5,7 +5,6 @@ import React, {
   useRef,
 } from 'react';
 import PropTypes from 'prop-types';
-import { useDispatch, useSelector } from 'react-redux';
 import { isEmpty } from 'lodash';
 import {
   Button,
@@ -31,12 +30,12 @@ import Transcript from './transcript-item';
 import LanguageSelect from './transcript-item/LanguageSelect';
 import { FileInput, useFileInput } from '../../generic';
 import {
-  deleteVideoTranscript,
-  downloadVideoTranscript,
-  resetErrors,
-  uploadVideoTranscript,
-} from '../data/thunks';
-import { RequestStatus } from '../../../data/constants';
+  useDeleteVideoTranscript,
+  useDownloadVideoTranscript,
+  useUploadVideoTranscript,
+  useVideosPageSettings,
+} from '../data/apiHooks';
+import { useVideosPageContext } from '../VideosPageContext';
 import messages from './messages';
 import { isValidSrt } from '../transcript-editor/srtUtils';
 
@@ -44,13 +43,19 @@ const TranscriptTab = ({
   video,
 }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const divRef = useRef(null);
-  const { transcriptStatus, errors } = useSelector(state => state.videos);
+  const { courseId } = useVideosPageContext();
+  const { data: pageSettings } = useVideosPageSettings(courseId);
+  const deleteTranscriptMutation = useDeleteVideoTranscript(courseId);
+  const downloadTranscriptMutation = useDownloadVideoTranscript();
+  const uploadTranscriptMutation = useUploadVideoTranscript(courseId);
+  // Errors of the transcript operations on this video.
+  const [transcriptErrors, setTranscriptErrors] = useState(/** @type {string[]} */ ([]));
+  const addTranscriptError = (message) => setTranscriptErrors((current) => [...current, message]);
   const {
     transcriptAvailableLanguages,
-    videoTranscriptSettings,
-  } = useSelector(state => state.videos.pageSettings);
+    videoTranscriptSettings = {},
+  } = pageSettings || {};
   const {
     transcriptDeleteHandlerUrl,
     transcriptUploadHandlerUrl,
@@ -68,7 +73,6 @@ const TranscriptTab = ({
   const [selectedFile, setSelectedFile] = useState(null);
   const [pendingFileName, setPendingFileName] = useState('');
   const [isSubmittingNewTranscript, setIsSubmittingNewTranscript] = useState(false);
-  const [isSubmittingReplace, setIsSubmittingReplace] = useState(false);
   const [showAddTranscriptError, setShowAddTranscriptError] = useState(false);
   const [showAddedToast, setShowAddedToast] = useState(false);
   const [invalidSrtFile, setInvalidSrtFile] = useState(false);
@@ -97,7 +101,7 @@ const TranscriptTab = ({
   });
 
   useEffect(() => {
-    dispatch(resetErrors({ errorType: 'transcript' }));
+    setTranscriptErrors([]);
     sortedTranscripts = getSortedTranscripts(languages, transcripts);
     setPreviousSelection(sortedTranscripts);
   }, [transcripts]);
@@ -110,40 +114,63 @@ const TranscriptTab = ({
     }
   }, [isAddingTranscript]);
 
-  useEffect(() => {
-    if (!isAddingTranscript || !isSubmittingNewTranscript) {
-      return;
+  const deleteTranscript = async (language) => {
+    try {
+      await deleteTranscriptMutation.mutateAsync({
+        language,
+        videoId: id,
+        apiUrl: transcriptDeleteHandlerUrl,
+      });
+    } catch {
+      addTranscriptError(`Failed to delete ${language} transcript.`);
     }
+  };
 
-    if (transcriptStatus === RequestStatus.SUCCESSFUL) {
-      setIsSubmittingNewTranscript(false);
-      setPendingFileName('');
-      setIsAddingTranscript(false);
-      setSelectedFile(null);
-      setShowAddTranscriptError(false);
+  const downloadTranscript = async (language) => {
+    const filename = `${displayName}-${language}.srt`;
+    try {
+      await downloadTranscriptMutation.mutateAsync({
+        filename,
+        language,
+        videoId: id,
+        apiUrl: transcriptDownloadHandlerUrl,
+      });
+    } catch {
+      addTranscriptError(`Failed to download ${filename}.`);
+    }
+  };
+
+  const uploadTranscript = async (language, transcriptNewLanguage, file) => {
+    const isReplacement = !isEmpty(language);
+    try {
+      await uploadTranscriptMutation.mutateAsync({
+        language,
+        videoId: id,
+        apiUrl: transcriptUploadHandlerUrl,
+        newLanguage: transcriptNewLanguage,
+        file,
+      });
+      if (!isReplacement) {
+        setIsSubmittingNewTranscript(false);
+        setPendingFileName('');
+        setIsAddingTranscript(false);
+        setSelectedFile(null);
+        setShowAddTranscriptError(false);
+      }
       setShowAddedToast(true);
+    } catch (error) {
+      const defaultMessage = isReplacement
+        ? `Failed to replace ${language} with ${transcriptNewLanguage}.`
+        : `Failed to add ${transcriptNewLanguage}.`;
+      addTranscriptError(error.response?.data?.error || defaultMessage);
+      if (!isReplacement) {
+        setIsSubmittingNewTranscript(false);
+        setPendingFileName('');
+        setSelectedFile(null);
+        setShowAddTranscriptError(true);
+      }
     }
-
-    if (transcriptStatus === RequestStatus.FAILED) {
-      setIsSubmittingNewTranscript(false);
-      setPendingFileName('');
-      setSelectedFile(null);
-      setShowAddTranscriptError(true);
-    }
-  }, [isAddingTranscript, isSubmittingNewTranscript, transcriptStatus]);
-
-  useEffect(() => {
-    if (!isSubmittingReplace) {
-      return;
-    }
-    if (transcriptStatus === RequestStatus.SUCCESSFUL) {
-      setIsSubmittingReplace(false);
-      setShowAddedToast(true);
-    }
-    if (transcriptStatus === RequestStatus.FAILED) {
-      setIsSubmittingReplace(false);
-    }
-  }, [isSubmittingReplace, transcriptStatus]);
+  };
 
   const handleTranscript = (data, actionType) => {
     const {
@@ -151,7 +178,7 @@ const TranscriptTab = ({
       newLanguage: transcriptNewLanguage,
       file,
     } = data;
-    dispatch(resetErrors({ errorType: 'transcript' }));
+    setTranscriptErrors([]);
     switch (actionType) {
       case 'delete':
         /* istanbul ignore if -- legacy empty-row path; the add form no longer creates empty rows */
@@ -160,34 +187,17 @@ const TranscriptTab = ({
           updatedSelection.shift();
           setPreviousSelection(updatedSelection);
         } else {
-          dispatch(deleteVideoTranscript({
-            language,
-            videoId: id,
-            apiUrl: transcriptDeleteHandlerUrl,
-            transcripts,
-          }));
+          // eslint-disable-next-line @typescript-eslint/no-floating-promises
+          deleteTranscript(language);
         }
         break;
       case 'download':
-        dispatch(downloadVideoTranscript({
-          filename: `${displayName}-${language}.srt`,
-          language,
-          videoId: id,
-          apiUrl: transcriptDownloadHandlerUrl,
-        }));
+        // eslint-disable-next-line @typescript-eslint/no-floating-promises
+        downloadTranscript(language);
         break;
       case 'upload':
-        if (!isEmpty(language)) {
-          setIsSubmittingReplace(true);
-        }
-        dispatch(uploadVideoTranscript({
-          language,
-          videoId: id,
-          apiUrl: transcriptUploadHandlerUrl,
-          newLanguage: transcriptNewLanguage,
-          file,
-          transcripts,
-        }));
+        // eslint-disable-next-line @typescript-eslint/no-floating-promises
+        uploadTranscript(language, transcriptNewLanguage, file);
         break;
       /* istanbul ignore next */
       default:
@@ -218,10 +228,10 @@ const TranscriptTab = ({
       <div ref={divRef} style={{ overflowY: 'auto' }} className="px-1 py-2">
         <ErrorAlert
           hideHeading={false}
-          isError={!isAddingTranscript && transcriptStatus === RequestStatus.FAILED && !isEmpty(errors.transcript)}
+          isError={!isAddingTranscript && !isEmpty(transcriptErrors)}
         >
           <ul className="p-0">
-            {errors.transcript.map(message => (
+            {transcriptErrors.map(message => (
               <li key={`transcript-error-${message}`} style={{ listStyle: 'none' }}>
                 {intl.formatMessage(messages.errorAlertMessage, { message })}
               </li>

@@ -75,7 +75,6 @@ const TinyMceWidget = ({
           editorRef={editorRef}
           images={imagesRef}
           editorType={editorType}
-          lmsEndpointUrl={getConfig().LMS_BASE_URL}
           isLibrary
           {...imageSelection}
         />
@@ -120,8 +119,6 @@ TinyMceWidget.defaultProps = {
   isLibrary: null,
   editorType: null,
   editorRef: null,
-  lmsEndpointUrl: '',
-  studioEndpointUrl: '',
   images: null,
   id: null,
   disabled: false,
@@ -136,8 +133,6 @@ TinyMceWidget.propTypes = {
   isLibrary: PropTypes.bool,
   images: PropTypes.shape({}),
   editorRef: PropTypes.shape({}),
-  lmsEndpointUrl: PropTypes.string,
-  studioEndpointUrl: PropTypes.string,
   id: PropTypes.string,
   disabled: PropTypes.bool,
   editorContentHtml: PropTypes.string,

@@ -1,7 +1,12 @@
+import type React from 'react';
 import { useState, createContext } from 'react';
-import { thunkActions } from '../../data/redux';
 
-import { StrictDict } from '../../utils';
+import { StrictDict } from '@src/editors/utils';
+import {
+  type VideoSettings,
+  type VideoState,
+  videoSettings,
+} from './data/videoState';
 
 type ErrRecord = Record<string, string>;
 type ErrCategory = [errors: ErrRecord, setter: (newErrors: ErrRecord) => void];
@@ -64,6 +69,11 @@ export const errorsHook = (): { error: ErrorContextData; validateEntry: () => bo
   };
 };
 
-export const fetchVideoContent = () => ({ dispatch }) => (
-  dispatch(thunkActions.video.saveVideoData())
+/**
+ * The `getContent` for `EditorContainer`: returns the video settings to save, built from the latest state that
+ * `VideoEditorProvider` keeps in `stateRef`. Before the state has loaded it returns null, which `EditorContainer`
+ * does not save: saving then would replace the video with an empty one.
+ */
+export const fetchVideoContent = (stateRef: React.RefObject<VideoState | null>) => (): VideoSettings | null => (
+  stateRef.current ? videoSettings(stateRef.current) : null
 );

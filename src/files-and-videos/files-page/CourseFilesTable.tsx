@@ -1,20 +1,19 @@
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { CheckboxFilter } from '@openedx/paragon';
 import { AgreementGated, UPLOAD_FILE_MAX_SIZE } from '@src/constants';
+import { RequestStatus } from '@src/data/constants';
 import {
-  addAssetFile,
-  deleteAssetFile,
-  fetchAssetDownload,
-  getUsagePaths,
-  resetErrors,
-  updateAssetLock,
-  updateAssetOrder,
-  validateAssetFiles,
-} from '@src/files-and-videos/files-page/data/thunks';
+  type CourseAsset,
+  useAssetUsagePaths,
+  useCourseAssets,
+  useInvalidateAssetUsagePaths,
+} from '@src/files-and-videos/files-page/data/apiHooks';
 import FileInfoModalSidebar from '@src/files-and-videos/files-page/FileInfoModalSidebar';
+import { useFilesPageContext } from '@src/files-and-videos/files-page/FilesPageContext';
 import FileThumbnail from '@src/files-and-videos/files-page/FileThumbnail';
 import FileValidationModal from '@src/files-and-videos/files-page/FileValidationModal';
 import messages from '@src/files-and-videos/files-page/messages';
+import { getAssetsLoadingStatus } from '@src/files-and-videos/files-page/requestStatus';
 import {
   AccessColumn,
   ActiveColumn,
@@ -22,25 +21,72 @@ import {
   ThumbnailColumn,
 } from '@src/files-and-videos/generic';
 import { GatedComponentWrapper } from '@src/generic/agreement-gated-feature';
-import { useModels } from '@src/generic/model-store';
-import { DeprecatedReduxState } from '@src/store';
 import { getFileSizeToClosestByte } from '@src/utils';
-import React from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getFilesPermissions } from '@src/authz/permissionHelpers';
 
+/**
+ * Puts the files in the order the user sorted them in. Files that were not there when they
+ * sorted keep their place relative to the sorted ones: new uploads, which arrive at the top of
+ * the list, come first, and files from pages that were still loading come last.
+ */
+const applyFileOrder = (assets: CourseAsset[], fileOrder: string[] | null): CourseAsset[] => {
+  if (!fileOrder) {
+    return assets;
+  }
+  const sortedIds = new Set(fileOrder);
+  const assetsById = new Map(assets.map(asset => [asset.id, asset]));
+  const leading: CourseAsset[] = [];
+  const trailing: CourseAsset[] = [];
+  let seenSorted = false;
+  assets.forEach(asset => {
+    if (sortedIds.has(asset.id)) {
+      seenSorted = true;
+    } else if (seenSorted) {
+      trailing.push(asset);
+    } else {
+      leading.push(asset);
+    }
+  });
+  const sorted = fileOrder.flatMap(id => {
+    const asset = assetsById.get(id);
+    return asset ? [asset] : [];
+  });
+  return [...leading, ...sorted, ...trailing];
+};
+
 export const CourseFilesTable = () => {
   const intl = useIntl();
   const { courseId } = useParams() as { courseId: string; };
-  const dispatch = useDispatch();
   const {
-    assetIds,
-    loadingStatus,
-    usageStatus: usagePathStatus,
-    errors: errorMessages,
-  } = useSelector((state: DeprecatedReduxState) => state.assets);
+    addFiles,
+    overwriteFiles,
+    deleteFile,
+    lockFile,
+    downloadFiles,
+    resetErrors,
+  } = useFilesPageContext();
+
+  const assetsQuery = useCourseAssets(courseId);
+  const loadingStatus = getAssetsLoadingStatus(assetsQuery);
+  // The order the user sorted the files in, as a list of ids. Until they sort, the files keep the order Studio sent.
+  const [fileOrder, setFileOrder] = useState<string[] | null>(null);
+
+  // The file whose details are open, for its usage paths.
+  const [usageAsset, setUsageAsset] = useState<{ id: string; displayName: string; } | null>(null);
+  const usageQuery = useAssetUsagePaths(courseId, usageAsset?.id);
+  const invalidateUsagePaths = useInvalidateAssetUsagePaths(courseId);
+  let usagePathStatus: string = RequestStatus.SUCCESSFUL;
+  if (usageQuery.isFetching || usageQuery.isPending) {
+    usagePathStatus = RequestStatus.IN_PROGRESS;
+  } else if (usageQuery.isError) {
+    usagePathStatus = RequestStatus.FAILED;
+  }
+  const usageErrorMessages = usageQuery.isError && usageAsset
+    ? [`Failed to get usage metrics for ${usageAsset.displayName}.`]
+    : [];
 
   const {
     canCreateFiles,
@@ -48,29 +94,22 @@ export const CourseFilesTable = () => {
     canEditFiles,
   } = useCourseUserPermissions(courseId, getFilesPermissions(courseId));
 
-  const handleErrorReset = (error) => dispatch(resetErrors(error));
-  const handleDeleteFile = (id) => dispatch(deleteAssetFile(courseId, id));
-  const handleDownloadFile = (selectedRows) =>
-    dispatch(fetchAssetDownload({
-      selectedRows,
-      courseId,
-    }));
-  const handleAddFile = (files) => {
-    handleErrorReset({ errorType: 'add' });
-    dispatch(validateAssetFiles(courseId, files));
-  };
+  // The usage paths are derived from a query, so there is nothing to reset for them.
+  const handleErrorReset = ({ errorType }) => resetErrors(errorType);
+  const handleDeleteFile = (id) => deleteFile(id);
+  const handleDownloadFile = (selectedRows) => downloadFiles(selectedRows);
+  const handleAddFile = (files) => addFiles(files);
   const handleFileOverwrite = (close, files) => {
-    Object.values(files).forEach(file => dispatch(addAssetFile(courseId, file, true)));
+    overwriteFiles(files);
     close();
   };
-  const handleLockFile = (fileId, locked) => {
-    handleErrorReset({ errorType: 'lock' });
-    dispatch(updateAssetLock({ courseId, assetId: fileId, locked }));
+  const handleLockFile = (fileId, locked) => lockFile(fileId, locked);
+  const handleUsagePaths = (asset) => {
+    // Studio is asked again every time the details of a file are opened.
+    void invalidateUsagePaths(asset.id);
+    setUsageAsset({ id: asset.id, displayName: asset.displayName });
   };
-  const handleUsagePaths = (asset) => dispatch(getUsagePaths({ asset, courseId }));
-  const handleFileOrder = ({ newFileIdOrder }) => {
-    dispatch(updateAssetOrder(courseId, newFileIdOrder));
-  };
+  const handleFileOrder = ({ newFileIdOrder }) => setFileOrder(newFileIdOrder);
 
   const thumbnailPreview = (props) => FileThumbnail(props);
   const infoModalSidebar = (asset) =>
@@ -80,12 +119,17 @@ export const CourseFilesTable = () => {
       canLockFile: canEditFiles,
     });
 
-  const assets = useModels('assets', assetIds);
+  // `useAssetUsagePaths()` writes the usage it fetches into the list, so the files carry it.
+  const assets = useMemo(
+    () => applyFileOrder(assetsQuery.data ?? [], fileOrder),
+    [assetsQuery.data, fileOrder],
+  );
+
   const data = {
-    fileIds: assetIds,
+    fileIds: assets.map(asset => asset.id),
     loadingStatus,
     usagePathStatus,
-    usageErrorMessages: errorMessages.usageMetrics,
+    usageErrorMessages,
     fileType: 'file',
   };
   const maxFileSize = UPLOAD_FILE_MAX_SIZE;

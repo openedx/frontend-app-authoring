@@ -6,7 +6,7 @@ import messages from './messages';
 
 import CoursesFilterMenu from '../courses-filter-menu';
 
-const CoursesOrderFilterMenu = ({ onItemMenuSelected }) => {
+const CoursesOrderFilterMenu = ({ onItemMenuSelected, selectedValue }) => {
   const intl = useIntl();
 
   const courseOrders = useMemo(
@@ -44,13 +44,18 @@ const CoursesOrderFilterMenu = ({ onItemMenuSelected }) => {
       id="dropdown-toggle-courses-order-menu"
       menuItems={courseOrders}
       onItemMenuSelected={handleCourseTypeSelected}
-      defaultItemSelectedText={intl.formatMessage(messages.coursesOrderFilterMenuAscendantCurses)}
+      selectedValue={selectedValue}
     />
   );
 };
 
+CoursesOrderFilterMenu.defaultProps = {
+  selectedValue: 'azCourses',
+};
+
 CoursesOrderFilterMenu.propTypes = {
   onItemMenuSelected: PropTypes.func.isRequired,
+  selectedValue: PropTypes.string,
 };
 
 export default CoursesOrderFilterMenu;

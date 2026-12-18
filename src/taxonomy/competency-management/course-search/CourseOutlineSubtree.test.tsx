@@ -1,14 +1,21 @@
 import { buildOutlineIndex } from '@src/course-outline/__mocks__';
 import { getCourseOutlineIndexApiUrl } from '@src/course-outline/data';
 import {
+  fireEvent,
   initializeMocks,
   render,
   screen,
   userEvent,
+  waitFor,
   within,
 } from '@src/testUtils';
-import { MockCompetencyAssociationsProvider } from '../__mocks__';
-import type { MockCompetencyAssociationsOverrides } from '../__mocks__';
+import {
+  criterion,
+  MockCompetencyAssociationsProvider,
+  singleGroupResponse,
+} from '@src/taxonomy/competency-management/__mocks__';
+import type { MockCompetencyAssociationsOverrides } from '@src/taxonomy/competency-management/__mocks__';
+import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import { buildCompetencyCriteriaGroupsIndex } from '../utils';
 import CourseOutlineSubtree from './CourseOutlineSubtree';
 
@@ -237,7 +244,7 @@ describe('<CourseOutlineSubtree />', () => {
 
       expect(screen.getAllByText('Associated')).toHaveLength(1);
       expect(screen.getByText('Competency ID: EXT-042')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Subsection 1A/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Associate .* Subsection 1A/ })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Associate EXT-042 with Subsection 2A (graded)' }))
         .toBeInTheDocument();
     });
@@ -351,13 +358,401 @@ describe('<CourseOutlineSubtree />', () => {
       expect(associateSubsection).not.toHaveBeenCalled();
     });
 
-    it('disables the add button while a group delete is in flight', async () => {
+    it('renders an associated row on an editable course with a remove button in its pill', async () => {
+      const user = userEvent.setup();
+      const requestRemoval = jest.fn();
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
-      renderSubtreeWithAssociations({ isDeletingGroup: true, competencyExternalId: 'EXT-042' });
+      renderSubtreeWithAssociations({
+        associatedObjectIds: new Set(['sub-1a']),
+        groupsIndex: buildCompetencyCriteriaGroupsIndex({
+          groups: singleGroupResponse.groups,
+          criteria: [criterion(77, 'sub-1a', 10)],
+        }),
+        requestRemoval,
+      });
+      await expandFirstSection();
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Remove the association with Subsection 1A (graded)' }),
+      );
+
+      expect(requestRemoval).toHaveBeenCalledWith({
+        kind: RemovalTargetKind.Criterion,
+        criterionId: 77,
+        returnFocusTo: 'subsection',
+      });
+    });
+
+    it('renders no remove button when the course cannot be edited', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({ associatedObjectIds: new Set(['sub-1a']), canEditCourse: () => false });
+      await expandFirstSection();
+
+      expect(await screen.findByText('Associated')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Remove the association/ })).not.toBeInTheDocument();
+    });
+
+    it('disables the remove button while a delete is in flight', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        associatedObjectIds: new Set(['sub-1a']),
+        isDeletingGroupOrRuleBoxOrCriterion: true,
+      });
+      await expandFirstSection();
+
+      expect(await screen.findByRole('button', { name: 'Remove the association with Subsection 1A (graded)' }))
+        .toBeDisabled();
+    });
+
+    it('disables the remove button while an association is being created', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({ associatedObjectIds: new Set(['sub-1a']), isAssociating: true });
+      await expandFirstSection();
+
+      expect(await screen.findByRole('button', { name: 'Remove the association with Subsection 1A (graded)' }))
+        .toBeDisabled();
+    });
+
+    it('leaves a subsection keyboard request unconsumed while a delete is in flight', async () => {
+      const consumeKeyboardFocusRequest = jest.fn();
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        associatedObjectIds: new Set(['sub-1a']),
+        isDeletingGroupOrRuleBoxOrCriterion: true,
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
+        consumeKeyboardFocusRequest,
+      });
+      await expandFirstSection();
+
+      expect(await screen.findByRole('button', { name: 'Remove the association with Subsection 1A (graded)' }))
+        .not.toHaveFocus();
+      expect(consumeKeyboardFocusRequest).not.toHaveBeenCalled();
+    });
+
+    it('focuses the remove button on a matching keyboard request while the row is still associated', async () => {
+      const consumeKeyboardFocusRequest = jest.fn();
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        associatedObjectIds: new Set(['sub-1a']),
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
+        consumeKeyboardFocusRequest,
+      });
+      await expandFirstSection();
+
+      const removeButton = await screen.findByRole('button', {
+        name: 'Remove the association with Subsection 1A (graded)',
+      });
+      await waitFor(() => expect(removeButton).toHaveFocus());
+      expect(consumeKeyboardFocusRequest).toHaveBeenCalled();
+    });
+
+    it('takes DOM focus on a matching subsection keyboard request, then consumes it', async () => {
+      const consumeKeyboardFocusRequest = jest.fn();
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
+        consumeKeyboardFocusRequest,
+        competencyExternalId: 'EXT-042',
+      });
+      await expandFirstSection();
+
+      const associateButton = await screen.findByRole('button', {
+        name: 'Associate EXT-042 with Subsection 1A (graded)',
+      });
+      await waitFor(() => expect(associateButton).toHaveFocus());
+      expect(consumeKeyboardFocusRequest).toHaveBeenCalled();
+    });
+
+    it('disables the add button while a delete is in flight', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({ isDeletingGroupOrRuleBoxOrCriterion: true, competencyExternalId: 'EXT-042' });
       await expandFirstSection();
 
       expect(await screen.findByRole('button', { name: 'Associate EXT-042 with Subsection 1A (graded)' }))
         .toBeDisabled();
+    });
+  });
+
+  describe('in a course blocked by an ancestor or descendant competency', () => {
+    const otherCourseId = 'course-v1:OrgX+CS999+2024';
+    const conflictTooltip = 'Already associated with Critical Thinking in this course';
+    const blockedIn = (blockedCourseId: string) => (id: string) => (
+      id === blockedCourseId ? 'Critical Thinking' : undefined
+    );
+    const associateLabel = (subsection: string, externalId = 'EXT-042') => (
+      `Associate ${externalId} with ${subsection}`
+    );
+    const expandBothSections = async () => {
+      const user = userEvent.setup();
+      const expandButtons = await screen.findAllByRole('button', { name: 'Expand' });
+      await user.click(expandButtons[0]);
+      await user.click(screen.getByRole('button', { name: 'Expand' }));
+      return user;
+    };
+
+    it('disables every associate button and names the conflicting competency in a tooltip', async () => {
+      const associateSubsection = jest.fn();
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        associateSubsection,
+        conflictingCompetencyName: blockedIn(courseId),
+        competencyExternalId: 'EXT-042',
+      });
+      const user = await expandBothSections();
+
+      const buttonA = screen.getByRole('button', { name: associateLabel('Subsection 1A (graded)') });
+      const buttonB = screen.getByRole('button', { name: associateLabel('Subsection 2A (graded)') });
+      expect(buttonA).toHaveAttribute('aria-disabled', 'true');
+      expect(buttonB).toHaveAttribute('aria-disabled', 'true');
+      expect(buttonA).toHaveAccessibleDescription(conflictTooltip);
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+      await user.click(buttonA);
+      expect(associateSubsection).not.toHaveBeenCalled();
+
+      await user.hover(buttonA);
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip).toHaveTextContent(conflictTooltip);
+      expect(buttonA).toHaveAccessibleDescription(conflictTooltip);
+    });
+
+    it('shows the tooltip when the associate button takes keyboard focus', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        conflictingCompetencyName: blockedIn(courseId),
+        competencyExternalId: 'EXT-042',
+      });
+      await expandFirstSection();
+
+      // Focus is on the section's disclosure button, so the next stop is the first associate button.
+      await userEvent.setup().tab();
+
+      expect(screen.getByRole('button', { name: associateLabel('Subsection 1A (graded)') })).toHaveFocus();
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+    });
+
+    describe('dismissing the conflict tooltip', () => {
+      let user: ReturnType<typeof userEvent.setup>;
+      let associateSubsection: jest.Mock;
+      let button: HTMLElement;
+
+      beforeEach(async () => {
+        axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+        associateSubsection = jest.fn();
+        renderSubtreeWithAssociations({
+          associateSubsection,
+          conflictingCompetencyName: blockedIn(courseId),
+          competencyExternalId: 'EXT-042',
+        });
+        await expandFirstSection();
+        user = userEvent.setup();
+        button = screen.getByRole('button', { name: associateLabel('Subsection 1A (graded)') });
+      });
+
+      it('closes with Escape, keeps focus on the pill and keeps the description', async () => {
+        await user.tab();
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+
+        await user.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+        expect(button).toHaveFocus();
+        expect(button).toHaveAccessibleDescription(conflictTooltip);
+      });
+
+      it('closes a tooltip opened by hover with Escape and keeps it closed while the pointer stays', async () => {
+        await user.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+        expect(button).not.toHaveFocus();
+
+        await user.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+        // user-event's pointer doesn't set `relatedTarget`, which `OverlayTrigger` reads to ignore moves within the button.
+        const child = button.firstElementChild as HTMLElement;
+        fireEvent.mouseOut(button, { relatedTarget: child });
+        fireEvent.mouseOver(child, { relatedTarget: button });
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        fireEvent.mouseOut(child, { relatedTarget: button });
+        fireEvent.mouseOver(button, { relatedTarget: child });
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(button).toHaveAccessibleDescription(conflictTooltip);
+      });
+
+      it('closes a hover-opened tooltip with Escape while focus is in an element that stops the key press', async () => {
+        render(
+          <div role="presentation" onKeyDown={(event) => event.stopPropagation()}>
+            <input aria-label="Other field" />
+          </div>,
+        );
+        await user.click(screen.getByRole('textbox', { name: 'Other field' }));
+        await user.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+
+        await user.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+      });
+
+      it('opens again after Escape once the pointer leaves and returns', async () => {
+        await user.hover(button);
+        await screen.findByRole('tooltip');
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+        await user.unhover(button);
+        await user.hover(button);
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+      });
+
+      it('opens again after Escape once focus leaves and returns', async () => {
+        await user.tab();
+        await screen.findByRole('tooltip');
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+        await user.tab({ shift: true });
+        expect(button).not.toHaveFocus();
+        await user.tab();
+
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+      });
+
+      it('keeps the tooltip open and associates nothing on Enter and Space', async () => {
+        await user.tab();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+
+        await user.keyboard('{Enter}');
+        await user.keyboard(' ');
+
+        expect(screen.getByRole('tooltip')).toHaveTextContent(conflictTooltip);
+        expect(button).toHaveFocus();
+        expect(associateSubsection).not.toHaveBeenCalled();
+      });
+    });
+
+    it('shows the competency ID in the blocked button, without the divider or the action icon', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        conflictingCompetencyName: blockedIn(courseId),
+        competencyExternalId: 'EXT-042',
+      });
+      await expandFirstSection();
+
+      const button = await screen.findByRole('button', { name: associateLabel('Subsection 1A (graded)') });
+      expect(within(button).getByText('EXT-042')).toHaveAttribute('aria-hidden', 'true');
+      expect(button.querySelector('.course-search-browse__subsection-pill-divider')).toBeNull();
+      expect(button.querySelector('svg:not([aria-hidden])')).toBeNull();
+      expect(button.querySelectorAll('svg')).toHaveLength(1);
+    });
+
+    it('keeps the normal applied pill on an associated row in a blocked course', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        associatedObjectIds: new Set(['sub-1a']),
+        conflictingCompetencyName: blockedIn(courseId),
+        competencyExternalId: 'EXT-042',
+      });
+      await expandFirstSection();
+
+      expect(await screen.findByText('Subsection 1A (graded)')).toBeInTheDocument();
+      expect(screen.getByText('Associated')).toHaveClass('sr-only');
+      expect(screen.queryByRole('button', { name: /Associate/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('keeps the remove button working on an associated row in a blocked course', async () => {
+      const requestRemoval = jest.fn();
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        associatedObjectIds: new Set(['sub-1a']),
+        groupsIndex: buildCompetencyCriteriaGroupsIndex({
+          groups: singleGroupResponse.groups,
+          criteria: [criterion(77, 'sub-1a', 10)],
+        }),
+        conflictingCompetencyName: blockedIn(courseId),
+        requestRemoval,
+      });
+      await expandFirstSection();
+
+      const removeButton = await screen.findByRole('button', {
+        name: 'Remove the association with Subsection 1A (graded)',
+      });
+      expect(removeButton).toBeEnabled();
+      await userEvent.setup().click(removeButton);
+
+      expect(requestRemoval).toHaveBeenCalledWith({
+        kind: RemovalTargetKind.Criterion,
+        criterionId: 77,
+        returnFocusTo: 'subsection',
+      });
+    });
+
+    it('focuses the associate button of a blocked course after a remove, then consumes the request', async () => {
+      const consumeKeyboardFocusRequest = jest.fn();
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        conflictingCompetencyName: blockedIn(courseId),
+        competencyExternalId: 'EXT-042',
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
+        consumeKeyboardFocusRequest,
+      });
+      await expandFirstSection();
+
+      expect(await screen.findByRole('button', { name: associateLabel('Subsection 1A (graded)') })).toHaveFocus();
+      expect(consumeKeyboardFocusRequest).toHaveBeenCalled();
+    });
+
+    it('gives the blocked button its reason as a description when the competency has no external ID', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({ competencyExternalId: null, conflictingCompetencyName: blockedIn(courseId) });
+      await expandFirstSection();
+
+      const button = await screen.findByRole('button', {
+        name: 'Associate this competency with Subsection 1A (graded)',
+      });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAccessibleDescription(conflictTooltip);
+    });
+
+    it('leaves the add pill in place, with no tooltip, when only a different course is blocked', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({
+        conflictingCompetencyName: blockedIn(otherCourseId),
+        competencyExternalId: 'EXT-042',
+      });
+      await expandFirstSection();
+
+      const button = await screen.findByRole('button', { name: 'Associate EXT-042 with Subsection 1A (graded)' });
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('aria-disabled', 'true');
+      expect(button).not.toHaveAccessibleDescription();
+    });
+
+    it('hides the control instead of marking it blocked when the course is not writable', async () => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({ canEditCourse: () => false, conflictingCompetencyName: blockedIn(courseId) });
+      await expandFirstSection();
+
+      expect(await screen.findByText('Subsection 1A (graded)')).toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Associate/ })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['pending' as const],
+      ['error' as const],
+    ])('fails open, with no blocked marking, while the status is %s', async (status) => {
+      axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+      renderSubtreeWithAssociations({ status, conflictingCompetencyName: blockedIn(courseId) });
+      await expandFirstSection();
+
+      expect(await screen.findByText('Subsection 1A (graded)')).toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Associate/ })).not.toBeInTheDocument();
     });
   });
 });

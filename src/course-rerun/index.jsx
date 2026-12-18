@@ -1,5 +1,4 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
 import {
   Container,
   Layout,
@@ -13,9 +12,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import Header from '../header';
 import Loading from '../generic/Loading';
-import { getLoadingStatuses } from '../generic/data/selectors';
 import InternetConnectionAlert from '../generic/internet-connection-alert';
-import { RequestStatus } from '../data/constants';
 import CourseRerunForm from './course-rerun-form';
 import CourseRerunSideBar from './course-rerun-sidebar';
 import messages from './messages';
@@ -27,13 +24,14 @@ const CourseRerun = () => {
   const {
     intl,
     displayName,
-    savingStatus,
+    isLoadingOrganizations,
+    isSaving,
+    isSavingFailed,
     initialFormValues,
     originalCourseData,
   } = useCourseRerun(courseId);
-  const { organizationLoadingStatus } = useSelector(getLoadingStatuses);
 
-  if (organizationLoadingStatus === RequestStatus.IN_PROGRESS) {
+  if (isLoadingOrganizations) {
     return <Loading />;
   }
 
@@ -85,8 +83,8 @@ const CourseRerun = () => {
       </Container>
       <div className="alert-toast">
         <InternetConnectionAlert
-          isFailed={savingStatus === RequestStatus.FAILED}
-          isQueryPending={savingStatus === RequestStatus.PENDING}
+          isFailed={isSavingFailed}
+          isQueryPending={isSaving}
         />
       </div>
       <StudioFooterSlot />

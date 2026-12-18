@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet';
 import type { MessageDescriptor } from 'react-intl';
 import {
   Alert,
@@ -29,7 +29,6 @@ import { getLibraryId } from '@src/generic/key-utils';
 import { CourseAuthoringUnitSidebarSlot } from '../plugin-slots/CourseAuthoringUnitSidebarSlot';
 
 import SubHeader from '../generic/sub-header/SubHeader';
-import { RequestStatus } from '../data/constants';
 import getPageHeadTitle from '../generic/utils';
 import AlertMessage from '../generic/alert-message';
 import { PasteComponent } from '../generic/clipboard';
@@ -41,6 +40,7 @@ import HeaderTitle from './header-title/HeaderTitle';
 import Breadcrumbs from './breadcrumbs/Breadcrumbs';
 import Sequence from './course-sequence';
 import { useCourseUnit, useHandleCreateNewCourseXBlock, useScrollToLastPosition } from './hooks';
+import { CourseUnitProvider } from './CourseUnitContext';
 import messages from './messages';
 import { PasteNotificationAlert } from './clipboard';
 import XBlockContainerIframe from './xblock-container-iframe';
@@ -164,21 +164,10 @@ const StatusBar = ({ courseUnit }: { courseUnit: any; }) => {
   );
 };
 
-const CourseUnit = () => {
+const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: string; }) => {
   const intl = useIntl();
-  const { blockId } = useParams();
-  const { courseId, canEditCourseContent } = useCourseAuthoringContext();
+  const { canEditCourseContent } = useCourseAuthoringContext();
   const urls = useHelpUrls(['syncLibraryUpdates']);
-
-  if (courseId === undefined) {
-    // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
-    throw new Error('Error: route is missing courseId.');
-  }
-
-  if (blockId === undefined) {
-    // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
-    throw new Error('Error: route is missing blockId.');
-  }
 
   const {
     courseUnit,
@@ -186,9 +175,9 @@ const CourseUnit = () => {
     sequenceId,
     unitTitle,
     unitCategory,
-    errorMessage,
-    sequenceStatus,
-    savingStatus,
+    isLoadingFailed,
+    isSavingFailed,
+    savingErrorMessage,
     isTitleEditFormOpen,
     isUnitVerticalType,
     isUnitLegacyLibraryType,
@@ -230,17 +219,13 @@ const CourseUnit = () => {
   }, !!upstreamLibraryId);
   const canViewUpstreamLibrary = !!libraryPermissions?.canViewLibrary;
 
-  useEffect(() => {
-    document.title = getPageHeadTitle('', unitTitle);
-  }, [unitTitle]);
-
   useScrollToLastPosition();
 
   if (isLoading) {
     return <Loading />;
   }
 
-  if (sequenceStatus === RequestStatus.FAILED) {
+  if (isLoadingFailed) {
     return (
       <Container size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
@@ -251,6 +236,9 @@ const CourseUnit = () => {
   return (
     <UnitSidebarProvider readOnly={readOnly}>
       <UnitSidebarPagesProvider>
+        <Helmet>
+          <title>{getPageHeadTitle('', unitTitle)}</title>
+        </Helmet>
         <Container fluid className="course-unit px-4">
           <section className="course-unit-container mb-4 mt-5">
             <TransitionReplace>
@@ -324,6 +312,7 @@ const CourseUnit = () => {
               breadcrumbs={
                 <Breadcrumbs
                   courseId={courseId}
+                  unitId={blockId}
                   parentUnitId={sequenceId}
                 />
               }
@@ -421,12 +410,33 @@ const CourseUnit = () => {
         </Container>
         <div className="alert-toast">
           <SavingErrorAlert
-            isQueryFailed={savingStatus === RequestStatus.FAILED}
-            errorMessage={errorMessage}
+            isQueryFailed={isSavingFailed}
+            errorMessage={savingErrorMessage}
           />
         </div>
       </UnitSidebarPagesProvider>
     </UnitSidebarProvider>
+  );
+};
+
+const CourseUnit = () => {
+  const { blockId } = useParams();
+  const { courseId } = useCourseAuthoringContext();
+
+  if (courseId === undefined) {
+    // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
+    throw new Error('Error: route is missing courseId.');
+  }
+
+  if (blockId === undefined) {
+    // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
+    throw new Error('Error: route is missing blockId.');
+  }
+
+  return (
+    <CourseUnitProvider blockId={blockId}>
+      <CourseUnitPage courseId={courseId} blockId={blockId} />
+    </CourseUnitProvider>
   );
 };
 

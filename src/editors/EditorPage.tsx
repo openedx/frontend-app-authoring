@@ -1,58 +1,46 @@
 import React from 'react';
-import { Provider } from 'react-redux';
 
-import store from './data/store';
 import Editor from './Editor';
 import ErrorBoundary from './sharedComponents/ErrorBoundary';
 import { EditorComponent } from './EditorComponent';
 import { EditorContextProvider } from './EditorContext';
 
 interface Props extends EditorComponent {
-  blockId?: string;
+  /** A usage key, or an empty string to create a new block of `blockType`. */
+  blockId: string;
   blockType: string;
   courseId: string;
-  lmsEndpointUrl?: string;
-  studioEndpointUrl?: string;
   children?: never;
 }
 
 /**
- * Wraps the editors with the redux state provider.
- * TODO: refactor some of this to be React Context and React Query
+ * Wraps the editors with the editor context and an error boundary.
  */
 const EditorPage: React.FC<Props> = ({
   courseId,
   blockType,
-  blockId = null,
-  lmsEndpointUrl = null,
-  studioEndpointUrl = null,
+  blockId,
   onClose = null,
   returnFunction = null,
   extraProps = null,
 }) => (
-  <Provider store={store}>
-    <ErrorBoundary
-      {...{
-        learningContextId: courseId,
-        studioEndpointUrl,
-      }}
-    >
-      <EditorContextProvider learningContextId={courseId}>
-        <Editor
-          {...{
-            onClose,
-            learningContextId: courseId,
-            blockType,
-            blockId,
-            lmsEndpointUrl,
-            studioEndpointUrl,
-            returnFunction,
-            extraProps,
-          }}
-        />
-      </EditorContextProvider>
+  <EditorContextProvider
+    learningContextId={courseId}
+    blockId={blockId}
+    blockType={blockType}
+  >
+    <ErrorBoundary learningContextId={courseId}>
+      <Editor
+        {...{
+          onClose,
+          blockType,
+          blockId,
+          returnFunction,
+          extraProps,
+        }}
+      />
     </ErrorBoundary>
-  </Provider>
+  </EditorContextProvider>
 );
 
 export default EditorPage;
