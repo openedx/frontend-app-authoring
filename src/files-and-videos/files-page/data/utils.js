@@ -99,14 +99,22 @@ export const getSrc = ({
   }
 };
 
-export const getUploadConflicts = (filesToUpload, assets) => {
-  const filesFound = assets.map(item => item.displayName);
-  const conflicts = {};
+/**
+ * Splits the files to upload into those that would replace another file, and those that wouldn't.
+ * `checks` are the results of `checkFileUploads()` for those files, in the same order.
+ */
+export const getUploadConflicts = (filesToUpload, checks) => {
+  const conflicts = [];
   const newFiles = [];
-  filesToUpload.forEach(file => {
-    if (filesFound.includes(file.name)) {
-      conflicts[file.name] = file;
+  // The names of the new files, by asset key. Files that are uploaded together can replace each other too.
+  const newFileNames = new Map();
+  filesToUpload.forEach((file, index) => {
+    const { assetKey, existingDisplayName } = checks[index];
+    const replacedName = existingDisplayName ?? newFileNames.get(assetKey);
+    if (replacedName !== undefined) {
+      conflicts.push({ file, existingDisplayName: replacedName });
     } else {
+      newFileNames.set(assetKey, file.name);
       newFiles.push(file);
     }
   });

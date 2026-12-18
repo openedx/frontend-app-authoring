@@ -2,6 +2,7 @@ import { getConfig } from '@edx/frontend-platform';
 import { InsertDriveFile } from '@openedx/paragon/icons';
 import {
   getSrc,
+  getUploadConflicts,
   hasImagePreview,
   updateFileValues,
   RawFile,
@@ -102,5 +103,26 @@ describe('getSrc / hasImagePreview', () => {
     const file = { thumbnail: null, wrapperType: 'document', externalUrl: 'https://studio.example.com/doc.pdf' };
     expect(hasImagePreview(file)).toBe(false);
     expect(getSrc(file)).toBe(InsertDriveFile);
+  });
+});
+
+describe('getUploadConflicts', () => {
+  const photo1 = new File(['1'], 'My Photo.png');
+  const photo2 = new File(['2'], 'My_Photo.png');
+  const other = new File(['3'], 'other.png');
+
+  it('separates the files that would replace an existing file', () => {
+    expect(getUploadConflicts([photo2, other], [
+      { assetKey: 'My_Photo.png', existingDisplayName: 'My Photo.png' },
+      { assetKey: 'other.png', existingDisplayName: null },
+    ])).toEqual([[{ file: photo2, existingDisplayName: 'My Photo.png' }], [other]]);
+  });
+
+  it('finds files that would replace another one of the new files', () => {
+    expect(getUploadConflicts([photo1, other, photo2], [
+      { assetKey: 'My_Photo.png', existingDisplayName: null },
+      { assetKey: 'other.png', existingDisplayName: null },
+      { assetKey: 'My_Photo.png', existingDisplayName: null },
+    ])).toEqual([[{ file: photo2, existingDisplayName: 'My Photo.png' }], [photo1, other]]);
   });
 });

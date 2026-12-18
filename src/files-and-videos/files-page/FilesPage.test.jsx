@@ -24,7 +24,7 @@ import {
   generateNextPageResponse,
 } from './factories/mockApiResponses';
 
-import { getAssetsUrl } from './data/api';
+import { getAssetsUrl, getFileUploadChecksUrl } from './data/api';
 import messages from '../generic/messages';
 import filesPageMessages from './messages';
 
@@ -100,6 +100,15 @@ const uploadFile = async (fileToUpload) => {
   fireEvent.change(addFilesButton, { target: { files: [fileToUpload] } });
 };
 
+/** Mocks the check for conflicts, for an upload of one file. */
+const mockUploadCheck = (fileName, existingDisplayName) => {
+  axiosMock.onPost(getFileUploadChecksUrl(courseId), { file_names: [fileName] }).reply(200, {
+    files: [{ file_name: fileName, asset_key: `key-of-${fileName}`, existing_display_name: existingDisplayName }],
+  });
+};
+
+const getUploadRequests = () => axiosMock.history.post.filter(({ url }) => url === getAssetsUrl(courseId));
+
 describe('FilesAndUploads', () => {
   describe('empty state', () => {
     beforeEach(() => {
@@ -138,7 +147,7 @@ describe('FilesAndUploads', () => {
 
     it('should upload a single file', async () => {
       await renderWithNoAssets();
-      axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
+      mockUploadCheck('download.png', null);
       axiosMock.onPost(getAssetsUrl(courseId)).reply(204, generateNewAssetApiResponse());
 
       await uploadFile(file);
@@ -203,7 +212,7 @@ describe('FilesAndUploads', () => {
       describe('upload a single file', () => {
         it('should upload without duplication modal', async () => {
           await renderWithAssets(RequestStatus.SUCCESSFUL);
-          axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
+          mockUploadCheck('download.png', null);
           axiosMock.onPost(getAssetsUrl(courseId)).reply(200, generateNewAssetApiResponse());
 
           await uploadFile(file);
@@ -219,23 +228,44 @@ describe('FilesAndUploads', () => {
           file = new File(['(⌐□_□)'], 'mOckID6', { type: 'image/png' });
 
           await renderWithAssets(RequestStatus.SUCCESSFUL);
-          axiosMock.onGet(
-            `${getAssetsUrl(courseId)}?display_name=mOckID6&page_size=1`,
-          ).reply(200, { assets: [{ display_name: 'mOckID6' }] });
+          mockUploadCheck('mOckID6', 'mOckID6');
 
           await uploadFile(file);
 
           expect(await screen.findByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeVisible();
-          expect(axiosMock.history.post).toHaveLength(0);
+          expect(getUploadRequests()).toHaveLength(0);
+        });
+
+        it('should show the name of the existing file if it is different', async () => {
+          file = new File(['(⌐□_□)'], 'My_Photo.png', { type: 'image/png' });
+
+          await renderWithAssets(RequestStatus.SUCCESSFUL);
+          mockUploadCheck('My_Photo.png', 'My Photo.png');
+
+          await uploadFile(file);
+
+          expect(await screen.findByText('My_Photo.png (replaces My Photo.png)')).toBeVisible();
+          expect(getUploadRequests()).toHaveLength(0);
+        });
+
+        it('should not show the name of the existing file if it looks the same', async () => {
+          file = new File(['(⌐□_□)'], 'cafe\u0301.png', { type: 'image/png' });
+
+          await renderWithAssets(RequestStatus.SUCCESSFUL);
+          mockUploadCheck('cafe\u0301.png', 'caf\u00e9.png');
+
+          await uploadFile(file);
+
+          expect(await screen.findByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeVisible();
+          expect(screen.getByText('cafe\u0301.png')).toBeVisible();
+          expect(screen.queryByText(/replaces/)).toBeNull();
         });
 
         it('should overwrite duplicate file', async () => {
           file = new File(['(⌐□_□)'], 'mOckID6', { type: 'image/png' });
 
           await renderWithAssets(RequestStatus.SUCCESSFUL);
-          axiosMock.onGet(
-            `${getAssetsUrl(courseId)}?display_name=mOckID6&page_size=1`,
-          ).reply(200, { assets: [{ display_name: 'mOckID6' }] });
+          mockUploadCheck('mOckID6', 'mOckID6');
           const { asset: newDefaultAssetResponse } = generateNewAssetApiResponse();
           axiosMock.onPost(getAssetsUrl(courseId)).reply(200, {
             asset: {
@@ -262,9 +292,7 @@ describe('FilesAndUploads', () => {
           file = new File(['(⌐□_□)'], 'mOckID6', { type: 'image/png' });
 
           await renderWithAssets(RequestStatus.SUCCESSFUL);
-          axiosMock.onGet(
-            `${getAssetsUrl(courseId)}?display_name=mOckID6&page_size=1`,
-          ).reply(200, { assets: [{ display_name: 'mOckID6' }] });
+          mockUploadCheck('mOckID6', 'mOckID6');
 
           await uploadFile(file);
 
@@ -272,7 +300,7 @@ describe('FilesAndUploads', () => {
           fireEvent.click(cancelButton);
 
           expect(screen.queryByText(filesPageMessages.overwriteConfirmMessage.defaultMessage)).toBeNull();
-          expect(axiosMock.history.post).toHaveLength(0);
+          expect(getUploadRequests()).toHaveLength(0);
           expect(within(screen.getByTestId('grid-card-mOckID6')).getByText('mOckID6')).toBeInTheDocument();
         });
       });
@@ -406,7 +434,7 @@ describe('FilesAndUploads', () => {
           expect(screen.getAllByTestId(/^grid-card-/)[0]).toHaveAttribute('data-testid', 'grid-card-mOckID6-3');
         });
 
-        axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
+        mockUploadCheck('download.png', null);
         axiosMock.onPost(getAssetsUrl(courseId)).reply(200, generateNewAssetApiResponse());
         await uploadFile(file);
 
@@ -612,7 +640,7 @@ describe('FilesAndUploads', () => {
       it('invalid file size should show error', async () => {
         const errorMessage = 'File download.png exceeds maximum size of 20 MB.';
         await renderWithAssets(RequestStatus.SUCCESSFUL);
-        axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
+        mockUploadCheck('download.png', null);
         axiosMock.onPost(getAssetsUrl(courseId)).reply(413, { error: errorMessage });
 
         await uploadFile(file);
@@ -623,18 +651,18 @@ describe('FilesAndUploads', () => {
 
       it('404 validation should show error', async () => {
         await renderWithAssets(RequestStatus.SUCCESSFUL);
-        axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(404);
+        axiosMock.onPost(getFileUploadChecksUrl(courseId)).reply(404);
 
         await uploadFile(file);
 
         expect(await screen.findByText('Upload error')).toBeVisible();
         expect(screen.getByText('Failed to validate download.png.', { exact: false })).toBeVisible();
-        expect(axiosMock.history.post).toHaveLength(0);
+        expect(getUploadRequests()).toHaveLength(0);
       });
 
       it('404 upload should show error', async () => {
         await renderWithAssets(RequestStatus.SUCCESSFUL);
-        axiosMock.onGet(`${getAssetsUrl(courseId)}?display_name=download.png&page_size=1`).reply(200, { assets: [] });
+        mockUploadCheck('download.png', null);
         axiosMock.onPost(getAssetsUrl(courseId)).reply(404);
 
         await uploadFile(file);
