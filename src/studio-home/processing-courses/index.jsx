@@ -1,15 +1,13 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
+import PropTypes from 'prop-types';
 import { Stack } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
-import { getStudioHomeData } from '../data/selectors';
 import CourseItem from './course-item';
 import messages from './messages';
 
-const ProcessingCourses = () => {
+const ProcessingCourses = ({ courses }) => {
   const intl = useIntl();
-  const { inProcessCourseActions } = useSelector(getStudioHomeData);
 
   return (
     <>
@@ -18,7 +16,7 @@ const ProcessingCourses = () => {
       </div>
       <hr />
       <Stack gap={3} className="border-bottom border-light-400 mb-4 px-4 pt-3">
-        {inProcessCourseActions.map((course) => (
+        {courses.map((course) => (
           <CourseItem
             course={course}
             key={course.courseKey}
@@ -27,6 +25,13 @@ const ProcessingCourses = () => {
       </Stack>
     </>
   );
+};
+
+ProcessingCourses.propTypes = {
+  /** The in-process course actions (reruns running or failed) from the course list. */
+  courses: PropTypes.arrayOf(PropTypes.shape({
+    courseKey: PropTypes.string.isRequired,
+  })).isRequired,
 };
 
 export default ProcessingCourses;

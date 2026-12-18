@@ -5,6 +5,7 @@ import {
 } from '@edx/frontend-platform/i18n';
 import { Field } from 'formik';
 import classNames from 'classnames';
+import { Link } from 'react-router-dom';
 
 import { COURSE_BLOCK_NAMES } from '../../constants';
 import messages from './messages';
@@ -37,8 +38,42 @@ export interface UnitTabProps {
   };
   setFieldValue: (key: string, value: any) => void;
   showWarning: boolean;
+  isHiddenByParent: boolean;
   userPartitionInfo?: UserPartitionInfo;
 }
+
+/** Explains that a parent section or subsection hides the unit, whatever the unit's own setting is. */
+export const UnitHiddenByParentAlert = () => (
+  <Alert className="mt-2" variant="info">
+    <FormattedMessage {...messages.unitHiddenByParent} />
+  </Alert>
+);
+
+/**
+ * Shown instead of the group selector when the course has nothing to restrict by
+ * (no content groups and at most one enrollment track). Without it the access
+ * section renders empty and authors can't tell that groups must be configured first.
+ * Mirrors the legacy Studio visibility editor's "Access is not restricted" state.
+ */
+export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComponent: boolean; }) => {
+  const { courseId } = useCourseAuthoringContext();
+  return (
+    <>
+      <p className="small">
+        <FormattedMessage
+          {...(isXBlockComponent
+            ? messages.componentAccessNotRestrictedDescription
+            : messages.unitAccessNotRestrictedDescription)}
+        />
+      </p>
+      {courseId && (
+        <Link to={`/course/${courseId}/group_configurations`}>
+          <FormattedMessage {...messages.manageContentGroupsLink} />
+        </Link>
+      )}
+    </>
+  );
+};
 
 export const DiscussionEditComponent = ({
   discussionEnabled,
@@ -168,6 +203,7 @@ export const UnitTab = ({
   values,
   setFieldValue,
   showWarning,
+  isHiddenByParent,
   userPartitionInfo,
 }: UnitTabProps) => {
   const {
@@ -184,6 +220,8 @@ export const UnitTab = ({
   const handleDiscussionChange = (e) => {
     setFieldValue('discussionEnabled', e.target.checked);
   };
+
+  const hasSelectablePartitions = (userPartitionInfo?.selectablePartitions.length || 0) > 0;
 
   const getAccessBlockTitle = () => {
     switch (category) {
@@ -212,6 +250,7 @@ export const UnitTab = ({
           >
             <FormattedMessage {...messages.hideFromLearners} />
           </Form.Checkbox>
+          {isHiddenByParent && <UnitHiddenByParentAlert />}
           {/* istanbul ignore next */ showWarning && (
             <Alert className="mt-2" variant="warning">
               <FormattedMessage {...messages.unitVisibilityWarning} />
@@ -219,7 +258,7 @@ export const UnitTab = ({
           )}
         </>
       )}
-      {(userPartitionInfo?.selectablePartitions.length || 0) > 0 && (
+      {hasSelectablePartitions && (
         <Form.Group controlId="groupSelect">
           <h4 className="mt-3">
             <FormattedMessage {...getAccessBlockTitle()} />
@@ -232,6 +271,15 @@ export const UnitTab = ({
             selectedGroups={selectedGroups}
           />
         </Form.Group>
+      )}
+      {!hasSelectablePartitions && (
+        <>
+          <h4 className="mt-3">
+            <FormattedMessage {...messages.accessNotRestrictedTitle} />
+          </h4>
+          <hr />
+          <AccessNotRestrictedMessage isXBlockComponent={isXBlockComponent} />
+        </>
       )}
       {!isXBlockComponent && (
         <>

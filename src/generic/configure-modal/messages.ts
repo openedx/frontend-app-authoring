@@ -82,6 +82,11 @@ const messages = defineMessages({
     id: 'course-authoring.course-outline.configure-modal.unit-tab.unit-visibility-warning',
     defaultMessage: 'If the unit was previously published and released to learners, any changes you made to the unit when it was hidden will now be visible to learners.',
   },
+  unitHiddenByParent: {
+    id: 'course-authoring.course-outline.configure-modal.unit-tab.unit-hidden-by-parent',
+    defaultMessage: 'This unit is hidden from learners because its section or subsection is hidden. To show it to learners, make that section or subsection visible.',
+    description: 'Shown in a unit\'s visibility settings when a parent section or subsection hides the unit, so the unit\'s own "Hide from learners" setting cannot make it visible',
+  },
   subsectionVisibilityWarning: {
     id: 'course-authoring.course-outline.configure-modal.unit-tab.subsection-visibility-warning',
     defaultMessage: 'If you select an option other than "Hide entire subsection", published units in this subsection will become available to learners unless they are explicitly hidden.',
@@ -331,6 +336,26 @@ const messages = defineMessages({
   reviewRulesDescriptionLinkText: {
     id: 'course-authoring.course-outline.configure-modal.advanced-tab.reviewRulesDescriptionLinkText',
     defaultMessage: 'general proctored exam rules',
+  },
+  accessNotRestrictedTitle: {
+    id: 'course-authoring.course-outline.configure-modal.unit-tab.access-not-restricted-title',
+    defaultMessage: 'Access is not restricted',
+    description: 'Shown in the access settings when the course has no enrollment tracks or content groups to restrict by.',
+  },
+  unitAccessNotRestrictedDescription: {
+    id: 'course-authoring.course-outline.configure-modal.unit-tab.unit-access-not-restricted-description',
+    defaultMessage: 'Access to this unit is not restricted, but visibility might be affected by inherited settings. To restrict access to learners in specific enrollment tracks or content groups, first set up content groups for this course.',
+    description: 'Explains, for a unit, that access cannot be restricted until the course has content groups or multiple enrollment tracks.',
+  },
+  componentAccessNotRestrictedDescription: {
+    id: 'course-authoring.course-outline.configure-modal.unit-tab.component-access-not-restricted-description',
+    defaultMessage: 'Access to this component is not restricted, but visibility might be affected by inherited settings. To restrict access to learners in specific enrollment tracks or content groups, first set up content groups for this course.',
+    description: 'Explains, for a component, that access cannot be restricted until the course has content groups or multiple enrollment tracks.',
+  },
+  manageContentGroupsLink: {
+    id: 'course-authoring.course-outline.configure-modal.unit-tab.manage-content-groups-link',
+    defaultMessage: 'Manage content groups',
+    description: 'Link to the Group Configurations page, shown when no access restrictions are available.',
   },
 });
 

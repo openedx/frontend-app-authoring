@@ -12,7 +12,7 @@ import { durationStringFromValue } from '../../../containers/VideoEditor/compone
 
 const fetchByUnitIdOptions: AxiosRequestConfig = {};
 
-interface Pagination {
+export interface Pagination {
   start: number;
   end: number;
   page: number;
@@ -20,17 +20,17 @@ interface Pagination {
   totalCount: number;
 }
 
-interface AssetResponse {
+export interface AssetResponse {
   assets: Record<string, string>[]; // In the raw response here, these are NOT camel-cased yet.
 }
 
-type FieldsResponse = {
+export type FieldsResponse = {
   display_name: string; // In the raw response here, these are NOT camel-cased yet.
   data: any;
   metadata: Record<string, any>;
 } & Record<string, any>; // In courses (but not in libraries), there are many other fields returned here.
 
-interface AncestorsResponse {
+export interface AncestorsResponse {
   ancestors: {
     id: string;
     display_name: string; // In the raw response here, these are NOT camel-cased yet.
@@ -111,23 +111,22 @@ export const processLicense = (licenseType, licenseDetails) => {
 };
 
 export const apiMethods = {
-  fetchBlockById: ({ blockId, studioEndpointUrl }): Promise<{ data: FieldsResponse; }> =>
+  fetchBlockById: ({ blockId }): Promise<{ data: FieldsResponse; }> =>
     get(
-      urls.block({ blockId, studioEndpointUrl }),
+      urls.block({ blockId }),
     ),
   /** A better name for this would be 'get ancestors of block' */
-  fetchByUnitId: ({ blockId, studioEndpointUrl }): Promise<{ data: AncestorsResponse; }> =>
+  fetchByUnitId: ({ blockId }): Promise<{ data: AncestorsResponse; }> =>
     get(
-      urls.blockAncestor({ studioEndpointUrl, blockId }),
+      urls.blockAncestor({ blockId }),
       fetchByUnitIdOptions,
     ),
-  fetchStudioView: ({ blockId, studioEndpointUrl }) =>
+  fetchStudioView: ({ blockId }) =>
     get(
-      urls.blockStudioView({ studioEndpointUrl, blockId }),
+      urls.blockStudioView({ blockId }),
     ),
   fetchCourseImages: ({
     learningContextId,
-    studioEndpointUrl,
     pageNumber,
   }): Promise<{ data: AssetResponse & Pagination; }> => {
     const params = {
@@ -135,7 +134,7 @@ export const apiMethods = {
       page: pageNumber,
     };
     return get(
-      `${urls.courseAssets({ studioEndpointUrl, learningContextId })}`,
+      `${urls.courseAssets({ learningContextId })}`,
       { params },
     );
   },
@@ -143,22 +142,21 @@ export const apiMethods = {
     get(
       `${urls.libraryAssets({ blockId })}`,
     ),
-  fetchVideos: ({ studioEndpointUrl, learningContextId }) =>
+  fetchVideos: ({ learningContextId }) =>
     get(
-      urls.courseVideos({ studioEndpointUrl, learningContextId }),
+      urls.courseVideos({ learningContextId }),
     ),
-  fetchCourseDetails: ({ studioEndpointUrl, learningContextId }) =>
+  fetchCourseDetails: ({ learningContextId }) =>
     get(
-      urls.courseDetailsUrl({ studioEndpointUrl, learningContextId }),
+      urls.courseDetailsUrl({ learningContextId }),
     ),
-  fetchAdvancedSettings: ({ studioEndpointUrl, learningContextId }) =>
+  fetchAdvancedSettings: ({ learningContextId }) =>
     get(
-      urls.courseAdvanceSettings({ studioEndpointUrl, learningContextId }),
+      urls.courseAdvanceSettings({ learningContextId }),
     ),
   uploadAsset: ({
     blockId,
     learningContextId,
-    studioEndpointUrl,
     asset,
   }) => {
     const data = new FormData();
@@ -171,12 +169,11 @@ export const apiMethods = {
       );
     }
     return post(
-      urls.courseAssets({ studioEndpointUrl, learningContextId }),
+      urls.courseAssets({ learningContextId }),
       data,
     );
   },
   uploadThumbnail: ({
-    studioEndpointUrl,
     learningContextId,
     videoId,
     thumbnail,
@@ -184,12 +181,11 @@ export const apiMethods = {
     const data = new FormData();
     data.append('file', thumbnail);
     return post(
-      urls.thumbnailUpload({ studioEndpointUrl, learningContextId, videoId }),
+      urls.thumbnailUpload({ learningContextId, videoId }),
       data,
     );
   },
   checkTranscriptsForImport: ({
-    studioEndpointUrl,
     blockId,
     youTubeId,
     videoId,
@@ -198,33 +194,29 @@ export const apiMethods = {
       `{"locator":"${blockId}","videos":[{"mode":"youtube","video":"${youTubeId}","type":"youtube"},{"mode":"edx_video_id","type":"edx_video_id","video":"${videoId}"}]}`;
     return get(
       urls.checkTranscriptsForImport({
-        studioEndpointUrl,
         parameters: encodeURIComponent(getJSON),
       }),
     );
   },
   importTranscript: ({
-    studioEndpointUrl,
     blockId,
     youTubeId,
   }) => {
     const getJSON = `{"locator":"${blockId}","videos":[{"mode":"youtube","video":"${youTubeId}","type":"youtube"}]}`;
     return get(
       urls.replaceTranscript({
-        studioEndpointUrl,
         parameters: encodeURIComponent(getJSON),
       }),
     );
   },
   getTranscript: ({
-    studioEndpointUrl,
     language,
     blockId,
     videoId,
   }) => {
     const getJSON = { data: { lang: language, edx_video_id: videoId } };
     return get(
-      `${urls.videoTranscripts({ studioEndpointUrl, blockId })}?language_code=${language}`,
+      `${urls.videoTranscripts({ blockId })}?language_code=${language}`,
       getJSON,
     );
   },
@@ -240,14 +232,13 @@ export const apiMethods = {
     );
   },
   deleteTranscript: ({
-    studioEndpointUrl,
     language,
     blockId,
     videoId,
   }) => {
     const deleteJSON = { data: { lang: language, edx_video_id: videoId } };
     return deleteObject(
-      urls.videoTranscripts({ studioEndpointUrl, blockId }),
+      urls.videoTranscripts({ blockId }),
       deleteJSON,
     );
   },
@@ -264,11 +255,10 @@ export const apiMethods = {
   },
   uploadTranscript: ({
     blockId,
-    studioEndpointUrl,
     transcript,
     videoId,
     language,
-    newLanguage = null,
+    newLanguage = null as string | null,
   }) => {
     const data = new FormData();
     data.append('file', transcript);
@@ -276,7 +266,7 @@ export const apiMethods = {
     data.append('language_code', language);
     data.append('new_language_code', newLanguage || language);
     return post(
-      urls.videoTranscripts({ studioEndpointUrl, blockId }),
+      urls.videoTranscripts({ blockId }),
       data,
     );
   },
@@ -285,7 +275,7 @@ export const apiMethods = {
     transcript,
     videoId,
     language,
-    newLanguage = null,
+    newLanguage = null as string | null,
   }) => {
     const data = new FormData();
     data.append('file', transcript);
@@ -379,11 +369,10 @@ export const apiMethods = {
     blockType,
     content,
     learningContextId,
-    studioEndpointUrl,
     title,
   }) =>
     post(
-      urls.block({ studioEndpointUrl, blockId }),
+      urls.block({ blockId }),
       apiMethods.normalizeContent({
         blockType,
         content,
@@ -392,35 +381,23 @@ export const apiMethods = {
         title,
       }),
     ),
-  fetchVideoFeatures: ({
-    studioEndpointUrl,
-  }) =>
+  fetchVideoFeatures: () =>
     get(
-      urls.videoFeatures({ studioEndpointUrl }),
+      urls.videoFeatures(),
     ),
   uploadVideo: ({
     data,
-    studioEndpointUrl,
     learningContextId,
   }) =>
     post(
-      urls.courseVideos({ studioEndpointUrl, learningContextId }),
+      urls.courseVideos({ learningContextId }),
       data,
     ),
-  getHandlerUrl: ({
-    studioEndpointUrl,
-    blockId,
-    handlerName,
-  }) =>
-    get(
-      urls.boundHandlerUrl({ studioEndpointUrl, blockId, handlerName }),
-    ),
   validateBlockNumericInput: ({
-    studioEndpointUrl,
     data,
   }) =>
     post(
-      urls.validateNumericInputUrl({ studioEndpointUrl }),
+      urls.validateNumericInputUrl(),
       data,
     ),
 };

@@ -3,7 +3,6 @@ import { getConfig, setConfig } from '@edx/frontend-platform';
 
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import { userEvent } from '@testing-library/user-event';
-import { executeThunk } from '@src/utils';
 import { mockGetContentLibraryV2List } from '@src/library-authoring/data/api.mocks';
 import contentLibrariesListV2 from '@src/library-authoring/__mocks__/contentLibrariesListV2';
 import {
@@ -11,33 +10,33 @@ import {
   render as baseRender,
   fireEvent,
   screen,
-  act,
+  waitFor,
 } from '@src/testUtils';
 import messages from '../messages';
 import tabMessages from './messages';
 import TabsSection from '.';
+import { CourseListProvider } from './courses-tab/CourseListContext';
 import {
-  initialState,
   generateGetStudioHomeDataApiResponse,
   generateGetStudioCoursesApiResponseV2,
 } from '../factories/mockApiResponses';
-import { getApiBaseUrl, getStudioHomeApiUrl } from '../data/api';
-import { fetchStudioHomeData } from '../data/thunks';
+import { getStudioHomeApiUrl, getStudioHomeCoursesV2ApiUrl } from '../data/api';
 
 const { studioShortName } = studioHomeMock;
 
 let axiosMock;
-let store;
-const courseApiLinkV2 = `${getApiBaseUrl()}/api/contentstore/v2/home/courses`;
+const courseApiLinkV2 = getStudioHomeCoursesV2ApiUrl();
 
 const tabSectionComponent = (overrideProps) => (
-  <TabsSection
-    showNewCourseContainer={false}
-    onClickNewCourse={() => {}}
-    isShowProcessing
-    librariesV2Enabled
-    {...overrideProps}
-  />
+  <CourseListProvider>
+    <TabsSection
+      showNewCourseContainer={false}
+      onClickNewCourse={() => {}}
+      isShowProcessing
+      librariesV2Enabled
+      {...overrideProps}
+    />
+  </CourseListProvider>
 );
 
 const LocationDisplay = () => {
@@ -66,18 +65,14 @@ const render = (overrideProps = {}) =>
 
 describe('<TabsSection />', () => {
   beforeEach(() => {
-    const newMocks = initializeMocks({ initialState });
-    store = newMocks.reduxStore;
+    const newMocks = initializeMocks();
     axiosMock = newMocks.axiosMock;
     mockGetContentLibraryV2List.applyMock();
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
   });
 
   it('should render all tabs correctly', async () => {
-    const data: any = generateGetStudioHomeDataApiResponse();
-
     render();
-    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, data);
-    await executeThunk(fetchStudioHomeData(), store.dispatch);
 
     expect(screen.getByRole('tab', { name: tabMessages.coursesTabTitle.defaultMessage })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: tabMessages.librariesTabTitle.defaultMessage })).toBeInTheDocument();
@@ -85,8 +80,6 @@ describe('<TabsSection />', () => {
 
   it('should not render libraries tab and default to courses when librariesV2Enabled is false', async () => {
     render({ librariesV2Enabled: false });
-    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-    await executeThunk(fetchStudioHomeData(), store.dispatch);
 
     expect(screen.getByRole('tab', { name: tabMessages.coursesTabTitle.defaultMessage })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: tabMessages.librariesTabTitle.defaultMessage })).not.toBeInTheDocument();
@@ -97,13 +90,11 @@ describe('<TabsSection />', () => {
 
   describe('course tab', () => {
     it('should render specific course details', async () => {
-      render();
       const data = generateGetStudioCoursesApiResponseV2();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await axiosMock.onGet(courseApiLinkV2).reply(200, data);
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
+      axiosMock.onGet(courseApiLinkV2).reply(200, data);
+      render();
 
-      expect(screen.getByText(studioHomeMock.courses[0].displayName)).toBeVisible();
+      expect(await screen.findByText(studioHomeMock.courses[0].displayName)).toBeVisible();
 
       expect(screen.getByText(
         `${studioHomeMock.courses[0].org} / ${studioHomeMock.courses[0].number} / ${studioHomeMock.courses[0].run}`,
@@ -113,13 +104,11 @@ describe('<TabsSection />', () => {
     it('should render default sections when courses are empty', async () => {
       const data = generateGetStudioCoursesApiResponseV2();
       data.results.courses = [];
+      axiosMock.onGet(courseApiLinkV2).reply(200, data);
 
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await axiosMock.onGet(courseApiLinkV2).reply(200, data);
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
-      expect(screen.getByText(`Are you staff on an existing ${studioShortName} course?`)).toBeInTheDocument();
+      expect(await screen.findByText(`Are you staff on an existing ${studioShortName} course?`)).toBeInTheDocument();
 
       expect(screen.getByText(messages.defaultSection_1_Description.defaultMessage)).toBeInTheDocument();
 
@@ -129,25 +118,21 @@ describe('<TabsSection />', () => {
     });
 
     it('should render course fetch failure alert', async () => {
+      axiosMock.onGet(courseApiLinkV2).reply(404);
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await axiosMock.onGet(courseApiLinkV2).reply(404);
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
-      expect(screen.getByText(tabMessages.courseTabErrorMessage.defaultMessage)).toBeVisible();
+      expect(await screen.findByText(tabMessages.courseTabErrorMessage.defaultMessage)).toBeVisible();
     });
 
     it('should render pagination when there are courses', async () => {
-      render({ isPaginationCoursesEnabled: true });
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await axiosMock.onGet(courseApiLinkV2).reply(200, generateGetStudioCoursesApiResponseV2());
-      await executeThunk(fetchStudioHomeData('', true, {}), store.dispatch);
+      axiosMock.onGet(courseApiLinkV2).reply(200, generateGetStudioCoursesApiResponseV2());
+      render();
       const data = generateGetStudioCoursesApiResponseV2();
       const coursesLength = data.results.courses.length;
       const totalItems = data.count;
       const paginationInfoText = `Showing ${coursesLength} of ${totalItems}`;
 
-      expect(screen.getByText(studioHomeMock.courses[0].displayName)).toBeVisible();
+      expect(await screen.findByText(studioHomeMock.courses[0].displayName)).toBeVisible();
 
       const pagination = screen.getByRole('navigation');
       const paginationInfo = screen.getByTestId('pagination-info');
@@ -155,14 +140,28 @@ describe('<TabsSection />', () => {
       expect(pagination).toBeVisible();
     });
 
+    it('should load the selected page', async () => {
+      const user = userEvent.setup();
+      axiosMock.onGet(courseApiLinkV2).reply(200, generateGetStudioCoursesApiResponseV2());
+      render();
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+
+      await user.click(screen.getByRole('button', { name: /next/i }));
+
+      await waitFor(() => {
+        expect(axiosMock.history.get.some(
+          (req) => req.url === courseApiLinkV2 && req.params.page === 2,
+        )).toBe(true);
+      });
+    });
+
     it('should not render pagination when there are not courses', async () => {
       const data = generateGetStudioCoursesApiResponseV2();
       data.results.courses = [];
+      axiosMock.onGet(courseApiLinkV2).reply(200, data);
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await axiosMock.onGet(courseApiLinkV2).reply(200, data);
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
+      await screen.findByText(`Are you staff on an existing ${studioShortName} course?`);
       const pagination = screen.queryByRole('navigation');
       expect(pagination).not.toBeInTheDocument();
     });
@@ -170,10 +169,8 @@ describe('<TabsSection />', () => {
     it('should set the url path to home when switching away then back to courses tab', async () => {
       const data = generateGetStudioCoursesApiResponseV2();
       data.results.courses = [];
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await axiosMock.onGet(courseApiLinkV2).reply(200, data);
+      axiosMock.onGet(courseApiLinkV2).reply(200, data);
       render();
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
       const firstLocationDisplay = await screen.findByTestId('location-display');
       expect(firstLocationDisplay).toHaveTextContent('/home');
@@ -202,8 +199,6 @@ describe('<TabsSection />', () => {
       });
 
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
       await screen.findByText(tabMessages.coursesTabTitle.defaultMessage);
       expect(screen.queryByText(tabMessages.taxonomiesTabTitle.defaultMessage)).toBeNull();
@@ -216,8 +211,6 @@ describe('<TabsSection />', () => {
       });
 
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
       const taxonomiesTab = await screen.findByText(tabMessages.taxonomiesTabTitle.defaultMessage);
       fireEvent.click(taxonomiesTab);
@@ -229,13 +222,11 @@ describe('<TabsSection />', () => {
 
   describe('library tab', () => {
     beforeEach(async () => {
-      await axiosMock.onGet(courseApiLinkV2).reply(200, generateGetStudioCoursesApiResponseV2());
+      axiosMock.onGet(courseApiLinkV2).reply(200, generateGetStudioCoursesApiResponseV2());
     });
 
     it('should switch to Libraries tab and render specific v2 library details', async () => {
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
       const librariesTab = await screen.findByRole('tab', { name: tabMessages.librariesTabTitle.defaultMessage });
       fireEvent.click(librariesTab);
@@ -258,8 +249,6 @@ describe('<TabsSection />', () => {
     it('should show a "not found" message if no v2 libraries were loaded', async () => {
       mockGetContentLibraryV2List.applyMockEmpty();
       render();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
-      await executeThunk(fetchStudioHomeData(), store.dispatch);
 
       const librariesTab = await screen.findByRole('tab', { name: tabMessages.librariesTabTitle.defaultMessage });
       fireEvent.click(librariesTab);
@@ -275,10 +264,8 @@ describe('<TabsSection />', () => {
 
     it('should render v2 libraries fetch failure alert', async () => {
       mockGetContentLibraryV2List.applyMockError();
-      await axiosMock.onGet(getStudioHomeApiUrl()).reply(200, generateGetStudioHomeDataApiResponse());
       render();
       const user = userEvent.setup();
-      await act(async () => executeThunk(fetchStudioHomeData(), store.dispatch));
 
       const librariesTab = await screen.findByRole('tab', { name: tabMessages.librariesTabTitle.defaultMessage });
       await user.click(librariesTab);

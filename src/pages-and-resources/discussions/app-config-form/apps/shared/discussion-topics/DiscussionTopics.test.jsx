@@ -3,27 +3,20 @@ import React from 'react';
 import {
   act,
   fireEvent,
+  initializeMocks,
   queryAllByTestId,
   queryByTestId,
   queryByText,
   render,
+  userEvent,
   waitFor,
   queryByLabelText,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import MockAdapter from 'axios-mock-adapter';
+} from '@src/testUtils';
 import { Formik } from 'formik';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-
-import initializeStore from '../../../../../../store';
-import { executeThunk } from '../../../../../../utils';
-import { getDiscussionsProvidersUrl } from '../../../../data/api';
-import { fetchProviders } from '../../../../data/thunks';
-import { legacyApiResponse } from '../../../../factories/mockApiResponses';
+import { getDiscussionsProvidersUrl } from '@src/pages-and-resources/discussions/data/api';
+import DiscussionsProvider from '@src/pages-and-resources/discussions/DiscussionsProvider';
+import { generateProvidersApiResponse } from '@src/pages-and-resources/discussions/factories/mockApiResponses';
 import OpenedXConfigFormProvider from '../../openedx/OpenedXConfigFormProvider';
 import messages from '../../../messages';
 import DiscussionTopics from './DiscussionTopics';
@@ -56,49 +49,26 @@ const contextValue = {
 const courseId = 'course-v1:edX+TestX+Test_Course';
 
 describe('DiscussionTopics', () => {
-  let axiosMock;
-  let store;
   let container;
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
-    store = initializeStore();
-  });
-
-  afterEach(() => {
-    axiosMock.reset();
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, generateProvidersApiResponse(false, 'legacy'));
   });
 
   const createComponent = (data) => {
     const wrapper = render(
-      <AppProvider store={store}>
-        <IntlProvider locale="en">
-          <OpenedXConfigFormProvider value={contextValue}>
-            <Formik initialValues={data}>
-              <DiscussionTopics />
-            </Formik>
-          </OpenedXConfigFormProvider>
-        </IntlProvider>
-      </AppProvider>,
+      <DiscussionsProvider courseId={courseId} path="/discussion">
+        <OpenedXConfigFormProvider value={contextValue}>
+          <Formik initialValues={data}>
+            <DiscussionTopics />
+          </Formik>
+        </OpenedXConfigFormProvider>
+      </DiscussionsProvider>,
     );
     container = wrapper.container;
   };
 
-  const mockStore = async (mockResponse) => {
-    axiosMock.onGet(getDiscussionsProvidersUrl(courseId)).reply(200, mockResponse);
-    await executeThunk(fetchProviders(courseId), store.dispatch);
-  };
-
   test('renders each discussion topic correctly', async () => {
-    await mockStore(legacyApiResponse);
     createComponent(appConfig);
     await waitFor(() => {
       expect(queryAllByTestId(container, 'course')).toHaveLength(1);
@@ -107,7 +77,6 @@ describe('DiscussionTopics', () => {
   });
 
   test('renders discussion topic heading, label and helping text', async () => {
-    await mockStore(legacyApiResponse);
     createComponent(appConfig);
     await waitFor(() => {
       expect(queryByText(container, messages.discussionTopics.defaultMessage)).toBeInTheDocument();
@@ -117,7 +86,6 @@ describe('DiscussionTopics', () => {
   });
 
   test('add topic button is rendered correctly', async () => {
-    await mockStore(legacyApiResponse);
     createComponent(appConfig);
     await waitFor(() => {
       expect(queryByText(container, messages.addTopicButton.defaultMessage, { selector: 'button' }))
@@ -126,7 +94,6 @@ describe('DiscussionTopics', () => {
   });
 
   test('calls "onClick" callback when add topic button is clicked', async () => {
-    await mockStore(legacyApiResponse);
     createComponent(appConfig);
 
     const addTopicButton = queryByText(container, messages.addTopicButton.defaultMessage, { selector: 'button' });
@@ -139,7 +106,6 @@ describe('DiscussionTopics', () => {
 
   test('updates discussion topic name', async () => {
     const user = userEvent.setup();
-    await mockStore(legacyApiResponse);
     createComponent(appConfig);
     const topicCard = queryByTestId(container, '13f106c6-6735-4e84-b097-0456cff55960');
 

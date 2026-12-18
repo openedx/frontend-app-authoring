@@ -1,29 +1,19 @@
-import {
-  fireEvent,
-  screen,
-  render,
-  waitFor,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import ReactDOM from 'react-dom';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
-import MockAdapter from 'axios-mock-adapter';
-
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
-import { getStudioHomeApiUrl } from '../../studio-home/data/api';
-import { fetchStudioHomeData } from '../../studio-home/data/thunks';
-import { RequestStatus } from '../../data/constants';
-import initializeStore from '../../store';
-import { executeThunk } from '../../utils';
-import { updateCreateOrRerunCourseQuery } from '../data/thunks';
-import { getCreateOrRerunCourseUrl } from '../data/api';
+import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
+import { studioHomeQueryKeys } from '@src/studio-home/data/apiHooks';
+import { getCreateOrRerunCourseUrl, getOrganizationsUrl } from '../data/api';
 import messages from './messages';
 import { CreateOrRerunCourseForm } from '.';
-import { initialState } from './factories/mockApiResponses';
 
 const mockedUsedNavigate = jest.fn();
 
@@ -36,18 +26,10 @@ jest.mock('react-router-dom', () => ({
 }));
 
 let axiosMock;
-let store;
+let queryClient;
 ReactDOM.createPortal = jest.fn(node => node);
 
 const onClickCancelMock = jest.fn();
-
-const RootWrapper = (props) => (
-  <IntlProvider locale="en">
-    <AppProvider store={store}>
-      <CreateOrRerunCourseForm {...props} />
-    </AppProvider>
-  </IntlProvider>
-);
 
 const props = {
   title: 'Mocked title',
@@ -61,31 +43,35 @@ const props = {
   onClickCancel: onClickCancelMock,
 };
 
-const mockStore = async () => {
-  axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
+const renderComponent = (overrideProps = {}, studioHomeData = studioHomeMock) => {
+  axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeData);
+  return render(<CreateOrRerunCourseForm {...props} {...overrideProps} />);
+};
 
-  await executeThunk(fetchStudioHomeData, store.dispatch);
+/** Fill in the form fields that are empty in `props.initialValues`. */
+const fillForm = async (user, { withNumber = true } = {}) => {
+  await user.type(
+    screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage),
+    'foo course name',
+  );
+  // The organizations come from the Studio Home data (`allowedOrganizations`).
+  await user.click(screen.getByText(messages.courseOrgNoOptions.defaultMessage));
+  await user.click(await screen.findByText('edx'));
+  if (withNumber) {
+    await user.type(screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage), '777');
+  }
+  await user.type(screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage), '1');
 };
 
 describe('<CreateOrRerunCourseForm />', () => {
-  afterEach(() => jest.clearAllMocks());
-  beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-
-    store = initializeStore(initialState);
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+  beforeEach(() => {
+    const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
+    queryClient = mocks.queryClient;
   });
 
   it('renders form successfully', async () => {
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent();
 
     expect(screen.getByText(props.title)).toBeInTheDocument();
     expect(screen.getByText(messages.courseDisplayNameLabel.defaultMessage)).toBeInTheDocument();
@@ -102,8 +88,7 @@ describe('<CreateOrRerunCourseForm />', () => {
   });
 
   it('renders create course form with help text successfully', async () => {
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent();
     expect(screen.getByText(messages.courseDisplayNameCreateHelpText.defaultMessage)).toBeInTheDocument();
     expect(screen.getByText('The name of the organization sponsoring the course.', { exact: false }))
       .toBeInTheDocument();
@@ -115,9 +100,7 @@ describe('<CreateOrRerunCourseForm />', () => {
   });
 
   it('renders rerun course form with help text successfully', async () => {
-    const initialProps = { ...props, isCreateNewCourse: false };
-    render(<RootWrapper {...initialProps} />);
-    await mockStore();
+    renderComponent({ isCreateNewCourse: false });
 
     expect(screen.getByText(messages.courseDisplayNameRerunHelpText.defaultMessage)).toBeInTheDocument();
     expect(
@@ -137,8 +120,7 @@ describe('<CreateOrRerunCourseForm />', () => {
   });
 
   it('should call handleOnClickCancel if button cancel clicked', async () => {
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent();
     const cancelBtn = screen.getByRole('button', { name: messages.cancelButton.defaultMessage });
     fireEvent.click(cancelBtn);
 
@@ -146,74 +128,53 @@ describe('<CreateOrRerunCourseForm />', () => {
   });
 
   describe('handleOnClickCreate', () => {
-    it('should call window.location.assign with url', async () => {
+    it('should navigate to the new course url, and reload the course list', async () => {
       const user = userEvent.setup();
-      render(<RootWrapper {...props} />);
-      await mockStore();
+      const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
       const url = '/course/courseId';
-      const displayNameInput = screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-      const orgInput = screen.getByText(messages.courseOrgNoOptions.defaultMessage);
-      const numberInput = screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
-      const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
-      const createBtn = screen.getByRole('button', { name: messages.createButton.defaultMessage });
+      axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url });
+      renderComponent();
 
-      await user.type(displayNameInput, 'foo course name');
-      fireEvent.click(orgInput);
-      await user.type(numberInput, '777');
-      await user.type(runInput, '1');
-      await user.click(createBtn);
-      await axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url });
-      await executeThunk(updateCreateOrRerunCourseQuery({ org: 'testX', run: 'some' }), store.dispatch);
+      await fillForm(user);
+      await user.click(screen.getByRole('button', { name: messages.createButton.defaultMessage }));
 
-      expect(mockedUsedNavigate).toHaveBeenCalledWith(url);
+      await waitFor(() => expect(mockedUsedNavigate).toHaveBeenCalledWith(url));
+      expect(JSON.parse(axiosMock.history.post[0].data)).toEqual({
+        display_name: 'foo course name',
+        org: 'edx',
+        number: '777',
+        run: '1',
+      });
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: studioHomeQueryKeys.allCoursesV2() });
     });
-    it('should call window.location.assign with url and destinationCourseKey', async () => {
+
+    it('should navigate to url and destinationCourseKey', async () => {
       const user = userEvent.setup();
-      render(<RootWrapper {...props} />);
-      await mockStore();
       const url = '/course/';
       const destinationCourseKey = 'courseKey';
-      const displayNameInput = screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-      const orgInput = screen.getByText(messages.courseOrgNoOptions.defaultMessage);
-      const numberInput = screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
-      const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
-      const createBtn = screen.getByRole('button', { name: messages.createButton.defaultMessage });
-      await axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url, destinationCourseKey });
+      axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url, destinationCourseKey });
+      renderComponent();
 
-      await user.type(displayNameInput, 'foo course name');
-      fireEvent.click(orgInput);
-      await user.type(numberInput, '777');
-      await user.type(runInput, '1');
-      await user.click(createBtn);
-      await executeThunk(updateCreateOrRerunCourseQuery({ org: 'testX', run: 'some' }), store.dispatch);
+      await fillForm(user);
+      await user.click(screen.getByRole('button', { name: messages.createButton.defaultMessage }));
 
-      expect(mockedUsedNavigate).toHaveBeenCalledWith(`${url}${destinationCourseKey}`);
+      await waitFor(() => expect(mockedUsedNavigate).toHaveBeenCalledWith(`${url}${destinationCourseKey}`));
     });
+
     it('should redirect to /home when re-running a course', async () => {
       const user = userEvent.setup();
-      const rerunProps = { ...props, isCreateNewCourse: false };
-      render(<RootWrapper {...rerunProps} />);
-      await mockStore();
-      const url = '/course/';
-      const destinationCourseKey = 'courseKey';
-      const displayNameInput = screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-      const orgInput = screen.getByText(messages.courseOrgNoOptions.defaultMessage);
-      const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
-      const rerunBtn = screen.getByRole('button', { name: messages.rerunCreateButton.defaultMessage });
-      await axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url, destinationCourseKey });
+      axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url: '/course/', destinationCourseKey: 'courseKey' });
+      renderComponent({ isCreateNewCourse: false, initialValues: { ...props.initialValues, number: '101' } });
 
-      await user.type(displayNameInput, 'foo course name');
-      fireEvent.click(orgInput);
-      await user.type(runInput, '1');
-      await user.click(rerunBtn);
-      await executeThunk(updateCreateOrRerunCourseQuery({ org: 'testX', run: 'some' }, true), store.dispatch);
+      await fillForm(user, { withNumber: false });
+      await user.click(screen.getByRole('button', { name: messages.rerunCreateButton.defaultMessage }));
 
-      expect(mockedUsedNavigate).toHaveBeenCalledWith('/home');
+      await waitFor(() => expect(mockedUsedNavigate).toHaveBeenCalledWith('/home'));
     });
+
     it('should include sourceCourseKey in request data for rerun', async () => {
       const user = userEvent.setup();
       const rerunProps = {
-        ...props,
         isCreateNewCourse: false,
         initialValues: {
           displayName: 'Test Course',
@@ -222,8 +183,7 @@ describe('<CreateOrRerunCourseForm />', () => {
           run: '',
         },
       };
-      render(<RootWrapper {...rerunProps} />);
-      await mockStore();
+      renderComponent(rerunProps);
       axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url: '/home' });
 
       const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
@@ -241,10 +201,10 @@ describe('<CreateOrRerunCourseForm />', () => {
         expect(requestData.source_course_key).toBe('course-id-mock');
       });
     });
+
     it('should not include sourceCourseKey in request data for new course', async () => {
       const user = userEvent.setup();
       const createProps = {
-        ...props,
         isCreateNewCourse: true,
         initialValues: {
           displayName: 'New Course',
@@ -253,8 +213,7 @@ describe('<CreateOrRerunCourseForm />', () => {
           run: '',
         },
       };
-      render(<RootWrapper {...createProps} />);
-      await mockStore();
+      renderComponent(createProps);
       axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url: '/course/newCourseId' });
 
       const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
@@ -272,36 +231,42 @@ describe('<CreateOrRerunCourseForm />', () => {
         expect(requestData.source_course_key).toBeUndefined();
       });
     });
+
+    it('should not navigate when the request fails', async () => {
+      const user = userEvent.setup();
+      axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(500);
+      renderComponent();
+
+      await fillForm(user);
+      await user.click(screen.getByRole('button', { name: messages.createButton.defaultMessage }));
+
+      await waitFor(() => expect(axiosMock.history.post.length).toEqual(1));
+      expect(await screen.findByRole('button', { name: messages.createButton.defaultMessage })).toBeEnabled();
+      expect(mockedUsedNavigate).not.toHaveBeenCalled();
+    });
   });
 
   it('should be disabled create button if form not filled', async () => {
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent();
     const createBtn = screen.getByRole('button', { name: messages.createButton.defaultMessage });
     expect(createBtn).toBeDisabled();
   });
 
   it('should be disabled rerun button if form not filled', async () => {
-    const initialProps = { ...props, isCreateNewCourse: false };
-    render(<RootWrapper {...initialProps} />);
-    await mockStore();
+    renderComponent({ isCreateNewCourse: false });
     const rerunBtn = screen.getByRole('button', { name: messages.rerunCreateButton.defaultMessage });
     expect(rerunBtn).toBeDisabled();
   });
 
   it('shows error message when total length exceeds 65 characters', async () => {
-    const updatedProps = {
-      ...props,
+    renderComponent({
       initialValues: {
         displayName: 'Long Title Course',
         org: 'long-org',
         number: 'number',
         run: '2024',
       },
-    };
-
-    render(<RootWrapper {...updatedProps} />);
-    await mockStore();
+    });
     const numberInput = screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
 
     fireEvent.change(numberInput, {
@@ -315,8 +280,7 @@ describe('<CreateOrRerunCourseForm />', () => {
 
   it('should be disabled create button if form has error', async () => {
     const user = userEvent.setup();
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent();
     const createBtn = await screen.findByRole('button', { name: messages.createButton.defaultMessage });
     const displayNameInput = await screen.findByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
     const orgInput = await screen.findByText(messages.courseOrgNoOptions.defaultMessage);
@@ -332,46 +296,73 @@ describe('<CreateOrRerunCourseForm />', () => {
   });
 
   it('shows typeahead dropdown with allowed to create org permissions', async () => {
-    const updatedStudioData = { ...studioHomeMock, allowToCreateNewOrg: true };
-    store = initializeStore({
-      ...initialState,
-      studioHome: {
-        ...initialState.studioHome,
-        studioHomeData: updatedStudioData,
-      },
-    });
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent({}, { ...studioHomeMock, allowToCreateNewOrg: true });
 
     await screen.findByPlaceholderText(messages.courseOrgPlaceholder.defaultMessage);
   });
 
-  it('shows button pending state', async () => {
-    store = initializeStore({
-      ...initialState,
-      generic: {
-        ...initialState.generic,
-        savingStatus: RequestStatus.PENDING,
-      },
+  it('loads all organizations when the user can create organizations', async () => {
+    const user = userEvent.setup();
+    axiosMock.onGet(getOrganizationsUrl()).reply(200, ['someOrg', 'otherOrg']);
+    renderComponent({}, { ...studioHomeMock, canCreateOrganizations: true });
+
+    await waitFor(() => {
+      expect(axiosMock.history.get.some((req) => req.url === getOrganizationsUrl())).toBe(true);
     });
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    await user.click(screen.getByText(messages.courseOrgNoOptions.defaultMessage));
+    expect(await screen.findByText('someOrg')).toBeInTheDocument();
+    expect(screen.queryByText('edx')).not.toBeInTheDocument();
+  });
+
+  it('lets the user type an organization while the organizations are still loading', async () => {
+    const user = userEvent.setup();
+    // Never answer, so the organizations stay loading.
+    axiosMock.onGet(getOrganizationsUrl()).reply(() => new Promise(() => {}));
+    renderComponent({}, { ...studioHomeMock, allowToCreateNewOrg: true, canCreateOrganizations: true });
+
+    const orgInput = await screen.findByPlaceholderText(messages.courseOrgPlaceholder.defaultMessage);
+    await user.type(orgInput, 'newOrg');
+
+    expect(orgInput).toHaveValue('newOrg');
+  });
+
+  it('does not load all organizations when the user cannot create organizations', async () => {
+    renderComponent();
+    await waitFor(() => {
+      expect(axiosMock.history.get.some((req) => req.url === getStudioHomeApiUrl())).toBe(true);
+    });
+    expect(axiosMock.history.get.some((req) => req.url === getOrganizationsUrl())).toBe(false);
+  });
+
+  it('shows button pending state', async () => {
+    const user = userEvent.setup();
+    // Never answer, so the request stays pending.
+    axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(() => new Promise(() => {}));
+    renderComponent();
+
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: messages.createButton.defaultMessage }));
+
     await screen.findByRole('button', { name: messages.creatingButton.defaultMessage });
   });
 
-  it('shows alert error if postErrors presents', async () => {
-    render(<RootWrapper {...props} />);
-    await screen.findByText(props.title);
-    await mockStore();
-    await axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { errMsg: 'aaa' });
-    await executeThunk(updateCreateOrRerunCourseQuery({ org: 'testX', run: 'some' }), store.dispatch);
+  it('shows alert error if postErrors presents, until the form changes', async () => {
+    const user = userEvent.setup();
+    axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { errMsg: 'aaa' });
+    renderComponent();
 
-    await screen.findByText('aaa');
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: messages.createButton.defaultMessage }));
+
+    expect(await screen.findByText('aaa')).toBeInTheDocument();
+    expect(mockedUsedNavigate).not.toHaveBeenCalled();
+
+    await user.type(screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage), '2');
+    await waitFor(() => expect(screen.queryByText('aaa')).not.toBeInTheDocument());
   });
 
   it('shows error on field', async () => {
-    render(<RootWrapper {...props} />);
-    await mockStore();
+    renderComponent();
     const numberInput = await screen.findByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
 
     fireEvent.change(numberInput, { target: { value: 'number with invalid (+) symbol' } });

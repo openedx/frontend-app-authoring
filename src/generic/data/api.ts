@@ -30,20 +30,50 @@ export async function getOrganizations(): Promise<string[]> {
   return camelCaseObject(data);
 }
 
+/** The course a rerun starts from. */
+export interface CourseRerunData {
+  allowUnicodeCourseId?: boolean;
+  courseCreatorStatus?: string;
+  displayName: string;
+  number: string;
+  org: string;
+  run: string;
+}
+
 /**
  * Get's course rerun data.
  */
-export async function getCourseRerun(courseId: string): Promise<unknown> {
+export async function getCourseRerun(courseId: string): Promise<CourseRerunData> {
   const { data } = await getAuthenticatedHttpClient().get(
     getCourseRerunUrl(courseId),
   );
   return camelCaseObject(data);
 }
 
+export interface CreateOrRerunCourseData {
+  displayName: string;
+  org: string;
+  number: string;
+  run: string;
+  /** Only for a rerun: the course to copy. */
+  sourceCourseKey?: string;
+}
+
+/**
+ * What the server answers to a create or rerun request. A request it refuses
+ * (for example because the course already exists) still succeeds, with `errMsg`.
+ */
+export interface CreateOrRerunCourseResponse {
+  url?: string;
+  courseKey?: string;
+  destinationCourseKey?: string;
+  errMsg?: string;
+}
+
 /**
  * Create or rerun course with data.
  */
-export async function createOrRerunCourse(courseData: Record<string, any>): Promise<unknown> {
+export async function createOrRerunCourse(courseData: CreateOrRerunCourseData): Promise<CreateOrRerunCourseResponse> {
   const { data } = await getAuthenticatedHttpClient().post(
     getCreateOrRerunCourseUrl(),
     convertObjectToSnakeCase(courseData, true),

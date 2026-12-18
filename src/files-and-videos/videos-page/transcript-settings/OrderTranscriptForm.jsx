@@ -6,7 +6,6 @@ import ErrorAlert from '../../../editors/sharedComponents/ErrorAlerts/ErrorAlert
 import SelectableBox from '../../../editors/sharedComponents/SelectableBox';
 import Cielo24Form from './Cielo24Form';
 import ThreePlayMediaForm from './ThreePlayMediaForm';
-import { RequestStatus } from '../../../data/constants';
 import messages from './messages';
 import { checkCredentials, checkTranscriptionPlans, validateForm } from '../data/utils';
 
@@ -19,7 +18,6 @@ const OrderTranscriptForm = ({
   handleOrderTranscripts,
   transcriptionPlans,
   errorMessages,
-  transcriptStatus,
 }) => {
   const intl = useIntl();
   const [data, setData] = useState(activeTranscriptPreferences || { videoSourceLanguage: '' });
@@ -91,10 +89,10 @@ const OrderTranscriptForm = ({
       </ErrorAlert>
       <ErrorAlert
         hideHeading={false}
-        isError={transcriptStatus === RequestStatus.FAILED}
+        isError={errorMessages.length > 0}
       >
         <ul className="p-0">
-          {errorMessages.transcript.map(message => (
+          {errorMessages.map(message => (
             <li key={`order-transcript-error-${message}`} style={{ listStyle: 'none' }}>
               {intl.formatMessage(messages.errorAlertMessage, { message })}
             </li>
@@ -178,10 +176,7 @@ OrderTranscriptForm.propTypes = {
     '3PlayMedia': PropTypes.bool.isRequired,
   }).isRequired,
   closeTranscriptSettings: PropTypes.func.isRequired,
-  transcriptStatus: PropTypes.string.isRequired,
-  errorMessages: PropTypes.shape({
-    transcript: PropTypes.arrayOf(PropTypes.string).isRequired,
-  }).isRequired,
+  errorMessages: PropTypes.arrayOf(PropTypes.string).isRequired,
   handleOrderTranscripts: PropTypes.func.isRequired,
   transcriptionPlans: PropTypes.shape({
     Cielo24: PropTypes.shape({

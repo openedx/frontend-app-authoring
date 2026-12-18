@@ -22,7 +22,7 @@ describe('LicenseDisplay', () => {
     initializeMocks();
   });
   it('renders nothing if license is select', () => {
-    const { container } = render(
+    render(
       <LicenseDisplay
         license="select"
         details={defaultDetails}
@@ -30,8 +30,8 @@ describe('LicenseDisplay', () => {
         licenseDescription="Some description"
       />,
     );
-    const reduxProviderDiv = container.querySelector('div[data-testid="redux-provider"]');
-    expect(reduxProviderDiv?.innerHTML).toBe('');
+    expect(screen.queryByText('License Display')).not.toBeInTheDocument();
+    expect(screen.queryByText('Some description')).not.toBeInTheDocument();
   });
 
   it('renders displaySubsectionTitle and licenseDescription for non-select license', () => {

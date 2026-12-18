@@ -1,15 +1,11 @@
 import { useEffect } from 'react';
-import {
-  AdvanceProblemKeys,
-  AdvanceProblems,
-  ProblemTypeKeys,
-  ProblemTypes,
-  getProblemTypes,
-  getAdvanceProblems,
-} from '@src/editors/data/constants/problem';
-import { snakeCaseKeys } from '../../../../utils';
-import { getDataFromOlx } from '../../../../data/redux/thunkActions/problem';
+import { ProblemTypeKeys, ProblemTypes } from '@src/editors/data/constants/problem';
+import { getSelectedTypeData } from '../../data/loadProblem';
 
+/**
+ * Applies the picked problem type: `updateField` gets the state from the type's template, `setBlockTitle` its
+ * title. `defaultSettings` are the camel-cased course defaults from the problem state.
+ */
 export const onSelect = ({
   selected,
   updateField,
@@ -18,35 +14,9 @@ export const onSelect = ({
   formatMessage,
 }) =>
 () => {
-  if (Object.values(AdvanceProblemKeys).includes(selected)) {
-    updateField({ problemType: ProblemTypeKeys.ADVANCED, rawOLX: AdvanceProblems[selected].template });
-    if (formatMessage) {
-      const localizedAdvanceProblems = getAdvanceProblems(formatMessage);
-      setBlockTitle(localizedAdvanceProblems[selected].title);
-    } else {
-      setBlockTitle(AdvanceProblems[selected].title);
-    }
-  } else {
-    const newOLX = ProblemTypes[selected].template;
-    const newMarkdown = ProblemTypes[selected].markdownTemplate;
-    const newState = getDataFromOlx({
-      rawOLX: newOLX,
-      rawSettings: {
-        weight: 1,
-        attempts_before_showanswer_button: 0,
-        show_reset_button: null,
-        showanswer: null,
-      },
-      defaultSettings: snakeCaseKeys(defaultSettings),
-    });
-    updateField({ ...newState, rawMarkdown: newMarkdown });
-    if (formatMessage) {
-      const localizedProblemTypes = getProblemTypes(formatMessage);
-      setBlockTitle(localizedProblemTypes[selected].title);
-    } else {
-      setBlockTitle(ProblemTypes[selected].title);
-    }
-  }
+  const { fields, title } = getSelectedTypeData({ selected, defaultSettings, formatMessage });
+  updateField(fields);
+  setBlockTitle(title);
 };
 
 export const useArrowNav = (selected, setSelected) => {

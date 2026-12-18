@@ -4,7 +4,7 @@ import React from 'react';
 import * as problemConstants from '@src/editors/data/constants/problem';
 import { AdvanceProblems, ProblemTypeKeys, ProblemTypes } from '@src/editors/data/constants/problem';
 import * as hooks from './hooks';
-import { getDataFromOlx } from '../../../../data/redux/thunkActions/problem';
+import { getDataFromOlx } from '../../data/loadProblem';
 
 jest.mock('react', () => ({
   ...jest.requireActual('react'),

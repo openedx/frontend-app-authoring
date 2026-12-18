@@ -98,9 +98,7 @@ export type ImageData = { url: string; altText?: string; };
 
 /** What the built-in entry (index.tsx) hands the block-scoped editor. */
 export interface BlockEditorProps {
-  blockId: string | null;
-  /** The Studio this editor talks to. */
-  studioEndpointUrl: string;
+  blockId: string;
   onClose: (() => void) | null;
   returnFunction?: EditorComponent['returnFunction'];
 }
@@ -108,7 +106,6 @@ export interface BlockEditorProps {
 /** What the API layer needs to reach one block's handlers. */
 export interface BlockRef {
   blockId: string;
-  studioEndpointUrl: string;
   /** Library blocks have no fixed handler route; their URLs are issued by the server. */
   isLibrary: boolean;
 }

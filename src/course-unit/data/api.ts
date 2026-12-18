@@ -1,7 +1,12 @@
 import { camelCaseObject, getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
-import { CourseContainerChildrenData, CourseOutlineData, MoveInfoData } from './types';
+import {
+  CourseContainerChildrenData,
+  CourseOutlineData,
+  CourseSectionVerticalData,
+  MoveInfoData,
+} from './types';
 import { isUnitImportedFromLib, normalizeCourseSectionVerticalData, updateXBlockBlockIdToId } from './utils';
 
 const getStudioBaseUrl = () => getConfig().STUDIO_BASE_URL;
@@ -33,7 +38,7 @@ export async function editUnitDisplayName(unitId: string, displayName: string): 
 /**
  * Fetch vertical block data from the container_handler endpoint.
  */
-export async function getVerticalData(unitId: string): Promise<object> {
+export async function getVerticalData(unitId: string): Promise<CourseSectionVerticalData> {
   const { data } = await getAuthenticatedHttpClient()
     .get(getCourseSectionVerticalApiUrl(unitId));
 
@@ -58,6 +63,30 @@ export async function getCourseContainerChildren(
 }
 
 /**
+ * Get the children of the unit page's container.
+ *
+ * The groups of a content experiment (`split_test`) are containers themselves, so for one
+ * of those, the children of each group are added to the list too.
+ */
+export async function getUnitPageChildren(
+  itemId: string,
+  isSplitTestType: boolean,
+): Promise<CourseContainerChildrenData> {
+  const courseVerticalChildrenData = await getCourseContainerChildren(itemId);
+  if (!isSplitTestType) {
+    return courseVerticalChildrenData;
+  }
+  const childrenDataArray = await Promise.all(
+    courseVerticalChildrenData.children.map(child => getCourseContainerChildren(child.blockId)),
+  );
+  const allChildren = childrenDataArray.flatMap(data => data.children || []);
+  return {
+    ...courseVerticalChildrenData,
+    children: [...courseVerticalChildrenData.children, ...allChildren],
+  };
+}
+
+/**
  * Delete a unit item.
  */
 export async function deleteUnitItem(itemId: string): Promise<object> {
@@ -70,7 +99,10 @@ export async function deleteUnitItem(itemId: string): Promise<object> {
 /**
  * Duplicate a unit item.
  */
-export async function duplicateUnitItem(itemId: string, XBlockId: string): Promise<object> {
+export async function duplicateUnitItem(
+  itemId: string,
+  XBlockId: string,
+): Promise<{ courseKey: string; locator: string; }> {
   const { data } = await getAuthenticatedHttpClient()
     .post(postXBlockBaseApiUrl(), {
       parent_locator: itemId,

@@ -1,4 +1,4 @@
-import { initializeMocks, render, screen } from '@src/testUtils';
+import { initializeMocks, render, screen, waitFor } from '@src/testUtils';
 import { NotificationStatusIcon } from './NotificationStatusIcon';
 
 let mockCount = 0;
@@ -37,7 +37,7 @@ describe('NotificationStatusIcon', () => {
 
   test('should not display a status icon if 0 notifications', async () => {
     mockCount = 0;
-    renderComponent();
-    expect(await screen.findByTestId('redux-provider')).toBeEmptyDOMElement();
+    const { container } = renderComponent();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });

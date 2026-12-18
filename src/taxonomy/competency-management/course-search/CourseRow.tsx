@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { IconButton } from '@openedx/paragon';
 import { ExpandLess, ExpandMore } from '@openedx/paragon/icons';
 
+import { LoadingSpinner } from '@src/generic/Loading';
 import type { Course } from '@src/studio-home/data/api';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
+import { focusAfterDialogCloses } from '../utils';
 import CourseOutlineSubtree from './CourseOutlineSubtree';
 import messages from './messages';
 
@@ -16,7 +18,7 @@ export interface CourseRowProps {
 /** CourseRow
  * One row of the competency management course search/browse list: a
  * course's title, plus a disclosure control that expands the row to show
- * its outline.
+ * a spinner, the archived-rules message, or its outline.
  *
  * The row's title carries no click behavior of its own - only the
  * disclosure control toggles anything, and this row is navigation-only,
@@ -24,8 +26,41 @@ export interface CourseRowProps {
  */
 const CourseRow = ({ course }: CourseRowProps) => {
   const intl = useIntl();
-  const { notifyCourseExpanded } = useCompetencyAssociations();
+  const {
+    notifyCourseExpanded,
+    isCourseGroupArchived,
+    keyboardFocusRequest,
+    consumeKeyboardFocusRequest,
+    status,
+  } = useCompetencyAssociations();
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const isPending = status === 'pending';
+  const isGroupArchived = isCourseGroupArchived(course.courseKey);
+  // `status` returns to 'pending' on a competency switch. A shown outline stays mounted through it, so its expanded
+  // sections survive; the spinner is only for an outline not yet mounted. A search or page change usually unmounts
+  // the rows behind the list's spinner, but when the new list is already cached, a row still listed stays mounted and
+  // keeps its outline the same way.
+  const [isOutlineMounted, setIsOutlineMounted] = useState(false);
+  const showsOutline = isExpanded && !isGroupArchived && (!isPending || isOutlineMounted);
+  if (showsOutline !== isOutlineMounted) {
+    setIsOutlineMounted(showsOutline);
+  }
+  const showsSpinner = isExpanded && isPending && !showsOutline;
+  const showsArchivedMessage = isExpanded && !isPending && isGroupArchived;
+
+  const messageRef = useRef<HTMLDivElement>(null);
+  // A chip removal that archives the course leaves its focus request for this row, because the subsection row that
+  // would take it went with the outline. A delete from elsewhere leaves no such request, so focus stays where it is.
+  const takesKeyboardFocus = showsArchivedMessage
+    && keyboardFocusRequest?.kind === 'subsection'
+    && keyboardFocusRequest.courseKey === course.courseKey;
+  useEffect(() => {
+    if (takesKeyboardFocus) {
+      focusAfterDialogCloses(() => messageRef.current?.focus());
+      consumeKeyboardFocusRequest();
+    }
+  }, [takesKeyboardFocus, consumeKeyboardFocusRequest]);
 
   const toggleLabel = isExpanded
     ? intl.formatMessage(messages.collapseRowButtonLabel)
@@ -54,7 +89,19 @@ const CourseRow = ({ course }: CourseRowProps) => {
         />
         <div className="course-search-browse__course-title ml-2">{course.displayName}</div>
       </div>
-      {isExpanded && <CourseOutlineSubtree courseId={course.courseKey} />}
+      {showsSpinner && (
+        <div className="course-search-browse__outline pt-2">
+          <LoadingSpinner size="sm" />
+        </div>
+      )}
+      {showsArchivedMessage && (
+        <div className="course-search-browse__outline pt-2">
+          <div className="small" tabIndex={-1} ref={messageRef}>
+            {intl.formatMessage(messages.archivedCourseRulesMessage)}
+          </div>
+        </div>
+      )}
+      {showsOutline && <CourseOutlineSubtree courseId={course.courseKey} />}
     </div>
   );
 };

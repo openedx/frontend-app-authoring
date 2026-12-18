@@ -1,8 +1,10 @@
-import React, { useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import React, { useEffect, useMemo } from 'react';
+import { FormattedMessage } from '@edx/frontend-platform/i18n';
 import { Button } from '@openedx/paragon';
 import { Loop } from '@openedx/paragon/icons';
-import AlertMessage from '../generic/alert-message';
+import AlertMessage from '@src/generic/alert-message';
+import { useCourseUserPermissions, useLibraryViewPermissions } from '@src/authz/hooks';
+import { getLibraryUpdatesPermissions } from '@src/authz/permissionHelpers';
 import { useEntityLinksSummaryByDownstreamContext } from './data/apiHooks';
 import messages from './messages';
 
@@ -31,12 +33,29 @@ export const OutOfSyncAlert: React.FC<OutOfSyncAlertProps> = ({
   onDismiss,
   onReview,
 }) => {
-  const intl = useIntl();
   const { data, isPending } = useEntityLinksSummaryByDownstreamContext(courseId);
   const outOfSyncCount = data?.reduce((count, lib) => count + (lib.readyToSyncCount || 0), 0);
   const lastPublishedDate = data?.map(lib => new Date(lib.lastPublishedAt || 0).getTime())
     .reduce((acc, lastPublished) => Math.max(lastPublished, acc), 0);
   const alertKey = `outOfSyncCountAlert-${courseId}`;
+  const {
+    isLoading: isLoadingCoursePermissions,
+    canViewLibraryUpdates,
+    canManageLibraryUpdates,
+  } = useCourseUserPermissions(courseId, getLibraryUpdatesPermissions(courseId));
+
+  // Updates can only be reviewed with permission to view their source library, so the Review
+  // action is only offered when the user can view at least one library with pending updates.
+  const outOfSyncLibraryKeys = useMemo(
+    () => (data || []).filter((lib) => (lib.readyToSyncCount || 0) > 0).map((lib) => lib.upstreamContextKey),
+    [data],
+  );
+  const {
+    data: libraryViewPermissions,
+    isLoading: isLoadingLibraryPermissions,
+  } = useLibraryViewPermissions(outOfSyncLibraryKeys);
+  const canReviewUpdates = canViewLibraryUpdates
+    && outOfSyncLibraryKeys.some((key) => !!libraryViewPermissions?.[key]);
 
   useEffect(() => {
     if (isPending) {
@@ -58,19 +77,33 @@ export const OutOfSyncAlert: React.FC<OutOfSyncAlertProps> = ({
     onDismiss?.();
   };
 
+  // Wait for the permissions so the alert doesn't flash a restricted message first.
+  if (isLoadingCoursePermissions || isLoadingLibraryPermissions) {
+    return null;
+  }
+
+  let titleMessage = messages.outOfSyncCountAlertTitle;
+  if (!canReviewUpdates) {
+    titleMessage = messages.outOfSyncCountAlertTitleNoLibraryAccess;
+  } else if (!canManageLibraryUpdates) {
+    titleMessage = messages.outOfSyncCountAlertTitleReadOnly;
+  }
+
   return (
     <AlertMessage
-      title={intl.formatMessage(messages.outOfSyncCountAlertTitle, { outOfSyncCount })}
+      title={<FormattedMessage {...titleMessage} values={{ outOfSyncCount }} />}
       dismissible
       show={showAlert}
       icon={Loop}
       variant="info"
       onClose={dismissAlert}
-      actions={[
-        <Button key="review-btn" onClick={onReview}>
-          {intl.formatMessage(messages.outOfSyncCountAlertReviewBtn)}
-        </Button>,
-      ]}
+      actions={canReviewUpdates ?
+        [
+          <Button key="review-btn" onClick={onReview}>
+            <FormattedMessage {...messages.outOfSyncCountAlertReviewBtn} />
+          </Button>,
+        ] :
+        undefined}
     />
   );
 };

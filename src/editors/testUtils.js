@@ -74,17 +74,19 @@ export const mockNestedComponents = (mapping) =>
  * Returns a utility for mocking useState and providing access to specific state values
  * and setState methods, as well as allowing per-test configuration of useState value returns.
  *
+ * This replaces the functions inside the module's exported `state` object, so it works as long as the module
+ * calls them through that object. Prefer `renderHook` with real state for new tests.
+ *
  * Example usage:
  *   // hooks.js
- *   import * as module from './hooks';
- *   const state = {
+ *   export const state = {
  *     isOpen: (val) => React.useState(val),
  *     hasDoors: (val) => React.useState(val),
  *     selected: (val) => React.useState(val),
  *   };
  *   ...
  *   export const exampleHook = () => {
- *     const [isOpen, setIsOpen] = module.state.isOpen(false);
+ *     const [isOpen, setIsOpen] = state.isOpen(false);
  *     if (!isOpen) { return null; }
  *     return { isOpen, setIsOpen };
  *   }

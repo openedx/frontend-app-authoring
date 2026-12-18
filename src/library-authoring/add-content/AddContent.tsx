@@ -1,6 +1,5 @@
 import React, { useContext, useMemo } from 'react';
 import type { IntlShape, MessageDescriptor } from 'react-intl';
-import { useSelector } from 'react-redux';
 import {
   Stack,
   Button,
@@ -17,7 +16,6 @@ import { v4 as uuid4 } from 'uuid';
 import { ToastContext } from '@src/generic/toast-context';
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { useClipboard } from '@src/generic/clipboard';
-import { getCanEdit } from '@src/course-unit/data/selectors';
 import { blockTypes, editorsNeedingExistingBlock } from '@src/editors/data/constants/app';
 import { ContainerType } from '@src/generic/key-utils';
 
@@ -326,14 +324,13 @@ const AddContent = () => {
   const createBlockMutation = useCreateLibraryBlock();
   const pasteClipboardMutation = useLibraryPasteClipboard();
   const { showToast } = useContext(ToastContext);
-  const canEdit = useSelector(getCanEdit);
   const {
     showPasteUnit,
     showPasteSubsection,
     showPasteXBlock,
     isPasteable,
     sharedClipboardData,
-  } = useClipboard(canEdit);
+  } = useClipboard();
 
   const [isAddLibraryContentModalOpen, showAddLibraryContentModal, closeAddLibraryContentModal] = useToggle();
   const [isAdvancedListOpen, showAdvancedList, closeAdvancedList] = useToggle();

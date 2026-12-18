@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { Ref } from 'react';
 import { Dropdown } from '@openedx/paragon';
 import type { CompetencyGroupLogicOperator } from '../data/types';
 
@@ -16,6 +17,8 @@ export interface LogicOperatorSelectProps {
   /** When omitted, renders plain text. When given, renders the interactive control. */
   onChange?: (value: CompetencyGroupLogicOperator) => void;
   className?: string;
+  /** The toggle button, for an owner that returns focus to it after a dialog opened from its menu closes. */
+  toggleRef?: Ref<HTMLButtonElement>;
 }
 
 /** The any/all (bottom-tier group) or Or/And (connector) control for how a group's children combine.
@@ -28,6 +31,7 @@ const LogicOperatorSelect = ({
   labels,
   onChange,
   className,
+  toggleRef,
 }: LogicOperatorSelectProps) => {
   const label = value === 'AND' ? labels.and : labels.or;
   const toggleId = useId();
@@ -38,7 +42,7 @@ const LogicOperatorSelect = ({
 
   return (
     <Dropdown className={className}>
-      <Dropdown.Toggle id={toggleId} variant="link" size="inline">
+      <Dropdown.Toggle ref={toggleRef} id={toggleId} variant="link" size="inline">
         {label}
       </Dropdown.Toggle>
       <Dropdown.Menu>

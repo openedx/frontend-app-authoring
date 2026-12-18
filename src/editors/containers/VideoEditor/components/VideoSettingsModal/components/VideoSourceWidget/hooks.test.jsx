@@ -1,174 +1,77 @@
-import { dispatch } from 'react-redux';
-import { actions } from '../../../../../../data/redux';
-import { MockUseState } from '../../../../../../testUtils';
-import * as requests from '../../../../../../data/redux/thunkActions/requests';
+import { act, renderHook } from '@src/testUtils';
 import * as hooks from './hooks';
-
-jest.mock('react', () => ({
-  ...jest.requireActual('react'),
-  useRef: jest.fn(val => ({ current: val })),
-  useEffect: jest.fn(),
-  useCallback: (cb, prereqs) => ({ cb, prereqs }),
-}));
-
-jest.mock('react-redux', () => {
-  const dispatchFn = jest.fn();
-  return {
-    ...jest.requireActual('react-redux'),
-    useSelector: jest.fn(),
-    dispatch: dispatchFn,
-    useDispatch: jest.fn(() => dispatchFn),
-  };
-});
-
-jest.mock('../../../../../../data/redux', () => ({
-  actions: {
-    video: {
-      updateField: jest.fn(),
-    },
-  },
-}));
-
-jest.mock('../../../../../../data/redux/thunkActions/requests', () => ({
-  checkTranscriptsForImport: jest.fn(),
-}));
-
-const state = new MockUseState(hooks);
 
 const youtubeId = 'yOuTuBEiD';
 const youtubeUrl = `https://youtu.be/${youtubeId}`;
 
-describe('VideoEditorHandout hooks', () => {
+describe('VideoSourceWidget hooks', () => {
   let hook;
-  describe('state hooks', () => {
-    state.testGetter(state.keys.showVideoIdChangeAlert);
-  });
   describe('sourceHooks', () => {
-    const e = { target: { value: 'soMEvALuE' } };
+    const updateField = jest.fn();
+    const checkTranscriptsForImport = jest.fn();
+    const setAlert = jest.fn();
     beforeEach(() => {
-      hook = hooks.sourceHooks({
-        dispatch,
-        previousVideoId: 'soMEvALuE',
-        setAlert: jest.fn(),
-      });
-    });
-    afterEach(() => {
       jest.clearAllMocks();
+      hook = hooks.sourceHooks({
+        updateField,
+        checkTranscriptsForImport,
+        previousVideoId: 'soMEvALuE',
+        setAlert,
+      });
     });
     describe('updateVideoURL', () => {
-      it('dispatches updateField action with new videoSource', () => {
-        hook.updateVideoURL(e);
-        expect(dispatch).toHaveBeenCalledWith(
-          actions.video.updateField({
-            videoSource: e.target.value,
-          }),
-        );
+      it('sets the new videoSource', () => {
+        hook.updateVideoURL({ target: { value: 'http://video.mp4' } }, 'video-id');
+        expect(updateField).toHaveBeenCalledWith({ videoSource: 'http://video.mp4' });
+        expect(checkTranscriptsForImport).not.toHaveBeenCalled();
       });
-      it('dispatches checkTranscriptsForImport request with new YouTube videoSource', () => {
-        e.target.value = youtubeUrl;
-        hook.updateVideoURL(e, 'video-id');
-        expect(requests.checkTranscriptsForImport).toHaveBeenCalledWith({
-          videoId: 'video-id',
-          youTubeId: youtubeId,
-          onSuccess: expect.anything(),
-        });
-      });
-      it('dispatches updateField video action when checkTranscriptsForImport onSuccess command is import', () => {
-        e.target.value = youtubeUrl;
-        hook.updateVideoURL(e, 'video-id');
-
-        const { onSuccess } = requests.checkTranscriptsForImport.mock.calls[0][0];
-        onSuccess({ data: { command: 'import' } });
-
-        expect(actions.video.updateField).toHaveBeenCalledWith({
-          allowTranscriptImport: true,
-        });
-      });
-      it('does not dispatch updateField video action when checkTranscriptsForImport onSuccess command is not import', () => {
-        e.target.value = youtubeUrl;
-        hook.updateVideoURL(e, 'video-id');
-
-        const { onSuccess } = requests.checkTranscriptsForImport.mock.calls[0][0];
-        onSuccess({ data: { command: 'anything else' } });
-
-        expect(actions.video.updateField).not.toHaveBeenCalledWith({
-          allowTranscriptImport: true,
-        });
+      it('checks the transcripts of a new YouTube videoSource', () => {
+        hook.updateVideoURL({ target: { value: youtubeUrl } }, 'video-id');
+        expect(checkTranscriptsForImport).toHaveBeenCalledWith({ videoId: 'video-id', youTubeId: youtubeId });
       });
     });
     describe('updateVideoId', () => {
-      it('dispatches updateField action with new videoId', () => {
+      it('sets the new videoId and raises the alert', () => {
         hook.updateVideoId({ target: { value: 'newVideoId' } });
-        expect(dispatch).toHaveBeenCalledWith(
-          actions.video.updateField({
-            videoId: e.target.value,
-          }),
-        );
+        expect(updateField).toHaveBeenCalledWith({ videoId: 'newVideoId' });
+        expect(setAlert).toHaveBeenCalled();
       });
-      it('dispatches updateField action with empty string', () => {
+      it('does not raise the alert for an empty value', () => {
         hook.updateVideoId({ target: { value: '' } });
-        expect(dispatch).toHaveBeenCalledWith(
-          actions.video.updateField({
-            videoId: e.target.value,
-          }),
-        );
+        expect(updateField).toHaveBeenCalledWith({ videoId: '' });
+        expect(setAlert).not.toHaveBeenCalled();
       });
-      it('dispatches updateField action with previousVideoId', () => {
+      it('does not raise the alert for an unchanged value', () => {
         hook.updateVideoId({ target: { value: 'soMEvALuE' } });
-        expect(dispatch).toHaveBeenCalledWith(
-          actions.video.updateField({
-            videoId: e.target.value,
-          }),
-        );
+        expect(setAlert).not.toHaveBeenCalled();
       });
     });
   });
 
   describe('fallbackHooks', () => {
-    const videoUrl = 'sOmERAndoMuRl1';
     const fallbackVideos = ['sOmERAndoMuRl1', 'sOmERAndoMuRl2', 'sOmERAndoMuRl1', ''];
+    const updateField = jest.fn();
     beforeEach(() => {
-      hook = hooks.fallbackHooks({ fallbackVideos, dispatch });
+      hook = hooks.fallbackHooks({ fallbackVideos, updateField });
     });
-    describe('addFallbackVideo', () => {
-      it('dispatches updateField action with updated array appended by a new empty element', () => {
-        hook.addFallbackVideo();
-        expect(dispatch).toHaveBeenCalledWith(
-          actions.video.updateField({
-            fallbackVideos: [...fallbackVideos, ''],
-          }),
-        );
-      });
+    it('addFallbackVideo appends a new empty element', () => {
+      hook.addFallbackVideo();
+      expect(updateField).toHaveBeenCalledWith({ fallbackVideos: [...fallbackVideos, ''] });
     });
-    describe('deleteFallbackVideo', () => {
-      it('dispatches updateField action with updated array with videoUrl removed', () => {
-        const updatedFallbackVideos = ['sOmERAndoMuRl2', 'sOmERAndoMuRl1', ''];
-        hook.deleteFallbackVideo(videoUrl);
-        expect(dispatch).toHaveBeenCalledWith(
-          actions.video.updateField({
-            fallbackVideos: updatedFallbackVideos,
-          }),
-        );
-      });
+    it('deleteFallbackVideo removes the element at the given index', () => {
+      hook.deleteFallbackVideo(0);
+      expect(updateField).toHaveBeenCalledWith({ fallbackVideos: ['sOmERAndoMuRl2', 'sOmERAndoMuRl1', ''] });
     });
   });
+
   describe('videoIdChangeAlert', () => {
-    beforeEach(() => {
-      state.mock();
-    });
-    afterEach(() => {
-      state.restore();
-    });
-    test('showVideoIdChangeAlert: state values', () => {
-      expect(hooks.videoIdChangeAlert().videoIdChangeAlert.show).toEqual(false);
-    });
-    test('showVideoIdChangeAlert setters: set', () => {
-      hooks.videoIdChangeAlert().videoIdChangeAlert.set();
-      expect(state.setState[state.keys.showVideoIdChangeAlert]).toHaveBeenCalledWith(true);
-    });
-    test('showVideoIdChangeAlert setters: dismiss', () => {
-      hooks.videoIdChangeAlert().videoIdChangeAlert.dismiss();
-      expect(state.setState[state.keys.showVideoIdChangeAlert]).toHaveBeenCalledWith(false);
+    it('can be shown and dismissed', () => {
+      const { result } = renderHook(() => hooks.videoIdChangeAlert());
+      expect(result.current.videoIdChangeAlert.show).toEqual(false);
+      act(() => result.current.videoIdChangeAlert.set());
+      expect(result.current.videoIdChangeAlert.show).toEqual(true);
+      act(() => result.current.videoIdChangeAlert.dismiss());
+      expect(result.current.videoIdChangeAlert.show).toEqual(false);
     });
   });
 });

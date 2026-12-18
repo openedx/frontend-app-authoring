@@ -1,8 +1,9 @@
-export interface RawFile {
+import type React from 'react';
+
+interface FileFields {
   id: string;
   displayName: string;
   contentType: string;
-  dateAdded: string;
   locked: boolean;
   thumbnail?: string | null;
   externalUrl?: string;
@@ -10,7 +11,12 @@ export interface RawFile {
   [key: string]: unknown;
 }
 
-export interface UpdatedFile extends Omit<RawFile, 'dateAdded'> {
+export interface RawFile extends FileFields {
+  dateAdded: string;
+}
+
+// Not `Omit<RawFile, 'dateAdded'>`: `Omit` on a type with an index signature drops the named fields.
+export interface UpdatedFile extends FileFields {
   wrapperType: string;
   lockStatus: string;
   activeStatus: string;
@@ -19,11 +25,16 @@ export interface UpdatedFile extends Omit<RawFile, 'dateAdded'> {
 
 export declare function updateFileValues(files: RawFile[]): UpdatedFile[];
 
-export declare function getSrc(file: {
+interface FilePreviewFields {
   thumbnail?: string | null;
-  wrapperType: string;
-  externalUrl?: string;
-}): string;
+  wrapperType?: string | null;
+  contentType?: string | null;
+  externalUrl?: string | null;
+}
+
+export declare function hasImagePreview(file: FilePreviewFields): boolean;
+
+export declare function getSrc(file: FilePreviewFields): string | React.ComponentType;
 
 export declare function getUploadConflicts(
   filesToUpload: File[],

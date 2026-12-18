@@ -1,59 +1,51 @@
-import React from 'react';
+import { renderHook } from '@testing-library/react';
 
-import * as module from './hooks';
-
-jest.mock('react', () => ({
-  ...jest.requireActual('react'),
-  useRef: jest.fn(val => ({ current: val })),
-  useEffect: jest.fn(),
-  useCallback: (cb, prereqs) => ({ cb, prereqs }),
-}));
+import { getSaveBtnProps, prepareSourceCodeModal } from './hooks';
 
 describe('SourceCodeModal hooks', () => {
   const mockContent = 'sOmEMockHtML';
-  const mockSetContent = jest.fn();
-  const mockEditorRef = {
-    current: {
-      setContent: mockSetContent,
-      getContent: jest.fn(() => mockContent),
-    },
-  };
-  const mockClose = jest.fn();
-  test('getSaveBtnProps', () => {
-    const mockRef = {
+  let mockEditorRef;
+  let mockClose;
+
+  beforeEach(() => {
+    mockEditorRef = {
       current: {
-        state: {
-          doc: mockContent,
-        },
+        setContent: jest.fn(),
+        getContent: jest.fn(() => mockContent),
       },
     };
-    const input = {
-      ref: mockRef,
-      editorRef: mockEditorRef,
-      close: mockClose,
-    };
-    const resultProps = module.getSaveBtnProps(input);
-    resultProps.onClick();
-    expect(mockSetContent).toHaveBeenCalledWith(mockContent);
-    expect(mockClose).toHaveBeenCalled();
+    mockClose = jest.fn();
   });
 
-  test('prepareSourceCodeModal', () => {
-    const props = {
-      close: mockClose,
-      editorRef: mockEditorRef,
-    };
-    const mockRef = { current: 'rEf' };
-    const spyRef = jest.spyOn(React, 'useRef').mockReturnValueOnce(mockRef);
-    const mockButton = 'mOcKBuTton';
+  describe('getSaveBtnProps', () => {
+    it('copies the code editor contents into the text editor and closes', () => {
+      const ref = { current: { state: { doc: mockContent } } };
+      getSaveBtnProps({ ref, editorRef: mockEditorRef, close: mockClose }).onClick();
+      expect(mockEditorRef.current.setContent).toHaveBeenCalledWith(mockContent);
+      expect(mockClose).toHaveBeenCalled();
+    });
 
-    const spyButtons = jest.spyOn(module, 'getSaveBtnProps').mockImplementation(
-      () => mockButton,
-    );
+    it('does nothing while the code editor is not mounted', () => {
+      getSaveBtnProps({ ref: { current: null }, editorRef: mockEditorRef, close: mockClose }).onClick();
+      expect(mockEditorRef.current.setContent).not.toHaveBeenCalled();
+      expect(mockClose).not.toHaveBeenCalled();
+    });
+  });
 
-    const result = module.prepareSourceCodeModal(props);
-    expect(spyRef).toHaveBeenCalled();
-    expect(spyButtons).toHaveBeenCalled();
-    expect(result).toStrictEqual({ saveBtnProps: mockButton, value: mockEditorRef.current.getContent(), ref: mockRef });
+  describe('prepareSourceCodeModal', () => {
+    it('returns the text editor contents, a ref, and a save button wired to that ref', () => {
+      const { result } = renderHook(() => prepareSourceCodeModal({ editorRef: mockEditorRef, close: mockClose }));
+      expect(result.current.value).toEqual(mockContent);
+
+      result.current.ref.current = { state: { doc: 'edited' } };
+      result.current.saveBtnProps.onClick();
+      expect(mockEditorRef.current.setContent).toHaveBeenCalledWith('edited');
+      expect(mockClose).toHaveBeenCalled();
+    });
+
+    it('returns a null value when the text editor cannot provide contents', () => {
+      const { result } = renderHook(() => prepareSourceCodeModal({ editorRef: { current: null }, close: mockClose }));
+      expect(result.current.value).toBeNull();
+    });
   });
 });

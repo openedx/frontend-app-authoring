@@ -1,28 +1,17 @@
-import React from 'react';
-import { render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
-import MockAdapter from 'axios-mock-adapter';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-
-import initializeStore from '../../../store';
-import { executeThunk } from '../../../utils';
-import { handleDeleteNotificationQuery } from '../../data/thunks';
+import {
+  fireEvent,
+  initializeMocks,
+  render,
+  screen,
+  waitFor,
+} from '@src/testUtils';
 import { getCourseNotificationUrl } from '../../data/api';
+import { studioHomeQueryKeys } from '../../data/apiHooks';
 import messages from './messages';
 import CourseItem from '.';
 
-let store;
 let axiosMock;
-
-const RootWrapper = (props) => (
-  <AppProvider store={store}>
-    <IntlProvider locale="en" messages={{}}>
-      <CourseItem {...props} />
-    </IntlProvider>
-  </AppProvider>
-);
+let queryClient;
 
 const course = {
   displayName: 'course-name-fake',
@@ -38,29 +27,34 @@ const course = {
 const props = { course };
 
 describe('<CourseItem />', () => {
-  beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+  beforeEach(() => {
+    const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
+    queryClient = mocks.queryClient;
     axiosMock.onDelete(getCourseNotificationUrl(course.dismissLink)).reply(200);
-    await executeThunk(handleDeleteNotificationQuery(course.dismissLink), store.dispatch);
   });
 
   it('renders successfully', () => {
-    const { getByText, getAllByText } = render(<RootWrapper {...props} />);
+    render(<CourseItem {...props} />);
     const subtitle = `${course.org} / ${course.number} / ${course.run}`;
-    expect(getAllByText(course.displayName)).toHaveLength(2);
-    expect(getAllByText(subtitle)).toHaveLength(2);
-    expect(getByText(messages.itemInProgressActionText.defaultMessage)).toBeInTheDocument();
-    expect(getByText(messages.itemIsFailedActionText.defaultMessage)).toBeInTheDocument();
-    expect(getByText(messages.itemFailedFooterText.defaultMessage)).toBeInTheDocument();
-    expect(getByText(messages.itemFailedFooterButton.defaultMessage)).toBeInTheDocument();
+    expect(screen.getAllByText(course.displayName)).toHaveLength(2);
+    expect(screen.getAllByText(subtitle)).toHaveLength(2);
+    expect(screen.getByText(messages.itemInProgressActionText.defaultMessage)).toBeInTheDocument();
+    expect(screen.getByText(messages.itemIsFailedActionText.defaultMessage)).toBeInTheDocument();
+    expect(screen.getByText(messages.itemFailedFooterText.defaultMessage)).toBeInTheDocument();
+    expect(screen.getByText(messages.itemFailedFooterButton.defaultMessage)).toBeInTheDocument();
+  });
+
+  it('dismisses the notification of a failed rerun, then reloads the course list', async () => {
+    const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+    render(<CourseItem {...props} />);
+
+    fireEvent.click(screen.getByRole('button', { name: messages.itemFailedFooterButton.defaultMessage }));
+
+    await waitFor(() => expect(axiosMock.history.delete.length).toEqual(1));
+    expect(axiosMock.history.delete[0].url).toEqual(getCourseNotificationUrl(course.dismissLink));
+    await waitFor(() => {
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: studioHomeQueryKeys.allCoursesV2() });
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   ActionRow,
   Button,
@@ -20,6 +21,7 @@ interface DeleteModalProps {
   icon?: React.ElementType;
   buttonVariant?: 'tertiary' | 'brand' | 'primary' | 'danger';
   cancelButtonVariant?: 'tertiary' | 'brand' | 'primary' | 'default';
+  isPending?: boolean;
 }
 
 const DeleteModal = ({
@@ -34,8 +36,10 @@ const DeleteModal = ({
   cancelButtonVariant = 'default',
   btnLabel,
   icon,
+  isPending,
 }: DeleteModalProps) => {
   const intl = useIntl();
+  const descriptionId = useId();
 
   const modalTitle = title || intl.formatMessage(messages.title, { category });
   const modalDescription = description || intl.formatMessage(messages.description, { category });
@@ -48,10 +52,13 @@ const DeleteModal = ({
       onClose={close}
       variant={variant}
       icon={icon}
+      isBlocking={isPending}
       footerNode={
         <ActionRow>
           <Button
             variant={cancelButtonVariant}
+            disabled={isPending}
+            aria-describedby={descriptionId}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -68,11 +75,13 @@ const DeleteModal = ({
             }}
             variant={buttonVariant}
             label={defaultBtnLabel}
+            isLoading={isPending}
+            aria-describedby={descriptionId}
           />
         </ActionRow>
       }
     >
-      <div>{modalDescription}</div>
+      <div id={descriptionId}>{modalDescription}</div>
     </AlertModal>
   );
 };

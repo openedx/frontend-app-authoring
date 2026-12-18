@@ -1,8 +1,7 @@
 import { AgreementGated } from '@src/constants';
 import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Helmet } from 'react-helmet';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { Container } from '@openedx/paragon';
@@ -12,30 +11,34 @@ import Placeholder from '@src/editors/Placeholder';
 import getPageHeadTitle from '@src/generic/utils';
 import EditVideoAlertsSlot from '@src/plugin-slots/EditVideoAlertsSlot';
 
-import { DeprecatedReduxState } from '@src/store';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import { EditFileErrors } from '../generic';
-import { fetchVideos, resetErrors } from './data/thunks';
+import { EditFileErrors } from '@src/files-and-videos/generic';
+import { getVideosPageLoadStatus, useVideosPage } from './data/apiHooks';
 import messages from './messages';
-import VideosPageProvider from './VideosPageProvider';
+import VideosPageProvider, { useVideosPageContext } from './VideosPageContext';
+import { useVideoUploadContext } from './VideoUploadContext';
 
-const VideosPage = () => {
+const VideosPageContent = () => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const { courseId, courseDetails } = useCourseAuthoringContext();
   const {
-    loadingStatus,
-    addingStatus: addVideoStatus,
-    deletingStatus: deleteVideoStatus,
-    updatingStatus: updateVideoStatus,
-    errors: errorMessages,
-  } = useSelector((state: DeprecatedReduxState) => state.videos);
+    deleteStatus,
+    updateStatus,
+    errors,
+    resetErrors,
+  } = useVideosPageContext();
+  const { addStatus, addErrors, resetAddErrors } = useVideoUploadContext();
+  // Opening the page always loads a fresh list of videos.
+  const videosPageQuery = useVideosPage(courseId, { refetchOnMount: 'always' });
+  const loadingStatus = getVideosPageLoadStatus(videosPageQuery);
 
-  const handleErrorReset = (error) => dispatch(resetErrors(error));
-
-  useEffect(() => {
-    dispatch(fetchVideos(courseId));
-  }, [courseId]);
+  const handleErrorReset = ({ errorType }: { errorType: string; }) => {
+    if (errorType === 'add') {
+      resetAddErrors();
+    } else {
+      resetErrors({ errorType });
+    }
+  };
 
   if (loadingStatus === RequestStatus.DENIED) {
     return (
@@ -46,17 +49,21 @@ const VideosPage = () => {
   }
 
   return (
-    <VideosPageProvider courseId={courseId}>
+    <>
       <Helmet>
         <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
       </Helmet>
       <Container size="xl" className="p-4 pt-4.5">
         <EditFileErrors
           resetErrors={handleErrorReset}
-          errorMessages={errorMessages}
-          addFileStatus={addVideoStatus}
-          deleteFileStatus={deleteVideoStatus}
-          updateFileStatus={updateVideoStatus}
+          errorMessages={{
+            ...errors,
+            add: addErrors,
+            loading: loadingStatus === RequestStatus.FAILED ? 'Failed to load videos' : '',
+          }}
+          addFileStatus={addStatus}
+          deleteFileStatus={deleteStatus}
+          updateFileStatus={updateStatus}
           loadingStatus={loadingStatus}
         />
         <AlertAgreementGatedFeature
@@ -66,6 +73,15 @@ const VideosPage = () => {
         <h2>{intl.formatMessage(messages.heading)}</h2>
         <CourseVideosSlot />
       </Container>
+    </>
+  );
+};
+
+const VideosPage = () => {
+  const { courseId } = useCourseAuthoringContext();
+  return (
+    <VideosPageProvider courseId={courseId}>
+      <VideosPageContent />
     </VideosPageProvider>
   );
 };

@@ -24,11 +24,13 @@ import {
 } from '../__mocks__';
 import type { MockCompetencyAssociationsOverrides } from '@src/taxonomy/competency-management/__mocks__';
 import { apiUrls as competencyManagementApiUrls } from '../data/api';
+import { competencyQueryKeys } from '../data/apiHooks';
 import type { CompetencyTreeNode } from '../CompetencyTree';
 import CourseRow from './CourseRow';
 import CourseSearchBrowse from './CourseSearchBrowse';
 
 let axiosMock;
+let queryClient: ReturnType<typeof initializeMocks>['queryClient'];
 
 const coursesApiUrl = `${getApiBaseUrl()}/api/contentstore/v2/home/courses`;
 
@@ -99,6 +101,10 @@ const courseSearchBrowseTree = (competency: CompetencyTreeNode = activeCompetenc
 const renderCourseSearchBrowse = (competency: CompetencyTreeNode = activeCompetency) =>
   render(courseSearchBrowseTree(competency));
 
+const courseRowOf = (course: Course) => (
+  screen.getByText(course.displayName).closest('.course-search-browse__group--course') as HTMLElement
+);
+
 const renderCourseRow = (course: Course) =>
   render(
     <CompetencyAssociationsProvider
@@ -124,7 +130,7 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
   });
 
   beforeEach(() => {
-    ({ axiosMock } = initializeMocks());
+    ({ axiosMock, queryClient } = initializeMocks());
     // Registered before any test's own course-list handler, so it alone
     // answers the accessible-course-count request (handlers match in order).
     axiosMock.onGet(coursesApiUrl, { params: accessibleCoursesCountParams })
@@ -1668,17 +1674,19 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
 
       expect(await screen.findByText('Course A')).toBeInTheDocument();
       await waitFor(() => expect(groupsRequests()).toHaveLength(1));
-      // The course row's own chevron, then its outline's section once that has loaded.
+      // The course row's own chevron. Its outline waits for the groups, which say whether the course run is archived.
       await user.click(screen.getByRole('button', { name: 'Expand' }));
-      await user.click(await screen.findByRole('button', { name: 'Expand' }));
-
-      expect(await screen.findByText('Subsection 1A')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Subsection 1A/ })).not.toBeInTheDocument();
+      const courseRow = screen.getByText('Course A').closest<HTMLElement>('.course-search-browse__group--course')!;
+      expect(within(courseRow).getByText('Loading...')).toBeInTheDocument();
+      expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
 
       await act(async () => {
         groupsReply.settle([200, { groups: [], criteria: [], criteria_count: 0, total_criteria_count: 0 }]);
       });
+      // Now the outline's section chevron is the only one still named "Expand".
+      await user.click(await screen.findByRole('button', { name: 'Expand' }));
       expect(await screen.findByRole('button', { name: /Subsection 1A/ })).toBeEnabled();
+      expect(within(courseRow).queryByText('Loading...')).not.toBeInTheDocument();
       expect(within(associationsSection()).getByText(byTextContent(emptyMessage))).toBeInTheDocument();
       expect(screen.getByText(/^Showing/)).toHaveTextContent(/, and 0 of 0 Competency Criteria Associations$/);
 
@@ -1822,48 +1830,122 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
     });
   });
 
+  /** One course whose `sub-1a` is associated, with every groups read after the first held until `release`. */
+  const renderWithAssociatedSubsection1A = async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const course = buildCourse();
+    const tagId = Number(activeCompetency.id);
+    const groupsUrl = competencyManagementApiUrls.competencyCriteriaGroups(tagId);
+    const withOneAssociation = {
+      groups: [
+        group(500, null, null, 0),
+        group(1, 500, course.courseKey, 0),
+        group(10, 1, null, 0),
+      ],
+      criteria: [criterion(901, 'sub-1a', 10)],
+      criteriaCount: 1,
+      totalCriteriaCount: 1,
+    };
+    const withNoAssociations = { groups: [], criteria: [], criteriaCount: 0, totalCriteriaCount: 0 };
+    const heldGroupsRefetch = mockHeldGroupsRefetch(axiosMock, tagId, withOneAssociation, withNoAssociations);
+    axiosMock.onDelete(competencyManagementApiUrls.deleteCompetencyCriterion(tagId, 901))
+      .reply(200, { id: 901, archived: false });
+    axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([course]));
+    axiosMock.onGet(getCourseOutlineIndexApiUrl(course.courseKey)).reply(
+      200,
+      buildOutlineIndex({
+        sections: [{
+          id: 'section-1',
+          displayName: 'Section 1',
+          children: [
+            { id: 'sub-1a', displayName: 'Subsection 1A', overrides: { graded: true } },
+            { id: 'sub-1b', displayName: 'Subsection 1B', overrides: { graded: true } },
+          ],
+        }],
+      }),
+    );
+    renderCourseSearchBrowse();
+    const coursesContainer = screen.getByText('Courses & Content').closest(
+      '.course-search-browse__container',
+    ) as HTMLElement;
+    await user.click(await within(coursesContainer).findByRole('button', { name: 'Expand' }));
+    await user.click(await within(coursesContainer).findByRole('button', { name: 'Expand' }));
+    return { user, coursesContainer, heldGroupsRefetch, groupsUrl };
+  };
+
+  describe('removing a criterion', () => {
+    mockScrollIntoView();
+
+    it('asks for confirmation before removing from the courses panel, and sends nothing until Remove', async () => {
+      const { user, coursesContainer, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
+
+      await user.click(
+        await within(coursesContainer).findByRole('button', { name: 'Remove the association with Subsection 1A' }),
+      );
+
+      const dialog = await screen.findByRole('dialog', { name: 'Remove Subsection 1A from Test Competency?' });
+      expect(axiosMock.history.delete).toHaveLength(0);
+
+      await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
+      expect(axiosMock.history.delete).toHaveLength(1);
+      await act(async () => {
+        heldGroupsRefetch.release();
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('returns keyboard focus to the subsection\'s row once the dialog closes', async () => {
+      const { user, coursesContainer, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
+      await user.click(
+        await within(coursesContainer).findByRole('button', { name: 'Remove the association with Subsection 1A' }),
+      );
+      const dialog = await screen.findByRole('dialog', { name: 'Remove Subsection 1A from Test Competency?' });
+
+      await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
+      await act(async () => {
+        heldGroupsRefetch.release();
+      });
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(within(coursesContainer).getByRole('button', { name: 'Associate this competency with Subsection 1A' }))
+          .toHaveFocus()
+      );
+    });
+
+    // The rule box that opened the dialog is gone when the dialog closes, so focus would land on a Collapse button in
+    // the courses panel. The empty state must take focus instead.
+    it('moves keyboard focus to the empty state once the dialog closes on the last rule', async () => {
+      const { user, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'More actions for the rule with a score of 70% or higher in rule group 1 in Test Course',
+        }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Remove rule' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Remove this rule from Test Competency?' });
+
+      await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
+      await act(async () => {
+        heldGroupsRefetch.release();
+      });
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.getByText(byTextContent('No content associated with Test Competency yet.')).parentElement)
+          .toHaveFocus()
+      );
+    });
+  });
+
   describe('removing a rule box', () => {
     mockScrollIntoView();
 
     it('disables a subsection\'s select button, in the courses panel, until the refetch lands', async () => {
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const course = buildCourse();
-      const tagId = Number(activeCompetency.id);
-      const groupsUrl = competencyManagementApiUrls.competencyCriteriaGroups(tagId);
-      const withOneAssociation = {
-        groups: [
-          group(500, null, null, 0),
-          group(1, 500, course.courseKey, 0),
-          group(10, 1, null, 0),
-        ],
-        criteria: [criterion(901, 'sub-1a', 10)],
-        criteriaCount: 1,
-        totalCriteriaCount: 1,
-      };
-      const withNoAssociations = { groups: [], criteria: [], criteriaCount: 0, totalCriteriaCount: 0 };
-      const reads = mockHeldGroupsRefetch(axiosMock, tagId, withOneAssociation, withNoAssociations);
-      axiosMock.onDelete(competencyManagementApiUrls.deleteCompetencyCriterion(tagId, 901))
-        .reply(200, { id: 901, archived: false });
-      axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([course]));
-      axiosMock.onGet(getCourseOutlineIndexApiUrl(course.courseKey)).reply(
-        200,
-        buildOutlineIndex({
-          sections: [{
-            id: 'section-1',
-            displayName: 'Section 1',
-            children: [
-              { id: 'sub-1a', displayName: 'Subsection 1A', overrides: { graded: true } },
-              { id: 'sub-1b', displayName: 'Subsection 1B', overrides: { graded: true } },
-            ],
-          }],
-        }),
-      );
-      renderCourseSearchBrowse();
-      const coursesContainer = screen.getByText('Courses & Content').closest(
-        '.course-search-browse__container',
-      ) as HTMLElement;
-      await user.click(await within(coursesContainer).findByRole('button', { name: 'Expand' }));
-      await user.click(await within(coursesContainer).findByRole('button', { name: 'Expand' }));
+      const { user, coursesContainer, heldGroupsRefetch, groupsUrl } = await renderWithAssociatedSubsection1A();
       const selectButton = await within(coursesContainer).findByRole('button', { name: /Subsection 1B/ });
       expect(selectButton).toBeEnabled();
       expect(within(coursesContainer).queryByRole('button', { name: 'Associate this competency with Subsection 1A' }))
@@ -1875,18 +1957,425 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
         }),
       );
       await user.click(screen.getByRole('button', { name: 'Remove rule' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Remove this rule from Test Competency?' });
+      expect(axiosMock.history.delete).toHaveLength(0);
+      await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
       await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === groupsUrl)).toHaveLength(2));
-      expect(within(coursesContainer).getByRole('button', { name: /Subsection 1B/ })).toBeDisabled();
+      // The open dialog hides the panel from the accessibility tree.
+      expect(within(coursesContainer).getByRole('button', { name: /Subsection 1B/, hidden: true })).toBeDisabled();
 
       await act(async () => {
-        reads.release();
+        heldGroupsRefetch.release();
       });
       await waitFor(() =>
         expect(within(coursesContainer).getByRole('button', { name: /Subsection 1B/ })).toBeEnabled()
       );
       expect(within(coursesContainer).getByRole('button', { name: 'Associate this competency with Subsection 1A' }))
         .toBeEnabled();
+    });
+  });
+
+  describe('archived courses', () => {
+    it('swaps an expanded course\'s outline for the archived message when a refetch archives it', async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const courseA = buildCourse();
+      const courseB = buildCourse({
+        courseKey: 'course-v1:OrgX+CS102+2024',
+        displayName: 'Advanced Testing',
+        url: '/course/course-v1:OrgX+CS102+2024',
+      });
+      const archivedMessage = /This course's rules for this competency were archived/;
+      const groupsUrl = competencyManagementApiUrls.competencyCriteriaGroups(Number(activeCompetency.id));
+      let groupsRequests = 0;
+      let releaseRefetch = () => {};
+      axiosMock.onGet(groupsUrl).reply(() => {
+        groupsRequests += 1;
+        if (groupsRequests === 1) {
+          return [200, {
+            groups: [],
+            criteria: [],
+            criteria_count: 0,
+            total_criteria_count: 0,
+            archived_course_keys: [courseB.courseKey],
+          }];
+        }
+        return new Promise((resolve) => {
+          releaseRefetch = () =>
+            resolve([200, {
+              groups: [],
+              criteria: [],
+              criteria_count: 0,
+              total_criteria_count: 0,
+              archived_course_keys: [courseA.courseKey, courseB.courseKey],
+            }]);
+        });
+      });
+      axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([courseA, courseB]));
+      axiosMock.onGet(getCourseOutlineIndexApiUrl(courseA.courseKey)).reply(
+        200,
+        buildOutlineIndex({
+          sections: [{
+            id: 'section-1',
+            displayName: 'Section 1',
+            children: [{ id: 'sub-1a', displayName: 'Subsection 1A', overrides: { graded: true } }],
+          }],
+        }),
+      );
+      renderCourseSearchBrowse();
+      await screen.findByText(byTextContent('No content associated with Test Competency yet.'));
+
+      await user.click(within(courseRowOf(courseB)).getByRole('button', { name: 'Expand' }));
+      await user.click(within(courseRowOf(courseA)).getByRole('button', { name: 'Expand' }));
+      expect(await screen.findByText('Section 1')).toBeInTheDocument();
+      expect(screen.getAllByText(archivedMessage)).toHaveLength(1);
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+
+      act(() => {
+        void queryClient.invalidateQueries({
+          queryKey: competencyQueryKeys.competencyCriteriaGroups(Number(activeCompetency.id)),
+        });
+      });
+      await waitFor(() => expect(groupsRequests).toBe(2));
+      expect(screen.getByText('Section 1')).toBeInTheDocument();
+      expect(screen.getAllByText(archivedMessage)).toHaveLength(1);
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+
+      await act(async () => {
+        releaseRefetch();
+      });
+
+      await waitFor(() => expect(screen.getAllByText(archivedMessage)).toHaveLength(2));
+      expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    });
+
+    describe('through a real delete', () => {
+      mockScrollIntoView();
+
+      const archivedMessage = /This course's rules for this competency were archived/;
+      const courseA = buildCourse();
+      const courseB = buildCourse({
+        courseKey: 'course-v1:OrgX+CS102+2024',
+        displayName: 'Advanced Testing',
+        url: '/course/course-v1:OrgX+CS102+2024',
+      });
+      const groupsBody = (archivedCourseKeys: string[], isAssociated: boolean) => ({
+        groups: isAssociated
+          ? [group(500, null, null, 0), group(1, 500, courseA.courseKey, 0), group(10, 1, null, 0)]
+          : [],
+        criteria: isAssociated ? [criterion(901, 'sub-1a', 10)] : [],
+        criteria_count: isAssociated ? 1 : 0,
+        total_criteria_count: isAssociated ? 1 : 0,
+        archived_course_keys: archivedCourseKeys,
+      });
+      const mockOutline = (course: Course) => {
+        axiosMock.onGet(getCourseOutlineIndexApiUrl(course.courseKey)).reply(
+          200,
+          buildOutlineIndex({
+            sections: [{
+              id: 'section-1',
+              displayName: 'Section 1',
+              children: [{ id: 'sub-1a', displayName: 'Subsection 1A', overrides: { graded: true } }],
+            }],
+          }),
+        );
+      };
+
+      /** Records whether a "Loading..." spinner was ever added under `element`, including for one frame. */
+      const watchForSpinner = (element: HTMLElement) => {
+        let sawSpinner = false;
+        const observer = new MutationObserver((records) => {
+          sawSpinner = sawSpinner ||
+            records.some((record) =>
+              Array.from(record.addedNodes).some((node) => node.textContent?.includes('Loading...'))
+            );
+        });
+        observer.observe(element, { childList: true, subtree: true });
+        return { sawSpinner: () => sawSpinner, stop: () => observer.disconnect() };
+      };
+
+      /**
+       * Course A has `sub-1a` associated and course B is already archived. Both rows are expanded. The groups refetch
+       * after A's delete is held until `heldGroupsRefetch.release`, and answers with `archivedAfterDelete`.
+       */
+      const renderWithExpandedRows = async (archivedAfterDelete: string[]) => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const tagId = Number(activeCompetency.id);
+        const heldGroupsRefetch = mockHeldGroupsRefetch(
+          axiosMock,
+          tagId,
+          groupsBody([courseB.courseKey], true),
+          groupsBody(archivedAfterDelete, false),
+        );
+        axiosMock.onDelete(competencyManagementApiUrls.deleteCompetencyCriterion(tagId, 901))
+          .reply(200, { id: 901, archived: false });
+        axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([courseA, courseB]));
+        mockOutline(courseA);
+        mockOutline(courseB);
+        renderCourseSearchBrowse();
+        const rowB = await screen.findByText(courseB.displayName).then(() => courseRowOf(courseB));
+        await user.click(within(rowB).getByRole('button', { name: 'Expand' }));
+        const rowA = courseRowOf(courseA);
+        await user.click(within(rowA).getByRole('button', { name: 'Expand' }));
+        await user.click(await within(rowA).findByRole('button', { name: 'Expand' }));
+        expect(await within(rowA).findByText('Subsection 1A')).toBeInTheDocument();
+        expect(within(rowB).getByText(archivedMessage)).toBeInTheDocument();
+        const groupsUrl = competencyManagementApiUrls.competencyCriteriaGroups(tagId);
+        return { user, rowA, rowB, heldGroupsRefetch, groupsUrl };
+      };
+
+      type Rows = Awaited<ReturnType<typeof renderWithExpandedRows>>;
+
+      const startRemovalFromChip = async ({ user, rowA }: Rows) => {
+        const removeButton = await within(rowA).findByRole('button', {
+          name: 'Remove the association with Subsection 1A',
+        });
+        act(() => removeButton.focus());
+        await user.keyboard('{Enter}');
+        return screen.findByRole('dialog', { name: 'Remove Subsection 1A from Test Competency?' });
+      };
+      const startRemovalFromRuleBox = async ({ user }: Rows) => {
+        await user.click(
+          await screen.findByRole('button', {
+            name: 'More actions for the rule with a score of 70% or higher in rule group 1 in Test Course',
+          }),
+        );
+        await user.click(screen.getByRole('button', { name: 'Remove rule' }));
+        return screen.findByRole('dialog', { name: 'Remove this rule from Test Competency?' });
+      };
+      const confirmAndRelease = async (rows: Rows, dialog: HTMLElement) => {
+        await rows.user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+        await waitFor(() => expect(axiosMock.history.get.filter((req) => req.url === rows.groupsUrl)).toHaveLength(2));
+        await act(async () => {
+          rows.heldGroupsRefetch.release();
+        });
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      };
+      const outlineRequests = (course: Course) =>
+        axiosMock.history.get.filter((req) => req.url === getCourseOutlineIndexApiUrl(course.courseKey));
+
+      it('moves keyboard focus to the archived message when a keyboard removal from the chip archives the course', async () => {
+        const rows = await renderWithExpandedRows([courseA.courseKey, courseB.courseKey]);
+        const dialog = await startRemovalFromChip(rows);
+
+        await confirmAndRelease(rows, dialog);
+
+        const message = await within(rows.rowA).findByText(archivedMessage);
+        await waitFor(() => expect(message).toHaveFocus());
+      });
+
+      it('leaves focus alone when a removal from the associations panel archives the course', async () => {
+        const rows = await renderWithExpandedRows([courseA.courseKey, courseB.courseKey]);
+        const dialog = await startRemovalFromRuleBox(rows);
+
+        await confirmAndRelease(rows, dialog);
+
+        const message = await within(rows.rowA).findByText(archivedMessage);
+        // Focus return and the focus request run in microtasks after the dialog closes.
+        await act(async () => {
+          await Promise.resolve();
+        });
+        expect(message).not.toHaveFocus();
+        expect(rows.rowA).not.toContainElement(document.activeElement as HTMLElement);
+      });
+
+      it.each([
+        ['the chip', startRemovalFromChip],
+        ['a rule box', startRemovalFromRuleBox],
+      ])('swaps the outline for the message without a reload or a spinner when %s archives the course', async (
+        _name,
+        startRemoval,
+      ) => {
+        const rows = await renderWithExpandedRows([courseA.courseKey, courseB.courseKey]);
+        const spinnerWatch = watchForSpinner(rows.rowA);
+        const messageBSpinnerWatch = watchForSpinner(rows.rowB);
+        const dialog = await startRemoval(rows);
+
+        await confirmAndRelease(rows, dialog);
+
+        expect(await within(rows.rowA).findByText(archivedMessage)).toBeInTheDocument();
+        expect(within(rows.rowA).queryByText('Section 1')).not.toBeInTheDocument();
+        expect(within(rows.rowB).getByText(archivedMessage)).toBeInTheDocument();
+        expect(spinnerWatch.sawSpinner()).toBe(false);
+        expect(messageBSpinnerWatch.sawSpinner()).toBe(false);
+        expect(outlineRequests(courseA)).toHaveLength(1);
+        spinnerWatch.stop();
+        messageBSpinnerWatch.stop();
+      });
+
+      it('keeps the outline when a delete removes the course\'s associations outright', async () => {
+        const rows = await renderWithExpandedRows([courseB.courseKey]);
+        const dialog = await startRemovalFromChip(rows);
+
+        await confirmAndRelease(rows, dialog);
+
+        expect(within(rows.rowA).queryByText(archivedMessage)).not.toBeInTheDocument();
+        expect(within(rows.rowA).getByText('Section 1')).toBeInTheDocument();
+        expect(
+          within(rows.rowA).getByRole('button', { name: 'Associate this competency with Subsection 1A' }),
+        ).toBeInTheDocument();
+        expect(within(rows.rowB).getByText(archivedMessage)).toBeInTheDocument();
+      });
+    });
+
+    describe('in the course list', () => {
+      const archivedMessage = /This course's rules for this competency were archived/;
+      const courseA = buildCourse();
+      const courseB = buildCourse({
+        courseKey: 'course-v1:OrgX+CS102+2024',
+        displayName: 'Advanced Testing',
+        url: '/course/course-v1:OrgX+CS102+2024',
+      });
+      const groupsUrl = competencyManagementApiUrls.competencyCriteriaGroups(Number(activeCompetency.id));
+      const outlineRequestsFor = (course: Course) =>
+        axiosMock.history.get.filter((req) => req.url === getCourseOutlineIndexApiUrl(course.courseKey));
+      /** Archives only course B, for whichever course keys the groups request is scoped to. */
+      const mockGroupsArchivingCourseB = () => {
+        axiosMock.onGet(groupsUrl).reply((config) => [200, {
+          groups: [],
+          criteria: [],
+          criteria_count: 0,
+          total_criteria_count: 0,
+          archived_course_keys: String(config.params.course_keys).split(',').filter((key) => key === courseB.courseKey),
+        }]);
+      };
+      const expectArchivedMessageOnly = (course: Course) => {
+        expect(within(courseRowOf(course)).getByText(archivedMessage)).toBeInTheDocument();
+        expect(outlineRequestsFor(course)).toHaveLength(0);
+      };
+
+      it('lists an archived course with its expand control, and keeps it archived when a search lists it', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        axiosMock.onGet(coursesApiUrl).reply((config) => [
+          200,
+          buildResponse(config.params.search === 'Advanced' ? [courseB] : [courseA, courseB]),
+        ]);
+        mockGroupsArchivingCourseB();
+        renderCourseSearchBrowse();
+        await screen.findByText(courseB.displayName);
+        expect(within(courseRowOf(courseB)).getByRole('button', { name: 'Expand' })).toBeInTheDocument();
+
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Advanced' } });
+        act(() => {
+          jest.advanceTimersByTime(400);
+        });
+        await waitFor(() => expect(lastRequestParams()).toMatchObject({ search: 'Advanced' }));
+        await waitFor(() => expect(screen.queryByText(courseA.displayName)).not.toBeInTheDocument());
+        await screen.findByText(courseB.displayName);
+        await user.click(within(courseRowOf(courseB)).getByRole('button', { name: 'Expand' }));
+
+        expectArchivedMessageOnly(courseB);
+      });
+
+      it('shows the archived message for a course on a later page of the list', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        axiosMock.onGet(coursesApiUrl).reply((config) => [
+          200,
+          buildResponse(config.params.page === 2 ? [courseB] : [courseA], 2),
+        ]);
+        mockGroupsArchivingCourseB();
+        renderCourseSearchBrowse();
+        await screen.findByText(courseA.displayName);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+        await screen.findByText(courseB.displayName);
+        await waitFor(() =>
+          expect(
+            axiosMock.history.get.some((req) => req.url === groupsUrl && req.params.course_keys === courseB.courseKey),
+          ).toBe(true)
+        );
+        await user.click(await within(courseRowOf(courseB)).findByRole('button', { name: 'Expand' }));
+
+        expectArchivedMessageOnly(courseB);
+      });
+    });
+
+    describe('across competencies', () => {
+      const archivedMessage = /This course's rules for this competency were archived/;
+      const otherCompetency: CompetencyTreeNode = { id: 2, value: 'Other Competency' };
+      const course = buildCourse();
+      const emptyGroups = (archivedCourseKeys: string[]) => ({
+        groups: [],
+        criteria: [],
+        criteria_count: 0,
+        total_criteria_count: 0,
+        archived_course_keys: archivedCourseKeys,
+      });
+      const mockOtherCompetencyEndpoints = () => {
+        axiosMock.onGet(competencyManagementApiUrls.competencyBlockedCourses(Number(otherCompetency.id)))
+          .reply(200, { count: 0, next: null, previous: null, results: [] });
+      };
+      const mockOutlineAndCourse = () => {
+        axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([course]));
+        axiosMock.onGet(getCourseOutlineIndexApiUrl(course.courseKey)).reply(
+          200,
+          buildOutlineIndex({
+            sections: [{
+              id: 'section-1',
+              displayName: 'Section 1',
+              children: [{ id: 'sub-1a', displayName: 'Subsection 1A', overrides: { graded: true } }],
+            }],
+          }),
+        );
+      };
+
+      it('shows the archived message only for the competency the course is archived for', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        axiosMock.onGet(competencyManagementApiUrls.competencyCriteriaGroups(Number(activeCompetency.id)))
+          .reply(200, emptyGroups([course.courseKey]));
+        axiosMock.onGet(competencyManagementApiUrls.competencyCriteriaGroups(Number(otherCompetency.id)))
+          .reply(200, emptyGroups([]));
+        mockOtherCompetencyEndpoints();
+        mockOutlineAndCourse();
+        const { rerender } = renderCourseSearchBrowse();
+        await user.click(await screen.findByRole('button', { name: 'Expand' }));
+        expect(await screen.findByText(archivedMessage)).toBeInTheDocument();
+
+        rerender(courseSearchBrowseTree(otherCompetency));
+
+        expect(await screen.findByText('Section 1')).toBeInTheDocument();
+        expect(screen.queryByText(archivedMessage)).not.toBeInTheDocument();
+
+        rerender(courseSearchBrowseTree(activeCompetency));
+
+        expect(await screen.findByText(archivedMessage)).toBeInTheDocument();
+        expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
+      });
+
+      it('keeps a shown outline, and offers no add control, until the new competency\'s data arrives', async () => {
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const otherGroupsReply = deferredReply();
+        axiosMock.onGet(competencyManagementApiUrls.competencyCriteriaGroups(Number(otherCompetency.id)))
+          .reply(() => otherGroupsReply.promise);
+        mockOtherCompetencyEndpoints();
+        mockOutlineAndCourse();
+        const { rerender } = renderCourseSearchBrowse();
+        await user.click(await screen.findByRole('button', { name: 'Expand' }));
+        await user.click(await screen.findByRole('button', { name: 'Expand' }));
+        expect(await screen.findByText('Subsection 1A')).toBeInTheDocument();
+        const addControl = () => screen.queryByRole('button', { name: /^Associate .* with Subsection 1A$/ });
+        await waitFor(() => expect(addControl()).toBeInTheDocument());
+
+        rerender(courseSearchBrowseTree(otherCompetency));
+
+        await waitFor(() =>
+          expect(
+            axiosMock.history.get.filter((req) =>
+              req.url === competencyManagementApiUrls.competencyCriteriaGroups(Number(otherCompetency.id))
+            ),
+          ).toHaveLength(1)
+        );
+        expect(screen.getByText('Section 1')).toBeInTheDocument();
+        expect(addControl()).not.toBeInTheDocument();
+
+        await act(async () => {
+          otherGroupsReply.settle([200, emptyGroups([])]);
+        });
+
+        await waitFor(() => expect(addControl()).toBeInTheDocument());
+        expect(screen.getByText('Section 1')).toBeInTheDocument();
+      });
     });
   });
 
@@ -1958,7 +2447,10 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
       axiosMock.onGet(coursesApiUrl).reply(200, buildResponse([]));
       return render(
         <MockCompetencyAssociationsProvider
-          value={{ keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-collapsed' }, ...overrides }}
+          value={{
+            keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-collapsed', courseKey: null },
+            ...overrides,
+          }}
         >
           <CourseSearchBrowse activeCompetency={activeCompetency} />
         </MockCompetencyAssociationsProvider>,

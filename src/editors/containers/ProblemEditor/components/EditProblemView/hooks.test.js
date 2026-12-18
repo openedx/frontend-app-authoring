@@ -1,4 +1,6 @@
+import { getConfig } from '@edx/frontend-platform';
 import { ProblemTypeKeys, ShowAnswerTypesKeys } from '../../../../data/constants/problem';
+import ReactStateOLXParser from '../../data/ReactStateOLXParser';
 import * as hooks from './hooks';
 import { MockUseState } from '../../../../testUtils';
 
@@ -162,6 +164,19 @@ describe('EditProblemView hooks parseState', () => {
       })();
       expect(res.olx).toBe(mockBuiltOLX);
     });
+    it('makes absolute asset links on the configured LMS portable', () => {
+      const assetUrl = '/asset-v1:Org+COURSE+RUN+type@asset+block@pic.png';
+      ReactStateOLXParser.mockImplementationOnce(() => ({
+        buildOLX: () => `<problem><img src="${getConfig().LMS_BASE_URL}${assetUrl}"/></problem>`,
+      }));
+      const res = hooks.parseState({
+        problem: problemState,
+        isAdvanced: false,
+        ref: refMock,
+        assets: {},
+      })();
+      expect(res.olx).toBe('<problem><img src="/static/pic.png"/></problem>');
+    });
     it('advanced problem', () => {
       const res = hooks.parseState({
         problem: problemState,
@@ -305,7 +320,6 @@ describe('EditProblemView hooks parseState', () => {
   });
   describe('getContent', () => {
     const assets = {};
-    const lmsEndpointUrl = 'someUrl';
     const editorRef = refMock;
     const expectedSettings = {
       max_attempts: null,
@@ -332,7 +346,6 @@ describe('EditProblemView hooks parseState', () => {
         problemState: problem,
         editorRef,
         assets,
-        lmsEndpointUrl,
         openSaveWarningModal,
       });
       expect(content).toEqual({
@@ -359,7 +372,6 @@ describe('EditProblemView hooks parseState', () => {
         problemState: problem,
         editorRef,
         assets,
-        lmsEndpointUrl,
         openSaveWarningModal,
       });
       expect(settings).toEqual({
@@ -382,7 +394,6 @@ describe('EditProblemView hooks parseState', () => {
         problemState,
         editorRef,
         assets,
-        lmsEndpointUrl,
         openSaveWarningModal,
       });
       expect(content).toEqual({
@@ -401,7 +412,6 @@ describe('EditProblemView hooks parseState', () => {
         problemState: problem,
         editorRef,
         assets,
-        lmsEndpointUrl,
         openSaveWarningModal,
       });
       expect(openSaveWarningModal).toHaveBeenCalled();

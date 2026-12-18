@@ -1,29 +1,25 @@
 import MockAdapter from 'axios-mock-adapter';
+import { camelCaseObject } from '@edx/frontend-platform';
+
+import userEvent from '@testing-library/user-event';
 import {
+  initializeMocks,
   render,
   screen,
   waitFor,
   within,
-} from '@testing-library/react';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { camelCaseObject, initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-
-import userEvent from '@testing-library/user-event';
-import initializeStore from '../../store';
+} from '../../testUtils';
 import { getCourseOutlineInfoUrl } from '../data/api';
 import { courseOutlineInfoMock } from '../__mocks__';
-import { executeThunk } from '../../utils';
-import { getCourseOutlineInfoQuery } from '../data/thunk';
+import { CourseUnitProvider } from '../CourseUnitContext';
 import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
 import { IXBlock } from './interfaces';
 import MoveModal from './index';
 import messages from './messages';
 
-let store;
 let axiosMock: MockAdapter;
 const courseId = '1234567890';
+const blockId = 'block-v1:edX+DemoX+Demo_Course+type@vertical+block@unit';
 const closeModalMockFn = jest.fn() as jest.MockedFunction<() => void>;
 const openModalMockFn = jest.fn() as jest.MockedFunction<() => void>;
 const scrollToMockFn = jest.fn() as jest.MockedFunction<() => void>;
@@ -32,56 +28,58 @@ const subsections: IXBlock[] = sections[1]?.childInfo?.children || [];
 const units: IXBlock[] = subsections[1]?.childInfo?.children || [];
 const components: IXBlock[] = units[0]?.childInfo?.children || [];
 
-const renderComponent = (props?: any) =>
+const renderModal = (props?: any) =>
   render(
-    <AppProvider store={store}>
-      <IntlProvider locale="en">
-        <IframeProvider>
-          <MoveModal
-            isOpenModal
-            closeModal={closeModalMockFn}
-            openModal={openModalMockFn}
-            courseId={courseId}
-            {...props}
-          />
-        </IframeProvider>
-      </IntlProvider>
-    </AppProvider>,
+    <IframeProvider>
+      <CourseUnitProvider blockId={blockId}>
+        <MoveModal
+          isOpenModal
+          closeModal={closeModalMockFn}
+          openModal={openModalMockFn}
+          courseId={courseId}
+          {...props}
+        />
+      </CourseUnitProvider>
+    </IframeProvider>,
+    {
+      path: '/course/:courseId/container/:blockId',
+      params: { courseId, blockId },
+    },
   );
+
+const renderComponent = async (props?: any) => {
+  const result = renderModal(props);
+  // Wait for the outline to load
+  await screen.findByLabelText('Course Outline breadcrumb');
+  return result;
+};
 
 describe('<MoveModal />', () => {
   beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
+    const mocks = initializeMocks();
 
     window.scrollTo = scrollToMockFn;
-    store = initializeStore();
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    axiosMock = mocks.axiosMock;
     axiosMock
       .onGet(getCourseOutlineInfoUrl(courseId))
       .reply(200, courseOutlineInfoMock);
-    await executeThunk(getCourseOutlineInfoQuery(courseId), store.dispatch);
   });
 
   it('renders loading indicator correctly', async () => {
-    axiosMock
-      .onGet(getCourseOutlineInfoUrl(courseId))
-      .reply(200, null);
-    await executeThunk(getCourseOutlineInfoQuery(courseId), store.dispatch);
+    renderModal();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    await screen.findByLabelText('Course Outline breadcrumb');
+  });
 
-    const { getByText } = renderComponent();
-    expect(getByText('Loading...')).toBeInTheDocument();
+  it('does not load the outline while closed', () => {
+    renderModal({ isOpenModal: false });
+    expect(axiosMock.history.get.filter((request) => request.url === getCourseOutlineInfoUrl(courseId)))
+      .toHaveLength(0);
   });
 
   it('renders component properly', async () => {
     const user = userEvent.setup();
-    const { getByText, getByRole, getByTestId } = renderComponent();
+    const { getByText, getByRole, getByTestId } = await renderComponent();
     const breadcrumbs: HTMLElement = screen.getByLabelText('Course Outline breadcrumb');
     const categoryIndicator: HTMLElement = getByTestId('move-xblock-modal-category');
 
@@ -101,7 +99,7 @@ describe('<MoveModal />', () => {
 
   it('correctly navigates through the structure list', async () => {
     const user = userEvent.setup();
-    const { getByText, getByRole, getByTestId } = renderComponent();
+    const { getByText, getByRole, getByTestId } = await renderComponent();
     const breadcrumbs: HTMLElement = screen.getByLabelText('Course Outline breadcrumb');
     const categoryIndicator: HTMLElement = getByTestId('move-xblock-modal-category');
 
@@ -150,7 +148,7 @@ describe('<MoveModal />', () => {
 
   it('correctly navigates using breadcrumbs', async () => {
     const user = userEvent.setup();
-    const { getByRole, findByRole, getByTestId } = renderComponent();
+    const { getByRole, findByRole, getByTestId } = await renderComponent();
     const breadcrumbs: HTMLElement = screen.getByLabelText('Course Outline breadcrumb');
     const categoryIndicator: HTMLElement = getByTestId('move-xblock-modal-category');
 
@@ -171,7 +169,7 @@ describe('<MoveModal />', () => {
 
   it('renders empty message when no components are provided', async () => {
     const user = userEvent.setup();
-    const { getByText, getByRole } = renderComponent();
+    const { getByText, getByRole } = await renderComponent();
 
     await waitFor(async () => {
       await user.click(getByRole('button', { name: new RegExp(sections[1].displayName, 'i') }));

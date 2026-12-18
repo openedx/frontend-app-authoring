@@ -1,10 +1,12 @@
 import { buildOutlineIndex } from '@src/course-outline/__mocks__';
 import { getCourseOutlineIndexApiUrl } from '@src/course-outline/data';
 import {
+  fireEvent,
   initializeMocks,
   render,
   screen,
   userEvent,
+  waitFor,
   within,
 } from '@src/testUtils';
 import {
@@ -13,6 +15,7 @@ import {
   singleGroupResponse,
 } from '@src/taxonomy/competency-management/__mocks__';
 import type { MockCompetencyAssociationsOverrides } from '@src/taxonomy/competency-management/__mocks__';
+import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import { buildCompetencyCriteriaGroupsIndex } from '../utils';
 import CourseOutlineSubtree from './CourseOutlineSubtree';
 
@@ -357,7 +360,7 @@ describe('<CourseOutlineSubtree />', () => {
 
     it('renders an associated row on an editable course with a remove button in its pill', async () => {
       const user = userEvent.setup();
-      const removeCriterion = jest.fn();
+      const requestRemoval = jest.fn();
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
         associatedObjectIds: new Set(['sub-1a']),
@@ -365,7 +368,7 @@ describe('<CourseOutlineSubtree />', () => {
           groups: singleGroupResponse.groups,
           criteria: [criterion(77, 'sub-1a', 10)],
         }),
-        removeCriterion,
+        requestRemoval,
       });
       await expandFirstSection();
 
@@ -373,7 +376,11 @@ describe('<CourseOutlineSubtree />', () => {
         await screen.findByRole('button', { name: 'Remove the association with Subsection 1A (graded)' }),
       );
 
-      expect(removeCriterion).toHaveBeenCalledWith(77, 'subsection');
+      expect(requestRemoval).toHaveBeenCalledWith({
+        kind: RemovalTargetKind.Criterion,
+        criterionId: 77,
+        returnFocusTo: 'subsection',
+      });
     });
 
     it('renders no remove button when the course cannot be edited', async () => {
@@ -412,7 +419,7 @@ describe('<CourseOutlineSubtree />', () => {
       renderSubtreeWithAssociations({
         associatedObjectIds: new Set(['sub-1a']),
         isDeletingGroupOrRuleBoxOrCriterion: true,
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
       });
       await expandFirstSection();
@@ -427,13 +434,15 @@ describe('<CourseOutlineSubtree />', () => {
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
         associatedObjectIds: new Set(['sub-1a']),
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
       });
       await expandFirstSection();
 
-      expect(await screen.findByRole('button', { name: 'Remove the association with Subsection 1A (graded)' }))
-        .toHaveFocus();
+      const removeButton = await screen.findByRole('button', {
+        name: 'Remove the association with Subsection 1A (graded)',
+      });
+      await waitFor(() => expect(removeButton).toHaveFocus());
       expect(consumeKeyboardFocusRequest).toHaveBeenCalled();
     });
 
@@ -441,14 +450,16 @@ describe('<CourseOutlineSubtree />', () => {
       const consumeKeyboardFocusRequest = jest.fn();
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
         competencyExternalId: 'EXT-042',
       });
       await expandFirstSection();
 
-      expect(await screen.findByRole('button', { name: 'Associate EXT-042 with Subsection 1A (graded)' }))
-        .toHaveFocus();
+      const associateButton = await screen.findByRole('button', {
+        name: 'Associate EXT-042 with Subsection 1A (graded)',
+      });
+      await waitFor(() => expect(associateButton).toHaveFocus());
       expect(consumeKeyboardFocusRequest).toHaveBeenCalled();
     });
 
@@ -520,6 +531,109 @@ describe('<CourseOutlineSubtree />', () => {
       expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
     });
 
+    describe('dismissing the conflict tooltip', () => {
+      let user: ReturnType<typeof userEvent.setup>;
+      let associateSubsection: jest.Mock;
+      let button: HTMLElement;
+
+      beforeEach(async () => {
+        axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
+        associateSubsection = jest.fn();
+        renderSubtreeWithAssociations({
+          associateSubsection,
+          conflictingCompetencyName: blockedIn(courseId),
+          competencyExternalId: 'EXT-042',
+        });
+        await expandFirstSection();
+        user = userEvent.setup();
+        button = screen.getByRole('button', { name: associateLabel('Subsection 1A (graded)') });
+      });
+
+      it('closes with Escape, keeps focus on the pill and keeps the description', async () => {
+        await user.tab();
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+
+        await user.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+        expect(button).toHaveFocus();
+        expect(button).toHaveAccessibleDescription(conflictTooltip);
+      });
+
+      it('closes a tooltip opened by hover with Escape and keeps it closed while the pointer stays', async () => {
+        await user.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+        expect(button).not.toHaveFocus();
+
+        await user.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+        // user-event's pointer doesn't set `relatedTarget`, which `OverlayTrigger` reads to ignore moves within the button.
+        const child = button.firstElementChild as HTMLElement;
+        fireEvent.mouseOut(button, { relatedTarget: child });
+        fireEvent.mouseOver(child, { relatedTarget: button });
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        fireEvent.mouseOut(child, { relatedTarget: button });
+        fireEvent.mouseOver(button, { relatedTarget: child });
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+        expect(button).toHaveAccessibleDescription(conflictTooltip);
+      });
+
+      it('closes a hover-opened tooltip with Escape while focus is in an element that stops the key press', async () => {
+        render(
+          <div role="presentation" onKeyDown={(event) => event.stopPropagation()}>
+            <input aria-label="Other field" />
+          </div>,
+        );
+        await user.click(screen.getByRole('textbox', { name: 'Other field' }));
+        await user.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+
+        await user.keyboard('{Escape}');
+
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+      });
+
+      it('opens again after Escape once the pointer leaves and returns', async () => {
+        await user.hover(button);
+        await screen.findByRole('tooltip');
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+        await user.unhover(button);
+        await user.hover(button);
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+      });
+
+      it('opens again after Escape once focus leaves and returns', async () => {
+        await user.tab();
+        await screen.findByRole('tooltip');
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+        await user.tab({ shift: true });
+        expect(button).not.toHaveFocus();
+        await user.tab();
+
+        expect(button).toHaveFocus();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+      });
+
+      it('keeps the tooltip open and associates nothing on Enter and Space', async () => {
+        await user.tab();
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(conflictTooltip);
+
+        await user.keyboard('{Enter}');
+        await user.keyboard(' ');
+
+        expect(screen.getByRole('tooltip')).toHaveTextContent(conflictTooltip);
+        expect(button).toHaveFocus();
+        expect(associateSubsection).not.toHaveBeenCalled();
+      });
+    });
+
     it('shows the competency ID in the blocked button, without the divider or the action icon', async () => {
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
@@ -551,7 +665,7 @@ describe('<CourseOutlineSubtree />', () => {
     });
 
     it('keeps the remove button working on an associated row in a blocked course', async () => {
-      const removeCriterion = jest.fn();
+      const requestRemoval = jest.fn();
       axiosMock.onGet(outlineApiUrl).reply(200, mixedOutline);
       renderSubtreeWithAssociations({
         associatedObjectIds: new Set(['sub-1a']),
@@ -560,7 +674,7 @@ describe('<CourseOutlineSubtree />', () => {
           criteria: [criterion(77, 'sub-1a', 10)],
         }),
         conflictingCompetencyName: blockedIn(courseId),
-        removeCriterion,
+        requestRemoval,
       });
       await expandFirstSection();
 
@@ -570,7 +684,11 @@ describe('<CourseOutlineSubtree />', () => {
       expect(removeButton).toBeEnabled();
       await userEvent.setup().click(removeButton);
 
-      expect(removeCriterion).toHaveBeenCalledWith(77, 'subsection');
+      expect(requestRemoval).toHaveBeenCalledWith({
+        kind: RemovalTargetKind.Criterion,
+        criterionId: 77,
+        returnFocusTo: 'subsection',
+      });
     });
 
     it('focuses the associate button of a blocked course after a remove, then consumes the request', async () => {
@@ -579,7 +697,7 @@ describe('<CourseOutlineSubtree />', () => {
       renderSubtreeWithAssociations({
         conflictingCompetencyName: blockedIn(courseId),
         competencyExternalId: 'EXT-042',
-        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a' },
+        keyboardFocusRequest: { kind: 'subsection', objectId: 'sub-1a', courseKey: courseId },
         consumeKeyboardFocusRequest,
       });
       await expandFirstSection();

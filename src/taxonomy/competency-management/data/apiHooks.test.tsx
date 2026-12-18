@@ -35,7 +35,7 @@ const courseKeys = ['course-v1:OrgX+CS101+2024', 'course-v1:OrgX+CS102+2024'];
 
 /** The criteria-groups wire body for no groups, and what the hook hands back for it once camel-cased. */
 const emptyGroupsBody = { groups: [], criteria: [], criteria_count: 0, total_criteria_count: 0 };
-const emptyGroupsData = { groups: [], criteria: [], criteriaCount: 0, totalCriteriaCount: 0 };
+const emptyGroupsData = { groups: [], criteria: [], archivedCourseKeys: [], criteriaCount: 0, totalCriteriaCount: 0 };
 
 // Any criteria-groups request, whatever its tag id.
 const criteriaGroupsRequests = (axiosMock: ReturnType<typeof initializeMocks>['axiosMock']) => (
@@ -350,6 +350,42 @@ describe('useUpdateCompetencyCriteriaGroupOperator', () => {
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
   });
+
+  it.each([400, 409])('refetches that tagId\'s active groups query when the save answers %s', async (status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onPatch(apiUrls.competencyCriteriaGroup(tagId, 10)).reply(status);
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaGroupOperator);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10, logicOperator: 'OR' }))
+        .rejects.toBeDefined();
+    });
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the save %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const patch = axiosMock.onPatch(apiUrls.competencyCriteriaGroup(tagId, 10));
+    if (status) {
+      patch.reply(status);
+    } else {
+      patch.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaGroupOperator);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10, logicOperator: 'OR' }))
+        .rejects.toBeDefined();
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
+  });
 });
 
 describe('useDeleteCompetencyCriterion', () => {
@@ -377,6 +413,27 @@ describe('useDeleteCompetencyCriterion', () => {
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the delete %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const deleteRequest = axiosMock.onDelete(apiUrls.deleteCompetencyCriterion(tagId, 101));
+    if (status) {
+      deleteRequest.reply(status);
+    } else {
+      deleteRequest.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyCriterion);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, criterionId: 101 })).rejects.toBeDefined();
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
   });
 
   it('drops an inactive scoped page from the cache, so a page revisited later cannot show the removed criterion', async () => {
@@ -420,6 +477,27 @@ describe('useDeleteCompetencyCriteriaGroup', () => {
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the delete %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const deleteRequest = axiosMock.onDelete(apiUrls.competencyCriteriaGroup(tagId, 10));
+    if (status) {
+      deleteRequest.reply(status);
+    } else {
+      deleteRequest.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyCriteriaGroup);
+
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({ tagId, groupId: 10 })).rejects.toBeDefined();
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
   });
 
   it('stays pending until the refetch of an active groups query has landed', async () => {
@@ -591,6 +669,49 @@ describe('useDeleteCompetencyRuleBox', () => {
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
   });
 
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the first delete %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const deleteRequest = axiosMock.onDelete(deleteUrl(101));
+    if (status) {
+      deleteRequest.reply(status);
+    } else {
+      deleteRequest.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyRuleBox);
+
+    await act(async () => {
+      await result.current.mutation.mutateAsync({ tagId, criterionIds: [101, 102] }).catch(() => {});
+    });
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('refetches the groups when a later delete %s, after the first criterion was removed', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onDelete(deleteUrl(101)).reply(200, { id: 101, archived: false });
+    const secondDelete = axiosMock.onDelete(deleteUrl(102));
+    if (status) {
+      secondDelete.reply(status);
+    } else {
+      secondDelete.networkError();
+    }
+    const result = await renderMutationWithActiveGroupsQuery(useDeleteCompetencyRuleBox);
+
+    await act(async () => {
+      await result.current.mutation.mutateAsync({ tagId, criterionIds: [101, 102] }).catch(() => {});
+    });
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
   it('refetches the groups once for the whole run and stays pending until that refetch has landed', async () => {
     const { axiosMock } = initializeMocks();
     const reads = mockHeldGroupsRefetch(axiosMock, tagId, { groups: [], criteria: [] }, { groups: [], criteria: [] });
@@ -662,6 +783,47 @@ describe('useUpdateCompetencyCriteriaRule', () => {
     });
 
     await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  const renderAndRejectRuleUpdate = async () => {
+    const result = await renderMutationWithActiveGroupsQuery(useUpdateCompetencyCriteriaRule);
+    await act(async () => {
+      await expect(result.current.mutation.mutateAsync({
+        tagId,
+        groupId: 10,
+        criterionIds: [101],
+        ruleType: 'grade',
+        rulePayload: { op: 'gte', value: 0.8, scale: 'percent' },
+      })).rejects.toBeDefined();
+    });
+  };
+
+  it.each([400, 409])('refetches that tagId\'s active groups query when the save answers %s', async (status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    axiosMock.onPatch(apiUrls.updateCompetencyCriteriaRule(10)).reply(status);
+
+    await renderAndRejectRuleUpdate();
+
+    await waitFor(() => expect(criteriaGroupsRequests(axiosMock)).toHaveLength(2));
+  });
+
+  it.each([
+    ['answers 500', 500],
+    ['gets no response', undefined],
+  ])('does not refetch the groups when the save %s', async (_name, status) => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.competencyCriteriaGroups(tagId)).reply(200, emptyGroupsBody);
+    const patch = axiosMock.onPatch(apiUrls.updateCompetencyCriteriaRule(10));
+    if (status) {
+      patch.reply(status);
+    } else {
+      patch.networkError();
+    }
+
+    await renderAndRejectRuleUpdate();
+
+    expect(criteriaGroupsRequests(axiosMock)).toHaveLength(1);
   });
 });
 

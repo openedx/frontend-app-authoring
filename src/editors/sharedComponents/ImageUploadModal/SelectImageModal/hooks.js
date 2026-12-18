@@ -1,31 +1,13 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
 
-import { thunkActions } from '../../../data/redux';
-// This 'module' self-import hack enables mocking during tests.
-// See src/editors/decisions/0005-internal-editor-testability-decisions.md. The whole approach to how hooks are tested
-// should be re-thought and cleaned up to avoid this pattern.
-// eslint-disable-next-line import/no-self-import
-import * as module from './hooks';
 import { sortFunctions, sortKeys, sortMessages } from './utils';
 import messages from './messages';
 
-export const state = {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  highlighted: (val) => React.useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  showSelectImageError: (val) => React.useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  searchString: (val) => React.useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  sortBy: (val) => React.useState(val),
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  showSizeError: (val) => React.useState(val),
-};
-
 export const searchAndSortHooks = () => {
-  const [searchString, setSearchString] = module.state.searchString('');
-  const [sortBy, setSortBy] = module.state.sortBy(sortKeys.dateNewest);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [searchString, setSearchString] = React.useState('');
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [sortBy, setSortBy] = React.useState(sortKeys.dateNewest);
   return {
     searchString,
     onSearchChange: (e) => setSearchString(e.target.value),
@@ -42,7 +24,7 @@ export const filteredList = ({ searchString, imageList }) => (
 );
 
 export const displayList = ({ sortBy, searchString, images }) => (
-  module.filteredList({
+  filteredList({
     searchString,
     imageList: images,
   }).sort(sortFunctions[sortBy in sortKeys ? sortKeys[sortBy] : sortKeys.dateNewest])
@@ -53,16 +35,15 @@ export const imgListHooks = ({
   setSelection,
   images,
   imageCount,
+  fetchNextPage,
 }) => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
-  const [highlighted, setHighlighted] = module.state.highlighted(null);
-  const [
-    showSelectImageError,
-    setShowSelectImageError,
-  ] = module.state.showSelectImageError(false);
-  const [showSizeError, setShowSizeError] = module.state.showSizeError(false);
-  const list = module.displayList({ ...searchSortProps, images });
+  const [highlighted, setHighlighted] = React.useState(null);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [showSelectImageError, setShowSelectImageError] = React.useState(false);
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [showSizeError, setShowSizeError] = React.useState(false);
+  const list = displayList({ ...searchSortProps, images });
 
   return {
     galleryError: {
@@ -86,7 +67,7 @@ export const imgListHooks = ({
       onHighlightChange: (e) => setHighlighted(e.target.value),
       emptyGalleryLabel: messages.emptyGalleryLabel,
       allowLazyLoad: true,
-      fetchNextPage: ({ pageNumber }) => dispatch(thunkActions.app.fetchImages({ pageNumber })),
+      fetchNextPage,
       assetCount: imageCount,
     },
     // highlight by id
@@ -117,16 +98,19 @@ export const checkValidFileSize = ({
   return true;
 };
 
-export const fileInputHooks = ({ setSelection, clearSelection, imgList }) => {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const dispatch = useDispatch();
+export const fileInputHooks = ({
+  setSelection,
+  clearSelection,
+  imgList,
+  uploadImage,
+}) => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const ref = React.useRef();
   const click = () => ref.current.click();
   const addFile = (e) => {
     const selectedFile = e.target.files[0];
     if (
-      selectedFile && module.checkValidFileSize({
+      selectedFile && checkValidFileSize({
         selectedFile,
         clearSelection,
         onSizeFail: () => {
@@ -134,12 +118,10 @@ export const fileInputHooks = ({ setSelection, clearSelection, imgList }) => {
         },
       })
     ) {
-      dispatch(
-        thunkActions.app.uploadAsset({
-          file: selectedFile,
-          setSelection,
-        }),
-      );
+      uploadImage({
+        file: selectedFile,
+        setSelection,
+      });
     }
   };
 
@@ -155,18 +137,22 @@ export const imgHooks = ({
   clearSelection,
   images,
   imageCount,
+  fetchNextPage,
+  uploadImage,
 }) => {
-  const searchSortProps = module.searchAndSortHooks();
-  const imgList = module.imgListHooks({
+  const searchSortProps = searchAndSortHooks();
+  const imgList = imgListHooks({
     setSelection,
     searchSortProps,
     images,
     imageCount,
+    fetchNextPage,
   });
-  const fileInput = module.fileInputHooks({
+  const fileInput = fileInputHooks({
     setSelection,
     clearSelection,
     imgList,
+    uploadImage,
   });
   const {
     galleryError,

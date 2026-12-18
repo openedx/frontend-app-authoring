@@ -19,7 +19,6 @@ import {
 import SearchSort from './SearchSort';
 import messages from './messages';
 
-jest.unmock('react-redux');
 jest.unmock('@edx/frontend-platform/i18n');
 jest.unmock('@openedx/paragon');
 jest.unmock('@openedx/paragon/icons');

@@ -10,11 +10,8 @@ import {
 } from '@testing-library/react';
 import PropTypes from 'prop-types';
 
-import initializeStore from '../../store';
 import { TaxonomyContext } from '../common/context';
 import ManageOrgsModal from './ManageOrgsModal';
-
-let store;
 
 const taxonomy = {
   id: 1,
@@ -57,7 +54,7 @@ const context = {
 const queryClient = new QueryClient();
 
 const RootWrapper = ({ onClose }) => (
-  <AppProvider store={store}>
+  <AppProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <TaxonomyContext.Provider value={context}>
@@ -82,7 +79,6 @@ describe('<ManageOrgsModal />', () => {
         roles: [],
       },
     });
-    store = initializeStore();
   });
 
   afterEach(() => {

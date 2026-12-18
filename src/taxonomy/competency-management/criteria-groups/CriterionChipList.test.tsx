@@ -6,13 +6,16 @@ import {
 } from '@src/testUtils';
 import { criterion, MockCompetencyAssociationsProvider } from '@src/taxonomy/competency-management/__mocks__';
 import type { MockCompetencyAssociationsOverrides } from '@src/taxonomy/competency-management/__mocks__';
+import { RemovalTargetKind } from '@src/taxonomy/competency-management/constants';
 import CriterionChipList from './CriterionChipList';
 import type { CriterionChipListProps } from './CriterionChipList';
 
-const renderList = (props: CriterionChipListProps, contextOverrides: MockCompetencyAssociationsOverrides = {}) => (
+type RenderListProps = Omit<CriterionChipListProps, 'courseName'> & { courseName?: string; };
+
+const renderList = (props: RenderListProps, contextOverrides: MockCompetencyAssociationsOverrides = {}) => (
   render(
     <MockCompetencyAssociationsProvider value={contextOverrides}>
-      <CriterionChipList {...props} />
+      <CriterionChipList courseName="Course A" {...props} />
     </MockCompetencyAssociationsProvider>,
   )
 );
@@ -44,22 +47,26 @@ describe('<CriterionChipList />', () => {
     expect(screen.queryByRole('button', { name: /^Remove the association/ })).not.toBeInTheDocument();
   });
 
-  it('removes the association of the chip whose remove button is clicked', async () => {
+  it('asks to remove the association of the chip whose remove button is clicked', async () => {
     const user = userEvent.setup();
-    const removeCriterion = jest.fn();
+    const requestRemoval = jest.fn();
     renderList(
       {
         criteria: [criterion(1, 'block-a', 10), criterion(2, 'block-b', 10)],
         subsectionNamesByUsageKey: { 'block-a': 'Subsection A', 'block-b': 'Subsection B' },
         canEdit: true,
       },
-      { removeCriterion },
+      { requestRemoval },
     );
 
     await user.click(screen.getByRole('button', { name: 'Remove the association with Subsection B' }));
 
-    expect(removeCriterion).toHaveBeenCalledTimes(1);
-    expect(removeCriterion).toHaveBeenCalledWith(2, 'group');
+    expect(requestRemoval).toHaveBeenCalledTimes(1);
+    expect(requestRemoval).toHaveBeenCalledWith({
+      kind: RemovalTargetKind.Criterion,
+      criterionId: 2,
+      returnFocusTo: 'group',
+    });
   });
 
   it('takes the remove button out of the tab order while a delete is in flight', () => {
@@ -88,5 +95,39 @@ describe('<CriterionChipList />', () => {
 
     expect(screen.getByRole('button', { name: 'Remove the association with Subsection A' }))
       .toHaveAttribute('tabindex', '-1');
+  });
+
+  it('marks only the unresolved criterion as unavailable in a mixed list', () => {
+    renderList({
+      criteria: [criterion(1, 'block-a', 10), criterion(2, 'deleted-block', 10)],
+      subsectionNamesByUsageKey: { 'block-a': 'Subsection A' },
+      courseName: 'Course A',
+    });
+
+    expect(screen.getByText('Subsection A')).toBeInTheDocument();
+    expect(screen.getAllByText('Content unavailable in Course A')).toHaveLength(1);
+  });
+
+  it('renders every criterion when all of them are unavailable', () => {
+    renderList({
+      criteria: [criterion(1, 'gone-a', 10), criterion(2, 'gone-b', 10)],
+      subsectionNamesByUsageKey: {},
+      courseName: 'Course A',
+    });
+
+    expect(screen.getAllByText('Content unavailable in Course A')).toHaveLength(2);
+  });
+
+  it('shows no remove button on an unavailable chip, while a resolved chip in the same list keeps its own', () => {
+    renderList({
+      criteria: [criterion(1, 'block-a', 10), criterion(2, 'deleted-block', 10)],
+      subsectionNamesByUsageKey: { 'block-a': 'Subsection A' },
+      courseName: 'Course A',
+      canEdit: true,
+    });
+
+    expect(screen.getByText('Content unavailable')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Remove the association/ })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Remove the association with Subsection A' })).toBeInTheDocument();
   });
 });

@@ -4,16 +4,15 @@ import { ClosedCaptionOff, ClosedCaption } from '@openedx/paragon/icons';
 import PropTypes from 'prop-types';
 import React from 'react';
 import messages from '../messages';
-import { hooks as transcriptHooks } from '../TranscriptWidget';
+import { hasTranscripts, transcriptLanguages } from '../TranscriptWidget/transcriptLanguages';
 
 const LanguageNamesWidget = ({ transcripts }) => {
   const intl = useIntl();
   let icon = ClosedCaptionOff;
-  const hasTranscripts = transcriptHooks.hasTranscripts(transcripts);
   let message = intl.formatMessage(messages.noTranscriptsAdded);
 
-  if (hasTranscripts) {
-    message = transcriptHooks.transcriptLanguages(transcripts, intl);
+  if (hasTranscripts(transcripts)) {
+    message = transcriptLanguages(transcripts, intl);
     icon = ClosedCaption;
   }
 

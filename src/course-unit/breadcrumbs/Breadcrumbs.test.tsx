@@ -1,20 +1,18 @@
 import userEvent from '@testing-library/user-event';
 import {
   initializeMocks,
-  waitFor,
   render,
+  screen,
 } from '../../testUtils';
 
-import { executeThunk } from '../../utils';
 import { getCourseSectionVerticalApiUrl } from '../data/api';
 import { getApiWaffleFlagsUrl } from '../../data/api';
-import { fetchCourseSectionVerticalData } from '../data/thunk';
 import { courseSectionVerticalMock } from '../__mocks__';
 import Breadcrumbs from './Breadcrumbs';
 
 let axiosMock;
-let reduxStore;
 const courseId = '123';
+const unitId = 'block-v1:edX+DemoX+Demo_Course+type@vertical+block@unit';
 const parentUnitId = '456';
 const mockNavigate = jest.fn();
 const breadcrumbsExpected = {
@@ -34,40 +32,32 @@ jest.mock('react-router-dom', () => ({
 
 const renderComponent = () =>
   render(
-    <Breadcrumbs courseId={courseId} parentUnitId={parentUnitId} />,
+    <Breadcrumbs courseId={courseId} unitId={unitId} parentUnitId={parentUnitId} />,
   );
 
 describe('<Breadcrumbs />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
-    reduxStore = mocks.reduxStore;
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(unitId))
       .reply(200, courseSectionVerticalMock);
-    await executeThunk(fetchCourseSectionVerticalData(courseId), reduxStore.dispatch);
-    axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
-      .reply(200, courseSectionVerticalMock);
-    await executeThunk(fetchCourseSectionVerticalData(courseId), reduxStore.dispatch);
     axiosMock
       .onGet(getApiWaffleFlagsUrl(courseId))
       .reply(200, {});
   });
 
   it('render Breadcrumbs component correctly', async () => {
-    const { getByText } = renderComponent();
+    renderComponent();
 
-    await waitFor(() => {
-      expect(getByText(breadcrumbsExpected.section.displayName)).toBeInTheDocument();
-      expect(getByText(breadcrumbsExpected.subsection.displayName)).toBeInTheDocument();
-    });
+    expect(await screen.findByText(breadcrumbsExpected.section.displayName)).toBeInTheDocument();
+    expect(screen.getByText(breadcrumbsExpected.subsection.displayName)).toBeInTheDocument();
   });
 
   it('render Breadcrumbs with many ancestors items correctly', async () => {
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(courseId))
+      .onGet(getCourseSectionVerticalApiUrl(unitId))
       .reply(200, {
         ...courseSectionVerticalMock,
         ancestor_xblocks: [
@@ -88,35 +78,27 @@ describe('<Breadcrumbs />', () => {
           ...courseSectionVerticalMock.ancestor_xblocks,
         ],
       });
-    await executeThunk(fetchCourseSectionVerticalData(courseId), reduxStore.dispatch);
-    const { getByText } = renderComponent();
+    renderComponent();
 
-    await waitFor(() => {
-      expect(getByText('Some module')).toBeInTheDocument();
-      expect(getByText(breadcrumbsExpected.section.displayName)).toBeInTheDocument();
-      expect(getByText(breadcrumbsExpected.subsection.displayName)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Some module')).toBeInTheDocument();
+    expect(screen.getByText(breadcrumbsExpected.section.displayName)).toBeInTheDocument();
+    expect(screen.getByText(breadcrumbsExpected.subsection.displayName)).toBeInTheDocument();
   });
 
   it('render Breadcrumbs\'s dropdown menus correctly', async () => {
     const user = userEvent.setup();
-    const { getByText, queryAllByTestId } = renderComponent();
+    renderComponent();
 
-    expect(getByText(breadcrumbsExpected.section.displayName)).toBeInTheDocument();
-    expect(getByText(breadcrumbsExpected.subsection.displayName)).toBeInTheDocument();
-    expect(queryAllByTestId('breadcrumbs-section-dropdown-item')).toHaveLength(0);
-    expect(queryAllByTestId('breadcrumbs-subsection-dropdown-item')).toHaveLength(0);
+    expect(await screen.findByText(breadcrumbsExpected.section.displayName)).toBeInTheDocument();
+    expect(screen.getByText(breadcrumbsExpected.subsection.displayName)).toBeInTheDocument();
+    expect(screen.queryAllByTestId('breadcrumbs-section-dropdown-item')).toHaveLength(0);
+    expect(screen.queryAllByTestId('breadcrumbs-subsection-dropdown-item')).toHaveLength(0);
 
-    const button = getByText(breadcrumbsExpected.section.displayName);
-    await user.click(button);
-    await waitFor(() => {
-      expect(queryAllByTestId('breadcrumbs-dropdown-item-level-0')).toHaveLength(5);
-    });
+    await user.click(screen.getByText(breadcrumbsExpected.section.displayName));
+    expect(await screen.findAllByTestId('breadcrumbs-dropdown-item-level-0')).toHaveLength(5);
 
-    await user.click(getByText(breadcrumbsExpected.subsection.displayName));
-    await waitFor(() => {
-      expect(queryAllByTestId('breadcrumbs-dropdown-item-level-1')).toHaveLength(2);
-    });
+    await user.click(screen.getByText(breadcrumbsExpected.subsection.displayName));
+    expect(await screen.findAllByTestId('breadcrumbs-dropdown-item-level-1')).toHaveLength(2);
   });
 
   it('navigates to the first unit in subsection via the intermediate subsection redirect page', async () => {
@@ -126,12 +108,12 @@ describe('<Breadcrumbs />', () => {
     const displayName = ancestor_xblocks[1].children[0].display_name;
     const subsectionId = 'block-v1+edX+DemoX+Demo_Course+type@sequential+block@19a30717eff543078a5d94ae9d6c18a5';
     const expectedUrl = `/course/${courseId}/subsection/${subsectionId}`;
-    const { getByText, getByRole } = renderComponent();
+    renderComponent();
 
-    const dropdownBtn = getByText(breadcrumbsExpected.subsection.displayName);
+    const dropdownBtn = await screen.findByText(breadcrumbsExpected.subsection.displayName);
     await user.click(dropdownBtn);
 
-    const dropdownItem = getByRole('link', { name: displayName });
+    const dropdownItem = screen.getByRole('link', { name: displayName });
     await user.click(dropdownItem);
     expect(dropdownItem).toHaveAttribute('href', expectedUrl);
   });
@@ -140,12 +122,12 @@ describe('<Breadcrumbs />', () => {
     const user = userEvent.setup();
     // eslint-disable-next-line @typescript-eslint/naming-convention
     const { ancestor_xblocks: [{ children: [{ display_name, url }] }] } = courseSectionVerticalMock;
-    const { getByText, getByRole } = renderComponent();
+    renderComponent();
 
-    const dropdownBtn = getByText(breadcrumbsExpected.section.displayName);
+    const dropdownBtn = await screen.findByText(breadcrumbsExpected.section.displayName);
     await user.click(dropdownBtn);
 
-    const dropdownItem = getByRole('link', { name: display_name });
+    const dropdownItem = screen.getByRole('link', { name: display_name });
     await user.click(dropdownItem);
     expect(dropdownItem).toHaveAttribute('href', url);
   });

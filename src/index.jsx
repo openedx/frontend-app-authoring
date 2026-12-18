@@ -31,7 +31,6 @@ import {
   LibraryLayout,
   PreviewChangesEmbed,
 } from './library-authoring';
-import initializeStore from './store';
 import CourseAuthoringRoutes from './CourseAuthoringRoutes';
 import Head from './head/Head';
 import { StudioHome } from './studio-home';
@@ -129,7 +128,7 @@ const App = () => {
   );
 
   return (
-    <AppProvider store={initializeStore()} wrapWithRouter={false}>
+    <AppProvider wrapWithRouter={false}>
       <ToastProvider>
         <QueryClientProvider client={queryClient}>
           <Head />

@@ -39,8 +39,6 @@ export const ComponentEditorModal: React.FC<Record<never, never>> = () => {
       courseId={libraryId}
       blockType={blockType}
       blockId={componentBeingEdited.usageKey}
-      studioEndpointUrl={getConfig().STUDIO_BASE_URL}
-      lmsEndpointUrl={getConfig().LMS_BASE_URL}
       onClose={onClose}
       returnFunction={() => onClose}
     />

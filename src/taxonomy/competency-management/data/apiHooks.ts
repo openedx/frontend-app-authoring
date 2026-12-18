@@ -96,6 +96,18 @@ const refreshCompetencyCriteriaGroups = (queryClient: QueryClient, tagId: number
   return queryClient.invalidateQueries({ queryKey });
 };
 
+/**
+ * Refresh the groups after a failed save only when the server answered with a 4xx, so the groups may have changed
+ * under the author. With no response (network down) or a 5xx, the refetch would likely fail too, and its error
+ * would replace the tree and the confirmation dialog still showing the save's own failure.
+ */
+const refreshGroupsAfterRejectedSave = (queryClient: QueryClient, tagId: number, error: unknown) => {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return status !== undefined && status >= 400 && status < 500
+    ? refreshCompetencyCriteriaGroups(queryClient, tagId)
+    : undefined;
+};
+
 /** Build the mutation to create a new criterion under a competency,
  * refreshing its criteria groups on success.
  */
@@ -115,7 +127,8 @@ export const useCreateCompetencyCriterion = () => {
 };
 
 /** Build the mutation to update a bottom-tier group's any/all combining
- * logic (`#760`), refreshing the competency's criteria groups on success.
+ * logic (`#760`). It refreshes the competency's criteria groups on success, and on failure only when the server
+ * answered with a 4xx. It stays pending until a refresh it started lands.
  */
 export const useUpdateCompetencyCriteriaGroupOperator = () => {
   const queryClient = useQueryClient();
@@ -132,12 +145,14 @@ export const useUpdateCompetencyCriteriaGroupOperator = () => {
       },
     ) => api.updateCompetencyCriteriaGroupOperator(tagId, groupId, logicOperator),
     onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
-/** Build the mutation to batch-update a rule box's score threshold (`#759`),
- * refreshing the competency's criteria groups on success. `tagId` is only
- * used for that refresh - the endpoint's own URL isn't nested under a competency.
+/** Build the mutation to batch-update a rule box's score threshold (`#759`).
+ * It refreshes the competency's criteria groups on success, and on failure only when the server answered with
+ * a 4xx. It stays pending until a refresh it started lands. `tagId` is only used for that refresh - the
+ * endpoint's own URL isn't nested under a competency.
  */
 export const useUpdateCompetencyCriteriaRule = () => {
   const queryClient = useQueryClient();
@@ -156,30 +171,33 @@ export const useUpdateCompetencyCriteriaRule = () => {
       },
     ) => api.updateCompetencyCriteriaRule(groupId, criterionIds, ruleType, rulePayload),
     onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
 /**
- * Build the mutation to delete a group (`#709`). It refetches the groups on success and failure alike,
- * and stays pending until that refetch lands.
+ * Build the mutation to delete a group (`#709`). It refetches the groups on success, and on failure only when the
+ * server answered with a 4xx. It stays pending until a refetch it started lands.
  */
 export const useDeleteCompetencyCriteriaGroup = () => {
   const queryClient = useQueryClient();
   return useMutation<void, AxiosError, { tagId: number; groupId: number; }>({
     mutationFn: ({ tagId, groupId }) => api.deleteCompetencyCriteriaGroup(tagId, groupId),
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
 /**
- * Build the mutation to delete one criterion (`#674`). It refetches the groups on success and failure alike,
- * and stays pending until that refetch lands.
+ * Build the mutation to delete one criterion (`#674`). It refetches the groups on success, and on failure only when
+ * the server answered with a 4xx. It stays pending until a refetch it started lands.
  */
 export const useDeleteCompetencyCriterion = () => {
   const queryClient = useQueryClient();
   return useMutation<void, AxiosError, { tagId: number; criterionId: number; }>({
     mutationFn: ({ tagId, criterionId }) => api.deleteCompetencyCriterion(tagId, criterionId),
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onError: (error, { tagId }) => refreshGroupsAfterRejectedSave(queryClient, tagId, error),
   });
 };
 
@@ -204,8 +222,10 @@ export class RuleBoxDeleteError extends Error {
  * sequential, because a failed run has to stop at its first failure with a known number of criteria removed. It then
  * throws a `RuleBoxDeleteError` carrying that number. A 404 means the criterion is already gone, so it counts as
  * removed and the run goes on.
- * `onSettled` returns the refetch promise, so `isPending` stays true until the panel is fresh. Otherwise the stale
- * box would briefly show an enabled ⋮ whose next click re-sends ids that are already gone.
+ * It refetches the groups on success. On failure it refetches when part of the box was removed, or when the failed
+ * request got a 4xx, and not on a 5xx or no response. The refetch promise is returned, so `isPending` stays true
+ * until the panel is fresh. Otherwise the stale box would briefly show an enabled ⋮ whose next click re-sends ids
+ * that are already gone.
  */
 export const useDeleteCompetencyRuleBox = () => {
   const queryClient = useQueryClient();
@@ -223,7 +243,13 @@ export const useDeleteCompetencyRuleBox = () => {
         removedCount += 1;
       }
     },
-    onSettled: (_data, _error, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    onSuccess: (_data, { tagId }) => refreshCompetencyCriteriaGroups(queryClient, tagId),
+    // Part of the box is gone, so the groups changed even when the failure was a 5xx or no response.
+    onError: (error, { tagId }) => (
+      error.removedCount > 0
+        ? refreshCompetencyCriteriaGroups(queryClient, tagId)
+        : refreshGroupsAfterRejectedSave(queryClient, tagId, error.cause)
+    ),
   });
 };
 

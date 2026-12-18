@@ -1,4 +1,3 @@
-import { useDispatch, useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@openedx/paragon';
@@ -6,8 +5,8 @@ import { Plus as PlusIcon, ContentPasteGo as ContentPasteGoIcon } from '@openedx
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import { changeEditTitleFormOpen, updateQueryPendingStatus } from '../../data/slice';
-import { getCourseUnitData, getSequenceId } from '../../data/selectors';
+import { useCourseUnitContext } from '../../CourseUnitContext';
+import { useCourseUnitXBlockInfo } from '../../data/apiHooks';
 import messages from '../messages';
 import { useIndexOfLastVisibleChild } from '../hooks';
 import SequenceNavigationDropdown from './SequenceNavigationDropdown';
@@ -20,11 +19,11 @@ const SequenceNavigationTabs = ({
   showPasteUnit,
 }) => {
   const intl = useIntl();
-  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const sequenceId = useSelector(getSequenceId);
   const { courseId, canEditCourseContent } = useCourseAuthoringContext();
-  const courseUnit = useSelector(getCourseUnitData);
+  const { setIsTitleEditFormOpen } = useCourseUnitContext();
+  const { data: courseUnit } = useCourseUnitXBlockInfo(unitId);
+  const sequenceId = courseUnit?.ancestorInfo?.ancestors?.[0]?.id;
   const sequenceChildAddable = courseUnit?.ancestorInfo?.ancestors?.[0]?.actions?.childAddable;
 
   const [
@@ -35,22 +34,20 @@ const SequenceNavigationTabs = ({
   const shouldDisplayDropdown = indexOfLastVisibleChild === -1;
 
   const handleAddNewSequenceUnit = () => {
-    dispatch(updateQueryPendingStatus(true));
     handleCreateNewCourseXBlock(
       { parentLocator: sequenceId, category: 'vertical', displayName: 'Unit' },
       ({ courseKey, locator }) => {
         navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`, courseId);
-        dispatch(changeEditTitleFormOpen(true));
+        setIsTitleEditFormOpen(true);
       },
     );
   };
 
   const handlePasteNewSequenceUnit = () => {
-    dispatch(updateQueryPendingStatus(true));
     handleCreateNewCourseXBlock({ parentLocator: sequenceId, stagedContent: 'clipboard' }, ({ courseKey, locator }) => {
       navigate(`/course/${courseKey}/container/${locator}/${sequenceId}`, courseId);
-      dispatch(changeEditTitleFormOpen(true));
-    }, unitId);
+      setIsTitleEditFormOpen(true);
+    });
   };
 
   return (

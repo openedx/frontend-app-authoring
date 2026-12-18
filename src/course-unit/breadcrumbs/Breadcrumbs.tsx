@@ -1,15 +1,21 @@
-import { useSelector } from 'react-redux';
 import { Dropdown, Icon } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
 import {
   ArrowDropDown as ArrowDropDownIcon,
   ChevronRight as ChevronRightIcon,
 } from '@openedx/paragon/icons';
-import { getCourseSectionVertical } from '../data/selectors';
+import { useCourseSectionVertical } from '../data/apiHooks';
 import { adoptCourseSectionUrl, subsectionFirstUnitEditUrl } from '../utils';
 
-const Breadcrumbs = ({ courseId, parentUnitId }: { courseId: string; parentUnitId: string; }) => {
-  const { ancestorXblocks = [] } = useSelector(getCourseSectionVertical);
+interface BreadcrumbsProps {
+  courseId: string;
+  unitId: string;
+  parentUnitId: string;
+}
+
+const Breadcrumbs = ({ courseId, unitId, parentUnitId }: BreadcrumbsProps) => {
+  const { data } = useCourseSectionVertical(unitId);
+  const ancestorXblocks = data?.ancestorXblocks ?? [];
 
   const getPathToCourseUnitPage = (url) => adoptCourseSectionUrl({ url, courseId, parentUnitId });
 
@@ -28,7 +34,7 @@ const Breadcrumbs = ({ courseId, parentUnitId }: { courseId: string; parentUnitI
     return navUrl;
   }
 
-  const hasChildWithUrl = (children = []) => (
+  const hasChildWithUrl = (children: any[] = []) => (
     !!children.filter((child: any) => child?.url).length
   );
 

@@ -4,11 +4,9 @@ import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { AppProvider } from '@edx/frontend-platform/react';
 import { initializeMockApp } from '@edx/frontend-platform';
 
-import initializeStore from '@src/store';
 import EnableHighlightsModal from './EnableHighlightsModal';
 import messages from './messages';
 
-let store;
 const mockPathname = '/foo-bar';
 
 jest.mock('react-router-dom', () => ({
@@ -29,7 +27,7 @@ const closeMock = jest.fn();
 
 const renderComponent = (props) =>
   render(
-    <AppProvider store={store}>
+    <AppProvider>
       <IntlProvider locale="en">
         <EnableHighlightsModal
           isOpen
@@ -51,8 +49,6 @@ describe('<EnableHighlightsModal />', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('renders EnableHighlightsModal component correctly', () => {

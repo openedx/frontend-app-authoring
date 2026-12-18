@@ -25,7 +25,6 @@ import { getItemStatus, getItemStatusBorder, scrollToElement } from './utils';
 import { UpstreamInfoIcon } from '@src/generic/upstream-info-icon';
 import { PreviewLibraryXBlockChanges } from '@src/course-unit/preview-changes';
 import { invalidateLinksQuery } from '@src/course-libraries/data/apiHooks';
-import { handleResponseErrors } from '@src/generic/saving-error-alert';
 import { useClipboard, PasteComponent } from '@src/generic/clipboard';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import type { XBlock, OutlineActionSelection } from '@src/data/types';
@@ -180,7 +179,7 @@ const OutlineNode = ({
         scrolledToShowRef.current = locatorId;
       }
       if (shouldScrollToState) {
-        resetScrollState().catch((error) => handleResponseErrors(error));
+        void resetScrollState();
       }
     }
   }, [isScrolledToElement, scrollState, resetScrollState, blk.id, locatorId]);

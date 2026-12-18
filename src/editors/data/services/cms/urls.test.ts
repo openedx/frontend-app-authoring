@@ -1,3 +1,4 @@
+import { getConfig, mergeConfig } from '@edx/frontend-platform';
 import {
   returnUrl,
   unit,
@@ -23,7 +24,16 @@ import {
 } from './urls';
 
 describe('cms url methods', () => {
-  const studioEndpointUrl = 'urLgoeStOstudiO';
+  // A Studio other than the test default, set after the module loaded: the URLs must follow the setting as it is
+  // when they are built.
+  const studio = 'http://urLgoeStOstudiO';
+  const configuredStudio = getConfig().STUDIO_BASE_URL;
+  beforeAll(() => {
+    mergeConfig({ STUDIO_BASE_URL: studio });
+  });
+  afterAll(() => {
+    mergeConfig({ STUDIO_BASE_URL: configuredStudio });
+  });
   const blockId = 'block-v1-blOckIDTeST123';
   const v2BlockId = 'lb:blOckIDTeST123';
   const learningContextId = 'lEarnIngCOntextId123';
@@ -36,7 +46,7 @@ describe('cms url methods', () => {
   const videoId = '123-SOmeVidEOid-213';
   const parameters = 'SomEParAMEterS';
   const handlerName = 'transcript';
-  const transcriptHandlerUrl = boundHandlerUrl({ studioEndpointUrl, blockId, handlerName });
+  const transcriptHandlerUrl = boundHandlerUrl({ blockId, handlerName });
 
   describe('return to learning context urls', () => {
     const unitUrl = {
@@ -50,37 +60,33 @@ describe('cms url methods', () => {
     };
     it('returns the library page when given the v1 library', () => {
       expect(returnUrl({
-        studioEndpointUrl,
         unitUrl,
         learningContextId: libraryLearningContextId,
         blockId: libraryV1Id,
       }))
-        .toEqual(`${studioEndpointUrl}/library/${libraryLearningContextId}`);
+        .toEqual(`${studio}/library/${libraryLearningContextId}`);
     });
     // it('throws error when given the v2 library', () => {
-    //   expect(() => { returnUrl({ studioEndpointUrl, unitUrl, learningContextId: libraryV2Id }); })
+    //   expect(() => { returnUrl({ unitUrl, learningContextId: libraryV2Id }); })
     //     .toThrow('Return url not available (or needed) for V2 libraries');
     // });
     it('returns empty url when given the v2 library', () => {
       expect(returnUrl({
-        studioEndpointUrl,
         unitUrl,
         learningContextId: libraryV2Id,
         blockId: libraryV2Id,
       })).toEqual('');
     });
-    it('returnUrl function should return url with studioEndpointUrl, unitUrl, and blockId', () => {
+    it('returnUrl function should return url with studio, unitUrl, and blockId', () => {
       expect(returnUrl({
-        studioEndpointUrl,
         unitUrl,
         learningContextId: courseId,
         blockId,
       }))
-        .toEqual(`${studioEndpointUrl}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
+        .toEqual(`${studio}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
     });
     it('returns blank url for v2 block', () => {
       expect(returnUrl({
-        studioEndpointUrl,
         unitUrl,
         learningContextId: courseId,
         blockId: v2BlockId,
@@ -89,7 +95,6 @@ describe('cms url methods', () => {
     });
     it('throws error if no unit url', () => {
       expect(returnUrl({
-        studioEndpointUrl,
         unitUrl: null,
         learningContextId: courseId,
         blockId,
@@ -97,124 +102,124 @@ describe('cms url methods', () => {
         .toEqual('');
     });
     it('returns the library page when given the library', () => {
-      expect(libraryV1({ studioEndpointUrl, learningContextId: libraryV1Id }))
-        .toEqual(`${studioEndpointUrl}/library/${libraryV1Id}`);
+      expect(libraryV1({ learningContextId: libraryV1Id }))
+        .toEqual(`${studio}/library/${libraryV1Id}`);
     });
-    it('unit function should return url with studioEndpointUrl, unitUrl, and blockId', () => {
-      expect(unit({ studioEndpointUrl, unitUrl, blockId }))
-        .toEqual(`${studioEndpointUrl}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
+    it('unit function should return url with studio, unitUrl, and blockId', () => {
+      expect(unit({ unitUrl, blockId }))
+        .toEqual(`${studio}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
     });
   });
   describe('block', () => {
-    it('returns v1 url with studioEndpointUrl and blockId', () => {
-      expect(block({ studioEndpointUrl, blockId }))
-        .toEqual(`${studioEndpointUrl}/xblock/${blockId}`);
+    it('returns v1 url with studio and blockId', () => {
+      expect(block({ blockId }))
+        .toEqual(`${studio}/xblock/${blockId}`);
     });
-    it('returns v2 url with studioEndpointUrl and v2BlockId', () => {
-      expect(block({ studioEndpointUrl, blockId: v2BlockId }))
-        .toEqual(`${studioEndpointUrl}/api/xblock/v2/xblocks/${v2BlockId}/fields/`);
+    it('returns v2 url with studio and v2BlockId', () => {
+      expect(block({ blockId: v2BlockId }))
+        .toEqual(`${studio}/api/xblock/v2/xblocks/${v2BlockId}/fields/`);
     });
   });
   describe('blockAncestor', () => {
-    it('returns url with studioEndpointUrl, blockId and ancestor query', () => {
-      expect(blockAncestor({ studioEndpointUrl, blockId }))
-        .toEqual(`${block({ studioEndpointUrl, blockId })}?fields=ancestorInfo`);
+    it('returns url with studio, blockId and ancestor query', () => {
+      expect(blockAncestor({ blockId }))
+        .toEqual(`${block({ blockId })}?fields=ancestorInfo`);
     });
-    it('throws error with studioEndpointUrl, v2 blockId and ancestor query', () => {
+    it('throws error with studio, v2 blockId and ancestor query', () => {
       expect(() => {
-        blockAncestor({ studioEndpointUrl, blockId: v2BlockId });
+        blockAncestor({ blockId: v2BlockId });
       })
         .toThrow('Block ancestor not available (and not needed) for V2 blocks');
     });
   });
   describe('blockStudioView', () => {
-    it('returns v1 url with studioEndpointUrl, blockId and studio_view query', () => {
-      expect(blockStudioView({ studioEndpointUrl, blockId }))
-        .toEqual(`${block({ studioEndpointUrl, blockId })}/studio_view`);
+    it('returns v1 url with studio, blockId and studio_view query', () => {
+      expect(blockStudioView({ blockId }))
+        .toEqual(`${block({ blockId })}/studio_view`);
     });
-    it('returns v2 url with studioEndpointUrl, v2 blockId and studio_view query', () => {
-      expect(blockStudioView({ studioEndpointUrl, blockId: v2BlockId }))
-        .toEqual(`${studioEndpointUrl}/api/xblock/v2/xblocks/${v2BlockId}/view/studio_view/`);
+    it('returns v2 url with studio, v2 blockId and studio_view query', () => {
+      expect(blockStudioView({ blockId: v2BlockId }))
+        .toEqual(`${studio}/api/xblock/v2/xblocks/${v2BlockId}/view/studio_view/`);
     });
   });
 
   describe('courseAssets', () => {
-    it('returns url with studioEndpointUrl and learningContextId', () => {
-      expect(courseAssets({ studioEndpointUrl, learningContextId }))
-        .toEqual(`${studioEndpointUrl}/assets/${learningContextId}/`);
+    it('returns url with studio and learningContextId', () => {
+      expect(courseAssets({ learningContextId }))
+        .toEqual(`${studio}/assets/${learningContextId}/`);
     });
   });
   describe('thumbnailUpload', () => {
-    it('returns url with studioEndpointUrl, learningContextId, and videoId', () => {
-      expect(thumbnailUpload({ studioEndpointUrl, learningContextId, videoId }))
-        .toEqual(`${studioEndpointUrl}/video_images/${learningContextId}/${videoId}`);
+    it('returns url with studio, learningContextId, and videoId', () => {
+      expect(thumbnailUpload({ learningContextId, videoId }))
+        .toEqual(`${studio}/video_images/${learningContextId}/${videoId}`);
     });
   });
   describe('videoTranscripts', () => {
-    it('returns url with studioEndpointUrl and blockId', () => {
-      expect(videoTranscripts({ studioEndpointUrl, blockId }))
-        .toEqual(`${block({ studioEndpointUrl, blockId })}/handler/studio_transcript/translation`);
+    it('returns url with studio and blockId', () => {
+      expect(videoTranscripts({ blockId }))
+        .toEqual(`${block({ blockId })}/handler/studio_transcript/translation`);
     });
   });
   describe('downloadVideoTranscriptURL', () => {
-    it('returns url with studioEndpointUrl, blockId and language query', () => {
-      expect(downloadVideoTranscriptURL({ studioEndpointUrl, blockId, language }))
-        .toEqual(`${videoTranscripts({ studioEndpointUrl, blockId })}?language_code=${language}`);
+    it('returns url with studio, blockId and language query', () => {
+      expect(downloadVideoTranscriptURL({ blockId, language }))
+        .toEqual(`${videoTranscripts({ blockId })}?language_code=${language}`);
     });
   });
   describe('downloadVideoHandoutUrl', () => {
-    it('returns url with studioEndpointUrl and handout', () => {
-      expect(downloadVideoHandoutUrl({ studioEndpointUrl, handout }))
-        .toEqual(`${studioEndpointUrl}${handout}`);
+    it('returns url with studio and handout', () => {
+      expect(downloadVideoHandoutUrl({ handout }))
+        .toEqual(`${studio}${handout}`);
     });
   });
   describe('courseDetailsUrl', () => {
-    it('returns url with studioEndpointUrl and courseKey', () => {
-      expect(courseDetailsUrl({ studioEndpointUrl, learningContextId }))
-        .toEqual(`${studioEndpointUrl}/settings/details/${learningContextId}`);
+    it('returns url with studio and courseKey', () => {
+      expect(courseDetailsUrl({ learningContextId }))
+        .toEqual(`${studio}/settings/details/${learningContextId}`);
     });
   });
   describe('checkTranscriptsForImport', () => {
-    it('returns url with studioEndpointUrl and parameters', () => {
-      expect(checkTranscriptsForImport({ studioEndpointUrl, parameters }))
-        .toEqual(`${studioEndpointUrl}/transcripts/check?data=${parameters}`);
+    it('returns url with studio and parameters', () => {
+      expect(checkTranscriptsForImport({ parameters }))
+        .toEqual(`${studio}/transcripts/check?data=${parameters}`);
     });
   });
   describe('replaceTranscript', () => {
-    it('returns url with studioEndpointUrl and parameters', () => {
-      expect(replaceTranscript({ studioEndpointUrl, parameters }))
-        .toEqual(`${studioEndpointUrl}/transcripts/replace?data=${parameters}`);
+    it('returns url with studio and parameters', () => {
+      expect(replaceTranscript({ parameters }))
+        .toEqual(`${studio}/transcripts/replace?data=${parameters}`);
     });
   });
   describe('courseAdvanceSettings', () => {
-    it('returns url with studioEndpointUrl and learningContextId', () => {
-      expect(courseAdvanceSettings({ studioEndpointUrl, learningContextId }))
-        .toEqual(`${studioEndpointUrl}/api/contentstore/v0/advanced_settings/${learningContextId}`);
+    it('returns url with studio and learningContextId', () => {
+      expect(courseAdvanceSettings({ learningContextId }))
+        .toEqual(`${studio}/api/contentstore/v0/advanced_settings/${learningContextId}`);
     });
   });
   describe('videoFeatures', () => {
-    it('returns url with studioEndpointUrl and learningContextId', () => {
-      expect(videoFeatures({ studioEndpointUrl }))
-        .toEqual(`${studioEndpointUrl}/video_features/`);
+    it('returns url with studio and learningContextId', () => {
+      expect(videoFeatures())
+        .toEqual(`${studio}/video_features/`);
     });
   });
   describe('courseVideos', () => {
-    it('returns url with studioEndpointUrl and learningContextId', () => {
-      expect(courseVideos({ studioEndpointUrl, learningContextId }))
-        .toEqual(`${studioEndpointUrl}/videos/${learningContextId}`);
+    it('returns url with studio and learningContextId', () => {
+      expect(courseVideos({ learningContextId }))
+        .toEqual(`${studio}/videos/${learningContextId}`);
     });
   });
   describe('mediaTranscriptURL', () => {
-    it('returns url with studioEndpointUrl', () => {
+    it('returns url with studio', () => {
       const transcriptUrl = 'this-is-a-transcript';
-      expect(mediaTranscriptURL({ studioEndpointUrl, transcriptUrl }))
-        .toEqual(`${studioEndpointUrl}${transcriptUrl}`);
+      expect(mediaTranscriptURL({ transcriptUrl }))
+        .toEqual(`${studio}${transcriptUrl}`);
     });
   });
   describe('handlerUrl', () => {
-    it('returns url with studioEndpointUrl, blockId and handlerName', () => {
-      expect(boundHandlerUrl({ studioEndpointUrl, blockId, handlerName }))
-        .toEqual(`${studioEndpointUrl}/api/xblock/v2/xblocks/${blockId}/handler_url/transcript/`);
+    it('returns url with studio, blockId and handlerName', () => {
+      expect(boundHandlerUrl({ blockId, handlerName }))
+        .toEqual(`${studio}/api/xblock/v2/xblocks/${blockId}/handler_url/transcript/`);
     });
   });
   describe('transcriptXblockV2', () => {

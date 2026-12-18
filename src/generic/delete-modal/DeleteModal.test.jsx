@@ -5,19 +5,11 @@ import { initializeMockApp } from '@edx/frontend-platform';
 import { AppProvider } from '@edx/frontend-platform/react';
 import userEvent from '@testing-library/user-event';
 
-import initializeStore from '../../store';
 import DeleteModal from './DeleteModal';
 import messages from './messages';
 
-let store;
-
 const onDeleteSubmitMock = jest.fn();
 const closeMock = jest.fn();
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  useSelector: jest.fn(),
-}));
 
 jest.mock('@edx/frontend-platform/i18n', () => ({
   ...jest.requireActual('@edx/frontend-platform/i18n'),
@@ -28,7 +20,7 @@ jest.mock('@edx/frontend-platform/i18n', () => ({
 
 const renderComponent = (props) =>
   render(
-    <AppProvider store={store}>
+    <AppProvider>
       <IntlProvider locale="en">
         <DeleteModal
           isOpen
@@ -51,8 +43,6 @@ describe('<DeleteModal />', () => {
         roles: [],
       },
     });
-
-    store = initializeStore();
   });
 
   it('render DeleteModal component correctly', () => {
@@ -95,5 +85,24 @@ describe('<DeleteModal />', () => {
     expect(getByText(baseProps.description)).toBeInTheDocument();
     expect(getByRole('button', { name: messages.cancelButton.defaultMessage })).toBeInTheDocument();
     expect(getByRole('button', { name: messages.deleteButton.defaultMessage })).toBeInTheDocument();
+  });
+
+  it('describes both buttons with the description text', () => {
+    const { getByRole } = renderComponent({ description: 'This also removes its rules.' });
+
+    expect(getByRole('button', { name: messages.cancelButton.defaultMessage }))
+      .toHaveAccessibleDescription('This also removes its rules.');
+    expect(getByRole('button', { name: messages.deleteButton.defaultMessage }))
+      .toHaveAccessibleDescription('This also removes its rules.');
+  });
+
+  it('disables Cancel and ignores Escape while isPending', async () => {
+    const user = userEvent.setup();
+    closeMock.mockClear();
+    const { getByRole } = renderComponent({ isPending: true });
+
+    expect(getByRole('button', { name: messages.cancelButton.defaultMessage })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(closeMock).not.toHaveBeenCalled();
   });
 });
