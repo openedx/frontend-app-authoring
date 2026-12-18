@@ -11,7 +11,6 @@ import {
   UseQueryResult,
 } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { type MeiliSearch } from 'meilisearch';
 
 import { getBlockType, getLibraryId } from '@src/generic/key-utils';
 import * as api from './api';
@@ -20,6 +19,7 @@ import {
   useContentSearchConnection,
   useContentSearchResults,
   buildSearchQueryKey,
+  searchFilter,
   type SearchIndexType,
 } from '../../search-manager';
 
@@ -30,12 +30,13 @@ export const libraryQueryPredicate = (query: Query, libraryId: string): boolean 
   // queries, and not just the ones for this library, because items from
   // this library could be included in an "all courses and libraries"
   // search. For now we only allow searching individual libraries.
-  const extraFilter = query.queryKey[5]; // extraFilter contains library id
+  // The `extraFilter` of the `results` and `tag_filter_options` queries, which contains the library id
+  const extraFilter = query.queryKey[3];
   if (!(Array.isArray(extraFilter) || typeof extraFilter === 'string')) {
     return false;
   }
 
-  return query.queryKey[0] === 'content_search' && extraFilter?.includes(`context_key = "${libraryId}"`);
+  return query.queryKey[0] === 'content_search' && extraFilter?.includes(`context_key:${libraryId}`);
 };
 
 export const libraryAuthoringQueryKeys = {
@@ -856,13 +857,11 @@ export const useContainerChildren = <
  */
 const getSearchQueryKeyFromContent = (
   contentIds: string[],
-  client?: MeiliSearch,
   indexName?: string,
 ) => (
   buildSearchQueryKey({
-    client,
     indexName,
-    extraFilter: [`usage_key IN ["${contentIds.join('","')}"]`],
+    extraFilter: searchFilter().anyOf('usage_key', contentIds).build(),
     searchKeywords: '',
     blockTypesFilter: [],
     problemTypesFilter: [],
@@ -877,7 +876,7 @@ const getSearchQueryKeyFromContent = (
  */
 export const useAddItemsToContainer = (containerId?: string) => {
   const queryClient = useQueryClient();
-  const { client, indexName } = useContentSearchConnection('library');
+  const { indexName } = useContentSearchConnection('library');
   return useMutation({
     mutationFn: async (itemIds: string[]) => {
       // istanbul ignore if: this should never happen
@@ -910,7 +909,7 @@ export const useAddItemsToContainer = (containerId?: string) => {
         // This because the subsection page calls this query individually.
         variables.forEach((itemId) => {
           queryClient.invalidateQueries({
-            queryKey: getSearchQueryKeyFromContent([itemId], client, indexName),
+            queryKey: getSearchQueryKeyFromContent([itemId], indexName),
           });
         });
       }
@@ -1012,17 +1011,17 @@ export const usePublishContainer = (containerId: string) => {
  * Use this mutations to get a list of objects from the search index
  */
 export const useContentFromSearchIndex = (contentIds: string[], indexType: SearchIndexType = 'library') => {
-  const extraFilter = [`usage_key IN ["${contentIds.join('","')}"]`];
+  const filter = searchFilter().anyOf('usage_key', contentIds);
   // NOTE: assuming that all contentIds are part of a single libraryId as we don't have a usecase
   // of passing multiple contentIds from different libraries.
   if (contentIds.length > 0) {
     try {
-      const libraryId = getLibraryId(contentIds?.[0]);
-      extraFilter.push(`context_key = "${libraryId}"`);
+      filter.eq('context_key', getLibraryId(contentIds?.[0]));
     } catch {
       // Ignore as the contentIds could be part of course instead of a library.
     }
   }
+  const extraFilter = filter.build();
   const { client, indexName } = useContentSearchConnection(indexType);
   return useContentSearchResults({
     client,

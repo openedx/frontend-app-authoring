@@ -15,6 +15,7 @@ import type { ComponentPicker } from '../../component-picker';
 import type { ContentLibrary, BlockTypeMetadata } from '../../data/api';
 import { useContentLibrary } from '../../data/apiHooks';
 import { useComponentPickerContext } from './ComponentPickerContext';
+import type { SearchFilter } from '@src/search-manager';
 
 export interface ComponentEditorInfo {
   usageKey: string;
@@ -35,7 +36,7 @@ export type LibraryContextData = {
   containerId: string | undefined;
   setContainerId: (containerId?: string) => void;
   // Additional filtering
-  extraFilter?: string[];
+  extraFilter?: SearchFilter;
   // "Create New Collection" modal
   isCreateCollectionModalOpen: boolean;
   openCreateCollectionModal: () => void;
@@ -66,7 +67,7 @@ const LibraryContext = createContext<LibraryContextData | undefined>(undefined);
 type LibraryProviderProps = {
   libraryId: string;
   children?: React.ReactNode;
-  extraFilter?: string[];
+  extraFilter?: SearchFilter;
   // If set, will initialize the current collection and/or component from the current URL
   skipUrlUpdate?: boolean;
 

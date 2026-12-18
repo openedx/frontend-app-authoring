@@ -31,6 +31,7 @@ import NotFoundAlert from '@src/generic/NotFoundAlert';
 import { useStudioHome } from '@src/studio-home/hooks';
 import {
   SearchContextProvider,
+  searchFilter,
   TypesFilterData,
 } from '@src/search-manager';
 import { ToastContext } from '@src/generic/toast-context';
@@ -295,37 +296,23 @@ const LibraryAuthoringPage = ({
     ) :
     undefined;
 
-  const extraFilter: string[] = [];
-  if (libraryId) {
-    extraFilter.push(`context_key = "${libraryId}"`);
-  }
-  if (selectedLibraries && selectedLibraries.length > 0) {
-    extraFilter.push(`context_key IN ["${selectedLibraries.join('","')}"]`);
-  }
-  if (selectedCollections && selectedCollections.length > 0) {
-    extraFilter.push(`collections.key IN ["${selectedCollections.join('","')}"]`);
-  }
-  if (showOnlyPublished) {
-    extraFilter.push('last_published IS NOT NULL');
-  }
-
-  if (contextExtraFilter) {
-    extraFilter.push(...contextExtraFilter);
-  }
-  if (pickerExtraFilter) {
-    extraFilter.push(...pickerExtraFilter);
-  }
-
   const activeTypeFilters = {
-    components: 'type = "library_block"',
-    collections: 'type = "collection"',
-    units: 'block_type = "unit"',
-    subsections: 'block_type = "subsection"',
-    sections: 'block_type = "section"',
+    components: searchFilter().eq('type', 'library_block').build(),
+    collections: searchFilter().eq('type', 'collection').build(),
+    units: searchFilter().eq('block_type', 'unit').build(),
+    subsections: searchFilter().eq('block_type', 'subsection').build(),
+    sections: searchFilter().eq('block_type', 'section').build(),
   };
-  if (activeKey !== ContentType.home) {
-    extraFilter.push(activeTypeFilters[activeKey]);
-  }
+  const extraFilter = searchFilter()
+    .when(!!libraryId, (b) => b.eq('context_key', libraryId!))
+    .when(!!selectedLibraries?.length, (b) => b.anyOf('context_key', selectedLibraries))
+    .when(!!selectedCollections?.length, (b) => b.anyOf('collections.key', selectedCollections))
+    // Collections have no publish status, so they are kept.
+    .when(!!showOnlyPublished, (b) => b.not('publish_status', 'never'))
+    .and(contextExtraFilter)
+    .and(pickerExtraFilter)
+    .when(activeKey !== ContentType.home, (b) => b.and(activeTypeFilters[activeKey]))
+    .build();
 
   // Disable filtering by block/problem type when viewing the Collections/Units/Sections/Subsections tab,
   // or when inside a specific Section or Subsection.

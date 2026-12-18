@@ -24,6 +24,7 @@ import { COMPONENT_TYPES } from '@src/generic/block-type-utils/constants';
 import { ContainerType, normalizeContainerType } from '@src/generic/key-utils';
 import { ContentType } from '@src/library-authoring/routes';
 import { ComponentPicker } from '@src/library-authoring';
+import { searchFilter } from '@src/search-manager';
 import { MultiLibraryProvider } from '@src/library-authoring/common/context/MultiLibraryContext';
 import { COURSE_BLOCK_NAMES } from '@src/constants';
 import { BlockCardButton } from '@src/generic/sidebar/BlockCardButton';
@@ -289,10 +290,10 @@ const ShowLibraryContent = () => {
     <MultiLibraryProvider>
       <ComponentPicker
         showOnlyPublished
-        extraFilter={[
-          `block_type IN ["${allowedBlocks.join('","')}"]`,
-          'type = "library_container"',
-        ]}
+        extraFilter={searchFilter()
+          .anyOf('block_type', allowedBlocks)
+          .eq('type', 'library_container')
+          .build()}
         visibleTabs={[ContentType.home]}
         FiltersComponent={SidebarFilters}
         onComponentSelected={onComponentSelected}

@@ -16,6 +16,7 @@ import {
   SearchContextProvider,
   SearchKeywordsField,
   SearchSortWidget,
+  searchFilter,
   useSearchContext,
 } from '../../../search-manager';
 import { ToastContext } from '../../../generic/toast-context';
@@ -126,10 +127,10 @@ const AddToCollectionsDrawer = ({
 }: CollectionsDrawerProps) => {
   const intl = useIntl();
   const { libraryId } = useOptionalLibraryContext();
-  const extraFilter = ['type = "collection"'];
-  if (libraryId) {
-    extraFilter.push(`context_key = "${libraryId}"`);
-  }
+  const extraFilter = searchFilter()
+    .eq('type', 'collection')
+    .when(!!libraryId, (b) => b.eq('context_key', libraryId!))
+    .build();
 
   return (
     <SearchContextProvider

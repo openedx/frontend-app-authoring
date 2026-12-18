@@ -23,6 +23,7 @@ jest.mock('@src/library-authoring/common/context/MultiLibraryContext', () => ({
 }));
 // Mock the useGetBlockTypes hook
 jest.mock('@src/search-manager', () => ({
+  ...jest.requireActual('@src/search-manager'),
   useGetBlockTypes: jest.fn().mockReturnValue({ isPending: true, data: null }),
   useGetContentHits: jest.fn().mockReturnValue({ isPending: true, data: null }),
 }));
