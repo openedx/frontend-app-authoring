@@ -9,12 +9,13 @@ import * as api from './api';
  * Mock getContentSearchConfig()
  */
 export async function mockContentSearchConfig(): ReturnType<typeof api.getContentSearchConfig> {
-  return {
+  const credential = {
+    engine: 'meilisearch',
     url: 'http://mock.meilisearch.local',
-    courseIndexName: 'studio',
-    libraryIndexName: 'studio',
+    indexName: 'studio',
     apiKey: 'test-key',
-  };
+  } as const;
+  return { course: credential, library: credential };
 }
 mockContentSearchConfig.multisearchEndpointUrl = 'http://mock.meilisearch.local/multi-search';
 mockContentSearchConfig.searchEndpointUrl = 'http://mock.meilisearch.local/indexes/studio/search';

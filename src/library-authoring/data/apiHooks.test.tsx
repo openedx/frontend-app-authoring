@@ -361,11 +361,10 @@ describe('library api hooks', () => {
       ['lct:org:lib:unit:1', undefined, 'studio_library'],
       ['block-v1:org+course+run+type@vertical+block@1', 'course' as const, 'studio_course'],
     ])('searches for %s in the %s index', async (contentId, indexType, expectedIndex) => {
+      const credential = { engine: 'meilisearch', url: 'http://mock.meilisearch.local', apiKey: 'test-key' } as const;
       jest.spyOn(searchApi, 'getContentSearchConfig').mockResolvedValue({
-        url: 'http://mock.meilisearch.local',
-        courseIndexName: 'studio_course',
-        libraryIndexName: 'studio_library',
-        apiKey: 'test-key',
+        course: { ...credential, indexName: 'studio_course' },
+        library: { ...credential, indexName: 'studio_library' },
       });
       fetchMock.post(mockContentSearchConfig.multisearchEndpointUrl, hydrateSearchResult([]), {
         overwriteRoutes: true,
