@@ -12,6 +12,7 @@ import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import {
   act,
+  addSlotOperations,
   fireEvent,
   initializeMocks,
   render,
@@ -24,10 +25,11 @@ import { Helmet } from 'react-helmet';
 import { XBlock } from '@src/data/types';
 import { userEvent } from '@testing-library/user-event';
 import { CourseOutlineProvider } from './CourseOutlineContext';
+import outlineSidebarApp from '@src/widgets/OutlineSidebar/app';
 import { OutlineSidebarProvider } from './outline-sidebar/OutlineSidebarContext';
-import { OutlineSidebarPagesProvider } from './outline-sidebar/OutlineSidebarPagesContext';
-// The library picker the add sidebar shows is lazy. Loading it here keeps the cost of the import out of the first
-// test's time limit.
+// The sidebar's pages are lazy. Loading them here keeps the cost of the import out of the first test's time limit.
+import '@src/widgets/OutlineSidebar/sidebarPages';
+// The library picker on the sidebar's Add page is lazy too.
 import '@src/library-authoring/component-picker/ComponentPicker';
 import {
   getCourseBestPracticesApiUrl,
@@ -547,11 +549,9 @@ const renderComponent = () =>
   render(
     <CourseAuthoringProvider courseId={courseId}>
       <CourseOutlineProvider>
-        <OutlineSidebarPagesProvider>
-          <OutlineSidebarProvider>
-            <CourseOutline />
-          </OutlineSidebarProvider>
-        </OutlineSidebarPagesProvider>
+        <OutlineSidebarProvider>
+          <CourseOutline />
+        </OutlineSidebarProvider>
       </CourseOutlineProvider>
     </CourseAuthoringProvider>,
   );
@@ -559,6 +559,8 @@ const renderComponent = () =>
 describe('<CourseOutline />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    // The sidebar's pages, which Authoring adds to a site.
+    addSlotOperations(outlineSidebarApp.slots ?? []);
     mockWaffleFlags({ enableAuthzCourseAuthoring: false });
     mocks.validateUserPermissionsMock.mockResolvedValue({
       canEditCourseContent: true,
@@ -3269,11 +3271,9 @@ describe('<CourseOutline />', () => {
       element: (
         <CourseAuthoringProvider courseId={courseId}>
           <CourseOutlineProvider>
-            <OutlineSidebarPagesProvider>
-              <OutlineSidebarProvider>
-                <CourseOutline />
-              </OutlineSidebarProvider>
-            </OutlineSidebarPagesProvider>
+            <OutlineSidebarProvider>
+              <CourseOutline />
+            </OutlineSidebarProvider>
           </CourseOutlineProvider>
         </CourseAuthoringProvider>
       ),
@@ -3283,6 +3283,35 @@ describe('<CourseOutline />', () => {
     expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(1);
     expect(router.state.location).toMatchObject({ pathname: '/foo-bar', search: '?show=abc', hash: '' });
     expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('exports the tags when the course bar\'s link leads to the outline it is already on', async () => {
+    useTestOutline();
+    axiosMock.onGet(exportTags(courseId)).reply(404);
+    jest.mocked(useLocation).mockImplementation(jest.requireActual('react-router-dom').useLocation);
+
+    const { router } = renderRoutes([{
+      path: '*',
+      element: (
+        <CourseAuthoringProvider courseId={courseId}>
+          <CourseOutlineProvider>
+            <OutlineSidebarProvider>
+              <CourseOutline />
+            </OutlineSidebarProvider>
+          </CourseOutlineProvider>
+        </CourseAuthoringProvider>
+      ),
+    }], '/foo-bar');
+    await screen.findAllByTestId('section-card');
+    expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(0);
+
+    await act(async () => {
+      await router.navigate('/foo-bar#export-tags');
+    });
+
+    await screen.findByText('An error has occurred creating the file');
+    expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(1);
+    expect(router.state.location).toMatchObject({ pathname: '/foo-bar', hash: '' });
   });
 
   it('sets the page title and renders the whole page, title included, as its one main landmark', async () => {

@@ -94,21 +94,6 @@ const messages = defineMessages({
     defaultMessage: 'Save changes',
     description: 'Label for the button to save the groups in the settings sidebar.',
   },
-  sidebarSectionSummary: {
-    id: 'course-authoring.unit-page.sidebar.info.section.summary',
-    defaultMessage: 'Unit Content Summary',
-    description: 'Title for the summary section in the Unit info sidebar',
-  },
-  sidebarSectionSummaryDefault: {
-    id: 'course-authoring.unit-page.sidebar.info.section.summary-default',
-    defaultMessage: 'Content Summary',
-    description: 'Title for the summary section in the info sidebar',
-  },
-  sidebarSectionTaxonomies: {
-    id: 'course-authoring.unit-page.sidebar.info.section.taxonomies',
-    defaultMessage: 'Taxonomy Alignments',
-    description: 'Title for the taxonomies section in the Unit info sidebar',
-  },
   sidebarInfoVisibilityStudentLabel: {
     id: 'course-authoring.unit-page.sidebar.info.settings.student-visibility',
     defaultMessage: 'Student Visible',
@@ -128,21 +113,6 @@ const messages = defineMessages({
     id: 'course-authoring.unit-page.sidebar.info.settings.access-title',
     defaultMessage: 'Access Restrictions',
     description: 'Title of the access section of the unit sidebar',
-  },
-  sidebarInfoDetailsTab: {
-    id: 'course-authoring.unit-page.sidebar.info.details-tab',
-    defaultMessage: 'Details',
-    description: 'Label for the details tab of the unit info sidebar',
-  },
-  sidebarInfoSettingsTab: {
-    id: 'course-authoring.unit-page.sidebar.info.settings-tab',
-    defaultMessage: 'Settings',
-    description: 'Label for the settings tab of the unit info sidebar',
-  },
-  locationCopiedText: {
-    id: 'course-authoring.unit-page.sidebar.info.copied-location',
-    defaultMessage: 'Location ID saved in the Clipboard',
-    description: 'Toast messages when the user copied an unit location ID',
   },
 });
 

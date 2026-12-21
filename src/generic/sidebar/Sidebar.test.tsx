@@ -10,7 +10,7 @@ import { userEvent } from '@testing-library/user-event';
 
 import { useToggle, useWindowSize } from '@openedx/paragon';
 
-import { Sidebar } from '.';
+import { SidebarFrame } from '.';
 
 jest.mock('@openedx/paragon', () => ({
   ...jest.requireActual('@openedx/paragon'),
@@ -22,41 +22,42 @@ const Component1 = () => <div>Component 1</div>;
 const Component2 = () => <div>Component 2</div>;
 const Icon1 = () => <div>Icon 1</div>;
 const Icon2 = () => <div>Icon 2</div>;
-const pages = {
-  page1: {
+const pages = [
+  {
+    key: 'page1',
     title: {
       id: 'page-1',
       defaultMessage: 'Page 1',
     },
-    component: Component1,
     icon: Icon1,
   },
-  page2: {
+  {
+    key: 'page2',
     title: {
       id: 'page-2',
       defaultMessage: 'Page 2',
     },
-    component: Component2,
     icon: Icon2,
   },
-};
+];
 
 const TestSidebar = () => {
   const [isOpen, , , toggle] = useToggle(true);
-  const [pageKey, setPageKey] = useState<keyof typeof pages>('page1');
+  const [pageKey, setPageKey] = useState('page1');
 
   return (
-    <Sidebar
+    <SidebarFrame
       pages={pages}
       currentPageKey={pageKey}
       setCurrentPageKey={setPageKey}
       isOpen={isOpen}
       toggle={toggle}
+      renderPage={(key) => (key === 'page1' ? <Component1 /> : <Component2 />)}
     />
   );
 };
 
-describe('<Sidebar>', () => {
+describe('<SidebarFrame>', () => {
   beforeEach(() => {
     initializeMocks();
     mockUseWindowSize.mockReturnValue({ width: undefined, height: undefined });

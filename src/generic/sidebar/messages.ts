@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageError: {
+    id: 'course-authoring.sidebar.page.error',
+    defaultMessage: 'This page could not be shown.',
+    description: 'Shown in the sidebar panel in place of a sidebar page that failed to load or to show.',
+  },
   toggle: {
     id: 'course-authoring.sidebar.toggle-button',
     defaultMessage: 'Toggle',

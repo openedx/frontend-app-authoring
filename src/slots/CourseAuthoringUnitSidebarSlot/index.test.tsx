@@ -1,21 +1,28 @@
-import { LayoutOperationTypes, useWidgets, WidgetOperationTypes } from '@openedx/frontend-base';
-
 import {
-  UnitSidebarPagesContext,
-  useUnitSidebarPagesContext,
-} from '@src/course-unit/unit-sidebar/UnitSidebarPagesContext';
-import type { SidebarPage } from '@src/generic/sidebar';
-import { addSlotOperations, initializeMocks, render, screen } from '@src/testUtils';
+  LayoutOperationTypes,
+  mergeAppConfig,
+  useWidgets,
+  WidgetOperationTypes,
+} from '@openedx/frontend-base';
+
+import { appId } from '@src/constants';
+import { SidebarSlotStateContext, type SidebarSlotState } from '@src/generic/sidebar';
+import {
+  addSlotOperations,
+  initializeMocks,
+  render,
+  screen,
+  within,
+} from '@src/testUtils';
 
 import CourseAuthoringUnitSidebarSlot, { courseAuthoringUnitSidebarSlotId } from '.';
 
-jest.mock('@src/course-unit/unit-sidebar/UnitSidebar', () => ({
-  UnitSidebar: () => 'Unit sidebar',
+// The legacy sidebar, which the unit page's tests cover: here, what matters is that it gets the slot's props.
+jest.mock('@src/course-unit/legacy-sidebar', () => ({
+  __esModule: true,
+  default: (props: object) => <p>Legacy sidebar: {Object.keys(props).join(', ')}</p>,
 }));
-// The sidebar's pages, which the pages context module imports: this test is about the slot, not the pages.
-jest.mock('@src/course-unit/unit-sidebar/AddSidebar', () => ({ AddSidebar: () => null }));
-jest.mock('@src/course-unit/unit-sidebar/UnitAlignSidebar', () => ({ UnitAlignSidebar: () => null }));
-jest.mock('@src/course-unit/unit-sidebar/unit-info/InfoSidebar', () => ({ InfoSidebar: () => null }));
+
 describe('CourseAuthoringUnitSidebarSlot', () => {
   const props = {
     blockId: 'block-v1:edX+DemoX+Demo_Course+type@vertical+block@unit',
@@ -27,56 +34,84 @@ describe('CourseAuthoringUnitSidebarSlot', () => {
     isSplitTestType: false,
   };
 
+  const state: SidebarSlotState = {
+    currentPageKey: 'analytics',
+    setCurrentPageKey: jest.fn(),
+    isOpen: true,
+    toggle: jest.fn(),
+  };
+
+  const renderSlot = () =>
+    render(
+      <SidebarSlotStateContext.Provider value={state}>
+        <CourseAuthoringUnitSidebarSlot {...props} />
+      </SidebarSlotStateContext.Provider>,
+    );
+
   beforeEach(() => {
     initializeMocks();
+    mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: true });
   });
 
-  it('renders the unit sidebar by default', () => {
-    render(<CourseAuthoringUnitSidebarSlot {...props} />);
+  it('renders no page of its own: the unit sidebar app adds them', () => {
+    const { container } = renderSlot();
 
-    expect(screen.getByText('Unit sidebar')).toBeInTheDocument();
+    // Not even the sidebar's empty column.
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('passes its props to a widget that replaces the default content', () => {
-    const Widget = jest.fn<null, [object]>(() => null);
-    addSlotOperations([{
-      slotId: courseAuthoringUnitSidebarSlotId,
-      id: 'org.example.widget',
-      op: WidgetOperationTypes.REPLACE,
-      relatedId: 'defaultContent',
-      component: Widget,
-    }]);
-
-    render(<CourseAuthoringUnitSidebarSlot {...props} />);
-
-    expect(screen.queryByText('Unit sidebar')).not.toBeInTheDocument();
-    expect(Widget.mock.calls[0][0]).toEqual(props);
-  });
-
-  it('lets a layout change the sidebar pages its widgets see', () => {
-    const Widget = () => <span>{Object.keys(useUnitSidebarPagesContext()).join(', ')}</span>;
-    const PagesLayout = () => {
-      const widgets = useWidgets();
-      const pages = { ...useUnitSidebarPagesContext(), analytics: {} as SidebarPage };
-      return <UnitSidebarPagesContext.Provider value={pages}>{widgets}</UnitSidebarPagesContext.Provider>;
-    };
+  it('shows a page added to it, which receives its props', () => {
+    const Page = jest.fn<JSX.Element, [object]>(() => <p>Analytics</p>);
     addSlotOperations([
-      { slotId: courseAuthoringUnitSidebarSlotId, op: LayoutOperationTypes.REPLACE, component: PagesLayout },
+      {
+        slotId: courseAuthoringUnitSidebarSlotId,
+        id: 'org.example.widget.analytics',
+        op: WidgetOperationTypes.APPEND,
+        component: Page,
+      },
+      {
+        slotId: courseAuthoringUnitSidebarSlotId,
+        op: WidgetOperationTypes.OPTIONS,
+        relatedId: 'org.example.widget.analytics',
+        options: { pageKey: 'analytics', icon: () => null, title: { id: 'analytics', defaultMessage: 'Analytics' } },
+      },
+    ]);
+
+    renderSlot();
+
+    expect(within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Analytics' })).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar-toggle').closest('.sidebar.sidebar-layout__aside')).not.toBeNull();
+    expect(screen.getByText('Analytics', { selector: 'p' })).toBeInTheDocument();
+    expect(Page.mock.calls[0][0]).toEqual(props);
+  });
+
+  it('shows the legacy sidebar, with the slot\'s props, without the new design', () => {
+    mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: false });
+
+    const { container } = renderSlot();
+
+    expect(screen.getByText('Legacy sidebar: unitTitle, xBlocks, readOnly, isUnitVerticalType, isSplitTestType'))
+      .toBeInTheDocument();
+    expect(container.querySelector('.sidebar')).toBeNull();
+    expect(container.querySelector('.sidebar-layout__aside')).not.toBeNull();
+  });
+
+  it.each([true, false])('lets a site replace its layout (new design: %s)', (isNewDesign) => {
+    mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: isNewDesign });
+    const Layout = () => <div>{useWidgets().length} widgets</div>;
+    addSlotOperations([
+      { slotId: courseAuthoringUnitSidebarSlotId, op: LayoutOperationTypes.REPLACE, component: Layout },
       {
         slotId: courseAuthoringUnitSidebarSlotId,
         id: 'org.example.widget',
         op: WidgetOperationTypes.APPEND,
-        component: Widget,
+        element: null,
       },
     ]);
 
-    render(
-      <UnitSidebarPagesContext.Provider value={{ info: {} as SidebarPage }}>
-        <CourseAuthoringUnitSidebarSlot {...props} />
-      </UnitSidebarPagesContext.Provider>,
-    );
+    renderSlot();
 
-    expect(document.body).toHaveTextContent('Unit sidebar');
-    expect(screen.getByText('info, analytics')).toBeInTheDocument();
+    expect(screen.getByText('1 widgets')).toBeInTheDocument();
+    expect(screen.queryByText(/Legacy sidebar/)).not.toBeInTheDocument();
   });
 });

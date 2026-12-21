@@ -1,20 +1,15 @@
 import { LayoutOperationTypes, useWidgets, WidgetOperationTypes } from '@openedx/frontend-base';
 
+import { SidebarSlotStateContext, type SidebarSlotState } from '@src/generic/sidebar';
 import {
-  OutlineSidebarPagesContext,
-  useOutlineSidebarPagesContext,
-} from '@src/course-outline/outline-sidebar/OutlineSidebarPagesContext';
-import type { SidebarPage } from '@src/generic/sidebar';
-import { addSlotOperations, initializeMocks, render, screen } from '@src/testUtils';
+  addSlotOperations,
+  initializeMocks,
+  render,
+  screen,
+  within,
+} from '@src/testUtils';
 
 import CourseAuthoringOutlineSidebarSlot, { courseAuthoringOutlineSidebarSlotId } from '.';
-
-jest.mock('@src/course-outline/outline-sidebar/OutlineSidebar', () => () => 'Outline sidebar');
-// The sidebar's pages, which the pages context module imports: this test is about the slot, not the pages.
-jest.mock('@src/course-outline/outline-sidebar/AddSidebar', () => ({ AddSidebar: () => null }));
-jest.mock('@src/course-outline/outline-sidebar/OutlineAlignSidebar', () => ({ OutlineAlignSidebar: () => null }));
-jest.mock('@src/course-outline/outline-sidebar/OutlineHelpSidebar', () => () => null);
-jest.mock('@src/course-outline/outline-sidebar/info-sidebar/InfoSidebar', () => ({ InfoSidebar: () => null }));
 
 describe('CourseAuthoringOutlineSidebarSlot', () => {
   const props = {
@@ -28,56 +23,70 @@ describe('CourseAuthoringOutlineSidebarSlot', () => {
     }],
   };
 
+  const state: SidebarSlotState = {
+    currentPageKey: 'analytics',
+    setCurrentPageKey: jest.fn(),
+    isOpen: true,
+    toggle: jest.fn(),
+  };
+
+  const renderSlot = () =>
+    render(
+      <SidebarSlotStateContext.Provider value={state}>
+        <CourseAuthoringOutlineSidebarSlot {...props} />
+      </SidebarSlotStateContext.Provider>,
+    );
+
   beforeEach(() => {
     initializeMocks();
   });
 
-  it('renders the outline sidebar by default', () => {
-    render(<CourseAuthoringOutlineSidebarSlot {...props} />);
+  it('renders no page of its own: the outline sidebar app adds them', () => {
+    const { container } = renderSlot();
 
-    expect(screen.getByText('Outline sidebar')).toBeInTheDocument();
+    // Not even the sidebar's empty column.
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('passes its props to a widget that replaces the default content', () => {
-    const Widget = jest.fn<null, [object]>(() => null);
-    addSlotOperations([{
-      slotId: courseAuthoringOutlineSidebarSlotId,
-      id: 'org.example.widget',
-      op: WidgetOperationTypes.REPLACE,
-      relatedId: 'defaultContent',
-      component: Widget,
-    }]);
-
-    render(<CourseAuthoringOutlineSidebarSlot {...props} />);
-
-    expect(screen.queryByText('Outline sidebar')).not.toBeInTheDocument();
-    expect(Widget.mock.calls[0][0]).toEqual(props);
-  });
-
-  it('lets a layout change the sidebar pages its widgets see', () => {
-    const Widget = () => <span>{Object.keys(useOutlineSidebarPagesContext()).join(', ')}</span>;
-    const PagesLayout = () => {
-      const widgets = useWidgets();
-      const pages = { ...useOutlineSidebarPagesContext(), analytics: {} as SidebarPage };
-      return <OutlineSidebarPagesContext.Provider value={pages}>{widgets}</OutlineSidebarPagesContext.Provider>;
-    };
+  it('shows a page added to it, which receives its props', () => {
+    const Page = jest.fn<JSX.Element, [object]>(() => <p>Analytics</p>);
     addSlotOperations([
-      { slotId: courseAuthoringOutlineSidebarSlotId, op: LayoutOperationTypes.REPLACE, component: PagesLayout },
+      {
+        slotId: courseAuthoringOutlineSidebarSlotId,
+        id: 'org.example.widget.analytics',
+        op: WidgetOperationTypes.APPEND,
+        component: Page,
+      },
+      {
+        slotId: courseAuthoringOutlineSidebarSlotId,
+        op: WidgetOperationTypes.OPTIONS,
+        relatedId: 'org.example.widget.analytics',
+        options: { pageKey: 'analytics', icon: () => null, title: { id: 'analytics', defaultMessage: 'Analytics' } },
+      },
+    ]);
+
+    renderSlot();
+
+    expect(within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Analytics' })).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar-toggle').closest('.sidebar.sidebar-layout__aside')).not.toBeNull();
+    expect(screen.getByText('Analytics', { selector: 'p' })).toBeInTheDocument();
+    expect(Page.mock.calls[0][0]).toEqual(props);
+  });
+
+  it('lets a site replace its layout', () => {
+    const Layout = () => <div>{useWidgets().length} widgets</div>;
+    addSlotOperations([
+      { slotId: courseAuthoringOutlineSidebarSlotId, op: LayoutOperationTypes.REPLACE, component: Layout },
       {
         slotId: courseAuthoringOutlineSidebarSlotId,
         id: 'org.example.widget',
         op: WidgetOperationTypes.APPEND,
-        component: Widget,
+        element: null,
       },
     ]);
 
-    render(
-      <OutlineSidebarPagesContext.Provider value={{ info: {} as SidebarPage, help: {} as SidebarPage }}>
-        <CourseAuthoringOutlineSidebarSlot {...props} />
-      </OutlineSidebarPagesContext.Provider>,
-    );
+    renderSlot();
 
-    expect(document.body).toHaveTextContent('Outline sidebar');
-    expect(screen.getByText('info, help, analytics')).toBeInTheDocument();
+    expect(screen.getByText('1 widgets')).toBeInTheDocument();
   });
 });

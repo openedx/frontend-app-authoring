@@ -16,15 +16,15 @@ import messages from './messages';
 import { CollapsedIcon } from './icons/CollapsedIcon';
 import { ExpandedIcon } from './icons/ExpandedIcon';
 
-export interface SidebarPage {
-  component: React.ComponentType;
+/** What `SidebarFrame` needs to know about a page to show its button and its menu entry. */
+export interface SidebarPageButton {
+  /** The page's key, as used by `currentPageKey` and `setCurrentPageKey`. */
+  key: string;
   icon: React.ComponentType;
   title: MessageDescriptor;
   disabled?: boolean;
   tooltip?: MessageDescriptor;
 }
-
-type SidebarPages = Record<string, SidebarPage>;
 
 /*
  * Room the panel must leave beside it: the icon rail, the narrowest usable page
@@ -38,79 +38,43 @@ const RESERVED_WIDTH = 74 + 440 + 48; // px
 /** Same default as `ResizableBox`, which only applies it when no `maxWidth` is passed. */
 const MAX_WINDOW_FRACTION = 0.65;
 
-/**
- * Sidebar component
- */
-interface SidebarProps<T extends SidebarPages> {
-  /** Object containing the pages that are rendered in the sidebar.
-   * Must satisfy the SidebarPages interface */
-  pages: T;
-  /** The page that is initially rendered in the sidebar.
-   * Must be a key of the pages object */
-  currentPageKey: keyof T;
-  /** Function that is called when the page is changed.
-   * Must be a key of the pages object */
-  setCurrentPageKey: (pageKey: keyof T) => void;
-  /** Whether the sidebar is open or not */
+interface SidebarFrameProps {
+  /** The pages, in the order their buttons show. There must be at least one. */
+  pages: SidebarPageButton[];
+  /** The key of the page to show. If none of `pages` has this key, the first page shows. */
+  currentPageKey: string;
+  setCurrentPageKey: (pageKey: string) => void;
   isOpen: boolean;
-  /** Function that toggles the sidebar */
   toggle: () => void;
+  /** Renders the content of the page with the given key. */
+  renderPage: (pageKey: string) => React.ReactNode;
 }
 
 /**
- * Sidebar component
- *
- * This component is used to render a sidebar that can be toggled open and closed.
- * The generic type T is used to define the pages that are rendered in the sidebar.
- *
- * Example usage:
- *
- * ```tsx
- * const sidebarPages = {
- *   help: {
- *     component: OutlineHelpSidebar,
- *     icon: HelpOutline,
- *     title: messages.sidebarButtonHelp,
- *   },
- *   info: {
- *     component: OutlineInfoSidebar,
- *     icon: Info,
- *     title: messages.sidebarButtonInfo,
- *   },
- * } satisfies SidebarPages;
- *
- * const [isOpen, open, , toggle] = useToggle(true);
- *
- * return (
- *   <Sidebar
- *     pages={sidebarPages}
- *     currentPageKey="help"
- *     isOpen={isOpen}
- *     toggle={toggle}
- *   />
- * );
- * ```
+ * The sidebar's frame: the rail of page buttons, and a resizable panel that shows the current page under a menu of all
+ * the pages.
+ * `SidebarSlotLayout` renders it from the widgets of a slot.
  */
 // eslint-disable-next-line react/function-component-definition
-export function Sidebar<T extends SidebarPages>({
+export function SidebarFrame({
   pages,
   currentPageKey,
   setCurrentPageKey,
   isOpen,
   toggle,
-}: SidebarProps<T>) {
+  renderPage,
+}: SidebarFrameProps) {
   const intl = useIntl();
 
   // currentPageKey may point to a page that isn't currently available (e.g. one hidden by
   // permissions or a stale value coming from the URL). Fall back to the first available page
   // so the sidebar renders instead of crashing on an undefined page.
-  const [fallbackPageKey] = Object.keys(pages) as (keyof T)[];
-  const effectivePageKey = pages[currentPageKey] ? currentPageKey : fallbackPageKey;
+  const effectivePage = pages.find((page) => page.key === currentPageKey) ?? pages[0];
   const {
-    component: SidebarComponent,
+    key: effectivePageKey,
     icon: SidebarIcon,
     title,
-  } = pages[effectivePageKey];
+  } = effectivePage;
   const activeKey = isOpen ? effectivePageKey : undefined;
 
   // Keep a dragged-wide panel from pushing the rail off-screen as the window narrows.
@@ -139,7 +103,8 @@ export function Sidebar<T extends SidebarPages>({
           activeValue={activeKey}
           onChange={setCurrentPageKey}
         >
-          {Object.entries(pages).map(([key, page]) => {
+          {pages.map((page) => {
+            const { key } = page;
             const buttonData = {
               value: key,
               src: page.icon,
@@ -178,10 +143,10 @@ export function Sidebar<T extends SidebarPages>({
                   <Icon src={SidebarIcon} size="xs" className="ml-2" />
                 </Dropdown.Toggle>
                 <Dropdown.Menu className="mt-1">
-                  {Object.entries(pages).map(([key, page]) => (
+                  {pages.map((page) => (
                     <Dropdown.Item
-                      key={key}
-                      onClick={() => setCurrentPageKey(key)}
+                      key={page.key}
+                      onClick={() => setCurrentPageKey(page.key)}
                       disabled={page.disabled}
                     >
                       <Stack direction="horizontal" gap={2}>
@@ -192,7 +157,7 @@ export function Sidebar<T extends SidebarPages>({
                   ))}
                 </Dropdown.Menu>
               </Dropdown>
-              <SidebarComponent />
+              {renderPage(effectivePageKey)}
             </div>
           </ResizableBox>
         ) :

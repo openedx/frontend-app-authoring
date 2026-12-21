@@ -4,5 +4,7 @@
 
 export * from './CourseBar';
 export * from './LibraryBar';
+export * from './OutlineSidebar';
 export * from './StudioFooter';
 export * from './StudioHeader';
+export * from './UnitSidebar';

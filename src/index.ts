@@ -18,14 +18,6 @@ export { default as authoringRoutes } from './routes';
 export * from './slots/index';
 
 // What the slot READMEs' examples build on.
-export {
-  OutlineSidebarPagesContext,
-  useOutlineSidebarPagesContext,
-} from './course-outline/outline-sidebar/OutlineSidebarPagesContext';
-export {
-  UnitSidebarPagesContext,
-  useUnitSidebarPagesContext,
-} from './course-unit/unit-sidebar/UnitSidebarPagesContext';
 export { ImageSettingsModalForm } from './editors/sharedComponents/ImageUploadModal/ImageSettingsModal';
 export { CoursePromotionCard } from './schedule-and-details/basic-section';
 
@@ -43,6 +35,8 @@ export {
   type ContextBarMenuProps,
   type ContextBarProps,
 } from './generic/context-bar';
+export { lazySidebarPage } from './generic/sidebar/lazySidebarPage';
+export { type SidebarPageDefinition, type SidebarPageOptions, sidebarPageOperations } from './generic/sidebar/pages';
 
 // What Authoring's own widgets take from the rest of the package.
 
@@ -97,8 +91,106 @@ export {
   getLibraryUpdatesPermissions,
   getPagesAndResourcesPermissions,
   getScheduleAndDetailsPermissions,
+  getTagsPermissions,
   getViewTeamPermissions,
 } from './authz/permissionHelpers';
+
+// Course data and helpers: settings, block types and keys, visibility, help links, block counts and field drafts.
+export { COURSE_BLOCK_NAMES } from './constants';
+export { useCourseSettings } from './data/apiHooks';
+export { VisibilityTypes } from './data/constants';
+export type { SelectionState, XBlock } from './data/types';
+export { COMPONENT_TYPES } from './generic/block-type-utils/constants';
+export { ContainerType, getBlockType, getLibraryId, normalizeContainerType } from './generic/key-utils';
+export { useHelpUrls } from './help-urls/hooks';
+export { useFieldDraft } from './hooks/useFieldDraft';
+export { useGetBlockTypes } from './search-manager';
+
+// The course's context, and the iframe that shows its blocks.
+export { useCourseAuthoringContext } from './CourseAuthoringContext';
+export { useIframe } from './generic/hooks/context/hooks';
+export { IframeProvider } from './generic/hooks/context/iFrameContext';
+
+// The sidebar's parts: what a sidebar page is built with.
+export { SidebarContent, SidebarSection, SidebarTitle } from './generic/sidebar';
+export { AlignSidebar } from './generic/sidebar/AlignSidebar';
+export { BlockCardButton, type BlockTemplate } from './generic/sidebar/BlockCardButton';
+
+// Shared parts of Authoring's pages.
+export { default as AlertMessage } from './generic/alert-message';
+export { ComponentCountSnippet, getItemIcon } from './generic/block-type-utils';
+export { useClipboard } from './generic/clipboard';
+export { default as ConfigureModalAdvancedTab } from './generic/configure-modal/AdvancedTab';
+export { DATEPICKER_TYPES, DatepickerControl } from './generic/datepicker-control';
+export { default as DeleteModal } from './generic/delete-modal/DeleteModal';
+export { HelpSidebarLink, otherLinkURLParams } from './generic/help-sidebar';
+export { LibraryReferenceCard } from './generic/library-reference-card/LibraryReferenceCard';
+export { default as Loading } from './generic/Loading';
+export { ToastContext } from './generic/toast-context';
+export { UnlinkModal, useUnlinkDownstream } from './generic/unlink-modal';
+
+// Content tags.
+export { ContentTagsDrawerSheet, ContentTagsSnippet } from './content-tags-drawer';
+export { useContentData } from './content-tags-drawer/data/apiHooks';
+
+// The library component picker, for adding library content to a course.
+export { invalidateLinksQuery } from './course-libraries/data/apiHooks';
+export { ComponentPicker, type SelectedComponent } from './library-authoring';
+export { type ComponentSelectedEvent } from './library-authoring/common/context/ComponentPickerContext';
+export { MultiLibraryProvider } from './library-authoring/common/context/MultiLibraryContext';
+export { SidebarFilters } from './library-authoring/library-filters/SidebarFilters';
+export { ContentType as LibraryContentType } from './library-authoring/routes';
+
+// The course outline: its context, its sidebar's state, its data, and how its blocks move.
+export { useCourseOutlineContext } from './course-outline/CourseOutlineContext';
+export {
+  useConfigureSection,
+  useConfigureSubsection,
+  useCourseDetails as useOutlineCourseDetails,
+  useCourseItemData,
+  useCreateCourseBlock,
+  useDeleteCourseItem,
+  useDuplicateItem as useDuplicateCourseItem,
+  useUpdateCourseSectionHighlights,
+} from './course-outline/data/apiHooks';
+export { courseOutlineQueryKeys } from './course-outline/data/queryKeys';
+export type { ConfigureSectionData, ConfigureSubsectionData } from './course-outline/data/types';
+export {
+  applyReorderMove,
+  canMoveSection,
+  possibleSubsectionMoves,
+  possibleUnitMoves,
+} from './course-outline/drag-helper/utils';
+export { type HighlightData, HighlightsCard } from './course-outline/highlights-modal/HighlightsModal';
+export { useOutlineSidebarContext } from './course-outline/outline-sidebar/OutlineSidebarContext';
+export { useCreateBlockSidebar } from './course-outline/state';
+export { courseIDtoBlockID, withUpstreamGuard } from './course-outline/utils';
+
+// The unit page: its context, its sidebar's state, its data, and the parts its sidebar shares with the outline's.
+export { messageTypes as unitIframeMessageTypes } from './course-unit/constants';
+export { useCourseUnitContext } from './course-unit/CourseUnitContext';
+export {
+  useConfigureUnitWithPageUpdates,
+  useCourseSectionVertical,
+  useCourseUnitXBlockInfo,
+  useCourseVerticalChildren,
+  useDeleteUnitItem,
+  useDuplicateUnitItem,
+  useReloadCourseUnit,
+} from './course-unit/data/apiHooks';
+export { useHandleCreateNewCourseXBlock } from './course-unit/hooks';
+export { dispatchShowMoveXBlockModal } from './course-unit/iframeEvents';
+export { extractCourseUnitId } from './course-unit/legacy-sidebar/utils';
+export { GenericUnitInfoSettings } from './course-unit/unit-sidebar/unit-info/GenericUnitInfoSettings';
+export { default as UnitPublishControls } from './course-unit/unit-sidebar/unit-info/PublishControls';
+export { useUnitSidebarContext } from './course-unit/unit-sidebar/UnitSidebarContext';
+export { default as XBlockContainerIframe } from './course-unit/xblock-container-iframe';
+
+// The block editors, opened from the unit sidebar's Add page.
+export { ProblemTypeKeys } from './editors/data/constants/problem';
+export { default as EditorPage } from './editors/EditorPage';
+export { hasBuiltInEditor } from './editors/hasBuiltInEditor';
+export { default as VideoSelectorPage } from './editors/VideoSelectorPage';
 
 // The content search, loaded on first render.
 export { default as LazySearchModal } from './search-modal/LazySearchModal';

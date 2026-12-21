@@ -5,20 +5,26 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { SidebarPage } from '@src/generic/sidebar';
 import { useToggle } from '@openedx/paragon';
 import { useStateWithUrlSearchParam } from '@src/hooks';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { useParams } from 'react-router-dom';
+import { getAuthoringConfig } from '@src/config';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { SidebarSlotStateContext, type SidebarSlotState } from '@src/generic/sidebar';
 import { messageTypes } from '../constants';
 import { useCourseUnitXBlockInfo } from '../data/apiHooks';
+import messages from './messages';
 
+/**
+ * The keys of the sidebar's built-in pages. A page a site adds goes by a key of its own, so the current page's key is
+ * any string.
+ */
 export type UnitSidebarPageKeys = 'info' | 'add' | 'align';
-export type UnitSidebarPages = Record<UnitSidebarPageKeys, SidebarPage>;
 
 interface UnitSidebarContextData {
-  currentPageKey: UnitSidebarPageKeys;
-  setCurrentPageKey: (pageKey?: UnitSidebarPageKeys, componentId?: string | null) => void;
+  currentPageKey: string;
+  setCurrentPageKey: (pageKey?: string, componentId?: string | null) => void;
   currentTabKey?: string;
   setCurrentTabKey: (tabKey: string | undefined) => void;
   selectedComponentId?: string;
@@ -45,11 +51,11 @@ export const UnitSidebarProvider = ({
   readOnly: boolean;
 }) => {
   const { sendMessageToIframe } = useIframe();
-  const [currentPageKey, setCurrentPageKeyState] = useStateWithUrlSearchParam<UnitSidebarPageKeys>(
-    'info',
+  const [currentPageKey, setCurrentPageKeyState] = useStateWithUrlSearchParam<string>(
+    'info' satisfies UnitSidebarPageKeys,
     'sidebar',
-    (value: string) => value as UnitSidebarPageKeys,
-    (value: UnitSidebarPageKeys) => value,
+    (value) => value ?? undefined,
+    (value) => value,
   );
   const [currentTabKey, setCurrentTabKey] = useState<string>();
   const [selectedComponentId, setSelectedComponentId] = useState<string>();
@@ -61,7 +67,7 @@ export const UnitSidebarProvider = ({
   const isVertical = currentItemCategory === 'vertical';
 
   const setCurrentPageKey = useCallback(/* istanbul ignore next */ (
-    pageKey?: UnitSidebarPageKeys,
+    pageKey?: string,
     componentId?: string | null,
   ) => {
     // Reset tab
@@ -117,6 +123,57 @@ export const UnitSidebarProvider = ({
     <UnitSidebarContext.Provider value={context}>
       {children}
     </UnitSidebarContext.Provider>
+  );
+};
+
+/**
+ * Gives the unit sidebar slot's layout the state it needs. Render it inside `UnitSidebarProvider`. The state is the
+ * sidebar page shown, and which built-in pages this user sees for this unit. The Add page shows only to users who can
+ * edit the unit. It is disabled while a component is selected, and in a split test, since neither takes new content.
+ */
+export const UnitSidebarSlotStateProvider = ({ children }: { children?: React.ReactNode; }) => {
+  const {
+    currentPageKey,
+    setCurrentPageKey,
+    isOpen,
+    toggle,
+    readOnly,
+    selectedComponentId,
+    currentItemCategory,
+  } = useUnitSidebarContext();
+  const { canEditCourseContent } = useCourseAuthoringContext();
+  const showAlignPage = !!getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES;
+  const disableAddPage = selectedComponentId !== undefined || currentItemCategory === 'split_test';
+
+  const slotState = useMemo<SidebarSlotState>(() => ({
+    currentPageKey,
+    // Switching pages with the sidebar's buttons keeps the selected component.
+    setCurrentPageKey: (pageKey: string) => setCurrentPageKey(pageKey),
+    isOpen,
+    toggle,
+    pageStatus: {
+      add: {
+        hidden: readOnly || !canEditCourseContent,
+        disabled: disableAddPage,
+        tooltip: disableAddPage ? messages.sidebarDisabledAddTooltip : undefined,
+      },
+      align: { hidden: !showAlignPage },
+    },
+  }), [
+    currentPageKey,
+    setCurrentPageKey,
+    isOpen,
+    toggle,
+    readOnly,
+    canEditCourseContent,
+    disableAddPage,
+    showAlignPage,
+  ]);
+
+  return (
+    <SidebarSlotStateContext.Provider value={slotState}>
+      {children}
+    </SidebarSlotStateContext.Provider>
   );
 };
 
