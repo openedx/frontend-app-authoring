@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { render, screen, initializeMocks } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
 import * as tinyMCEKeys from '../../data/constants/tinyMCE';
@@ -53,7 +53,7 @@ describe('ImageUploadModal', () => {
   describe('hooks', () => {
     describe('imgTag', () => {
       // The configured LMS is stripped off the front, leaving the relative URL.
-      const selection = { externalUrl: `${getConfig().LMS_BASE_URL}uRl.cOm` };
+      const selection = { externalUrl: `${getSiteConfig().lmsBaseUrl}uRl.cOm` };
       const url = 'uRl.cOm';
       const expected = {
         src: url,

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Link } from 'react-router-dom';
 import {
   Breadcrumb,
@@ -7,6 +7,7 @@ import {
   SelectMenu,
 } from '@openedx/paragon';
 import { ContainerType } from '@src/generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 import type { ContentLibrary } from '../../data/api';
 import messages from './messages';
 
@@ -19,9 +20,10 @@ interface OverflowLinksProps {
 const OverflowLinks = ({ children, to, containerType }: OverflowLinksProps) => {
   const intl = useIntl();
 
+  // `to` is a library page's path, or empty for the spacer at the end.
   if (typeof to === 'string') {
     return (
-      <Link className="parents-breadcrumb link-muted" to={to}>
+      <Link className="parents-breadcrumb link-muted" to={to && getAuthoringPath(to)}>
         {children}
       </Link>
     );
@@ -34,7 +36,7 @@ const OverflowLinks = ({ children, to, containerType }: OverflowLinksProps) => {
 
   // to is string[] that should be converted to overflow menu
   const items = to.map((link, index) => (
-    <MenuItem key={link} to={link} as={Link}>
+    <MenuItem key={link} to={getAuthoringPath(link)} as={Link}>
       {children[index]}
     </MenuItem>
   ));

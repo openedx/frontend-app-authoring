@@ -1,5 +1,4 @@
-import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { v4 as uuid } from 'uuid';
 import { DivisionSchemes } from '@src/data/constants';
 
@@ -14,10 +13,6 @@ import {
   startOfDayTime,
 } from '../app-config-form/utils';
 import { restrictedDatesStatus as constants } from './constants';
-
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
 
 export interface DiscussionsFeature {
   id: string;
@@ -357,11 +352,11 @@ function denormalizeData(courseId: string, appId: string, data: DiscussionsSetti
 }
 
 export function getDiscussionsProvidersUrl(courseId: string): string {
-  return `${getConfig().STUDIO_BASE_URL}/api/discussions/v0/course/${courseId}/providers`;
+  return `${getSiteConfig().cmsBaseUrl}/api/discussions/v0/course/${courseId}/providers`;
 }
 
 export function getDiscussionsSettingsUrl(courseId: string): string {
-  return `${getConfig().STUDIO_BASE_URL}/api/discussions/v0/course/${courseId}/settings`;
+  return `${getSiteConfig().cmsBaseUrl}/api/discussions/v0/course/${courseId}/settings`;
 }
 
 export async function getDiscussionsProviders(courseId: string): Promise<DiscussionsProviders> {

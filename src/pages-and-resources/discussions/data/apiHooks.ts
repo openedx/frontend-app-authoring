@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 
 import {
   getDiscussionsProviders,
@@ -11,7 +12,7 @@ import {
 } from './api';
 
 export const discussionsQueryKeys = {
-  all: ['discussions'] as const,
+  all: authoringKey('discussions'),
   course: (courseId: string) => [...discussionsQueryKeys.all, courseId] as const,
   providers: (courseId: string) => [...discussionsQueryKeys.course(courseId), 'providers'] as const,
   /** Without a `providerId`, this is the settings of the provider the course currently uses. */

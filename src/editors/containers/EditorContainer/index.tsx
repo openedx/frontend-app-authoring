@@ -13,7 +13,7 @@ import {
   useToggle,
 } from '@openedx/paragon';
 import { Close, CloseFullscreen, OpenInFull } from '@openedx/paragon/icons';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 
 import { parseErrorMsg } from '@src/library-authoring/add-content/AddContent';
 import libraryMessages from '@src/library-authoring/add-content/messages';

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Alert, Stepper } from '@openedx/paragon';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 
 import { FiltersProps } from '@src/library-authoring/library-filters';
 import { PublishedFilterContextProvider } from '@src/library-authoring/common/context/PublishedFilterContext';

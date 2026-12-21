@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Breadcrumb,
   Container,
@@ -10,6 +10,7 @@ import { Link, useParams } from 'react-router-dom';
 import ConnectionErrorAlert from '../../generic/ConnectionErrorAlert';
 import Loading from '../../generic/Loading';
 import getPageHeadTitle from '../../generic/utils';
+import { getAuthoringPath } from '@src/paths';
 import SubHeader from '../../generic/sub-header/SubHeader';
 import taxonomyMessages from '../messages';
 import { TagListTable } from '../tag-list';
@@ -60,7 +61,7 @@ const TaxonomyDetailPage = () => {
         <Container size="xl">
           <Breadcrumb
             links={[
-              { label: intl.formatMessage(taxonomyMessages.headerTitle), to: '/taxonomies/' },
+              { label: intl.formatMessage(taxonomyMessages.headerTitle), to: getAuthoringPath('/taxonomies/') },
             ]}
             activeLabel={taxonomy.name}
             linkAs={Link}

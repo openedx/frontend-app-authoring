@@ -1,7 +1,6 @@
 import React from 'react';
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent, getSiteConfig } from '@openedx/frontend-base';
 import {
   act,
   fireEvent,
@@ -11,7 +10,6 @@ import {
   within,
 } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
-import * as editorHooks from '@src/editors/hooks';
 import {
   makePendingImage,
   PendingImagesProvider,
@@ -20,12 +18,12 @@ import {
 
 import EditorContainer from '.';
 
-jest.mock('@edx/frontend-platform/analytics', () => ({
-  ...jest.requireActual('@edx/frontend-platform/analytics'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   sendTrackEvent: jest.fn(),
 }));
 
-const studio = getConfig().STUDIO_BASE_URL;
+const studio = getSiteConfig().cmsBaseUrl;
 const courseId = 'course-v1:Org+COURSE+RUN';
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@b1';
 const blockUrl = `${studio}/xblock/${blockId}`;
@@ -92,14 +90,24 @@ describe('EditorContainer built-in save', () => {
 
   it('goes back to the unit when there is no returnFunction', async () => {
     axiosMock.onPost(blockUrl).reply(200, {});
-    const navigateTo = jest.spyOn(editorHooks, 'navigateTo').mockImplementation(() => {});
-    renderContainer();
-    await waitForSaveEnabled();
+    // `navigateTo` leaves the page through `window.location.assign`, which jsdom does not implement.
+    const originalLocation = window.location;
+    const assign = jest.fn();
+    const { href, origin, pathname, search, hash } = originalLocation;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { href, origin, pathname, search, hash, assign },
+    });
+    try {
+      renderContainer();
+      await waitForSaveEnabled();
 
-    fireEvent.click(saveButton());
+      fireEvent.click(saveButton());
 
-    await waitFor(() => expect(navigateTo).toHaveBeenCalledWith(`${studio}/container/unit-1#${blockId}`));
-    navigateTo.mockRestore();
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(`${studio}/container/unit-1#${blockId}`));
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
   });
 
   it('sends nothing when validateEntry fails', async () => {
@@ -162,7 +170,7 @@ describe('EditorContainer built-in save', () => {
 describe('EditorContainer creating a library block', () => {
   const libraryId = 'lib:Org:lib1';
   const newBlockId = 'lb:Org:lib1:html:new-block';
-  const createUrl = `${getConfig().STUDIO_BASE_URL}/api/libraries/v2/${libraryId}/blocks/`;
+  const createUrl = `${getSiteConfig().cmsBaseUrl}/api/libraries/v2/${libraryId}/blocks/`;
   const saveUrl = `${studio}/api/xblock/v2/xblocks/${newBlockId}/fields/`;
   const createOptions = { learningContextId: libraryId, blockId: '', blockType: 'html' };
   let axiosMock;
@@ -206,7 +214,7 @@ describe('EditorContainer creating a library block', () => {
   it('uploads the images picked meanwhile to the new block, and saves their uploaded paths', async () => {
     const file = new File(['png-bytes'], 'pic.png', { type: 'image/png' });
     const temporaryLink = `data:image/png;base64,${btoa('png-bytes')}`;
-    const uploadUrl = `${getConfig().STUDIO_BASE_URL}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
+    const uploadUrl = `${getSiteConfig().cmsBaseUrl}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
     axiosMock.onPost(createUrl).reply(200, { id: newBlockId });
     axiosMock.onPut(uploadUrl).reply(200, { path: 'static/pic.png', url: 'http://x/static/pic.png', size: 9 });
     axiosMock.onPost(saveUrl).reply(200, {});
@@ -250,7 +258,7 @@ describe('EditorContainer creating a library block', () => {
 
   it('uploads the images again to the block it already created when Save is clicked after the upload failed', async () => {
     const file = new File(['png-bytes'], 'pic.png', { type: 'image/png' });
-    const uploadUrl = `${getConfig().STUDIO_BASE_URL}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
+    const uploadUrl = `${getSiteConfig().cmsBaseUrl}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
     axiosMock.onPost(createUrl).reply(200, { id: newBlockId });
     axiosMock.onPut(uploadUrl).replyOnce(500);
     axiosMock.onPut(uploadUrl).reply(200, { path: 'static/pic.png', url: 'http://x/static/pic.png', size: 9 });

@@ -2,8 +2,7 @@ import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent, getSiteConfig } from '@openedx/frontend-base';
 import {
   fireEvent,
   initializeMocks,
@@ -123,8 +122,8 @@ jest.mock('@src/generic/DraggableList/verticalSortableList', () => {
   return { ...actual, verticalSortableListCollisionDetection: jest.fn(actual.verticalSortableListCollisionDetection) };
 });
 
-jest.mock('@edx/frontend-platform/analytics', () => ({
-  ...jest.requireActual('@edx/frontend-platform/analytics'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   sendTrackEvent: jest.fn(),
 }));
 
@@ -493,7 +492,7 @@ describe('images without alt text', () => {
   it('shows a relative image URL from the Studio host but keeps it relative in the content', async () => {
     renderEditor();
     expect(await screen.findByDisplayValue('t')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 't' })).toHaveAttribute('src', `${getConfig().STUDIO_BASE_URL}/media/i.png`);
+    expect(screen.getByRole('img', { name: 't' })).toHaveAttribute('src', `${getSiteConfig().cmsBaseUrl}/media/i.png`);
     expect(latestContainerProps().getContent().cards[0].term_image).toBe('/media/i.png');
   });
 });
@@ -1337,7 +1336,7 @@ describe('saving from the standalone editor route', () => {
       await latestContainerProps().onSave();
     });
     expect(navigateTo).toHaveBeenCalledTimes(1);
-    expect(navigateTo).toHaveBeenCalledWith(`${getConfig().STUDIO_BASE_URL}/container/unit-1#${blockId}`);
+    expect(navigateTo).toHaveBeenCalledWith(`${getSiteConfig().cmsBaseUrl}/container/unit-1#${blockId}`);
     navigateTo.mockRestore();
   });
 
@@ -1765,7 +1764,7 @@ describe('image controls on a card', () => {
     // point at the Studio host. It is made absolute only for display.
     expect(latestContainerProps().getContent().cards[0].definition_image).toBe('/media/d.png');
     expect(screen.getByRole('button', { name: 'Image settings' }).querySelector('img'))
-      .toHaveAttribute('src', `${getConfig().STUDIO_BASE_URL}/media/d.png`);
+      .toHaveAttribute('src', `${getSiteConfig().cmsBaseUrl}/media/d.png`);
   });
 
   // The alt text described the previous picture. A new one must not inherit it.

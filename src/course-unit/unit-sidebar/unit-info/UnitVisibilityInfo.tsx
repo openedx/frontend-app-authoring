@@ -4,7 +4,7 @@ import {
   IconButton,
   Stack,
 } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { useParams } from 'react-router-dom';
 
 import { PUBLISH_TYPES } from '@src/course-unit/constants';

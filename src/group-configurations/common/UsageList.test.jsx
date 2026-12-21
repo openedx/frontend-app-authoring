@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import { contentGroupsMock } from '../__mocks__';
 import { formatUrlToUnitPage } from '../utils';

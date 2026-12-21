@@ -1,7 +1,6 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
-export const getHelpUrlsApiUrl = () => `${getConfig().STUDIO_BASE_URL}/api/contentstore/v1/help_urls`;
+export const getHelpUrlsApiUrl = () => `${getSiteConfig().cmsBaseUrl}/api/contentstore/v1/help_urls`;
 
 export interface HelpUrls {
   advanced: string;

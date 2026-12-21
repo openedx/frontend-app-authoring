@@ -7,11 +7,10 @@ import {
 } from 'react';
 import moment from 'moment';
 import Cookies from 'universal-cookie';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
 import { useExportStatus, useInvalidateExportStatus, useStartCourseExporting } from './data/apiHooks';
 import { EXPORT_STAGES, LAST_EXPORT_COOKIE_NAME } from './data/constants';
 import messages from './messages';
@@ -86,7 +85,7 @@ export const CourseExportProvider = ({ children }: CourseExportProviderProps) =>
   if (exportStatus?.exportOutput) {
     downloadPath = exportStatus.exportOutput;
     if (downloadPath.startsWith('/')) {
-      downloadPath = `${getConfig().STUDIO_BASE_URL}${downloadPath}`;
+      downloadPath = `${getSiteConfig().cmsBaseUrl}${downloadPath}`;
     }
   }
 

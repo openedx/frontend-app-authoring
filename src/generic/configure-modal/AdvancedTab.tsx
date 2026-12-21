@@ -10,7 +10,7 @@ import {
   Tooltip,
 } from '@openedx/paragon';
 import { Warning as WarningIcon, Question } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import messages from './messages';
 
 import PrereqSettings from './PrereqSettings';

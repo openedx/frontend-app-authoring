@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   useQuery,
   useQueries,
@@ -8,6 +8,7 @@ import {
   skipToken,
 } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
+import { authoringKey } from '@src/queryClient';
 import { TagData, TagListData } from '@src/taxonomy/data/types';
 import {
   getTaxonomyTagsData,
@@ -25,7 +26,7 @@ import { getLibraryId } from '../../generic/key-utils';
 import type { UpdateTagsData } from './types';
 
 export const contentTagsQueryKeys = {
-  all: ['contentTags'],
+  all: authoringKey('contentTags'),
   taxonomyTags: (taxonomyId: number, parentTag: string | null, page: number, searchTerm: string) => [
     ...contentTagsQueryKeys.all,
     'taxonomyTags',
@@ -67,7 +68,9 @@ export const useTaxonomyTagsData = (
   const queryClient = useQueryClient();
 
   const queryFn = async ({ queryKey }) => {
-    const page = queryKey[3];
+    // FIXME: index 4 is `parentTag`, not `page` (index 5). The same element `master` reads (index 3 there, before
+    // the app ID prefix), so the behavior is unchanged.
+    const page = queryKey[4];
     return getTaxonomyTagsData(taxonomyId, { parentTag: parentTag || '', searchTerm, page });
   };
 
@@ -188,7 +191,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
         queryClient.invalidateQueries({ queryKey: xblockQueryKeys.componentMetadata(contentId) });
         // Invalidate content search to update tags count
         queryClient.invalidateQueries({
-          queryKey: ['content_search'],
+          queryKey: authoringKey('content_search'),
           predicate: (query) => libraryQueryPredicate(query, libraryId),
         });
         // If the tags for an item were edited from a container page (Unit, Subsection, Section),
@@ -219,7 +222,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
             data: contentData,
           };
 
-          const targetOrigin = getConfig().STUDIO_BASE_URL;
+          const targetOrigin = getSiteConfig().cmsBaseUrl ?? '';
 
           unitIframe?.postMessage(message, targetOrigin);
           window.top?.postMessage(message, targetOrigin);
@@ -235,7 +238,7 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
             data: contentData,
           };
 
-          const targetOrigin = getConfig().STUDIO_BASE_URL;
+          const targetOrigin = getSiteConfig().cmsBaseUrl ?? '';
 
           unitIframe?.postMessage(message, targetOrigin);
           window.top?.postMessage(message, targetOrigin);

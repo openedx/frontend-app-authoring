@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Collapsible,
   Image,
@@ -7,7 +7,7 @@ import {
 } from '@openedx/paragon';
 import React from 'react';
 import { useBlockTitle } from '@src/editors/data/apiHooks';
-import videoThumbnail from '@src/editors/data/images/videoThumbnail.svg';
+import videoThumbnail from '@src/editors/data/assets/videoThumbnail.svg';
 import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';
 import thumbnailMessages from '../ThumbnailWidget/messages';
 import hooks from './hooks';

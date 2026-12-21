@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 

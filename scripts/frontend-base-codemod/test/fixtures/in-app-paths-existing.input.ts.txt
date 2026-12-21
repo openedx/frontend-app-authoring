@@ -1,0 +1,11 @@
+// fixture: src/library-authoring/useGoHome.ts
+import { useNavigate } from 'react-router';
+import { getAuthoringPath } from '../paths';
+
+export const useGoHome = (libraryId: string) => {
+  const navigate = useNavigate();
+  return () => {
+    navigate(getAuthoringPath('/libraries'));
+    navigate(`/library/${libraryId}`);
+  };
+};

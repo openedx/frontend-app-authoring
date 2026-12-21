@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 
 import {
@@ -34,7 +34,7 @@ describe('AdvancedEditor', () => {
         type: 'xblock-event',
         eventName: 'cancel',
       },
-      origin: getConfig().STUDIO_BASE_URL,
+      origin: getSiteConfig().cmsBaseUrl,
     });
 
     act(() => {
@@ -62,7 +62,7 @@ describe('AdvancedEditor', () => {
           state: 'end',
         },
       },
-      origin: getConfig().STUDIO_BASE_URL,
+      origin: getSiteConfig().cmsBaseUrl,
     });
 
     window.dispatchEvent(messageEvent);
@@ -80,7 +80,7 @@ describe('AdvancedEditor', () => {
         type: 'xblock-event',
         eventName: 'error',
       },
-      origin: getConfig().STUDIO_BASE_URL,
+      origin: getSiteConfig().cmsBaseUrl,
     });
 
     window.dispatchEvent(messageEvent);

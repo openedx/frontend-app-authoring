@@ -3,6 +3,7 @@ import { useEditorContext } from '@src/editors/EditorContext';
 import { useReturnUrl } from '@src/editors/data/apiHooks';
 import * as appHooks from '@src/editors/hooks';
 import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
+import { getAuthoringBrowserPath } from '@src/paths';
 import messages from './messages';
 import {
   filterKeys,
@@ -151,7 +152,7 @@ export const useVideoUploadHandler = ({ replace, uploadHandler }) => {
     };
   }
   if (replace) {
-    return () => window.location.replace(path);
+    return () => window.location.replace(getAuthoringBrowserPath(path));
   }
   return () => navigateTo(path);
 };

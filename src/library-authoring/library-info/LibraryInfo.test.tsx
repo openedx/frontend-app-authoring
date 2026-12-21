@@ -1,5 +1,5 @@
 import type MockAdapter from 'axios-mock-adapter';
-import { mergeConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 
 import {
   fireEvent,
@@ -13,6 +13,7 @@ import { mockContentLibrary } from '../data/api.mocks';
 import { getCommitLibraryChangesUrl } from '../data/api';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import LibraryInfo from './LibraryInfo';
+import { appId } from '@src/constants';
 import * as apiHooks from '../data/apiHooks';
 
 const {
@@ -280,7 +281,8 @@ describe('<LibraryInfo />', () => {
 
   it('display a redirection button when ADMIN_CONSOLE_URL is setted', async () => {
     const ADMIN_CONSOLE_URL = 'http://localhost:2025/admin-console';
-    mergeConfig({ ADMIN_CONSOLE_URL });
+    // FB-TODO(library-authoring): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+    mergeAppConfig(appId, { ADMIN_CONSOLE_URL });
     render();
     const manageTeam = await screen.findByText('Manage Access');
     expect(manageTeam).toBeInTheDocument();

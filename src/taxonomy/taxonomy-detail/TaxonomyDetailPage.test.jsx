@@ -1,10 +1,4 @@
-import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, initializeMocks, render } from '@src/testUtils';
 
 import { apiUrls } from '../data/api';
 import TaxonomyDetailPage from './TaxonomyDetailPage';
@@ -28,35 +22,16 @@ jest.mock('../data/apiHooks', () => ({
 jest.mock('./TaxonomyDetailSideCard', () => jest.fn(() => <>Mock TaxonomyDetailSideCard</>));
 jest.mock('../tag-list/TagListTable', () => jest.fn(() => <>Mock TagListTable</>));
 
-const queryClient = new QueryClient();
-
-const RootWrapper = () => (
-  <AppProvider>
-    <IntlProvider locale="en" messages={{}}>
-      <QueryClientProvider client={queryClient}>
-        <TaxonomyDetailPage />
-      </QueryClientProvider>
-    </IntlProvider>
-  </AppProvider>
-);
+// `render()` gives the page the router, intl, site and query client it gets in the site.
+const RootWrapper = () => <TaxonomyDetailPage />;
 
 describe('<TaxonomyDetailPage />', () => {
   beforeEach(() => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    ({ axiosMock } = initializeMocks());
   });
 
   afterEach(() => {
     jest.clearAllMocks();
-    axiosMock.restore();
-    queryClient.clear();
   });
 
   it('shows the spinner before the query is complete', () => {

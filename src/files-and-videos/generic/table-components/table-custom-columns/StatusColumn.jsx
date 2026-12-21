@@ -1,6 +1,6 @@
 import React from 'react';
 import { PropTypes } from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Badge } from '@openedx/paragon';
 import { VIDEO_FAILURE_STATUSES } from '../../../videos-page/data/constants';
 import messages from '../../messages';

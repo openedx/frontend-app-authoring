@@ -12,7 +12,7 @@ import { isEqual } from 'lodash';
 import DownloadOptions from '@src/editors/containers/PdfEditor/components/sections/DownloadOptions';
 import { UploadWidget } from '@src/editors/sharedComponents/UploadWidget';
 import { Spinner } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import messages from './messages';
 
 const EditorWrapper: React.FC<PropsWithChildren> = ({ children }) => {

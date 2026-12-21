@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Card,
@@ -46,7 +45,7 @@ const TextbookCard = ({
 
   const onPreviewTextbookClick = () => {
     /* istanbul ignore next */
-    window.open(`${getConfig().LMS_BASE_URL}/courses/${courseId}/pdfbook/${textbookIndex}/`, '_blank');
+    window.open(`${getSiteConfig().lmsBaseUrl}/courses/${courseId}/pdfbook/${textbookIndex}/`, '_blank');
   };
 
   const handleDeleteButtonSubmit = () => {

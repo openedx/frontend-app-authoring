@@ -10,6 +10,7 @@ import {
   waitFor,
   makeQueryClientWrapper,
 } from '../testUtils';
+import { authoringKey } from '@src/queryClient';
 import {
   useWaffleFlags,
   useCourseApps,
@@ -143,7 +144,7 @@ describe('useUpdateCourseAppStatus', () => {
 
     expect(axiosMock.history.patch[0].url).toBe(`${getCourseAppsApiUrl()}/${courseId}`);
     expect(JSON.parse(axiosMock.history.patch[0].data)).toEqual({ id: 'discussion', enabled: true });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['courseApps', courseId] });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: authoringKey('courseApps', courseId) });
   });
 });
 
@@ -268,8 +269,8 @@ describe('useUpdateCourseAdvancedSettings', () => {
       course_display_name: { value: 'New Name' },
       max_attempts: { value: 3 },
     });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['advancedSettings', courseId] });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['courseApps', courseId] });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: authoringKey('advancedSettings', courseId) });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: authoringKey('courseApps', courseId) });
   });
 });
 

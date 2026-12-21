@@ -1,0 +1,7 @@
+// fixture: src/generic/data/api.ts
+import { getSiteConfig } from '@openedx/frontend-base';
+import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import type { IntlShape } from '@edx/frontend-platform/i18n';
+
+export const getThing = (intl: IntlShape) =>
+  getAuthenticatedHttpClient().get(`${getSiteConfig().cmsBaseUrl}/thing/${intl.locale}`);

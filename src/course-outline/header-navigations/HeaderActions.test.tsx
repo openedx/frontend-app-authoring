@@ -23,13 +23,13 @@ const courseActions = {
   duplicable: true,
 };
 
-const setCurrentPageKeyMock = jest.fn();
+const mockSetCurrentPageKey = jest.fn();
 
 jest.mock('../outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual('../outline-sidebar/OutlineSidebarContext'),
   useOutlineSidebarContext: () => ({
     ...jest.requireActual('../outline-sidebar/OutlineSidebarContext').useOutlineSidebarContext(),
-    setCurrentPageKey: setCurrentPageKeyMock,
+    setCurrentPageKey: mockSetCurrentPageKey,
   }),
 }));
 
@@ -68,7 +68,7 @@ describe('<HeaderActions />', () => {
 
     const addButton = await screen.findByRole('button', { name: messages.addButton.defaultMessage });
     fireEvent.click(addButton);
-    expect(setCurrentPageKeyMock).toHaveBeenCalledWith('add');
+    expect(mockSetCurrentPageKey).toHaveBeenCalledWith('add');
   });
 
   it('disables new section button if course outline fetch fails', async () => {
@@ -87,7 +87,7 @@ describe('<HeaderActions />', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Course info' }));
 
     // Check if the current page change is called
-    expect(setCurrentPageKeyMock).toHaveBeenCalledWith('info');
+    expect(mockSetCurrentPageKey).toHaveBeenCalledWith('info');
   });
 
   it('render reindex button and call the correct handlers when clicking', async () => {

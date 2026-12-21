@@ -4,13 +4,13 @@ Override External URLs
 What is getExternalLinkUrl?
 ---------------------------
 
-The `getExternalLinkUrl` function is a utility from `@edx/frontend-platform` that allows for centralized management of external URLs. It enables the override of external links through configuration, making it possible to customize external references without modifying the source code directly.
+The `getExternalLinkUrl` function is a utility from `@openedx/frontend-base` that allows for centralized management of external URLs. It enables the override of external links through configuration, making it possible to customize external references without modifying the source code directly.
 
 URLs wrapped with getExternalLinkUrl
 ------------------------------------
 Use cases:
 
-1. **Accessibility Page** (`src/accessibility-page/AccessibilityPage.jsx`)
+1. **Accessibility Page** (`src/accessibility-page/AccessibilityPage.tsx`)
    - `COMMUNITY_ACCESSIBILITY_LINK` - Points to community accessibility resources: https://www.edx.org/accessibility
 
 2. **Course Outline** (if applicable)
@@ -42,15 +42,15 @@ Note: as new external URLs are added to the codebase, more URLs will be wrapped 
 How to Override External URLs
 -----------------------------
 
-To override external URLs, you can use the frontend platform's configuration system.
-This object should be added to the config object defined in the env.config.[js,jsx,ts,tsx], and must be named externalLinkUrlOverrides.
+To override external URLs, use the site config of the frontend-base site that includes Authoring.
+The overrides go in the site config's ``externalLinkUrlOverrides`` field, an object that maps each original URL to its replacement.
 
-1. **Environment Configuration**
-   Add the URL overrides to your environment configuration:
+1. **Site Configuration**
+   Add the URL overrides to your site config (``site.config.*.tsx``):
 
    .. code-block:: javascript
 
-      const config = {
+      const siteConfig = {
         // Other config options...
         externalLinkUrlOverrides: {
           'https://www.edx.org/accessibility': 'https://your-custom-domain.com/accessibility',

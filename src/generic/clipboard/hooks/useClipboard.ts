@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useContext, useEffect } from 'react';
 
@@ -7,12 +7,13 @@ import {
   STRUCTURAL_XBLOCK_TYPES,
   STUDIO_CLIPBOARD_CHANNEL,
 } from '@src/constants';
+import { authoringKey } from '@src/queryClient';
 
 import { getClipboard, updateClipboard } from '../../data/api';
 import { ToastContext } from '../../toast-context';
 import messages from './messages';
 
-const CLIPBOARD_QUERY_KEY = ['clipboard'];
+const CLIPBOARD_QUERY_KEY = authoringKey('clipboard');
 
 // Global, shared broadcast channel for the clipboard. Disabled by default in test environment where it's not defined.
 let clipboardBroadcastChannel = typeof BroadcastChannel !== 'undefined'
@@ -84,7 +85,7 @@ const useClipboard = (canEdit: boolean = true) => {
     // cause any issues. If it did, we could refactor this into a
     // <ClipboardContextProvider> that manages a single clipboardBroadcastChannel
     // rather than having a separate channel per useClipboard hook.
-    queryClient.setQueryData(['clipboard'], event.data);
+    queryClient.setQueryData(CLIPBOARD_QUERY_KEY, event.data);
   }, [queryClient]);
 
   useEffect(() => {

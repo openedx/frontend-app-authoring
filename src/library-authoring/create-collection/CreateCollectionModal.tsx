@@ -5,7 +5,7 @@ import {
   ModalDialog,
 } from '@openedx/paragon';
 import { useNavigate } from 'react-router-dom';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 import FormikControl from '../../generic/FormikControl';
@@ -13,6 +13,7 @@ import LoadingButton from '../../generic/loading-button';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import messages from './messages';
 import { useCreateLibraryCollection } from '../data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import { ToastContext } from '../../generic/toast-context';
 
 const CreateCollectionModal = () => {
@@ -29,7 +30,7 @@ const CreateCollectionModal = () => {
   const handleCreate = React.useCallback((values) => {
     create.mutateAsync(values).then((data) => {
       closeCreateCollectionModal();
-      navigate(`/library/${libraryId}/collection/${data.key}`);
+      navigate(getAuthoringPath(`/library/${libraryId}/collection/${data.key}`));
       showToast(intl.formatMessage(messages.createCollectionSuccess));
     }).catch(() => {
       showToast(intl.formatMessage(messages.createCollectionError));

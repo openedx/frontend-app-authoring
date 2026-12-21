@@ -5,8 +5,7 @@ import React, {
   useState,
 } from 'react';
 import { Helmet } from 'react-helmet';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Alert,
   ActionRow,
@@ -27,8 +26,9 @@ import {
 } from '@openedx/paragon/icons';
 
 import sumBy from 'lodash/sumBy';
-import { useSearchParams } from 'react-router-dom';
+import { useHref, useSearchParams } from 'react-router-dom';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseUserPermissions, useLibraryViewPermissions } from '@src/authz/hooks';
 import { getLibraryUpdatesPermissions } from '@src/authz/permissionHelpers';
 import { useStudioHome } from '@src/studio-home/hooks';
@@ -54,60 +54,65 @@ export enum CourseLibraryTabs {
   review = 'review',
 }
 
-const LibraryCard = ({ linkSummary, canViewLibrary }: LibraryCardProps) => (
-  <Card className="my-3 border-light-500 border shadow-none">
-    <Card.Header
-      title={
-        <Stack direction="horizontal" gap={2}>
-          <Icon src={NewsstandIcon} />
-          {linkSummary.upstreamContextTitle}
-        </Stack>
-      }
-      actions={canViewLibrary && (
-        <ActionRow>
-          <Button
-            destination={`${getConfig().PUBLIC_PATH}library/${linkSummary.upstreamContextKey}`}
-            target="_blank"
-            className="border border-light-300"
-            variant="tertiary"
-            as={Hyperlink}
-            size="sm"
-            showLaunchIcon={false}
-            iconAfter={Launch}
-          >
-            View Library
-          </Button>
-        </ActionRow>
-      )}
-      size="sm"
-    />
-    <Card.Section>
-      <Stack
-        direction="horizontal"
-        gap={4}
-        className="x-small"
-      >
-        <span>
-          <FormattedMessage
-            {...messages.totalComponentLabel}
-            values={{ totalComponents: linkSummary.totalCount }}
-          />
-        </span>
-        {linkSummary.readyToSyncCount > 0 && (
-          <Stack direction="horizontal" gap={1}>
-            <Icon src={Loop} size="xs" />
-            <span>
-              <FormattedMessage
-                {...messages.outOfSyncCountLabel}
-                values={{ outOfSyncCount: linkSummary.readyToSyncCount }}
-              />
-            </span>
+const LibraryCard = ({ linkSummary, canViewLibrary }: LibraryCardProps) => {
+  // The library's page, opened in a new tab: a plain anchor, so its href carries the router's basename.
+  const libraryHref = useHref(getAuthoringPath(`/library/${linkSummary.upstreamContextKey}`));
+
+  return (
+    <Card className="my-3 border-light-500 border shadow-none">
+      <Card.Header
+        title={
+          <Stack direction="horizontal" gap={2}>
+            <Icon src={NewsstandIcon} />
+            {linkSummary.upstreamContextTitle}
           </Stack>
+        }
+        actions={canViewLibrary && (
+          <ActionRow>
+            <Button
+              destination={libraryHref}
+              target="_blank"
+              className="border border-light-300"
+              variant="tertiary"
+              as={Hyperlink}
+              size="sm"
+              showLaunchIcon={false}
+              iconAfter={Launch}
+            >
+              View Library
+            </Button>
+          </ActionRow>
         )}
-      </Stack>
-    </Card.Section>
-  </Card>
-);
+        size="sm"
+      />
+      <Card.Section>
+        <Stack
+          direction="horizontal"
+          gap={4}
+          className="x-small"
+        >
+          <span>
+            <FormattedMessage
+              {...messages.totalComponentLabel}
+              values={{ totalComponents: linkSummary.totalCount }}
+            />
+          </span>
+          {linkSummary.readyToSyncCount > 0 && (
+            <Stack direction="horizontal" gap={1}>
+              <Icon src={Loop} size="xs" />
+              <span>
+                <FormattedMessage
+                  {...messages.outOfSyncCountLabel}
+                  values={{ outOfSyncCount: linkSummary.readyToSyncCount }}
+                />
+              </span>
+            </Stack>
+          )}
+        </Stack>
+      </Card.Section>
+    </Card>
+  );
+};
 
 export const CourseLibraries = () => {
   const intl = useIntl();

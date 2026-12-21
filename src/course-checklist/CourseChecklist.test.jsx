@@ -4,7 +4,7 @@ import {
   initializeMocks,
 } from '@src/testUtils';
 import '@testing-library/jest-dom';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getCourseLaunchApiUrl, getCourseBestPracticesApiUrl } from './data/api';
@@ -14,6 +14,7 @@ import {
   generateCourseBestPracticesData,
 } from './factories/mockApiResponses';
 import messages from './messages';
+import { appId } from '@src/constants';
 import CourseChecklist from './index';
 
 let axiosMock;
@@ -105,8 +106,7 @@ describe('CourseChecklistPage', () => {
     });
     describe('if enable_quality prop is false', () => {
       beforeEach(() => {
-        setConfig({
-          ...getConfig(),
+        mergeAppConfig(appId, {
           ENABLE_CHECKLIST_QUALITY: 'false',
         });
       });

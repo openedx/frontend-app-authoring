@@ -26,7 +26,7 @@ import { UpstreamInfoIcon } from '@src/generic/upstream-info-icon';
 import { PreviewLibraryXBlockChanges } from '@src/course-unit/preview-changes';
 import { invalidateLinksQuery } from '@src/course-libraries/data/apiHooks';
 import { useClipboard, PasteComponent } from '@src/generic/clipboard';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import type { XBlock, OutlineActionSelection } from '@src/data/types';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseOutlineContext } from './CourseOutlineContext';
@@ -35,8 +35,8 @@ import { courseOutlineQueryKeys } from './data/queryKeys';
 import { useCourseItemData, useScrollState, useDuplicateItem } from './data';
 import type { MoveDetails } from './drag-helper/utils';
 import OutlineAddChildButtons from './OutlineAddChildButtons';
-import CourseOutlineSubsectionCardExtraActionsSlot from '@src/plugin-slots/CourseOutlineSubsectionCardExtraActionsSlot';
-import CourseOutlineUnitCardExtraActionsSlot from '@src/plugin-slots/CourseOutlineUnitCardExtraActionsSlot';
+import CourseOutlineSubsectionCardExtraActionsSlot from '@src/slots/CourseOutlineSubsectionCardExtraActionsSlot';
+import CourseOutlineUnitCardExtraActionsSlot from '@src/slots/CourseOutlineUnitCardExtraActionsSlot';
 import outlineNodeMessages from './OutlineNode.messages';
 import {
   type Depth,

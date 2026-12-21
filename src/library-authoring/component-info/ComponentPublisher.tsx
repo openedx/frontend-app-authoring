@@ -1,7 +1,7 @@
 import { useCallback, useContext } from 'react';
 
 import { ToastContext } from '@src/generic/toast-context';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import messages from './messages';
 import { usePublishComponent } from '../data/apiHooks';

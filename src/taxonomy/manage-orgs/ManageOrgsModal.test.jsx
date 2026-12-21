@@ -1,7 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { IntlProvider, initializeMockApp, SiteProvider } from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   fireEvent,
@@ -54,7 +52,7 @@ const context = {
 const queryClient = new QueryClient();
 
 const RootWrapper = ({ onClose }) => (
-  <AppProvider>
+  <SiteProvider>
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <TaxonomyContext.Provider value={context}>
@@ -62,7 +60,7 @@ const RootWrapper = ({ onClose }) => (
         </TaxonomyContext.Provider>
       </QueryClientProvider>
     </IntlProvider>
-  </AppProvider>
+  </SiteProvider>
 );
 
 RootWrapper.propTypes = {

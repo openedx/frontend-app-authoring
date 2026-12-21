@@ -1,5 +1,5 @@
 import React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   IconButtonWithTooltip,
@@ -19,6 +19,7 @@ import {
 import { RequestStatus } from '@src/data/constants';
 import { useNavigate } from 'react-router-dom';
 import type { CustomPage } from './data/api';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 interface CustomPageCardProps {
@@ -54,7 +55,7 @@ const CustomPageCard = ({
 
   const handleEditOpen = () => {
     setCurrentPage(page.id);
-    navigate(`/course/${courseId}/custom-pages/editor`);
+    navigate(getAuthoringPath(`/course/${courseId}/custom-pages/editor`));
   };
 
   return (

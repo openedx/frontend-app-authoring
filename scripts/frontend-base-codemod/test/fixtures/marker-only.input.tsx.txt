@@ -1,0 +1,19 @@
+// fixture: src/studio-home/StudioHome.tsx
+import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
+import { StudioFooterSlot } from '@edx/frontend-component-footer';
+import { StudioHeader } from '@edx/frontend-component-header';
+import { initializeHotjar } from '@edx/frontend-enterprise-hotjar';
+
+jest.mock('@openedx/frontend-plugin-framework', () => ({
+  PluginSlot: () => null,
+}));
+
+initializeHotjar({});
+
+export const StudioHome = () => (
+  <>
+    <StudioHeader />
+    <PluginSlot id="x" />
+    <StudioFooterSlot />
+  </>
+);

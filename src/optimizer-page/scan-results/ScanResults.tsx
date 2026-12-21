@@ -20,7 +20,7 @@ import {
   CloseSmall,
   SpinnerSimple,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import AlertMessage from '@src/generic/alert-message';
 import messages from './messages';
 import SectionCollapsible from './SectionCollapsible';

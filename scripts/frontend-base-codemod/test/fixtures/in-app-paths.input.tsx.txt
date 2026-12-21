@@ -1,0 +1,55 @@
+// fixture: src/course-outline/OutlineLinks.tsx
+import { useContext, useMemo } from 'react';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Button } from '@openedx/paragon';
+import { Link as RouterLink, Navigate, NavLink, redirect, useLocation, useNavigate } from 'react-router-dom';
+import { getPagePath } from '@src/utils';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
+import messages from './messages';
+
+export const loader = ({ params }) => redirect(`/course/${params.courseId}`);
+
+const outlinePath = (courseId: string) => `/course/${courseId}`;
+
+const rootedPath = (courseId: string) => getPagePath(courseId, 'true', 'tabs');
+
+export const OutlineLinks = ({ courseId, target, show }) => {
+  const go = useNavigate();
+  const location = useLocation();
+  const { pathname } = useLocation();
+  const { path: pagesAndResourcesPath } = useContext(PagesAndResourcesContext);
+  const settingsPath = `/course/${courseId}/settings/details`;
+  const relativePath = 'settings';
+  const memoizedPath = useMemo(() => getPagePath(courseId, 'true', 'tabs'), [courseId]);
+  const memoizedLiteral = useMemo(() => (show ? `/course/${courseId}` : null), [courseId, show]);
+
+  return (
+    <>
+      <Button onClick={() => go('/home')}>{messages.home}</Button>
+      <Button onClick={() => go(`/course/${courseId}/checklists`, { replace: true })}>{messages.checklists}</Button>
+      <Button onClick={() => go({ pathname: `/course/${courseId}`, search: `?show=${show}` })}>{messages.show}</Button>
+      <Button onClick={() => go({ search: '?a=b' })}>{messages.search}</Button>
+      <Button onClick={() => go(-1)}>{messages.back}</Button>
+      <Button onClick={() => go('..')}>{messages.up}</Button>
+      <Button onClick={() => go(relativePath)}>{messages.relative}</Button>
+      <Button onClick={() => go({ pathname, hash: '' })}>{messages.hash}</Button>
+      <Button onClick={() => go(location.pathname)}>{messages.here}</Button>
+      <Button onClick={() => go(`${pagesAndResourcesPath}/discussion`)}>{messages.discussion}</Button>
+      <Button onClick={() => go(rootedPath(courseId))}>{messages.pages}</Button>
+      <Button onClick={() => go(show ? '/libraries' : '/home')}>{messages.either}</Button>
+      <Button onClick={() => go(target)}>{messages.target}</Button>
+      <Button onClick={() => go(settingsPath)}>{messages.settings}</Button>
+      <Button onClick={() => go(outlinePath(courseId))}>{messages.outline}</Button>
+      <RouterLink to={memoizedPath}>{messages.pages}</RouterLink>
+      <RouterLink to={memoizedLiteral}>{messages.outline}</RouterLink>
+      <RouterLink to="/library/create">{messages.create}</RouterLink>
+      <RouterLink to={`${getSiteConfig().cmsBaseUrl}/course/${courseId}`}>{messages.legacy}</RouterLink>
+      <RouterLink to={`${window.location.href}/details`}>{messages.details}</RouterLink>
+      <NavLink to={`/taxonomy/${courseId}`}>{messages.taxonomy}</NavLink>
+      <Button as={RouterLink} to={`/course/${courseId}/assets`}>{messages.files}</Button>
+      <Button as={NavLink} to={target}>{messages.target}</Button>
+      <Button to="/not/a/router/link">{messages.plain}</Button>
+      {show && <Navigate to={`/course/${courseId}`} replace />}
+    </>
+  );
+};

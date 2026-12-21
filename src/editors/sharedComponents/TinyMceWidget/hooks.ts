@@ -4,8 +4,7 @@ import {
   useCallback,
   useEffect,
 } from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { getLocale, isRtl } from '@edx/frontend-platform/i18n';
+import { getLocale, isRtl, getSiteConfig } from '@openedx/frontend-base';
 import { isEmpty } from 'lodash';
 import tinyMCEStyles from '../../data/constants/tinyMCEStyles';
 import { StrictDict } from '../../utils';
@@ -168,9 +167,11 @@ export const replaceStaticWithAsset = ({
         }
       } else if (editorType === 'expandable') {
         if (isCorrectAssetFormat) {
-          staticFullUrl = `${getConfig().LMS_BASE_URL}${assetSrc}`;
+          staticFullUrl = `${getSiteConfig().lmsBaseUrl}${assetSrc}`;
         } else if (isDirectStaticFile) {
-          staticFullUrl = `${getConfig().LMS_BASE_URL}${getRelativeUrl({ courseId: learningContextId, displayName })}`;
+          staticFullUrl = `${getSiteConfig().lmsBaseUrl}${
+            getRelativeUrl({ courseId: learningContextId, displayName })
+          }`;
         }
       } else if (!isCorrectAssetFormat && isDirectStaticFile) {
         staticFullUrl = getRelativeUrl({ courseId: learningContextId, displayName });
@@ -461,7 +462,7 @@ export const editorConfig = ({
   staticRootUrl,
   enableImageUpload,
 }) => {
-  const baseURL = staticRootUrl || getConfig().LMS_BASE_URL;
+  const baseURL = staticRootUrl || getSiteConfig().lmsBaseUrl;
   const {
     toolbar,
     config,
@@ -564,13 +565,13 @@ export const setAssetToStaticUrl = ({ editorValue, removeLmsBaseUrl = false }) =
    * important for rerunning courses and importing/exporting course as the /static/ part of the url
    * allows the asset to be mapped to the new course run.
    *
-   * With `removeLmsBaseUrl`, every occurrence of the `LMS_BASE_URL` setting is removed first, so absolute asset
+   * With `removeLmsBaseUrl`, every occurrence of the site's `lmsBaseUrl` is removed first, so absolute asset
    * links become relative ones. Only the problem editor asks for this; the other callers never did.
   */
 
   // TODO: should probably move this to when the assets are being looped through in the off chance that
   // some of the text in the editor contains the LMS base URL
-  let content = removeLmsBaseUrl ? editorValue.replace(RegExp(getConfig().LMS_BASE_URL, 'g'), '') : editorValue;
+  let content = removeLmsBaseUrl ? editorValue.replace(RegExp(getSiteConfig().lmsBaseUrl, 'g'), '') : editorValue;
 
   const assetSrcs = typeof content === 'string' ? content.split(/(src="|src=&quot;|href="|href=&quot)/g) : [];
   assetSrcs.filter(src => src.startsWith('/asset')).forEach(src => {

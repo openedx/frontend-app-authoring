@@ -1,6 +1,5 @@
 import ReactDOM from 'react-dom';
-import { getConfig, setConfig } from '@edx/frontend-platform';
-import { PageWrap } from '@edx/frontend-platform/react';
+import { PageWrap, mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import {
   act,
   findByRole,
@@ -33,6 +32,8 @@ import messages from './app-list/messages';
 import settingsMessages from './messages';
 import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from './data/api';
 import DiscussionsSettings from './DiscussionsSettings';
+import { appId } from '@src/constants';
+import { getAuthoringConfig } from '@src/config';
 import {
   courseDetailResponse,
   generatePiazzaApiResponse,
@@ -321,7 +322,7 @@ describe('DiscussionsSettings', () => {
     });
 
     test('requires confirmation if changing provider', async () => {
-      axiosMock.onGet(`${getConfig().LMS_BASE_URL}/api/courses/v1/courses/${courseId}?username=abc123`).reply(
+      axiosMock.onGet(`${getSiteConfig().lmsBaseUrl}/api/courses/v1/courses/${courseId}?username=abc123`).reply(
         200,
         courseDetailResponse,
       );
@@ -369,7 +370,7 @@ describe('DiscussionsSettings', () => {
     });
 
     test('can cancel confirmation', async () => {
-      axiosMock.onGet(`${getConfig().LMS_BASE_URL}/api/courses/v1/courses/${courseId}?username=abc123`).reply(
+      axiosMock.onGet(`${getSiteConfig().lmsBaseUrl}/api/courses/v1/courses/${courseId}?username=abc123`).reply(
         200,
         courseDetailResponse,
       );
@@ -405,8 +406,7 @@ describe('DiscussionsSettings', () => {
   describe('with network error fetchProviders API requests', () => {
     beforeEach(() => {
       // Expedient way of getting SUPPORT_URL into config.
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         SUPPORT_URL: 'http://support.edx.org',
       });
 
@@ -425,7 +425,7 @@ describe('DiscussionsSettings', () => {
       expect(alert.textContent).toEqual(
         expect.stringContaining('We encountered a technical error when loading this page.'),
       );
-      expect(alert.innerHTML).toEqual(expect.stringContaining(getConfig().SUPPORT_URL));
+      expect(alert.innerHTML).toEqual(expect.stringContaining(getAuthoringConfig().SUPPORT_URL));
       expect(ConnectionErrorAlert).toHaveBeenCalled();
     });
   });
@@ -433,8 +433,7 @@ describe('DiscussionsSettings', () => {
   describe('with network error postAppConfig API requests', () => {
     beforeEach(() => {
       // Expedient way of getting SUPPORT_URL into config.
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         SUPPORT_URL: 'http://support.edx.org',
       });
 
@@ -461,7 +460,7 @@ describe('DiscussionsSettings', () => {
       expect(alert.textContent).toEqual(
         expect.stringContaining('We encountered a technical error when applying changes.'),
       );
-      expect(alert.innerHTML).toEqual(expect.stringContaining(getConfig().SUPPORT_URL));
+      expect(alert.innerHTML).toEqual(expect.stringContaining(getAuthoringConfig().SUPPORT_URL));
     });
   });
 

@@ -1,0 +1,8 @@
+// fixture: src/generic/formatters.ts
+import type { IntlShape } from '@openedx/frontend-base';
+import type { MessageDescriptor } from 'react-intl';
+
+export type Formatter = (intl: IntlShape, message: MessageDescriptor) => string;
+
+export const formatAll = (intl: IntlShape, messages: MessageDescriptor[]): string[] =>
+  messages.map((message) => intl.formatMessage(message));

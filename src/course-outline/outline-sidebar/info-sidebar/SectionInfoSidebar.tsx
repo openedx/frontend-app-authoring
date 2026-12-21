@@ -1,5 +1,5 @@
 import { useDefaultTab } from '@src/hooks/useDefaultTab';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Tab, Tabs } from '@openedx/paragon';
 import { useNavigate } from 'react-router-dom';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -18,6 +18,7 @@ import { canMoveSection } from '@src/course-outline/drag-helper/utils';
 
 import { InfoSection } from './InfoSection';
 import messages from '../messages';
+import { getAuthoringPath } from '@src/paths';
 import { PublishButon } from './PublishButon';
 
 export const SectionSidebar = () => {
@@ -102,7 +103,7 @@ export const SectionSidebar = () => {
     const upstreamRef = sectionData.upstreamInfo?.upstreamRef;
     if (upstreamRef) {
       const libId = getLibraryId(upstreamRef);
-      navigate(`/library/${libId}/section/${upstreamRef}`);
+      navigate(getAuthoringPath(`/library/${libId}/section/${upstreamRef}`));
     }
   };
 

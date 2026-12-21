@@ -17,6 +17,7 @@ import { libraryBlockChangesUrl } from '@src/course-unit/data/api';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { validateUserPermissions } from '@src/authz/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
+import { authoringKey } from '@src/queryClient';
 import { CourseLibraries } from './CourseLibraries';
 import {
   mockGetEntityLinks,
@@ -32,7 +33,7 @@ mockGetEntityLinks.applyMock();
 mockGetEntityLinksSummaryByDownstreamContext.applyMock();
 mockUseLibBlockMetadata.applyMock();
 
-const searchParamsGetMock = jest.fn();
+const mockSearchParamsGet = jest.fn();
 let axiosMock: MockAdapter;
 let mockShowToast: (message: string, action?: ToastActionData) => void;
 let queryClient: QueryClient;
@@ -49,7 +50,7 @@ jest.mock('../studio-home/hooks', () => ({
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'), // use actual for all non-hook parts
   useSearchParams: () => [{
-    get: searchParamsGetMock,
+    get: mockSearchParamsGet,
     getAll: () => [],
   }],
 }));
@@ -71,7 +72,7 @@ describe('<CourseLibraries />', () => {
     fetchMock.mockReset();
     mockFetchIndexDocuments.applyMock();
     localStorage.clear();
-    searchParamsGetMock.mockReturnValue('all');
+    mockSearchParamsGet.mockReturnValue('all');
     mockWaffleFlags({ enableAuthzCourseAuthoring: true });
     mockPermissions();
   });
@@ -300,7 +301,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     mockFetchIndexDocuments.applyMock();
     mockGetEntityLinks.applyMock();
     localStorage.clear();
-    searchParamsGetMock.mockReturnValue('review');
+    mockSearchParamsGet.mockReturnValue('review');
     queryClient = mocks.queryClient;
     validateUserPermissionsMock = mocks.validateUserPermissionsMock;
     mockWaffleFlags({ enableAuthzCourseAuthoring: true });
@@ -409,7 +410,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     expect(axiosMock.history.post[0].url).toEqual(libraryBlockChangesUrl(usageKey));
     expect(mockShowToast).toHaveBeenCalledWith(expectedToastMsg);
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'],
+      queryKey: authoringKey('courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'),
     });
   });
 
@@ -442,7 +443,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     expect(axiosMock.history.post[0].url).toEqual(libraryBlockChangesUrl(usageKey));
     expect(mockShowToast).toHaveBeenCalledWith(expectedToastMsg);
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'],
+      queryKey: authoringKey('courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'),
     });
   });
 
@@ -479,7 +480,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     expect(axiosMock.history.delete[0].url).toEqual(libraryBlockChangesUrl(usageKey));
     expect(mockShowToast).toHaveBeenCalledWith(expectedToastMsg);
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'],
+      queryKey: authoringKey('courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'),
     });
   });
 
@@ -519,7 +520,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     expect(axiosMock.history.delete[0].url).toEqual(libraryBlockChangesUrl(usageKey));
     expect(mockShowToast).toHaveBeenCalledWith(expectedToastMsg);
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'],
+      queryKey: authoringKey('courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'),
     });
   });
 
@@ -692,7 +693,7 @@ describe('<CourseLibraries ReviewTab />', () => {
     });
     expect(mockShowToast).not.toHaveBeenCalledWith('Failed to update component');
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'],
+      queryKey: authoringKey('courseLibraries', 'course-v1:OpenEdx+DemoX+CourseX'),
     });
   });
 });

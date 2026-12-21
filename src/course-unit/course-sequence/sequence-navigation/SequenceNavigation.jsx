@@ -1,11 +1,7 @@
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
-import {
-  useIntl,
-  isRtl,
-  getLocale,
-} from '@edx/frontend-platform/i18n';
+import { useIntl, isRtl, getLocale } from '@openedx/frontend-base';
 import { Button, useWindowSize, breakpoints } from '@openedx/paragon';
 import {
   ChevronLeft as ChevronLeftIcon,

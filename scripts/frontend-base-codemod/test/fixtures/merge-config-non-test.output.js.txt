@@ -1,0 +1,8 @@
+// fixture: src/generic/configure.js
+import { getAuthoringConfig } from '@src/config';
+import { mergeConfig } from '@edx/frontend-platform';
+
+export const configure = () => {
+  // FB-TODO(generic): mergeConfig() outside a test: frontend-base config is set by the site, not by the app
+  mergeConfig({ SUPPORT_URL: getAuthoringConfig().SUPPORT_URL || null }, 'CourseAuthoringConfig');
+};

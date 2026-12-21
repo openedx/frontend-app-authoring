@@ -13,10 +13,10 @@ import * as hooks from './hooks';
 
 // The built-in save. Stubbed so we can tell whether the container fell back to
 // it or honoured the `onSave` override.
-const builtInSave = jest.fn();
+const mockBuiltInSave = jest.fn();
 // The cancel flow's first step. Shared so tests can assert it was, or was not,
 // reached.
-const openCancelConfirmModal = jest.fn();
+const mockOpenCancelConfirmModal = jest.fn();
 
 // The title header is tested on its own. Stubbed, and a jest.fn so the props
 // the container hands it can be asserted.
@@ -27,11 +27,11 @@ jest.mock('./hooks', () => ({
   handleCancel: () => jest.fn(),
   cancelConfirmModalToggle: () => ({
     isCancelConfirmOpen: false,
-    openCancelConfirmModal,
+    openCancelConfirmModal: mockOpenCancelConfirmModal,
     closeCancelConfirmModal: jest.fn(),
   }),
   useBlockSave: jest.fn(() => ({
-    handleSave: builtInSave,
+    handleSave: mockBuiltInSave,
     isCreating: false,
     saveFailed: false,
     clearSaveFailed: jest.fn(),
@@ -61,15 +61,15 @@ const renderContainer = (props: Partial<React.ComponentProps<typeof EditorContai
 describe('EditorContainer onSave override', () => {
   beforeEach(() => {
     initializeMocks();
-    builtInSave.mockClear();
-    openCancelConfirmModal.mockClear();
+    mockBuiltInSave.mockClear();
+    mockOpenCancelConfirmModal.mockClear();
     (hooks.useBlockSave as jest.Mock).mockClear();
   });
 
   it('uses the built-in save when no override is given', () => {
     renderContainer();
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    expect(builtInSave).toHaveBeenCalledTimes(1);
+    expect(mockBuiltInSave).toHaveBeenCalledTimes(1);
   });
 
   it('calls the override instead of the built-in save', () => {
@@ -77,7 +77,7 @@ describe('EditorContainer onSave override', () => {
     renderContainer({ onSave });
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(builtInSave).not.toHaveBeenCalled();
+    expect(mockBuiltInSave).not.toHaveBeenCalled();
   });
 
   it('still runs validateEntry first and blocks the override when it fails', () => {
@@ -87,7 +87,7 @@ describe('EditorContainer onSave override', () => {
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(validateEntry).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
-    expect(builtInSave).not.toHaveBeenCalled();
+    expect(mockBuiltInSave).not.toHaveBeenCalled();
   });
 
   it('lets the override through when validateEntry passes', () => {
@@ -128,7 +128,7 @@ describe('EditorContainer onSave override', () => {
     renderContainer({ onSave, isDirty: () => true });
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(await screen.findByText(/Content save failed/)).toBeInTheDocument();
-    expect(builtInSave).not.toHaveBeenCalled();
+    expect(mockBuiltInSave).not.toHaveBeenCalled();
   });
 
   // A second request would race the first: one failing re-enables the form
@@ -176,7 +176,7 @@ describe('EditorContainer onSave override', () => {
     expect(close).toBeDisabled();
     fireEvent.click(cancel);
     fireEvent.click(close);
-    expect(openCancelConfirmModal).not.toHaveBeenCalled();
+    expect(mockOpenCancelConfirmModal).not.toHaveBeenCalled();
 
     await act(async () => {
       finish();
@@ -192,7 +192,7 @@ describe('EditorContainer onSave override', () => {
     const cancel = screen.getByRole('button', { name: /discard changes and return/i });
     expect(cancel).toBeEnabled();
     fireEvent.click(cancel);
-    expect(openCancelConfirmModal).toHaveBeenCalledTimes(1);
+    expect(mockOpenCancelConfirmModal).toHaveBeenCalledTimes(1);
   });
 
   it('lets the author save again once the override has failed', async () => {
@@ -243,7 +243,7 @@ describe('EditorContainer onSave override', () => {
 
     expect(await screen.findByText(/Content save failed/)).toBeInTheDocument();
     expect(saveButton).toBeEnabled();
-    expect(builtInSave).not.toHaveBeenCalled();
+    expect(mockBuiltInSave).not.toHaveBeenCalled();
   });
 
   it('clears the save-failed message when it is dismissed', async () => {
@@ -280,7 +280,7 @@ describe('EditorContainer onSave override', () => {
         order.push('save');
       })
       : null;
-    builtInSave.mockImplementation(() => {
+    mockBuiltInSave.mockImplementation(() => {
       order.push('save');
     });
     editorRender(

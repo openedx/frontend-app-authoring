@@ -4,7 +4,7 @@ import {
   render as defaultRender,
   waitFor,
 } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import { UnlinkModal } from './UnlinkModal';
 import messages from './messages';

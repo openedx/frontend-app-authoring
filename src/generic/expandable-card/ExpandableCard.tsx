@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@openedx/paragon';
 import { KeyboardArrowDown, KeyboardArrowUp } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import classNames from 'classnames';
 import messages from './messages';
 

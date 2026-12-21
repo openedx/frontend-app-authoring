@@ -19,9 +19,12 @@ import {
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { getCourseDetailsUrl } from '@src/data/api';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { verticalSortableListCollisionDetection } from '@src/generic/DraggableList/verticalSortableList';
 import CustomPages from './CustomPages';
 import { getApiBaseUrl, getTabHandlerUrl } from './data/api';
 import { customPagesQueryKeys } from './data/apiHooks';
+import { getSiteConfig, mergeAppConfig } from '@openedx/frontend-base';
+import { appId } from '@src/constants';
 import messages from './messages';
 
 jest.mock('@src/generic/DraggableList/verticalSortableList', () => ({
@@ -100,9 +103,29 @@ describe('CustomPages', () => {
 
     await waitFor(() => {
       expect(Helmet.peek().title).toEqual(
-        `${messages.heading.defaultMessage} | ${mockCourseDetails.name} | ${process.env.SITE_NAME}`,
+        `${messages.heading.defaultMessage} | ${mockCourseDetails.name} | ${getSiteConfig().siteName}`,
       );
     });
+  });
+
+  it('links to the course in Learning', async () => {
+    // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
+    mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
+    renderComponent();
+
+    expect(await screen.findByTestId('header-view-live-button')).toHaveAttribute(
+      'href',
+      `http://localhost:2000/course/${courseId}`,
+    );
+  });
+
+  it('has no "View live" button when it does not know where Learning is', async () => {
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
+    renderComponent();
+
+    expect(await screen.findByTestId('body-add-button')).toBeVisible();
+    expect(screen.queryByTestId('header-view-live-button')).not.toBeInTheDocument();
   });
 
   it('should render placeholder on 403', async () => {
@@ -137,7 +160,6 @@ describe('CustomPages', () => {
   });
 
   it('should post reordered pages to /reorder endpoint', async () => {
-    const { verticalSortableListCollisionDetection } = await import('@src/generic/DraggableList/verticalSortableList');
     const twoPages = [
       { ...generateFetchPageApiResponse()[0], id: 'mOckID1', name: 'Page 1' },
       { ...generateFetchPageApiResponse()[0], id: 'mOckID2', name: 'Page 2', tab_id: 'static_tab_2' },
@@ -322,6 +344,8 @@ describe('CustomPages', () => {
 
     it('shows view-only users the read-only alert instead of management actions', async () => {
       mockPermissions(false);
+      // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
+      mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
       const user = userEvent.setup();
       renderRoute('');
 

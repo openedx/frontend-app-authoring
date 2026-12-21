@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Form, Image } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import BaseModal from '@src/editors/sharedComponents/BaseModal';
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import messages from '@src/editors/containers/GamesEditor/messages';

@@ -9,7 +9,7 @@ import {
 } from '@openedx/paragon';
 
 import { Check } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { videoTranscriptLanguages } from '@src/editors/data/constants/video';
 import { FileInput, fileInput } from '@src/editors/sharedComponents/FileInput';
 import { useVideoEditor } from '@src/editors/containers/VideoEditor/VideoEditorContext';

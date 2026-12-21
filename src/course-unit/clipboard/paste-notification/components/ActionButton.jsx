@@ -1,12 +1,12 @@
 import PropTypes from 'prop-types';
 import { Button } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 const ActionButton = ({ courseId, title }) => (
   <Button
     as={Link}
-    to={`${getConfig().STUDIO_BASE_URL}/assets/${courseId}/`}
+    to={`${getSiteConfig().cmsBaseUrl}/assets/${courseId}/`}
     size="sm"
   >
     {title}

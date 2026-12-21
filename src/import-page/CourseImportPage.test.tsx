@@ -11,6 +11,7 @@ import CourseImportPage from './CourseImportPage';
 import { getImportStatusApiUrl } from './data/api';
 import { IMPORT_STAGES } from './data/constants';
 import stepperMessages from './import-stepper/messages';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { CourseImportProvider } from './CourseImportContext';
 
 let axiosMock;
@@ -73,7 +74,7 @@ describe('<CourseImportPage />', () => {
     await waitFor(() => {
       const helmet = Helmet.peek();
       expect(helmet.title).toEqual(
-        `${messages.headingTitle.defaultMessage} | ${courseName} | ${process.env.SITE_NAME}`,
+        `${messages.headingTitle.defaultMessage} | ${courseName} | ${getSiteConfig().siteName}`,
       );
     });
   });

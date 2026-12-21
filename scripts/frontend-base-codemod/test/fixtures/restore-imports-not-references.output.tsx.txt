@@ -1,0 +1,43 @@
+// fixture: src/config.tsx
+import { getAppConfig, type SiteConfig } from '@openedx/frontend-base';
+import { appId as id } from './constants';
+
+export { getSiteConfig as readSiteConfig } from './site';
+export { id as appId };
+
+interface Sources {
+  appId: string;
+  getSiteConfig(): SiteConfig;
+  mergeAppConfig: (key: string, config: object) => void;
+}
+
+// Declared here: this module must not import it from itself.
+export function getAuthoringConfig() {
+  return getAppConfig(id);
+}
+
+export const describeSources = (sources: Sources, window: { appId: string; }) => ({
+  appId: sources.appId,
+  getSiteConfig: sources.getSiteConfig,
+  fromWindow: window.appId,
+  config: getAuthoringConfig(),
+  label: 'appId getSiteConfig() mergeAppConfig(appId, {})',
+  template: `${sources.appId}: getAuthoringConfig()`,
+});
+
+export class Reader {
+  getSiteConfig = () => null;
+
+  mergeAppConfig() {
+    appId: for (;;) {
+      break appId;
+    }
+  }
+}
+
+// The parameter shadows the name. The read outside its scope is left alone too: a name the file binds anywhere is not
+// restored.
+export const read = (getSiteConfig: () => SiteConfig) => getSiteConfig();
+export const readAgain = () => getSiteConfig();
+
+export const Link = ({ to }: { to: string; }) => <a href={to} appId={id} getSiteConfig="x" />;

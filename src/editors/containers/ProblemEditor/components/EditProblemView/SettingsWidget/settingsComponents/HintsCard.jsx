@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import SettingsOption from '../SettingsOption';
 import { ProblemTypeKeys } from '../../../../../../data/constants/problem';
 import messages from '../messages';

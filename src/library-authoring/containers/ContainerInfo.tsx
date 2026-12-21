@@ -1,4 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Stack,
@@ -34,6 +34,7 @@ import { useContainer } from '../data/apiHooks';
 import ContainerDeleter from './ContainerDeleter';
 import { ContainerPublisher } from './ContainerPublisher';
 import { PublishDraftButton, PublishedChip } from '../generic/publish-status-buttons';
+import { getAuthoringPath } from '@src/paths';
 import { ContainerDetails } from './ContainerDetails';
 
 type ContainerPreviewProps = {
@@ -125,7 +126,7 @@ const ContainerActions = ({
           variant="outline-primary"
           className="m-1 text-nowrap flex-grow-1"
           as={Link}
-          to={`/library/${libraryId}/${containerType}/${containerId}`}
+          to={getAuthoringPath(`/library/${libraryId}/${containerType}/${containerId}`)}
         >
           {intl.formatMessage(messages.openButton)}
         </Button>

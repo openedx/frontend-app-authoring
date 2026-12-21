@@ -1,10 +1,10 @@
-import React from 'react';
 import {
   render,
   screen,
   initializeMocks,
 } from '@src/testUtils';
 
+import { ErrorContext } from '../../hooks';
 import * as mod from './ErrorSummary';
 
 const { ErrorSummary } = mod;
@@ -23,16 +23,21 @@ describe('ErrorSummary', () => {
   });
 
   describe('renders', () => {
-    jest.spyOn(React, 'useContext').mockReturnValueOnce({});
+    // The component reads the errors from the context the video editor provides.
+    const renderWithErrors = (value) =>
+      render(
+        <ErrorContext.Provider value={value}>
+          <ErrorSummary />
+        </ErrorContext.Provider>,
+      );
+
     test('renders as expected when there are no errors', () => {
-      jest.spyOn(mod, 'showAlert').mockReturnValue(false);
-      render(<ErrorSummary />);
+      renderWithErrors({ widgetWithNoError: errors.widgetWithNoError });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     test('snapshots: renders as expected when there are errors', () => {
-      jest.spyOn(mod, 'showAlert').mockReturnValue(true);
-      render(<ErrorSummary />);
+      renderWithErrors(errors);
       expect(screen.getByRole('alert')).toBeInTheDocument();
     });
   });
@@ -48,12 +53,10 @@ describe('ErrorSummary', () => {
 
   describe('showAlert', () => {
     it('returns true', () => {
-      jest.spyOn(mod, 'hasNoError').mockReturnValue(false);
       expect(mod.showAlert(errors)).toEqual(true);
     });
     it('returns false', () => {
-      jest.spyOn(mod, 'hasNoError').mockReturnValue(true);
-      expect(mod.showAlert(errors)).toEqual(false);
+      expect(mod.showAlert({ widgetWithNoError: errors.widgetWithNoError })).toEqual(false);
     });
   });
 });

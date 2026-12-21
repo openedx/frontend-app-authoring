@@ -8,7 +8,7 @@ import { isLibraryKey, isLibraryV1Key } from '@src/generic/key-utils';
  * session shares. It never holds server data: that lives in the React Query
  * hooks in `src/editors/data/apiHooks.ts`, which read their ids from here.
  * Studio and LMS URLs are not here either: whatever builds a URL reads the
- * `STUDIO_BASE_URL` or `LMS_BASE_URL` setting itself.
+ * site's `cmsBaseUrl` or `lmsBaseUrl` itself.
  */
 export interface EditorContext {
   /**

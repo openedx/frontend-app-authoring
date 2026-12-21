@@ -2,9 +2,8 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import last from 'lodash/last';
 import { useParams } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { FileUpload as FileUploadIcon } from '@openedx/paragon/icons';
-import { getConfig } from '@edx/frontend-platform';
 import {
   Form,
   Dropzone,
@@ -32,8 +31,8 @@ const CourseUploadImage = ({
 }) => {
   const { courseId } = useParams();
   const intl = useIntl();
-  const imageAbsolutePath = () => new URL(assetImagePath, getConfig().LMS_BASE_URL);
-  const assetsUrl = () => new URL(`/assets/${courseId}`, getConfig().STUDIO_BASE_URL);
+  const imageAbsolutePath = () => new URL(assetImagePath, getSiteConfig().lmsBaseUrl);
+  const assetsUrl = () => new URL(`/assets/${courseId}`, getSiteConfig().cmsBaseUrl);
 
   const handleChangeImageAsset = (path) => {
     const assetPath = last(path.split('/'));

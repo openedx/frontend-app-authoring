@@ -10,7 +10,7 @@ import {
   LinkOff,
   Check,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import React, { FC } from 'react';
 import { Filters, Unit } from '../types';
 import messages from './messages';
@@ -25,6 +25,7 @@ import {
 } from '../../constants';
 import { buildBlockContainerUrl } from '../utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringPath } from '@src/paths';
 import { Link } from 'react-router-dom';
 
 const BrokenLinkHref: FC<{ href: string; }> = ({ href }) => {
@@ -45,7 +46,8 @@ const BrokenLinkHref: FC<{ href: string; }> = ({ href }) => {
 const GoToBlock: FC<{ block: { url: string; displayName?: string; }; }> = ({ block }) => {
   return (
     <div className="go-to-block-link-container">
-      <Link to={block.url} className="broken-link" rel="noreferrer" target="_blank">
+      {/* The block's page in Authoring (or a full URL, which stays as it is). */}
+      <Link to={getAuthoringPath(block.url)} className="broken-link" rel="noreferrer" target="_blank">
         {block.displayName}
       </Link>
     </div>

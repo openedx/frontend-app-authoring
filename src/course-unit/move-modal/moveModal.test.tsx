@@ -1,5 +1,5 @@
 import MockAdapter from 'axios-mock-adapter';
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 
 import userEvent from '@testing-library/user-event';
 import {

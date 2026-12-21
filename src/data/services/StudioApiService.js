@@ -1,11 +1,6 @@
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { getConfig, ensureConfig } from '@edx/frontend-platform';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Studio API service');
-
-const getStudioBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getStudioBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 class StudioApiService {
   static getProctoredExamSettingsUrl(courseID) {

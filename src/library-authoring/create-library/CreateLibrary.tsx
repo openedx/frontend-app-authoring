@@ -1,5 +1,4 @@
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,
@@ -28,13 +27,13 @@ import { useOrganizationListData } from '@src/generic/data/apiHooks';
 import FormikControl from '@src/generic/FormikControl';
 import FormikErrorFeedback from '@src/generic/FormikErrorFeedback';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
 import { useStudioHome } from '@src/studio-home/hooks';
 
 import type { ContentLibrary } from '../data/api';
 import { CreateContentLibraryArgs } from './data/api';
 import { useCreateLibraryV2, useCreateLibraryRestore, useGetLibraryRestoreStatus } from './data/apiHooks';
 import { DROPZONE_ACCEPT_TYPES, LibraryRestoreStatus, VALID_ARCHIVE_EXTENSIONS } from './data/restoreConstants';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 interface CreateLibraryFormValues {
@@ -118,7 +117,7 @@ export const CreateLibrary = ({
     if (handleCancel) {
       handleCancel();
     } else {
-      navigate('/libraries');
+      navigate(getAuthoringPath('/libraries'));
     }
   };
 
@@ -164,13 +163,12 @@ export const CreateLibrary = ({
     if (handlePostCreate) {
       handlePostCreate(data);
     } else {
-      navigate(`/library/${data.id}`);
+      navigate(getAuthoringPath(`/library/${data.id}`));
     }
   }
 
   return (
     <>
-      {!showInModal && <Header isHiddenMainMenu />}
       <Container size="md" className="p-4 mt-3">
         {!showInModal && (
           <SubHeader
@@ -430,7 +428,6 @@ export const CreateLibrary = ({
           </Alert>
         )}
       </Container>
-      {!showInModal && <StudioFooterSlot />}
     </>
   );
 };

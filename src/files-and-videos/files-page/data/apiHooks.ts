@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 
+import { authoringKey } from '@src/queryClient';
 import {
   addAsset,
   ASSETS_PAGE_SIZE,
@@ -33,7 +34,7 @@ interface CourseAssetsPage {
 type CourseAssetsData = InfiniteData<CourseAssetsPage, number>;
 
 export const courseFilesQueryKeys = {
-  all: ['courseFiles'] as const,
+  all: authoringKey('courseFiles'),
   course: (courseId: string) => [...courseFilesQueryKeys.all, courseId] as const,
   list: (courseId: string) => [...courseFilesQueryKeys.course(courseId), 'list'] as const,
   usagePaths: (courseId: string, assetId: string) =>

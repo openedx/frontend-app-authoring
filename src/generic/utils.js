@@ -1,3 +1,4 @@
+import { getSiteConfig } from '@openedx/frontend-base';
 import { isEmpty } from 'lodash';
 
 /**
@@ -8,9 +9,9 @@ import { isEmpty } from 'lodash';
  */
 const getPageHeadTitle = (courseOrSectionName, pageName) => {
   if (isEmpty(courseOrSectionName)) {
-    return `${pageName} | ${process.env.SITE_NAME}`;
+    return `${pageName} | ${getSiteConfig().siteName}`;
   }
-  return `${pageName} | ${courseOrSectionName} | ${process.env.SITE_NAME}`;
+  return `${pageName} | ${courseOrSectionName} | ${getSiteConfig().siteName}`;
 };
 
 export default getPageHeadTitle;

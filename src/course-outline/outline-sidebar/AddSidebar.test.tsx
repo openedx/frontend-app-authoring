@@ -46,20 +46,20 @@ jest.mock('@src/CourseAuthoringContext', () => ({
   }),
 }));
 
-let currentItemData: Partial<XBlock> | null;
-let lastEditableSection: any;
-let lastEditableSubsection: { data?: any; sectionId?: string; } | undefined;
+let mockCurrentItemData: Partial<XBlock> | null;
+let mockLastEditableSection: any;
+let mockLastEditableSubsection: { data?: any; sectionId?: string; } | undefined;
 
 jest.mock('@src/course-outline/CourseOutlineContext', () => ({
   CourseOutlineProvider: ({ children }) => children,
   useCourseOutlineContext: () => ({
     courseUsageKey: 'block-v1:UNIX+UX1+2025_T3+type@course+block@course',
-    sections: outlineChildren,
+    sections: mockOutlineChildren,
     setSections: jest.fn(),
     restoreSectionList: jest.fn(),
-    currentItemData,
-    lastEditableSection,
-    lastEditableSubsection,
+    currentItemData: mockCurrentItemData,
+    lastEditableSection: mockLastEditableSection,
+    lastEditableSubsection: mockLastEditableSubsection,
     currentSelection: undefined,
     selectContainer: jest.fn(),
     clearSelection: jest.fn(),
@@ -149,7 +149,7 @@ const outlineFixture = buildTestOutline({
   ],
 });
 
-let outlineChildren = (outlineFixture.courseStructure as any).childInfo.children;
+let mockOutlineChildren = (outlineFixture.courseStructure as any).childInfo.children;
 jest.mock('@src/studio-home/hooks', () => ({
   useStudioHome: () => ({
     isLoadingPage: false,
@@ -158,25 +158,25 @@ jest.mock('@src/studio-home/hooks', () => ({
   }),
 }));
 
-let currentFlow: OutlineFlow | null = null;
-let isCurrentFlowOn = false;
-let selectedContainerState: SelectionState | undefined;
-const clearSelection = jest.fn();
-const stopCurrentFlow = jest.fn();
+let mockCurrentFlow: OutlineFlow | null = null;
+let mockIsCurrentFlowOn = false;
+let mockSelectedContainerState: SelectionState | undefined;
+const mockClearSelection = jest.fn();
+const mockStopCurrentFlow = jest.fn();
 const mockOpenContainerInfoSidebar = jest.fn();
-const openContainerSidebar = jest.fn();
+const mockOpenContainerSidebar = jest.fn();
 jest.mock('../outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual('../outline-sidebar/OutlineSidebarContext'),
   useOutlineSidebarContext: () => ({
     ...jest.requireActual('../outline-sidebar/OutlineSidebarContext').useOutlineSidebarContext(),
-    currentFlow,
-    isCurrentFlowOn,
-    currentItemData,
-    selectedContainerState,
-    clearSelection,
-    stopCurrentFlow,
+    currentFlow: mockCurrentFlow,
+    isCurrentFlowOn: mockIsCurrentFlowOn,
+    currentItemData: mockCurrentItemData,
+    selectedContainerState: mockSelectedContainerState,
+    clearSelection: mockClearSelection,
+    stopCurrentFlow: mockStopCurrentFlow,
     openContainerInfoSidebar: mockOpenContainerInfoSidebar,
-    openContainerSidebar,
+    openContainerSidebar: mockOpenContainerSidebar,
   }),
 }));
 
@@ -227,20 +227,20 @@ describe('AddSidebar', () => {
       });
       return newMockResult;
     });
-    outlineChildren = (outlineFixture.courseStructure as any).childInfo.children;
-    currentItemData = null;
-    lastEditableSection = outlineChildren[outlineChildren.length - 1] as any;
-    lastEditableSubsection = lastEditableSection ?
+    mockOutlineChildren = (outlineFixture.courseStructure as any).childInfo.children;
+    mockCurrentItemData = null;
+    mockLastEditableSection = mockOutlineChildren[mockOutlineChildren.length - 1] as any;
+    mockLastEditableSubsection = mockLastEditableSection ?
       {
-        data: lastEditableSection.childInfo.children[lastEditableSection.childInfo.children.length - 1] as any,
-        sectionId: lastEditableSection.id,
+        data: mockLastEditableSection.childInfo.children[mockLastEditableSection.childInfo.children.length - 1] as any,
+        sectionId: mockLastEditableSection.id,
       } :
       undefined;
-    selectedContainerState = undefined;
-    clearSelection.mockClear();
-    stopCurrentFlow.mockClear();
+    mockSelectedContainerState = undefined;
+    mockClearSelection.mockClear();
+    mockStopCurrentFlow.mockClear();
     mockOpenContainerInfoSidebar.mockClear();
-    openContainerSidebar.mockClear();
+    mockOpenContainerSidebar.mockClear();
   });
 
   it('renders the AddSidebar component without any errors', async () => {
@@ -317,9 +317,9 @@ describe('AddSidebar', () => {
   it('creates parent section if required', async () => {
     const user = userEvent.setup();
     // the course is empty
-    outlineChildren = [];
-    lastEditableSection = undefined;
-    lastEditableSubsection = undefined;
+    mockOutlineChildren = [];
+    mockLastEditableSection = undefined;
+    mockLastEditableSubsection = undefined;
     const sectionId = 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@chapter123';
     axiosMock.onPost(getXBlockBaseApiUrl())
       .reply(200, { locator: sectionId });
@@ -353,9 +353,9 @@ describe('AddSidebar', () => {
   it('creates parent section and subsection if required', async () => {
     const user = userEvent.setup();
     // the course is empty
-    outlineChildren = [];
-    lastEditableSection = undefined;
-    lastEditableSubsection = undefined;
+    mockOutlineChildren = [];
+    mockLastEditableSection = undefined;
+    mockLastEditableSubsection = undefined;
     const sectionId = 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@chapter123';
     const subsectionId = 'block-v1:UNIX+UX1+2025_T3+type@sequential+block@sequential234';
     const unitId = 'block-v1:UNIX+UX1+2025_T3+type@vertical+block@vertical2133';
@@ -445,7 +445,7 @@ describe('AddSidebar', () => {
       const sectionList = (outlineFixture.courseStructure as any).childInfo.children;
       const firstSection = sectionList[0];
       const firstSubsection = firstSection.childInfo.children[0];
-      currentFlow = {
+      mockCurrentFlow = {
         flowType: category as ContainerType,
         parentLocator: category === 'subsection' ? firstSection.id : firstSubsection.id,
         grandParentLocator: category === 'unit' ? firstSection.id : undefined,
@@ -490,7 +490,7 @@ describe('AddSidebar', () => {
 
   it('shows alert when container cannot be added', async () => {
     const user = userEvent.setup();
-    currentItemData = {
+    mockCurrentItemData = {
       displayName: 'Test container',
       category: 'chapter',
       actions: {
@@ -507,27 +507,27 @@ describe('AddSidebar', () => {
     // One in new tab and one in existing tab
     expect(
       (await screen.findAllByText(
-        `${currentItemData.displayName} is a library section. Content cannot be added to Library referenced sections.`,
+        `${mockCurrentItemData.displayName} is a library section. Content cannot be added to Library referenced sections.`,
       )).length,
     ).toEqual(2);
   });
 
   it('back button is rendered and works', async () => {
     const user = userEvent.setup();
-    isCurrentFlowOn = true;
+    mockIsCurrentFlowOn = true;
     renderComponent();
 
     const back = await screen.findByRole('button', { name: 'Back' });
     await user.click(back);
-    expect(stopCurrentFlow).toHaveBeenCalled();
+    expect(mockStopCurrentFlow).toHaveBeenCalled();
   });
 
   it('back from unit sets subsection index in selection', async () => {
     const user = userEvent.setup();
-    const section = outlineChildren[0];
+    const section = mockOutlineChildren[0];
     const subsection = section.childInfo.children[0];
     const unit = subsection.childInfo.children[0];
-    selectedContainerState = {
+    mockSelectedContainerState = {
       currentId: unit.id,
       subsectionId: subsection.id,
       sectionId: section.id,
@@ -537,7 +537,7 @@ describe('AddSidebar', () => {
     const back = await screen.findByRole('button', { name: 'Back' });
     await user.click(back);
 
-    expect(openContainerSidebar).toHaveBeenCalledWith(
+    expect(mockOpenContainerSidebar).toHaveBeenCalledWith(
       subsection.id,
       subsection.id,
       section.id,
@@ -547,9 +547,9 @@ describe('AddSidebar', () => {
 
   it('back from subsection without section clears selection', async () => {
     const user = userEvent.setup();
-    const section = outlineChildren[0];
+    const section = mockOutlineChildren[0];
     const subsection = section.childInfo.children[0];
-    selectedContainerState = {
+    mockSelectedContainerState = {
       currentId: subsection.id,
       subsectionId: subsection.id,
     };
@@ -558,7 +558,7 @@ describe('AddSidebar', () => {
     const back = await screen.findByRole('button', { name: 'Back' });
     await user.click(back);
 
-    expect(clearSelection).toHaveBeenCalled();
-    expect(openContainerSidebar).not.toHaveBeenCalled();
+    expect(mockClearSelection).toHaveBeenCalled();
+    expect(mockOpenContainerSidebar).not.toHaveBeenCalled();
   });
 });

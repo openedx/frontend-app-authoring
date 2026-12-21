@@ -2,6 +2,7 @@ import React from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { BlockRef, SaveArgs } from '@src/editors/containers/GamesEditor/types';
+import { authoringKey } from '@src/queryClient';
 import * as api from './api';
 
 /**
@@ -39,7 +40,7 @@ const noBlock = () => Promise.reject(new Error('No block id'));
 export const useGameSettings = (block: BlockRef | null) => {
   const mountId = React.useId();
   return useQuery({
-    queryKey: ['xblockGamesEditor', 'settings', block?.blockId, mountId],
+    queryKey: authoringKey('xblockGamesEditor', 'settings', block?.blockId, mountId),
     queryFn: async () => (await api.getSettings(block as BlockRef)).data,
     enabled: !!block,
     networkMode,

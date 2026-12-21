@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, getSiteConfig } from '@openedx/frontend-base';
 import { Collapsible, Hyperlink, Stack } from '@openedx/paragon';
 
 import { useEntityLinks } from '@src/course-libraries/data/apiHooks';
@@ -27,7 +26,7 @@ type ComponentUsageTree = Record<string, {
 }>;
 
 const getContainerUrl = (usageKey: string) => (
-  `${getConfig().STUDIO_BASE_URL}/container/${usageKey}`
+  `${getSiteConfig().cmsBaseUrl}/container/${usageKey}`
 );
 
 export const ComponentUsage = ({ usageKey }: ComponentUsageProps) => {

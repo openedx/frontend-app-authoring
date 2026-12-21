@@ -1,0 +1,22 @@
+// fixture: src/course-libraries/CourseLibraries.test.tsx
+import { mergeAppConfig } from '@openedx/frontend-base';
+import { screen } from '@testing-library/react';
+import { COURSE_BLOCK_NAMES } from '@src/constants';
+
+import { render } from './testUtils';
+
+jest.mock('./data/apiHooks', () => ({
+  useLibraryKey: () => [appId, 'libraries'],
+}));
+
+describe('<CourseLibraries />', () => {
+  beforeEach(() => {
+    mergeAppConfig(appId, { ENABLE_ASSETS_PAGE: 'true' });
+  });
+
+  it('reads the app config', () => {
+    render();
+    expect(getAuthoringConfig().ENABLE_ASSETS_PAGE).toBe(true);
+    expect(screen.getByText(COURSE_BLOCK_NAMES.chapter.name)).toBeInTheDocument();
+  });
+});

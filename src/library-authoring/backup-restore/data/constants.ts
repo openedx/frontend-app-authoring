@@ -1,3 +1,5 @@
+import { authoringKey } from '@src/queryClient';
+
 export interface CreateLibraryBackupResponse {
   task_id: string;
 }
@@ -15,8 +17,7 @@ export enum LibraryBackupStatus {
 }
 
 export const libraryBackupQueryKeys = {
-  // TODO: add appId to follow new agreements once definitions are ready for queryKeys
-  all: ['library-v2-backup'],
+  all: authoringKey('library-v2-backup'),
   backupStatus: (libraryId: string, taskId: string) => [...libraryBackupQueryKeys.all, 'status', libraryId, taskId],
   backupMutation: (libraryId: string) => [...libraryBackupQueryKeys.all, 'create-backup', libraryId],
 };

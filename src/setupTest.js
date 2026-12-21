@@ -1,6 +1,15 @@
 import '@testing-library/jest-dom';
 
-import { mergeConfig } from '@edx/frontend-platform';
+import {
+  addAppConfigs,
+  getSiteConfig,
+  initializeMockApp,
+  mergeSiteConfig,
+  setSiteConfig,
+} from '@openedx/frontend-base';
+
+import { appDefaultConfig } from './config';
+import { appId } from './constants';
 
 /* need to mock window for tinymce on import, as it is JSDOM incompatible */
 
@@ -30,29 +39,6 @@ window.getComputedStyle = jest.fn(() => ({
   getPropertyValue: jest.fn(),
 }));
 
-// Ensure app-specific configs are loaded during tests since
-// initialize() is not called.
-mergeConfig({
-  SUPPORT_URL: process.env.SUPPORT_URL || null,
-  SUPPORT_EMAIL: process.env.SUPPORT_EMAIL || null,
-  LEARNING_BASE_URL: process.env.LEARNING_BASE_URL,
-  EXAMS_BASE_URL: process.env.EXAMS_BASE_URL || null,
-  CALCULATOR_HELP_URL: process.env.CALCULATOR_HELP_URL || null,
-  ACCOUNT_PROFILE_URL: process.env.ACCOUNT_PROFILE_URL || null,
-  ACCOUNT_SETTINGS_URL: process.env.ACCOUNT_SETTINGS_URL || null,
-  IGNORED_ERROR_REGEX: process.env.IGNORED_ERROR_REGEX || null,
-  MFE_CONFIG_API_URL: process.env.MFE_CONFIG_API_URL || null,
-  ENABLE_PROGRESS_GRAPH_SETTINGS: process.env.ENABLE_PROGRESS_GRAPH_SETTINGS || 'false',
-  ENABLE_TEAM_TYPE_SETTING: process.env.ENABLE_TEAM_TYPE_SETTING === 'true',
-  ENABLE_CHECKLIST_QUALITY: process.env.ENABLE_CHECKLIST_QUALITY || 'true',
-  STUDIO_BASE_URL: process.env.STUDIO_BASE_URL || null,
-  LMS_BASE_URL: process.env.LMS_BASE_URL || null,
-  LIBRARY_UNSUPPORTED_BLOCKS: (process.env.LIBRARY_UNSUPPORTED_BLOCKS || 'conditional,step-builder,problem-builder')
-    .split(','),
-  PARAGON_THEME_URLS: process.env.PARAGON_THEME_URLS || null,
-  COURSE_TEAM_SUPPORT_EMAIL: process.env.COURSE_TEAM_SUPPORT_EMAIL || null,
-}, 'CourseAuthoringConfig');
-
 class ResizeObserver {
   observe() {
     // do nothing
@@ -72,3 +58,39 @@ window.ResizeObserver = ResizeObserver;
 // TinyMCE's UI cannot initialize under JSDOM. Stub out its theme so that editor initialization never completes in
 // tests (it will wait forever for the theme script to load). Tests that need editor content mock the relevant hooks.
 jest.mock('tinymce/themes/silver', () => {});
+
+/*
+ * Site and app config.
+ *
+ * `initializeMockApp()` merges `site.config.test.tsx` (frontend-base's Jest config maps the `site.config` module to
+ * it) and sets up the mock services. The app is then merged in by its ID, on top of the test site's entry for it, and
+ * `addAppConfigs()` registers its config, so `getAppConfig(appId)` and `getAuthoringConfig()` return the test site's
+ * values.
+ *
+ * The app in tests is the test site's own entry (its config, and its root route at `/`, which keeps in-app paths
+ * unprefixed: see `site.config.test.tsx`) with the real default config added, as the app registers it. It is not the real app from
+ * `src/app.ts`, whose routes would put the root at `/authoring`, and whose imports (its slots, its default widgets)
+ * would load here, before any test's `jest.mock()` can take effect. A test of the real route tree puts the real app
+ * in the site config itself: see `src/routes.test.tsx`.
+ *
+ * Merging an app replaces its `routes` with the incoming ones, so the test site's entry is spread in, not left out.
+ */
+initializeMockApp();
+const testSiteApp = getSiteConfig().apps.find((app) => app.appId === appId);
+mergeSiteConfig({ apps: [{ ...testSiteApp, defaultConfig: appDefaultConfig }] });
+addAppConfigs();
+
+/*
+ * Every test starts from the config above: whatever a test (or the one before it) set with `mergeSiteConfig()`,
+ * `mergeAppConfig()`, `setSiteConfig()`, `addTestApp()` or `addSlotOperations()` is undone here, before the test's own
+ * `beforeEach` hooks run. `addAppConfigs()` puts back each app's registered config, which undoes `mergeAppConfig()`.
+ *
+ * So a test sets the config it needs in its body or in a `beforeEach`, and does not reset it afterwards. Config set
+ * in a `beforeAll` or at module level is gone by the time the first test runs.
+ */
+const testSiteConfig = getSiteConfig();
+
+beforeEach(() => {
+  setSiteConfig(testSiteConfig);
+  addAppConfigs();
+});

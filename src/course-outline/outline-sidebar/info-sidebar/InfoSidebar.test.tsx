@@ -1,4 +1,7 @@
+import { mergeAppConfig } from '@openedx/frontend-base';
+
 import { initializeMocks, render, screen, userEvent } from '@src/testUtils';
+import { appId } from '@src/constants';
 import { getCourseSettingsApiUrl } from '@src/data/api';
 import type { SelectionState } from '@src/data/types';
 import { CourseOutlineProvider } from '@src/course-outline/CourseOutlineContext';
@@ -8,13 +11,13 @@ import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { InfoSidebar } from './InfoSidebar';
 
 const mockDuplicateItem = { mutate: jest.fn() };
-let selectedContainerState: SelectionState | undefined;
+let mockSelectedContainerState: SelectionState | undefined;
 const mockClearSelection = jest.fn();
 jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual('@src/course-outline/outline-sidebar/OutlineSidebarContext'),
   useOutlineSidebarContext: () => ({
     ...jest.requireActual('@src/course-outline/outline-sidebar/OutlineSidebarContext').useOutlineSidebarContext(),
-    selectedContainerState,
+    selectedContainerState: mockSelectedContainerState,
     clearSelection: mockClearSelection,
     setSelectedContainerState: mockSetSelectedContainerState,
     openContainerInfoSidebar: mockOpenContainerInfoSidebar,
@@ -32,15 +35,15 @@ jest.mock('@src/course-outline/data/apiHooks', () => ({
 
 const courseId = '5';
 
-const openPublishModal = jest.fn();
-const openDeleteModal = jest.fn();
-const openUnlinkModal = jest.fn();
+const mockOpenPublishModal = jest.fn();
+const mockOpenDeleteModal = jest.fn();
+const mockOpenUnlinkModal = jest.fn();
 
 const mockedNavigate = jest.fn();
-const commitSectionReorder = jest.fn();
-const commitSubsectionReorder = jest.fn();
-const commitUnitReorder = jest.fn();
-const previewSections = jest.fn();
+const mockCommitSectionReorder = jest.fn();
+const mockCommitSubsectionReorder = jest.fn();
+const mockCommitUnitReorder = jest.fn();
+const mockPreviewSections = jest.fn();
 const mockSetSelectedContainerState = jest.fn();
 const mockOpenContainerInfoSidebar = jest.fn();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,7 +57,7 @@ jest.mock('react-router-dom', () => ({
 jest.mock('@src/CourseAuthoringContext', () => ({
   useCourseAuthoringContext: () => ({
     courseId,
-    openUnlinkModal,
+    openUnlinkModal: mockOpenUnlinkModal,
     getUnitUrl: jest.fn(),
     canEditCourseContent: true,
     canPublishCourseContent: true,
@@ -67,13 +70,13 @@ jest.mock('@src/course-outline/CourseOutlineContext', () => {
     sections: mockSections,
     setSections: jest.fn(),
     restoreSectionList: jest.fn(),
-    commitUnitReorder,
-    commitSubsectionReorder,
-    commitSectionReorder,
-    previewSections,
+    commitUnitReorder: mockCommitUnitReorder,
+    commitSubsectionReorder: mockCommitSubsectionReorder,
+    commitSectionReorder: mockCommitSectionReorder,
+    previewSections: mockPreviewSections,
     setActionTargetSelection: jest.fn(),
-    openPublishModal,
-    openDeleteModal,
+    openPublishModal: mockOpenPublishModal,
+    openDeleteModal: mockOpenDeleteModal,
     duplicateSection: (...args) => mockDuplicateItem.mutate(...args),
     duplicateSubsection: (...args) => mockDuplicateItem.mutate(...args),
     duplicateUnit: (...args) => mockDuplicateItem.mutate(...args),
@@ -139,7 +142,7 @@ interface SidebarMenuConfig {
 function describeSidebarMenus(config: SidebarMenuConfig): void {
   const levelLower = config.level.toLowerCase();
   const renderMenu = async (data: Record<string, unknown> = config.defaultData) => {
-    selectedContainerState = config.containerState;
+    mockSelectedContainerState = config.containerState;
     axiosMock.onGet(getXBlockApiUrl(config.containerState.currentId!)).reply(200, data);
     renderComponent();
     await screen.findByText(data.displayName as string);
@@ -148,7 +151,7 @@ function describeSidebarMenus(config: SidebarMenuConfig): void {
 
   describe(`${config.level}Sidebar menus`, () => {
     beforeEach(() => {
-      openDeleteModal.mockClear();
+      mockOpenDeleteModal.mockClear();
       mockDuplicateItem.mutate.mockClear();
     });
 
@@ -162,7 +165,7 @@ function describeSidebarMenus(config: SidebarMenuConfig): void {
       const deleteBtn = await screen.findByText('Delete');
       await user.click(deleteBtn);
 
-      expect(openDeleteModal).toHaveBeenCalled();
+      expect(mockOpenDeleteModal).toHaveBeenCalled();
     });
 
     it(`calls duplicate when Duplicate is clicked in ${levelLower} menu`, async () => {
@@ -193,7 +196,7 @@ function describeSidebarMenus(config: SidebarMenuConfig): void {
       const unlinkBtn = await screen.findByText('Unlink from Library');
       await user.click(unlinkBtn);
 
-      expect(openUnlinkModal).toHaveBeenCalledWith(
+      expect(mockOpenUnlinkModal).toHaveBeenCalledWith(
         expect.objectContaining({
           value: withUpstream,
           sectionId: config.containerState.sectionId,
@@ -228,15 +231,15 @@ describe('InfoSidebar component', () => {
     axiosMock = mocks.axiosMock;
     validateUserPermissionsMock = mocks.validateUserPermissionsMock;
     mockPermissions();
-    openDeleteModal.mockClear();
-    openUnlinkModal.mockClear();
+    mockOpenDeleteModal.mockClear();
+    mockOpenUnlinkModal.mockClear();
     mockDuplicateItem.mutate.mockClear();
 
     mockedNavigate.mockClear();
-    commitUnitReorder.mockClear();
-    commitSubsectionReorder.mockClear();
-    commitSectionReorder.mockClear();
-    previewSections.mockClear();
+    mockCommitUnitReorder.mockClear();
+    mockCommitSubsectionReorder.mockClear();
+    mockCommitSectionReorder.mockClear();
+    mockPreviewSections.mockClear();
     mockSetSelectedContainerState.mockClear();
     mockOpenContainerInfoSidebar.mockClear();
     mockClearSelection.mockClear();
@@ -259,6 +262,29 @@ describe('InfoSidebar component', () => {
     expect(links[2]).toHaveTextContent('Course team');
     expect(links[3]).toHaveTextContent('Group configurations');
     expect(links[4]).toHaveTextContent('Advanced settings');
+  });
+
+  it('links to the admin console for the course team when authz is enabled', async () => {
+    const user = userEvent.setup();
+    // FB-TODO(course-outline): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+    mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'http://admin-console.example.com' });
+    mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    renderComponent();
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByRole('link', { name: 'Roles and Permissions' })).toHaveAttribute(
+      'href',
+      `http://admin-console.example.com/authz?scope=${courseId}`,
+    );
+    expect(screen.queryByRole('link', { name: 'Course team' })).not.toBeInTheDocument();
+  });
+
+  it('links to the course team page when authz is enabled but there is no admin console', async () => {
+    const user = userEvent.setup();
+    mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    renderComponent();
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByRole('link', { name: 'Course team' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Roles and Permissions' })).not.toBeInTheDocument();
   });
 
   it('shows the proctored exam settings link for the course if it exists', async () => {
@@ -288,18 +314,18 @@ describe('InfoSidebar component', () => {
 
   it('renders InfoSidebar with section info', async () => {
     const user = userEvent.setup();
-    selectedContainerState = {
+    mockSelectedContainerState = {
       currentId: 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@123',
       sectionId: 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@123',
     };
     const data = {
-      id: selectedContainerState.currentId,
+      id: mockSelectedContainerState.currentId,
       displayName: 'section name',
       category: 'chapter',
       hasChanges: true,
     };
     axiosMock
-      .onGet(getXBlockApiUrl(selectedContainerState.currentId))
+      .onGet(getXBlockApiUrl(mockSelectedContainerState.currentId))
       .reply(200, data);
     renderComponent();
     expect(await screen.findByText('section name')).toBeInTheDocument();
@@ -307,7 +333,7 @@ describe('InfoSidebar component', () => {
     const btn = await screen.findByRole('button', { name: 'Publish Changes (Draft)' });
     expect(btn).toBeInTheDocument();
     await user.click(btn);
-    expect(openPublishModal).toHaveBeenCalledWith({
+    expect(mockOpenPublishModal).toHaveBeenCalledWith({
       value: data,
       sectionId: data.id,
     });
@@ -315,19 +341,19 @@ describe('InfoSidebar component', () => {
 
   it('renders InfoSidebar with subsection info', async () => {
     const user = userEvent.setup();
-    selectedContainerState = {
+    mockSelectedContainerState = {
       currentId: 'block-v1:UNIX+UX1+2025_T3+type@sequential+block@123',
       subsectionId: 'block-v1:UNIX+UX1+2025_T3+type@sequential+block@123',
       sectionId: 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@123',
     };
     const data = {
-      id: selectedContainerState.currentId,
+      id: mockSelectedContainerState.currentId,
       displayName: 'subsection name',
       category: 'sequential',
       hasChanges: true,
     };
     axiosMock
-      .onGet(getXBlockApiUrl(selectedContainerState.currentId))
+      .onGet(getXBlockApiUrl(mockSelectedContainerState.currentId))
       .reply(200, data);
     renderComponent();
     expect(await screen.findByText('subsection name')).toBeInTheDocument();
@@ -335,27 +361,27 @@ describe('InfoSidebar component', () => {
     const btn = await screen.findByRole('button', { name: 'Publish Changes (Draft)' });
     expect(btn).toBeInTheDocument();
     await user.click(btn);
-    expect(openPublishModal).toHaveBeenCalledWith({
+    expect(mockOpenPublishModal).toHaveBeenCalledWith({
       value: data,
-      sectionId: selectedContainerState.sectionId,
+      sectionId: mockSelectedContainerState.sectionId,
     });
   });
 
   it('renders InfoSidebar with unit info', async () => {
     const user = userEvent.setup();
-    selectedContainerState = {
+    mockSelectedContainerState = {
       currentId: 'block-v1:UNIX+UX1+2025_T3+type@vertical+block@123',
       subsectionId: 'block-v1:UNIX+UX1+2025_T3+type@sequential+block@123',
       sectionId: 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@123',
     };
     const data = {
-      id: selectedContainerState.currentId,
+      id: mockSelectedContainerState.currentId,
       displayName: 'unit name',
       category: 'vertical',
       hasChanges: true,
     };
     axiosMock
-      .onGet(getXBlockApiUrl(selectedContainerState.currentId))
+      .onGet(getXBlockApiUrl(mockSelectedContainerState.currentId))
       .reply(200, data);
     renderComponent();
     expect(await screen.findByText('unit name')).toBeInTheDocument();
@@ -365,10 +391,10 @@ describe('InfoSidebar component', () => {
     const btn = await screen.findByRole('button', { name: 'Publish Changes (Draft)' });
     expect(btn).toBeInTheDocument();
     await user.click(btn);
-    expect(openPublishModal).toHaveBeenCalledWith({
+    expect(mockOpenPublishModal).toHaveBeenCalledWith({
       value: data,
-      subsectionId: selectedContainerState.subsectionId,
-      sectionId: selectedContainerState.sectionId,
+      subsectionId: mockSelectedContainerState.subsectionId,
+      sectionId: mockSelectedContainerState.sectionId,
     });
   });
 
@@ -403,7 +429,7 @@ describe('InfoSidebar component', () => {
     /** Renders the sidebar for this level and returns the Taxonomy Alignments section header. */
     const renderTaxonomySection = async () => {
       const user = userEvent.setup();
-      selectedContainerState = containerState;
+      mockSelectedContainerState = containerState;
       axiosMock
         .onGet(getXBlockApiUrl(containerState.currentId))
         .reply(200, {
@@ -510,7 +536,7 @@ describe('InfoSidebar component', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderUnitMenu = async (data: any = unitData) => {
-      selectedContainerState = {
+      mockSelectedContainerState = {
         currentId: unitId,
         subsectionId: seqId,
         sectionId: chId,
@@ -570,7 +596,7 @@ describe('InfoSidebar component', () => {
             }],
           },
         }];
-        selectedContainerState = {
+        mockSelectedContainerState = {
           currentId: unitId,
           subsectionId: seqId,
           sectionId: chId,
@@ -594,8 +620,8 @@ describe('InfoSidebar component', () => {
         const moveUpBtn = await screen.findByText('Move Up');
         await user.click(moveUpBtn);
 
-        expect(previewSections).toHaveBeenCalled();
-        expect(commitUnitReorder).toHaveBeenCalled();
+        expect(mockPreviewSections).toHaveBeenCalled();
+        expect(mockCommitUnitReorder).toHaveBeenCalled();
         expect(mockSetSelectedContainerState).toHaveBeenCalledWith(
           expect.objectContaining({ index: 0, subsectionId: seqId, sectionId: chId }),
         );
@@ -611,8 +637,8 @@ describe('InfoSidebar component', () => {
         const moveDownBtn = await screen.findByText('Move Down');
         await user.click(moveDownBtn);
 
-        expect(previewSections).toHaveBeenCalled();
-        expect(commitUnitReorder).toHaveBeenCalled();
+        expect(mockPreviewSections).toHaveBeenCalled();
+        expect(mockCommitUnitReorder).toHaveBeenCalled();
         expect(mockSetSelectedContainerState).toHaveBeenCalledWith(
           expect.objectContaining({ index: 2, subsectionId: seqId, sectionId: chId }),
         );
@@ -621,7 +647,7 @@ describe('InfoSidebar component', () => {
 
     it('hides Delete and Duplicate when subsection has upstreamRef', async () => {
       const user = userEvent.setup();
-      selectedContainerState = {
+      mockSelectedContainerState = {
         currentId: unitId,
         subsectionId: seqId,
         sectionId: chId,
@@ -655,7 +681,7 @@ describe('InfoSidebar component', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderSubsectionMenu = async (data: any = subsectionData) => {
-      selectedContainerState = {
+      mockSelectedContainerState = {
         currentId: subsectionId,
         subsectionId,
         sectionId: 'block-v1:UNIX+UX1+2025_T3+type@chapter+block@ch1',
@@ -713,7 +739,7 @@ describe('InfoSidebar component', () => {
             ],
           },
         }];
-        selectedContainerState = {
+        mockSelectedContainerState = {
           currentId: subsectionId,
           subsectionId,
           sectionId: chId,
@@ -736,8 +762,8 @@ describe('InfoSidebar component', () => {
         const moveUpBtn = await screen.findByText('Move Up');
         await user.click(moveUpBtn);
 
-        expect(previewSections).toHaveBeenCalled();
-        expect(commitSubsectionReorder).toHaveBeenCalled();
+        expect(mockPreviewSections).toHaveBeenCalled();
+        expect(mockCommitSubsectionReorder).toHaveBeenCalled();
         expect(mockSetSelectedContainerState).toHaveBeenCalledWith(
           expect.objectContaining({ index: 0, sectionId: chId }),
         );
@@ -753,8 +779,8 @@ describe('InfoSidebar component', () => {
         const moveDownBtn = await screen.findByText('Move Down');
         await user.click(moveDownBtn);
 
-        expect(previewSections).toHaveBeenCalled();
-        expect(commitSubsectionReorder).toHaveBeenCalled();
+        expect(mockPreviewSections).toHaveBeenCalled();
+        expect(mockCommitSubsectionReorder).toHaveBeenCalled();
         expect(mockSetSelectedContainerState).toHaveBeenCalledWith(
           expect.objectContaining({ index: 2, sectionId: chId }),
         );
@@ -793,7 +819,7 @@ describe('InfoSidebar component', () => {
           makeMovableSection(sectionId),
           makeMovableSection('sec2'),
         ];
-        selectedContainerState = {
+        mockSelectedContainerState = {
           currentId: sectionId,
           sectionId,
           index: 1,
@@ -807,7 +833,7 @@ describe('InfoSidebar component', () => {
       it('renders Move Up/Down as disabled when index is undefined', async () => {
         const user = userEvent.setup();
         mockSections = [makeMovableSection(sectionId)];
-        selectedContainerState = { currentId: sectionId, sectionId };
+        mockSelectedContainerState = { currentId: sectionId, sectionId };
         axiosMock.onGet(getXBlockApiUrl(sectionId)).reply(200, draggableSectionData);
         renderComponent();
         await screen.findByText(draggableSectionData.displayName);
@@ -829,8 +855,8 @@ describe('InfoSidebar component', () => {
         const moveUpBtn = await screen.findByText('Move Up');
         await user.click(moveUpBtn);
 
-        expect(previewSections).toHaveBeenCalled();
-        expect(commitSectionReorder).toHaveBeenCalled();
+        expect(mockPreviewSections).toHaveBeenCalled();
+        expect(mockCommitSectionReorder).toHaveBeenCalled();
         expect(mockSetSelectedContainerState).toHaveBeenCalledWith(
           expect.objectContaining({ index: 0 }),
         );
@@ -846,8 +872,8 @@ describe('InfoSidebar component', () => {
         const moveDownBtn = await screen.findByText('Move Down');
         await user.click(moveDownBtn);
 
-        expect(previewSections).toHaveBeenCalled();
-        expect(commitSectionReorder).toHaveBeenCalled();
+        expect(mockPreviewSections).toHaveBeenCalled();
+        expect(mockCommitSectionReorder).toHaveBeenCalled();
         expect(mockSetSelectedContainerState).toHaveBeenCalledWith(
           expect.objectContaining({ index: 2 }),
         );

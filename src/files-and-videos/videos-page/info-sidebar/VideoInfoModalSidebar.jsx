@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Stack } from '@openedx/paragon';
 import TranscriptTab from './TranscriptTab';
 import messages from './messages';

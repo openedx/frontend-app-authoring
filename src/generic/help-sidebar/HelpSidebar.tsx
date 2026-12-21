@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import * as permissionHelpers from '@src/authz/permissionHelpers';
@@ -48,6 +48,8 @@ const HelpSidebar = ({
     ...permissionHelpers.getAdvancedSettingsPermissions(courseId),
     ...permissionHelpers.getPagesAndResourcesPermissions(courseId),
   });
+  // With authz, the team is managed in the Admin Console. Without one, as for libraries, in Studio's own team page.
+  const adminConsoleUrl = perms.isAuthzEnabled ? getAdminConsoleScopeUrl(courseId) : null;
 
   return (
     <aside className={classNames('help-sidebar', className)}>
@@ -85,10 +87,10 @@ const HelpSidebar = ({
                     canViewCourseTeam is true both with the AuthZ permission and with the flag off (permissions
                     fall back to true), so isAuthzEnabled picks the destination: Admin Console or legacy Course Team.
                   */
-                  perms.isAuthzEnabled ?
+                  adminConsoleUrl ?
                     (
                       <HelpSidebarLink
-                        pathToPage={getAdminConsoleScopeUrl(courseId)}
+                        pathToPage={adminConsoleUrl}
                         title={intl.formatMessage(messages.sidebarLinkToRolesAndPermissions)}
                         isNewPage
                       />

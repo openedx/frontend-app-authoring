@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   startDateTitle: {
@@ -24,11 +24,6 @@ const messages = defineMessages({
   checklistCompleted: {
     id: 'course-authoring.course-outline.status-bar.checklists.completed',
     defaultMessage: 'completed',
-  },
-  notificationMetadataTitle: {
-    id: 'course-authoring.course-outline.status-bar.notification-metadata',
-    defaultMessage: '{count, plural, one {{count} notification} other {{count} notifications}}',
-    description: 'Metadata notifications text in course outline',
   },
   highlightEmailsButton: {
     id: 'course-authoring.course-outline.status-bar.highlight-emails.button',

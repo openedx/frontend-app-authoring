@@ -1,7 +1,6 @@
 import React from 'react';
 import { Card, Hyperlink, Stack } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getExternalLinkUrl } from '@edx/frontend-platform';
+import { useIntl, getExternalLinkUrl } from '@openedx/frontend-base';
 
 import messages from './messages';
 

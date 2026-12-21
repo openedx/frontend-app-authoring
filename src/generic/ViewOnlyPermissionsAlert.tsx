@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
 import { Lock } from '@openedx/paragon/icons';
 

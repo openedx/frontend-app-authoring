@@ -1,14 +1,12 @@
 import { Alert, Form } from '@openedx/paragon';
-import {
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Field } from 'formik';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
 import { COURSE_BLOCK_NAMES } from '../../constants';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 export type UserPartitionInfo = {
@@ -67,7 +65,7 @@ export const AccessNotRestrictedMessage = ({ isXBlockComponent }: { isXBlockComp
         />
       </p>
       {courseId && (
-        <Link to={`/course/${courseId}/group_configurations`}>
+        <Link to={getAuthoringPath(`/course/${courseId}/group_configurations`)}>
           <FormattedMessage {...messages.manageContentGroupsLink} />
         </Link>
       )}

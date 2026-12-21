@@ -3,13 +3,13 @@ import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature
 import React from 'react';
 import { Helmet } from 'react-helmet';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
-import CourseVideosSlot from '@src/plugin-slots/CourseVideosSlot';
+import CourseVideosSlot from '@src/slots/CourseVideosSlot';
 import { RequestStatus } from '@src/data/constants';
 import Placeholder from '@src/editors/Placeholder';
 import getPageHeadTitle from '@src/generic/utils';
-import EditVideoAlertsSlot from '@src/plugin-slots/EditVideoAlertsSlot';
+import EditVideoAlertsSlot from '@src/slots/EditVideoAlertsSlot';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { EditFileErrors } from '@src/files-and-videos/generic';
@@ -69,9 +69,9 @@ const VideosPageContent = () => {
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_VIDEOS]}
         />
-        <EditVideoAlertsSlot />
+        <EditVideoAlertsSlot courseId={courseId} />
         <h2>{intl.formatMessage(messages.heading)}</h2>
-        <CourseVideosSlot />
+        <CourseVideosSlot courseId={courseId} />
       </Container>
     </>
   );

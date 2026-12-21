@@ -6,11 +6,12 @@ import {
   useQueryClient,
   skipToken,
 } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 
 import * as api from './api';
 
 export const scheduleAndDetailsQueryKeys = {
-  all: ['scheduleAndDetails'],
+  all: authoringKey('scheduleAndDetails'),
   courseDetails: (courseId?: string) => [...scheduleAndDetailsQueryKeys.all, courseId],
 };
 

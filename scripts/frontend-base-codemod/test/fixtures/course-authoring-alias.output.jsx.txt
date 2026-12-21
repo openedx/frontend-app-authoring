@@ -1,0 +1,29 @@
+// fixture: plugins/course-apps/live/Settings.test.jsx
+import '@src/editors/setupEditorTest';
+import { initializeMocks, render } from '@src/testUtils';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
+import Settings from './Settings';
+
+export { GroupTypes } from '@src/data/constants';
+
+jest.mock('@src/utils', () => ({
+  ...jest.requireActual('@src/utils'),
+  useIsMobile: () => false,
+}));
+
+const { useAppSetting } = require('@src/utils');
+
+it('renders', async () => {
+  initializeMocks();
+  // FB-TODO(plugins): use a relative path inside import(): tsc-alias does not rewrite @src there
+  const { default: Lazy } = await import('CourseAuthoring/generic/Loading');
+  const { default: Relative } = await import('./Settings');
+  render(
+    <PagesAndResourcesProvider>
+      <Settings />
+      <Lazy />
+      <Relative />
+    </PagesAndResourcesProvider>,
+  );
+  expect(useAppSetting).toBeDefined();
+});

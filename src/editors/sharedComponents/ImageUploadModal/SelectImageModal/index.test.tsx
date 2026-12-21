@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   fireEvent,
   initializeMocks,
@@ -10,7 +10,7 @@ import { editorRender } from '@src/editors/editorTestRender';
 import { PendingImagesProvider, usePendingImages } from '../PendingImagesContext';
 import SelectImageModal from '.';
 
-const studio = getConfig().STUDIO_BASE_URL;
+const studio = getSiteConfig().cmsBaseUrl;
 const courseId = 'course-v1:Org+COURSE+RUN';
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@b1';
 const assetsUrl = `${studio}/assets/${courseId}/`;

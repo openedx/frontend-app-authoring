@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 
 import { IFRAME_FEATURE_POLICY } from '@src/constants';
 import { useIframeBehavior } from '@src/generic/hooks/useIframeBehavior';
@@ -49,8 +48,8 @@ export const LibraryBlock = ({
   const { iframeRef, setIframeRef } = useIframe();
   const xblockView = view ?? 'student_view';
 
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
-  const lmsBaseUrl = getConfig().LMS_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
+  const lmsBaseUrl = getSiteConfig().lmsBaseUrl;
   const isBlockV1 = isBlockV1Key(usageKey);
 
   const intl = useIntl();

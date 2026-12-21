@@ -5,9 +5,7 @@ import {
   Spinner,
   Toast,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
-
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { useEditorContext } from '@src/editors/EditorContext';
 import { useEditorBlock } from '@src/editors/data/apiHooks';
 
@@ -44,7 +42,7 @@ const TextEditor = ({
   const editorContent = newContent || initialContent;
   let staticRootUrl;
   if (isLibrary) {
-    staticRootUrl = `${getConfig().STUDIO_BASE_URL}/library_assets/blocks/${blockId}/`;
+    staticRootUrl = `${getSiteConfig().cmsBaseUrl}/library_assets/blocks/${blockId}/`;
   }
 
   if (!refReady) { return null; }

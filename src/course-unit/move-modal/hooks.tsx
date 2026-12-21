@@ -7,7 +7,7 @@ import {
 import { useParams } from 'react-router-dom';
 import { useMediaQuery } from 'react-responsive';
 import { breakpoints } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useEventListener } from '../../generic/hooks';
 import { useCourseOutlineInfo, useMoveUnitItem } from '../data/apiHooks';

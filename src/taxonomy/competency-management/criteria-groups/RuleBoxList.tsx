@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Stack } from '@openedx/paragon';
 import { useCompetencyAssociations } from '../CompetencyAssociationsContext';
 import type { EffectiveRule, GradeRulePayload, RuleBox as RuleBoxData } from '../data/types';

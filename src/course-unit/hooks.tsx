@@ -6,7 +6,7 @@ import {
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToggle } from '@openedx/paragon';
-import { camelCaseObject } from '@edx/frontend-platform/utils';
+import { camelCaseObject } from '@openedx/frontend-base';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useUnlinkDownstream } from '@src/generic/unlink-modal';
@@ -31,6 +31,7 @@ import {
   useRefreshCourseUnit,
   useReloadCourseUnit,
 } from './data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import type { XBlockTypes } from './xblock-container-iframe/types';
 
 /**
@@ -119,7 +120,7 @@ export const useCourseUnit = ({
 
   const handleNavigate = (id) => {
     if (sequenceId) {
-      const path = `/course/${courseId}/container/${blockId}/${id}`;
+      const path = getAuthoringPath(`/course/${courseId}/container/${blockId}/${id}`);
       const options = { replace: true };
       if (searchParams.size) {
         navigate({
@@ -205,7 +206,7 @@ export const useCourseUnit = ({
   };
 
   const handleNavigateToTargetUnit = () => {
-    navigate(`/course/${courseId}/container/${movedXBlockParams.targetParentLocator}`);
+    navigate(getAuthoringPath(`/course/${courseId}/container/${movedXBlockParams.targetParentLocator}`));
   };
 
   const receiveMessage = useCallback(({ data }) => {
@@ -213,13 +214,13 @@ export const useCourseUnit = ({
 
     if (type === messageTypes.handleViewXBlockContent) {
       const { usageId } = payload;
-      navigate(`/course/${courseId}/container/${usageId}/${sequenceId}`);
+      navigate(getAuthoringPath(`/course/${courseId}/container/${usageId}/${sequenceId}`));
     }
 
     if (type === messageTypes.handleViewGroupConfigurations) {
       const { usageId } = payload;
       const groupId = usageId.split('#').pop();
-      navigate(`/course/${courseId}/group_configurations#${groupId}`);
+      navigate(getAuthoringPath(`/course/${courseId}/group_configurations#${groupId}`));
     }
 
     if (type === messageTypes.showComponentTemplates) {

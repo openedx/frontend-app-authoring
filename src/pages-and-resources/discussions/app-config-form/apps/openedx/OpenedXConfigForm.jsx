@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Card, Form } from '@openedx/paragon';
 import { Formik } from 'formik';
 import PropTypes from 'prop-types';

@@ -1,3 +1,25 @@
+export const appId = 'org.openedx.frontend.app.authoring';
+
+// Route roles. A parent route's roles are also active on its children.
+export const authoringRole = 'org.openedx.frontend.role.authoring';
+// The Admin Console links back to Studio home by this name.
+export const studioHomeRole = 'org.openedx.frontend.role.courseAuthoring';
+export const studioLibrariesRole = 'org.openedx.frontend.role.studioLibraries';
+export const studioTaxonomiesRole = 'org.openedx.frontend.role.studioTaxonomies';
+export const authoringCourseRole = 'org.openedx.frontend.role.authoringCourse';
+export const authoringLibraryRole = 'org.openedx.frontend.role.authoringLibrary';
+export const authoringTaxonomyRole = 'org.openedx.frontend.role.authoringTaxonomy';
+// Full-page editor routes: rendered without the shell's header and footer.
+export const authoringEditorRole = 'org.openedx.frontend.role.authoringEditor';
+// Routes that legacy Studio loads in iframes: also rendered without header and footer.
+export const authoringEmbedRole = 'org.openedx.frontend.role.authoringEmbed';
+
+// Roles of other apps that Authoring links to.
+export const adminConsoleRole = 'org.openedx.frontend.role.adminConsole';
+export const learningRole = 'org.openedx.frontend.role.learning';
+export const learningCourseRole = 'org.openedx.frontend.role.learningCourse';
+export const logoutRole = 'org.openedx.frontend.role.logout';
+
 export const DATE_FORMAT = 'MM/dd/yyyy';
 export const TIME_FORMAT = 'HH:mm';
 export const DATE_TIME_FORMAT = 'YYYY-MM-DDTHH:mm:ss\\Z';

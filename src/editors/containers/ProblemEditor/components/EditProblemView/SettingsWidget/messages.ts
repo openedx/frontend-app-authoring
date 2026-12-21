@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   settingsWidgetTitle: {
@@ -145,6 +145,11 @@ const messages = defineMessages({
     id: 'authoring.problemeditor.settings.showAnswer.attempts.inputLabel',
     defaultMessage: 'Number of Attempts',
     description: 'Show Answer attempts text input label',
+  },
+  showAnswerDefaultOption: {
+    id: 'authoring.problemeditor.settings.showAnswer.defaultOption',
+    defaultMessage: '{option} (Default)',
+    description: 'The default option in the Show Answer dropdown. {option} is the name of the option, such as "Finished".',
   },
   showAnswerSettingText: {
     id: 'authoring.problemeditor.settings.showAnswer.text',

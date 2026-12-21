@@ -1,7 +1,6 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getDownstreamApiUrl = (downstreamBlockId: string) => (
   `${getApiBaseUrl()}/api/contentstore/v2/downstreams/${downstreamBlockId}`
 );

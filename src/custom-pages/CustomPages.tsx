@@ -7,9 +7,7 @@ import {
   Link,
   Navigate,
 } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
-import { PageWrap } from '@edx/frontend-platform/react';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { PageWrap, useIntl, FormattedMessage } from '@openedx/frontend-base';
 import {
   ActionRow,
   Breadcrumb,
@@ -33,6 +31,7 @@ import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 import { getPagePath } from '@src/utils';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
+import { getAuthoringConfig } from '@src/config';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import {
@@ -44,9 +43,10 @@ import {
   useUpdateCustomPageVisibility,
 } from './data/apiHooks';
 import type { CustomPage } from './data/api';
-import previewLmsStaticPages from './data/images/previewLmsStaticPages.png';
+import previewLmsStaticPages from './data/assets/previewLmsStaticPages.png';
 import CustomPageCard from './CustomPageCard';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import EditModal from './EditModal';
 
 interface CustomPageEditorRouteProps {
@@ -63,7 +63,7 @@ const CustomPageEditorRoute = ({
   onClose,
 }: CustomPageEditorRouteProps) => {
   if (!isEditable) {
-    return <Navigate to={`/course/${courseId}/custom-pages`} replace />;
+    return <Navigate to={getAuthoringPath(`/course/${courseId}/custom-pages`)} replace />;
   }
   if (!pageId) {
     return null;
@@ -88,8 +88,10 @@ const CustomPages = () => {
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
   const isEditable = !isLoadingUserPermissions && canManagePagesAndResources;
 
-  const config = getConfig();
-  const learningCourseURL = `${config.LEARNING_BASE_URL}/course/${courseId}`;
+  // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
+  const learningBaseUrl = getAuthoringConfig().LEARNING_BASE_URL;
+  // No "View live" button without it.
+  const learningCourseURL = learningBaseUrl ? `${learningBaseUrl}/course/${courseId}` : null;
 
   const { data: pages, isLoading, error, isError } = useCustomPages(courseId);
   const addPageMutation = useAddCustomPage(courseId);
@@ -116,7 +118,7 @@ const CustomPages = () => {
   };
 
   const handleEditClose = () => (content: any) => {
-    navigate(`/course/${courseId}/custom-pages`);
+    navigate(getAuthoringPath(`/course/${courseId}/custom-pages`));
     if (!content?.metadata) {
       setCurrentPage(undefined);
       return;
@@ -160,7 +162,7 @@ const CustomPages = () => {
           links={[
             {
               label: intl.formatMessage(messages.contentBreadcrumbLabel),
-              to: `/course/${courseId}`,
+              to: getAuthoringPath(`/course/${courseId}`),
             },
             {
               label: intl.formatMessage(messages.pagesAndResourcesBreadcrumbLabel),
@@ -183,17 +185,19 @@ const CustomPages = () => {
             <FormattedMessage {...messages.addPageHeaderLabel} />
           </Button>
         )}
-        <Hyperlink
-          destination={learningCourseURL}
-          target="_blank"
-          rel="noopener noreferrer"
-          showLaunchIcon={false}
-          data-testid="header-view-live-button"
-        >
-          <Button>
-            <FormattedMessage {...messages.viewLiveLabel} />
-          </Button>
-        </Hyperlink>
+        {learningCourseURL && (
+          <Hyperlink
+            destination={learningCourseURL}
+            target="_blank"
+            rel="noopener noreferrer"
+            showLaunchIcon={false}
+            data-testid="header-view-live-button"
+          >
+            <Button>
+              <FormattedMessage {...messages.viewLiveLabel} />
+            </Button>
+          </Hyperlink>
+        )}
       </ActionRow>
       {!isEditable && <ViewOnlyPermissionsAlert className="mt-3 mb-0" />}
       <hr />

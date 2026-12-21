@@ -1,0 +1,75 @@
+@use "@openedx/paragon/styles/css/core/custom-media-breakpoints.css";
+@use "./assets/scss/variables";
+@use "./assets/scss/form";
+@use "./assets/scss/utilities";
+@use "./assets/scss/animations";
+@use "./pages-and-resources/discussions/app-list/AppList";
+@use "./advanced-settings/scss/AdvancedSettings";
+@use "./grading-settings/scss/GradingSettings";
+@use "./studio-home/scss/StudioHome";
+@use "./generic/styles";
+@use "./schedule-and-details/ScheduleAndDetails";
+@use "./course-team/CourseTeam";
+@use "./course-updates/CourseUpdates";
+@use "./export-page/CourseExportPage";
+@use "./import-page/CourseImportPage";
+@use "./taxonomy";
+@use "./library-authoring";
+@use "./files-and-videos";
+@use "./content-tags-drawer";
+@use "./course-outline/CourseOutline";
+@use "./course-unit/CourseUnit";
+@use "./course-checklist/CourseChecklist";
+@use "./textbooks/Textbooks";
+@use "./content-tags-drawer/ContentTagsDropDownSelector";
+@use "./content-tags-drawer/ContentTagsCollapsible";
+@use "./search-modal";
+@use "./search-manager";
+@use "./certificates/scss/Certificates";
+@use "./group-configurations/GroupConfigurations";
+@use "./optimizer-page/scan-results/ScanResults";
+@use "./legacy-libraries-migration";
+@use "./container-comparison";
+
+// To apply the glow effect to the selected Section/Subsection, in the Course Outline
+div.row:has(> div > div.highlight) {
+  animation: 5s glow;
+  animation-timing-function: cubic-bezier(1, 0, .72, .04);
+}
+
+// To apply selection style to selected Section/Subsecion/Units, in the Course Outline
+div.row:has(> div > div.outline-card-selected) {
+  box-shadow: 0 0 3px 3px var(--pgn-color-primary-500) !important;
+}
+
+// To apply the glow effect to the selected xblock, in the Unit Outline
+div.xblock-highlight {
+  animation: 5s glow;
+  animation-timing-function: cubic-bezier(1, 0, .72, .04);
+}
+
+@keyframes glow {
+  0% {
+    box-shadow: 0 0 5px 5px var(--pgn-color-primary-500);
+  }
+
+  100% {
+    box-shadow: unset;
+  }
+}
+
+body {
+  background-color: var(--pgn-color-light-200);
+
+  .editor-page {
+    background-color: var(--pgn-color-light-100);
+  }
+}
+
+mark {
+  padding: 0;
+}
+
+.border-left-purple {
+  border-left: 3px solid #5E35B1 !important;
+}

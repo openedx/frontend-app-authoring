@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 import {
   type CustomPage,
   getCustomPages,
@@ -9,7 +10,7 @@ import {
 } from './api';
 
 export const customPagesQueryKeys = {
-  all: ['customPages'] as const,
+  all: authoringKey('customPages'),
   list: (courseId: string) => [...customPagesQueryKeys.all, courseId] as const,
 };
 

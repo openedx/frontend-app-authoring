@@ -12,7 +12,7 @@ import {
   ChevronRight,
   Delete,
 } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import { ContainerType, getBlockType } from '@src/generic/key-utils';
 import ErrorAlert from '@src/generic/alert-error';

@@ -1,29 +1,19 @@
 import React from 'react';
-import {
-  Outlet,
-  Route,
-  Routes,
-  useParams,
-} from 'react-router-dom';
+import { Outlet, useParams } from 'react-router-dom';
 
-import LibraryAuthoringPage from './LibraryAuthoringPage';
-import { LibraryBackupPage } from './backup-restore';
-import LibraryCollectionPage from './collections/LibraryCollectionPage';
 import { LibraryProvider } from './common/context/LibraryContext';
 import { SidebarProvider } from './common/context/SidebarContext';
 import { ComponentPicker } from './component-picker';
 import { ComponentEditorModal } from './components/ComponentEditorModal';
 import { CreateCollectionModal } from './create-collection';
 import { CreateContainerModal } from './create-container';
-import { CourseImportHomePage } from './import-course';
-import { ROUTES } from './routes';
-import { LibrarySectionPage, LibrarySubsectionPage } from './section-subsections';
-import { LibraryUnitPage } from './units';
 import { LibraryTeamModal } from './library-team';
-import { ImportStepperPage } from './import-course/stepper/ImportStepperPage';
-import { ImportDetailsPage } from './import-course/ImportDetailsPage';
 
-const LibraryLayoutWrapper: React.FC<React.PropsWithChildren> = ({ children }) => {
+/**
+ * The layout route of `library/:libraryId`: the library's context and its global modals around every library page.
+ * The pages are its child routes, in `src/routes.tsx`.
+ */
+const LibraryLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
   const {
     libraryId,
     collectionId,
@@ -59,58 +49,5 @@ const LibraryLayoutWrapper: React.FC<React.PropsWithChildren> = ({ children }) =
     </LibraryProvider>
   );
 };
-
-const LibraryLayout = () => (
-  <Routes>
-    <Route element={<LibraryLayoutWrapper />}>
-      {[
-        ROUTES.HOME,
-        ROUTES.COMPONENTS,
-        ROUTES.COLLECTIONS,
-        ROUTES.UNITS,
-        ROUTES.SECTIONS,
-        ROUTES.SUBSECTIONS,
-      ].map((route) => (
-        <Route
-          key={route}
-          path={route}
-          Component={LibraryAuthoringPage}
-        />
-      ))}
-      <Route
-        path={ROUTES.COLLECTION}
-        Component={LibraryCollectionPage}
-      />
-      <Route
-        path={ROUTES.SECTION}
-        Component={LibrarySectionPage}
-      />
-      <Route
-        path={ROUTES.SUBSECTION}
-        Component={LibrarySubsectionPage}
-      />
-      <Route
-        path={ROUTES.UNIT}
-        Component={LibraryUnitPage}
-      />
-      <Route
-        path={ROUTES.BACKUP}
-        Component={LibraryBackupPage}
-      />
-      <Route
-        path={ROUTES.IMPORT}
-        Component={CourseImportHomePage}
-      />
-      <Route
-        path={ROUTES.IMPORT_COURSE}
-        Component={ImportStepperPage}
-      />
-      <Route
-        path={ROUTES.IMPORT_COURSE_DETAILS}
-        Component={ImportDetailsPage}
-      />
-    </Route>
-  </Routes>
-);
 
 export default LibraryLayout;

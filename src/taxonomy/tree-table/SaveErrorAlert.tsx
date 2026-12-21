@@ -4,7 +4,7 @@ import {
 } from '@openedx/paragon';
 
 import { Info } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 // @ts-ignore
 import './TableView.scss';
 import messages from './messages';

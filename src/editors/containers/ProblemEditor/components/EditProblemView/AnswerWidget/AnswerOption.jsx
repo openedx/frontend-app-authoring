@@ -7,8 +7,7 @@ import {
   Form,
 } from '@openedx/paragon';
 import { FeedbackOutline, DeleteOutline } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { useEditorContext } from '@src/editors/EditorContext';
 import { usePickableImages } from '@src/editors/sharedComponents/ImageUploadModal/usePickableImages';
 import messages from './messages';
@@ -51,7 +50,7 @@ const AnswerOption = ({
   const { data = { isValid: true }, mutate } = useValidateInputBlock();
 
   const staticRootUrl = isLibrary
-    ? `${getConfig().STUDIO_BASE_URL}/library_assets/blocks/${blockId}/`
+    ? `${getSiteConfig().cmsBaseUrl}/library_assets/blocks/${blockId}/`
     : undefined;
 
   const validateAnswerRange = (value) => {

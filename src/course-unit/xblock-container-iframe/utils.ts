@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { AccessManagedXBlockDataTypes } from '@src/data/types';
 
 import { COURSE_BLOCK_NAMES } from '../../constants';
@@ -25,7 +25,7 @@ export const formatAccessManagedXBlockData = (
  *
  * @returns {string} - The generated iframe URL.
  */
-export const getIframeUrl = (blockId: string): string => `${getConfig().STUDIO_BASE_URL}/container_embed/${blockId}`;
+export const getIframeUrl = (blockId: string): string => `${getSiteConfig().cmsBaseUrl}/container_embed/${blockId}`;
 
 /**
  * Generates the legacy edit modal URL for the given block ID.
@@ -36,4 +36,4 @@ export const getIframeUrl = (blockId: string): string => `${getConfig().STUDIO_B
  */
 export const getLegacyEditModalUrl = (
   blockId: string | null,
-): string => (blockId ? `${getConfig().STUDIO_BASE_URL}/xblock/${blockId}/action/edit` : '');
+): string => (blockId ? `${getSiteConfig().cmsBaseUrl}/xblock/${blockId}/action/edit` : '');

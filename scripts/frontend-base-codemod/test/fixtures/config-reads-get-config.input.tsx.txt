@@ -1,0 +1,34 @@
+// fixture: src/studio-home/Links.tsx
+import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@edx/frontend-platform/i18n';
+import messages from './messages';
+
+export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const lms = getConfig()?.LMS_BASE_URL;
+const site = getConfig()['SITE_NAME'];
+const { STUDIO_BASE_URL, LOGIN_URL: login } = getConfig();
+const { ENABLE_CHECKLIST_QUALITY } = getConfig();
+const { SUPPORT_URL, LMS_BASE_URL } = getConfig();
+const slots = getConfig()?.pluginSlots?.additional_course_plugin;
+
+export const Links = () => {
+  const intl = useIntl();
+  const enabled = getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true';
+  const config = getConfig();
+  if (!enabled) {
+    return null;
+  }
+  return (
+    <ul>
+      <li>
+        <a href={`${getConfig().ADMIN_CONSOLE_URL}/authz`}>{intl.formatMessage(messages.admin)}</a>
+      </li>
+      <li>
+        <a href={`${getConfig().PUBLIC_PATH}library`}>{getConfig().FAVICON_URL}</a>
+      </li>
+      <li>{getConfig().SOMETHING_NEW}</li>
+      <li>{config.LEARNING_BASE_URL}</li>
+      <li>{lms}{site}{STUDIO_BASE_URL}{login}{ENABLE_CHECKLIST_QUALITY}{SUPPORT_URL}{LMS_BASE_URL}{slots}</li>
+    </ul>
+  );
+};

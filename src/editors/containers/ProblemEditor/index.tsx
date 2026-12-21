@@ -1,6 +1,6 @@
 import React from 'react';
 import { Spinner } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import { useEditorContext } from '@src/editors/EditorContext';
 import { useBlockAncestors, useEditorBlock, useProblemDefaultSettings } from '@src/editors/data/apiHooks';

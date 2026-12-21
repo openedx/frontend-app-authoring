@@ -3,6 +3,8 @@
   "categories": {
     "correctness": "warn"
   },
+  // The codemod has its own package and dependencies, which a plain `npm ci` at the root does not install.
+  "ignorePatterns": ["scripts/frontend-base-codemod/**"],
   "plugins": [
     "react",
     "typescript",
@@ -44,8 +46,5 @@
     // It's OK to use `expect()` in `beforeEach()` - it does properly assert. However, it seems we can't configure that
     // so for now this whole rule is disabled.
     "jest/no-standalone-expect": ["off"]
-  },
-  "ignorePatterns": [
-    "webpack.dev-tutor.config.js"
-  ]
+  }
 }

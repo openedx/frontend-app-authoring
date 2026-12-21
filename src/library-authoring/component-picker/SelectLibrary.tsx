@@ -1,4 +1,4 @@
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import {
   Alert,
   Card,

@@ -1,0 +1,41 @@
+// fixture: src/editors/containers/GamesEditor/index.test.jsx
+import { render } from '@testing-library/react';
+import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import GamesEditor from '.';
+
+const mockLogError = jest.fn();
+
+jest.mock('@edx/frontend-platform/analytics', () => ({
+  ...jest.requireActual('@edx/frontend-platform/analytics'),
+  sendTrackEvent: jest.fn(),
+}));
+
+jest.mock('./data/api', () => ({
+  getSettings: jest.fn(),
+}));
+
+// Errors are only counted.
+jest.mock('@edx/frontend-platform/logging', () => ({
+  logError: (...args) => mockLogError(...args),
+}));
+
+jest.mock('@edx/frontend-platform/i18n', () => {
+  return {
+    __esmodule: true,
+    ...jest.requireActual('@edx/frontend-platform/i18n'),
+    // A stub that renders the default message.
+    useIntl: () => ({
+      formatMessage: (message) => message.defaultMessage,
+    }),
+  };
+});
+
+jest.mock('@edx/frontend-platform/react', () => ({
+  AppProvider: ({ children }) => children,
+}));
+
+it('tracks', () => {
+  render(<GamesEditor />);
+  expect(sendTrackEvent).toHaveBeenCalled();
+  expect(jest.requireActual('@edx/frontend-platform/logging').logInfo).toBeDefined();
+});

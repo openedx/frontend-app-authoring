@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import getPageHeadTitle from '@src/generic/utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';

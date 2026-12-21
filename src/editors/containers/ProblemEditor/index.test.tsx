@@ -1,4 +1,3 @@
-import React from 'react';
 import type MockAdapter from 'axios-mock-adapter';
 import { focusManager, type QueryClient } from '@tanstack/react-query';
 import {
@@ -8,23 +7,24 @@ import {
   waitFor,
 } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
-import { useBlockTitle } from '@src/editors/data/apiHooks';
 import * as urls from '@src/editors/data/services/cms/urls';
 import { ProblemTypes } from '@src/editors/data/constants/problem';
 
 import ProblemEditor from './index';
-import { useProblemState } from './ProblemStateContext';
 import messages from './messages';
 import { advancedProblemOlX, blankProblemOLX } from './data/mockData/olxTestData';
 
 // How many times the type selection was mounted: more than once means the form started over.
 const mockMounts = { selectType: 0 };
 
-// Mock child components for easy selection, showing the bits of state the editor seeded
+// Mock child components for easy selection, showing the bits of state the editor seeded.
+// A jest.mock factory cannot reach the file's imports, so it requires what it needs.
 jest.mock('./components/SelectTypeModal', () =>
   function MockSelectTypeModal(props: any) {
+    const { useProblemState } = jest.requireActual('./ProblemStateContext');
+    const { useEffect } = jest.requireActual('react');
     const { state } = useProblemState();
-    React.useEffect(() => {
+    useEffect(() => {
       mockMounts.selectType += 1;
     }, []);
     return (
@@ -36,6 +36,8 @@ jest.mock('./components/SelectTypeModal', () =>
   });
 jest.mock('./components/EditProblemView', () =>
   function MockEditProblemView(props: any) {
+    const { useProblemState } = jest.requireActual('./ProblemStateContext');
+    const { useBlockTitle } = jest.requireActual('@src/editors/data/apiHooks');
     const { state } = useProblemState();
     const title = useBlockTitle();
     return (

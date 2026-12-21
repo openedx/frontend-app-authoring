@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import VideoSelectorPage from '../editors/VideoSelectorPage';
+import VideoSelectorPage from '@src/editors/VideoSelectorPage';
 
 const VideoSelectorContainer = () => {
   const { blockId } = useParams();
