@@ -26,7 +26,9 @@ const EditModal = ({
       courseId={courseId}
       blockType="html"
       blockId={pageId}
-      returnFunction={onClose}
+      // `onClose` returns the function to call with the save's result, or with nothing on cancel.
+      onCancel={() => onClose()(undefined)}
+      onSave={(result) => onClose()(result)}
     />
   </div>
 );

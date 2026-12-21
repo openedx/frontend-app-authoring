@@ -15,7 +15,7 @@ import { ToastContext } from '@src/generic/toast-context';
 
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { useClipboard } from '@src/generic/clipboard';
-import { blockTypes, editorsNeedingExistingBlock } from '@src/editors/data/constants/app';
+import { useXBlockEditors } from '@src/slots/XBlockEditorSlot/useXBlockEditors';
 import { ContainerType } from '@src/generic/key-utils';
 import {
   useCreateLibraryBlock,
@@ -324,6 +324,7 @@ const AddContent = () => {
   const createBlockMutation = useCreateLibraryBlock();
   const pasteClipboardMutation = useLibraryPasteClipboard();
   const { showToast } = useContext(ToastContext);
+  const { hasBuiltInEditor, needsExistingBlock } = useXBlockEditors();
   const {
     showPasteUnit,
     showPasteSubsection,
@@ -460,8 +461,7 @@ const AddContent = () => {
   };
 
   const onCreateBlock = (blockType: string) => {
-    const suportedEditorTypes = Object.values(blockTypes);
-    const editorCreatesOnSave = suportedEditorTypes.includes(blockType) && !editorsNeedingExistingBlock.has(blockType);
+    const editorCreatesOnSave = hasBuiltInEditor(blockType) && !needsExistingBlock(blockType);
     if (editorCreatesOnSave) {
       // linkComponent on editor close.
       openComponentEditor?.('', (data) => data && linkComponent(data.id), blockType);
@@ -472,7 +472,7 @@ const AddContent = () => {
         definitionId: `${uuid4()}`,
       }).then((data) => {
         linkComponent(data.id);
-        if (editorsNeedingExistingBlock.has(blockType)) {
+        if (needsExistingBlock(blockType)) {
           // The block exists now, so its editor can open on it.
           openComponentEditor?.(data.id);
         } else {

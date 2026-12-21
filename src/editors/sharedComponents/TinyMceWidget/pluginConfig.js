@@ -17,8 +17,12 @@ const hasSiteHeader = () => {
 
 /**
  * Operators who have licensed TinyMCE premium plugins (e.g. "a11ychecker" or "powerpaste") can load them by setting
- * `TINYMCE_EXTERNAL_PLUGINS` (plugin name -> plugin script URL) in `env.config.jsx`, along with `TINYMCE_LICENSE_KEY`.
- * Any options those plugins need can be passed via `TINYMCE_PLUGIN_OPTIONS`.
+ * `TINYMCE_EXTERNAL_PLUGINS` (plugin name -> plugin script URL) in Authoring's app config, along with
+ * `TINYMCE_LICENSE_KEY`. Any options those plugins need can be passed via `TINYMCE_PLUGIN_OPTIONS`.
+ *
+ * A plugin's URL should be absolute. TinyMCE loads one that starts with a slash from the site's origin, and resolves
+ * any other relative URL against its own base URL, which in a bundle comes from the page's address or the script that
+ * loaded TinyMCE, and so changes with the route and the site.
  */
 export const getExternalPluginConfig = () => {
   const externalPlugins = getAuthoringConfig().TINYMCE_EXTERNAL_PLUGINS || {};

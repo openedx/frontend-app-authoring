@@ -80,6 +80,7 @@ import { unitSidebarApp } from '@src/widgets/UnitSidebar';
 import '@src/widgets/UnitSidebar/sidebarPages';
 // So is the library picker the add sidebar shows.
 import '@src/library-authoring/component-picker/ComponentPicker';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
 
 let axiosMock;
 let queryClient;
@@ -152,6 +153,7 @@ const RootWrapper = () => (
 describe('<CourseUnit />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    addXBlockEditorApps();
     // Most tests here cover the legacy unit page. Before config was reset between tests, they
     // inherited this value from the first test; the tests of the new design set it themselves.
     mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: false });

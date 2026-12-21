@@ -127,7 +127,15 @@ const ImageSettingsModalBase = ({
   );
 };
 
-export const ImageSettingsModalForm = ({
+/**
+ * The image settings form, and the modal it renders: the default content of the image settings modal slot.
+ *
+ * A widget that replaces it renders it with the props the slot gives, changed as needed. `T` is the form's values,
+ * for a replacement that adds fields of its own. The text editor writes the submitted values as the image tag's
+ * attributes: `width`, `height`, `altText` as `alt`, `classList` as `class`, and any other value under its own name.
+ * `isLocked` and `isDecorative` are the form's own.
+ */
+export const ImageSettingsModalForm = <T extends ImageConfig = ImageConfig>({
   isOpen,
   close,
   returnToSelection,
@@ -138,7 +146,7 @@ export const ImageSettingsModalForm = ({
   validationSchema,
   handleSubmit,
   processValues,
-}: ImageSettingsModalFormProps) => (
+}: ImageSettingsModalFormProps<T>) => (
   <Formik
     initialValues={initialValues}
     validationSchema={validationSchema}

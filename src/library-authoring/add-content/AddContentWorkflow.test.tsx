@@ -11,7 +11,7 @@ import {
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import mockResult from '../__mocks__/library-search.json';
 import editorCmsApi from '@src/editors/data/services/cms/api';
-import * as textEditorHooks from '@src/editors/containers/TextEditor/hooks';
+import * as textEditorHooks from '@src/widgets/TextEditor/editor/hooks';
 import {
   mockContentLibrary,
   mockCreateLibraryBlock,
@@ -21,6 +21,11 @@ import { mockClipboardEmpty } from '@src/generic/data/api.mock';
 import { mockContentSearchConfig, mockSearchResult } from '@src/search-manager/data/api.mock';
 import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
 import { renderLibraryRoutes } from '../testUtils';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
+// The editors the editor apps load lazily, loaded up front.
+import '@src/widgets/TextEditor/editor';
+import '@src/widgets/ProblemEditor/editor';
+import '@src/widgets/VideoEditor/editor';
 
 mockContentSearchConfig.applyMock();
 mockClipboardEmpty.applyMock();
@@ -43,6 +48,7 @@ const renderComponentsTab = () => renderLibraryRoutes(`/library/${libraryId}/com
 describe('AddContentWorkflow test', () => {
   beforeEach(async () => {
     const { axiosMock } = initializeMocks();
+    addXBlockEditorApps();
     axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
   });
 

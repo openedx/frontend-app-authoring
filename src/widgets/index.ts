@@ -3,8 +3,14 @@
 // Every widget's index holds only light modules, since a site without tree shaking loads all of them through this file.
 
 export * from './CourseBar';
+export * from './GamesEditor';
 export * from './LibraryBar';
 export * from './OutlineSidebar';
+export * from './PdfEditor';
+export * from './ProblemEditor';
 export * from './StudioFooter';
 export * from './StudioHeader';
+export * from './TextEditor';
 export * from './UnitSidebar';
+export * from './VideoEditor';
+export * from './VideoUploadEditor';

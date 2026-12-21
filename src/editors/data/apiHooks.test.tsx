@@ -1,4 +1,3 @@
-import { getSiteConfig } from '@openedx/frontend-base';
 import { focusManager, type QueryClient } from '@tanstack/react-query';
 import type MockAdapter from 'axios-mock-adapter';
 import { act, initializeMocks, renderHook, waitFor } from '@src/testUtils';
@@ -16,27 +15,21 @@ import {
   useBlockTitle,
   useCourseDetails,
   useCreateBlock,
-  useDeleteTranscript,
   useEditorBlock,
   useEditorImages,
   useHandlerUrl,
-  useImportTranscript,
   useIsEditorInitialized,
   useProblemDefaultSettings,
   useReturnUrl,
   useSaveBlock,
   useStudioView,
   useTranscriptImportCheck,
-  useUpdateTranscriptLanguage,
   useUploadAsset,
-  useUploadThumbnail,
-  useUploadTranscript,
   useUploadVideo,
   useVideoFeatures,
   useVideos,
 } from './apiHooks';
 
-const studioBaseUrl = () => getSiteConfig().cmsBaseUrl;
 const courseId = 'course-v1:Org+TS100+24';
 const courseBlockId = 'block-v1:Org+TS100+24+type@html+block@123';
 const libraryId = 'lib:Org:lib1';
@@ -90,7 +83,7 @@ describe('editor apiHooks', () => {
       await waitFor(() => expect(result.current.initialized).toBe(true));
       expect(result.current.block.data).toEqual(blockFields);
       expect(result.current.ancestors.data).toEqual(ancestors);
-      expect(result.current.returnUrl).toEqual(`${studioBaseUrl()}/container/${unitId}#${courseBlockId}`);
+      expect(result.current.returnUrl).toEqual(`/course/${courseId}/container/${unitId}#${courseBlockId}`);
     });
 
     it('loads a library block, without ancestors', async () => {
@@ -479,101 +472,16 @@ describe('editor apiHooks', () => {
 
   describe('video mutations', () => {
     const videoId = 'video-1';
-    const transcriptUrl = urls.videoTranscripts({ blockId: courseBlockId });
-    const libraryHandlerUrl = urls.boundHandlerUrl({
-      blockId: libraryBlockId,
-      handlerName: 'studio_transcript',
-    });
 
-    it('uploads a thumbnail and resolves to its absolute url', async () => {
-      const thumbnailUrl = urls.thumbnailUpload({ learningContextId: courseId, videoId });
-      axiosMock.onPost(thumbnailUrl).replyOnce(200, { image_url: '/thumb.png' });
-      axiosMock.onPost(thumbnailUrl).replyOnce(200, { image_url: 'https://cdn/thumb.png' });
-      const { result } = renderEditorHook(() => useUploadThumbnail());
-      const thumbnail = new File(['x'], 'thumb.png');
-      let url;
-      await act(async () => {
-        url = await result.current.mutateAsync({ thumbnail, videoId });
-      });
-      expect(url).toEqual(`${studioBaseUrl()}/thumb.png`);
-      await act(async () => {
-        url = await result.current.mutateAsync({ thumbnail, videoId });
-      });
-      expect(url).toEqual('https://cdn/thumb.png');
-    });
-
-    it('uploads, deletes and renames course transcripts', async () => {
-      axiosMock.onPost(transcriptUrl).reply(200, { edx_video_id: videoId });
-      axiosMock.onDelete(transcriptUrl).reply(200, {});
-      axiosMock.onGet(`${transcriptUrl}?language_code=en`).reply(200, 'subtitles');
-      const { result } = renderEditorHook(() => ({
-        upload: useUploadTranscript(),
-        remove: useDeleteTranscript(),
-        rename: useUpdateTranscriptLanguage(),
-      }));
-      const transcript = new File(['x'], 'en.srt');
-
-      let uploaded;
-      await act(async () => {
-        uploaded = await result.current.upload.mutateAsync({ transcript, videoId, language: 'en' });
-      });
-      expect(uploaded).toEqual({ edx_video_id: videoId });
-
-      await act(() => result.current.remove.mutateAsync({ videoId, language: 'en' }));
-      expect(axiosMock.history.delete.length).toEqual(1);
-
-      await act(() =>
-        result.current.rename.mutateAsync({ videoId, languageBeforeChange: 'en', newLanguageCode: 'fr' })
-      );
-      const renameBody = axiosMock.history.post[1].data as FormData;
-      expect(renameBody.get('language_code')).toEqual('en');
-      expect(renameBody.get('new_language_code')).toEqual('fr');
-      expect((renameBody.get('file') as File).name).toEqual(`${videoId}_fr.srt`);
-    });
-
-    it('sends library transcript requests to the handler url the server issues', async () => {
-      axiosMock.onGet(libraryHandlerUrl).reply(200, { handler_url: 'http://handler/' });
-      axiosMock.onPost('http://handler/translation').reply(200, { edx_video_id: videoId });
-      axiosMock.onDelete('http://handler/translation').reply(200, {});
-      axiosMock.onGet('http://handler/translation?language_code=en').reply(200, 'subtitles');
-      const { result } = renderEditorHook(() => ({
-        upload: useUploadTranscript(),
-        remove: useDeleteTranscript(),
-        rename: useUpdateTranscriptLanguage(),
-      }), library);
-      const transcript = new File(['x'], 'en.srt');
-
-      await act(() => result.current.upload.mutateAsync({ transcript, videoId, language: 'en' }));
-      await act(() => result.current.remove.mutateAsync({ videoId, language: 'en' }));
-      await act(() =>
-        result.current.rename.mutateAsync({ videoId, languageBeforeChange: 'en', newLanguageCode: 'fr' })
-      );
-
-      expect(axiosMock.history.post.map((r) => r.url)).toEqual([
-        'http://handler/translation',
-        'http://handler/translation',
-      ]);
-      expect(axiosMock.history.delete.map((r) => r.url)).toEqual(['http://handler/translation']);
-      expect((axiosMock.history.post[1].data as FormData).get('new_language_code')).toEqual('fr');
-    });
-
-    it('checks for and imports YouTube transcripts', async () => {
+    it('checks for YouTube transcripts to import', async () => {
       axiosMock.onGet(/\/transcripts\/check/).reply(200, { command: 'import' });
-      axiosMock.onGet(/\/transcripts\/replace/).reply(200, { edx_video_id: videoId });
       const { result } = renderEditorHook(() => ({
         check: useTranscriptImportCheck(videoId, 'yt123'),
         noCheck: useTranscriptImportCheck(videoId, null),
-        importTranscript: useImportTranscript(),
       }));
       await waitFor(() => expect(result.current.check.data).toEqual({ command: 'import' }));
       expect(result.current.noCheck.fetchStatus).toEqual('idle');
       expect(axiosMock.history.get[0].url).toContain(encodeURIComponent('"video":"yt123"'));
-
-      let imported;
-      await act(async () => {
-        imported = await result.current.importTranscript.mutateAsync({ youTubeId: 'yt123' });
-      });
-      expect(imported).toEqual({ edx_video_id: videoId });
     });
 
     it('registers video uploads and refreshes the video list', async () => {

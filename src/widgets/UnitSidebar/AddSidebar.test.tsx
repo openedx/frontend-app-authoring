@@ -1,8 +1,16 @@
+import userEvent from '@testing-library/user-event';
+import { WidgetOperationTypes } from '@openedx/frontend-base';
 import {
+  addSlotOperations,
   initializeMocks,
   render,
   screen,
 } from '@src/testUtils';
+import { xblockEditorSlotId } from '@src/slots/XBlockEditorSlot/slotId';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
+import { problemEditorWidgetId } from '@src/widgets/ProblemEditor';
+import { textEditorWidgetId } from '@src/widgets/TextEditor';
+import { videoEditorWidgetId } from '@src/widgets/VideoEditor';
 import { cloneDeep } from 'lodash';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
@@ -39,8 +47,9 @@ jest.mock('@src/generic/hooks/context/hooks', () => ({
   }),
 }));
 
+const mockHandleCreateXBlock = jest.fn();
 jest.mock('@src/course-unit/hooks', () => ({
-  useHandleCreateNewCourseXBlock: () => () => jest.fn(),
+  useHandleCreateNewCourseXBlock: () => mockHandleCreateXBlock,
 }));
 
 const courseId = '123';
@@ -127,6 +136,52 @@ describe('AddSidebar - Add New Content', () => {
 
     // Should NOT render itembank
     expect(screen.queryByRole('button', { name: /^Problem Bank$/i })).not.toBeInTheDocument();
+  });
+
+  describe('adding a block with an editor', () => {
+    const addBlock = async (type: string) => {
+      const user = userEvent.setup();
+      await renderComponent();
+      switch (type) {
+        case 'html':
+          await user.click(await screen.findByRole('button', { name: /^Text$/i }));
+          await user.click(await screen.findByText('Raw HTML'));
+          break;
+        case 'problem':
+          await user.click(await screen.findByRole('button', { name: /^Problem$/i }));
+          await user.click(await screen.findByText('Single select'));
+          break;
+        default:
+          await user.click(await screen.findByRole('button', { name: /^Video$/i }));
+      }
+    };
+
+    beforeEach(() => {
+      mockHandleCreateXBlock.mockReset();
+      addXBlockEditorApps();
+    });
+
+    it.each(['html', 'problem', 'video'])('creates a %s block, then opens its editor', async (type) => {
+      await addBlock(type);
+
+      expect(mockHandleCreateXBlock).toHaveBeenCalledWith(
+        expect.objectContaining({ type, parentLocator: blockId }),
+        expect.any(Function),
+      );
+    });
+
+    it.each([
+      ['html', textEditorWidgetId],
+      ['problem', problemEditorWidgetId],
+      ['video', videoEditorWidgetId],
+    ])('only creates a %s block, on a site that removed its editor', async (type, widgetId) => {
+      addSlotOperations([{ slotId: xblockEditorSlotId, op: WidgetOperationTypes.REMOVE, relatedId: widgetId }]);
+
+      await addBlock(type);
+
+      expect(mockHandleCreateXBlock).toHaveBeenCalledTimes(1);
+      expect(mockHandleCreateXBlock.mock.calls[0]).toEqual([expect.objectContaining({ type, parentLocator: blockId })]);
+    });
   });
 });
 

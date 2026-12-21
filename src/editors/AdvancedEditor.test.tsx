@@ -1,4 +1,4 @@
-import { getSiteConfig } from '@openedx/frontend-base';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 
 import {
@@ -19,15 +19,16 @@ jest.mock('./containers/EditorContainer', () => ({
 jest.mock('../library-authoring/LibraryBlock', () => ({
   LibraryBlock: jest.fn(() => <div>Library Block</div>),
 }));
-const onCloseMock = jest.fn();
+const onCancelMock = jest.fn();
+const onSaveMock = jest.fn();
 
 describe('AdvancedEditor', () => {
   beforeEach(() => {
     initializeMocks();
   });
 
-  it('should call onClose when receiving "cancel-clicked" message', async () => {
-    render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
+  it('should call onCancel when receiving "cancel-clicked" message', async () => {
+    render(<AdvancedEditor usageKey="test" onCancel={onCancelMock} onSave={onSaveMock} />);
 
     const messageEvent = new MessageEvent('message', {
       data: {
@@ -47,12 +48,13 @@ describe('AdvancedEditor', () => {
     // Click on "Discard button"
     const confirmButton = await screen.findByRole('button', { name: 'Discard Changes and Exit' });
     fireEvent.click(confirmButton);
-    // Should call `onClose`
-    expect(onCloseMock).toHaveBeenCalled();
+    // Should call `onCancel`
+    expect(onCancelMock).toHaveBeenCalled();
+    expect(onSaveMock).not.toHaveBeenCalled();
   });
 
-  it('should call onClose when receiving "save-clicked" message', () => {
-    render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
+  it('should call onSave when receiving "save-clicked" message', () => {
+    render(<AdvancedEditor usageKey="test" onCancel={onCancelMock} onSave={onSaveMock} />);
 
     const messageEvent = new MessageEvent('message', {
       data: {
@@ -67,13 +69,14 @@ describe('AdvancedEditor', () => {
 
     window.dispatchEvent(messageEvent);
 
-    expect(onCloseMock).toHaveBeenCalled();
+    expect(onSaveMock).toHaveBeenCalled();
+    expect(onCancelMock).not.toHaveBeenCalled();
   });
 
   it('should call showToast when receiving "error" message', async () => {
     const { mockShowToast } = initializeMocks();
 
-    render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
+    render(<AdvancedEditor usageKey="test" onCancel={onCancelMock} onSave={onSaveMock} />);
 
     const messageEvent = new MessageEvent('message', {
       data: {
@@ -90,8 +93,8 @@ describe('AdvancedEditor', () => {
     });
   });
 
-  it('should not call onClose if the message is from an invalid origin', () => {
-    render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
+  it('should not call onCancel if the message is from an invalid origin', () => {
+    render(<AdvancedEditor usageKey="test" onCancel={onCancelMock} onSave={onSaveMock} />);
 
     const messageEvent = new MessageEvent('message', {
       data: {
@@ -103,12 +106,28 @@ describe('AdvancedEditor', () => {
 
     window.dispatchEvent(messageEvent);
 
-    expect(onCloseMock).not.toHaveBeenCalled();
+    expect(onCancelMock).not.toHaveBeenCalled();
+  });
+
+  // An origin is a scheme, host and port: a CMS served under a path, or configured with a trailing slash, still sends
+  // its messages from the bare origin.
+  it('accepts messages from the CMS origin when its base URL has a path', () => {
+    mergeSiteConfig({ cmsBaseUrl: 'http://localhost:18010/cms/' });
+    render(<AdvancedEditor usageKey="test" onCancel={onCancelMock} onSave={onSaveMock} />);
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'xblock-event', eventName: 'save', data: { state: 'end' } },
+        origin: 'http://localhost:18010',
+      }),
+    );
+
+    expect(onSaveMock).toHaveBeenCalled();
   });
 
   it('lets the block fill the modal only in fullscreen', async () => {
     const user = userEvent.setup();
-    render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
+    render(<AdvancedEditor usageKey="test" onCancel={onCancelMock} onSave={onSaveMock} />);
 
     expect(LibraryBlock).toHaveBeenLastCalledWith(
       expect.objectContaining({ fillContainer: false }),

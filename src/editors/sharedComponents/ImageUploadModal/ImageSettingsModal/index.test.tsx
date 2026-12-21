@@ -1,9 +1,16 @@
-import { initializeMocks, render, screen } from '@src/testUtils';
+import { WidgetOperationTypes } from '@openedx/frontend-base';
+import { Form } from '@openedx/paragon';
+import { imageAdditionalSettingsSlotId } from '@src/slots/ImageAdditionalSettingsSlot';
+import { imageSettingsModalSlotId, type ImageSettingsModalSlotProps } from '@src/slots/ImageSettingsModalSlot';
+import { addSlotOperations, initializeMocks, render, screen } from '@src/testUtils';
 import { fireEvent } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useFormikContext } from 'formik';
 import React from 'react';
-import ImageSettingsModal from '.';
+import * as Yup from 'yup';
+import ImageSettingsModal, { ImageSettingsModalForm } from '.';
 import messages from './messages';
+import type { ImageConfig } from './types';
 
 describe('ImageSettingsModal', () => {
   const props = {
@@ -185,6 +192,95 @@ describe('ImageSettingsModal', () => {
         await user.type(heightInput, '900');
         expect(widthInput).toHaveValue('1280');
       });
+    });
+  });
+
+  describe('Slots', () => {
+    test('a widget in the additional settings slot reads and changes the form\'s values', async () => {
+      // The example in the slot's README.
+      const ShowcaseClassEditor = () => {
+        const formik = useFormikContext<{ classList: string[]; }>();
+        const { classList } = formik.values;
+        const handleChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+          const filteredList = classList.filter((c) => c !== 'showcase');
+          const newList = event.target.checked ? [...filteredList, 'showcase'] : filteredList;
+          await formik.setFieldValue('classList', newList);
+        };
+        return (
+          <Form.Checkbox checked={classList.includes('showcase')} onChange={handleChange}>
+            Showcase Image
+          </Form.Checkbox>
+        );
+      };
+      addSlotOperations([{
+        slotId: imageAdditionalSettingsSlotId,
+        id: 'org.example.widget.showcaseClassEditor',
+        op: WidgetOperationTypes.APPEND,
+        component: ShowcaseClassEditor,
+      }]);
+      const saveToEditor = jest.fn();
+      render(<ImageSettingsModal {...props} saveToEditor={saveToEditor} />);
+
+      await user.click(screen.getByRole('checkbox', { name: 'Showcase Image' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(saveToEditor).toHaveBeenCalledWith(expect.objectContaining({ classList: ['showcase'] }));
+    });
+
+    test('a replacement of the form gets all it needs to add a field with its own value and validation', async () => {
+      type TitledImageConfig = ImageConfig & { title: string; };
+      const processed = jest.fn();
+      const TitleField = () => {
+        const formik = useFormikContext<TitledImageConfig>();
+        return (
+          <Form.Control
+            aria-label="Title"
+            value={formik.values.title}
+            onChange={(event) => formik.setFieldValue('title', event.target.value)}
+            isInvalid={!!formik.errors.title}
+          />
+        );
+      };
+      const TitledImageSettingsForm = (formProps: ImageSettingsModalSlotProps) => (
+        <ImageSettingsModalForm<TitledImageConfig>
+          {...formProps}
+          initialValues={{ ...formProps.initialValues, title: 'A title' }}
+          validationSchema={formProps.validationSchema.shape({ title: Yup.string().max(10) })}
+          processValues={(values) => {
+            processed(values);
+            formProps.processValues?.(values);
+          }}
+        />
+      );
+      addSlotOperations([
+        {
+          slotId: imageSettingsModalSlotId,
+          id: 'org.example.widget.titledImageSettingsForm',
+          op: WidgetOperationTypes.REPLACE,
+          relatedId: 'defaultContent',
+          component: TitledImageSettingsForm,
+        },
+        {
+          slotId: imageAdditionalSettingsSlotId,
+          id: 'org.example.widget.titleField',
+          op: WidgetOperationTypes.APPEND,
+          component: TitleField,
+        },
+      ]);
+      const saveToEditor = jest.fn();
+      render(<ImageSettingsModal {...props} saveToEditor={saveToEditor} />);
+
+      const titleInput = screen.getByRole('textbox', { name: 'Title' });
+      expect(titleInput).toHaveValue('A title');
+      await user.type(titleInput, ' that is too long');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(saveToEditor).not.toHaveBeenCalled();
+
+      await user.clear(titleInput);
+      await user.type(titleInput, 'Short');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(processed).toHaveBeenCalledWith(expect.objectContaining({ title: 'Short', altText: 'AlTTExt' }));
+      expect(saveToEditor).toHaveBeenCalledWith(expect.objectContaining({ title: 'Short', altText: 'AlTTExt' }));
     });
   });
 });

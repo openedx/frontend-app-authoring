@@ -1,0 +1,84 @@
+import React from 'react';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
+import {
+  ActionRow,
+  Button,
+  Icon,
+  ModalDialog,
+  IconButton,
+} from '@openedx/paragon';
+import { Close } from '@openedx/paragon/icons';
+
+import { useEditorContext } from '@src/editors/EditorContext';
+import { EditorModalBody, EditorModalWrapper, FooterWrapper } from '@src/editors/containers/EditorContainer';
+import { useHandleCancel } from '@src/editors/containers/EditorContainer/hooks';
+import { useProblemState } from '../../../ProblemStateContext';
+import * as hooks from '../hooks';
+import messages from './messages';
+
+interface Props {
+  children: React.ReactNode;
+  selected: string;
+  onCancel: () => void;
+}
+
+const SelectTypeWrapper: React.FC<Props> = ({
+  children,
+  onCancel,
+  selected,
+}) => {
+  const handleCancel = useHandleCancel(onCancel);
+  const intl = useIntl();
+  const { state: { defaultSettings }, updateField } = useProblemState();
+  const { setEditedTitle: setBlockTitle } = useEditorContext();
+
+  return (
+    <EditorModalWrapper onClose={handleCancel}>
+      <ModalDialog.Header className="shadow-sm zindex-10">
+        <ModalDialog.Title>
+          <FormattedMessage {...messages.selectTypeTitle} />
+          <div className="pgn__modal-close-container">
+            <IconButton
+              src={Close}
+              iconAs={Icon}
+              onClick={handleCancel}
+              alt={intl.formatMessage(messages.exitButtonAlt)}
+            />
+          </div>
+        </ModalDialog.Title>
+      </ModalDialog.Header>
+      <EditorModalBody>
+        {children}
+      </EditorModalBody>
+      <FooterWrapper>
+        <ModalDialog.Footer className="border-top-0">
+          <ActionRow>
+            <ActionRow.Spacer />
+            <Button
+              aria-label={intl.formatMessage(messages.cancelButtonAriaLabel)}
+              variant="tertiary"
+              onClick={handleCancel}
+            >
+              <FormattedMessage {...messages.cancelButtonLabel} />
+            </Button>
+            <Button
+              aria-label={intl.formatMessage(messages.selectButtonAriaLabel)}
+              onClick={hooks.onSelect({
+                selected,
+                updateField,
+                setBlockTitle,
+                defaultSettings,
+                formatMessage: intl.formatMessage,
+              })}
+              disabled={!selected}
+            >
+              <FormattedMessage {...messages.selectButtonLabel} />
+            </Button>
+          </ActionRow>
+        </ModalDialog.Footer>
+      </FooterWrapper>
+    </EditorModalWrapper>
+  );
+};
+
+export default SelectTypeWrapper;

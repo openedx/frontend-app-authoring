@@ -1,6 +1,8 @@
-// Every slot Authoring offers: the type of the props its widgets receive. Neither the slot components nor their IDs
-// are exported: a site names a slot by its ID, written as a string in a slot operation, as the slot's README shows.
-// A widget's own slots (the course and library bars' menus) are exported by the widget, from the widgets subpath.
+// Every slot Authoring offers: the type of the props its widgets receive, and, where a slot shows one widget for a key
+// (a block type, a course app ID), the helper that builds the key's role, and the type of the widgets' options where
+// they have some. Neither the slot components nor their IDs are exported: a site names a slot by its ID, written as a
+// string in a slot operation, as the slot's README shows. A widget's own slots (the course and library bars' menus)
+// are exported by the widget, from the widgets subpath.
 
 export type { AdditionalCoursePluginSlotProps } from './AdditionalCoursePluginSlot';
 export type { AdditionalTranslationsComponentSlotProps } from './AdditionalTranslationsComponentSlot';
@@ -19,3 +21,6 @@ export type { ImageAdditionalSettingsSlotProps } from './ImageAdditionalSettings
 export type { ImageSettingsModalSlotProps } from './ImageSettingsModalSlot';
 export type { LegacyUnitSidebarSlotProps } from './LegacyUnitSidebarSlot';
 export type { PageBannerSlotProps } from './PageBannerSlot';
+// From its light modules: the slot's component brings the default editor along.
+export { xblockEditorRole } from './XBlockEditorSlot/slotId';
+export type { XBlockEditorSlotProps, XBlockEditorWidgetOptions } from './XBlockEditorSlot/types';

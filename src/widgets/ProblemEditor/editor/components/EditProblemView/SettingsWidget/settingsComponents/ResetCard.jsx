@@ -1,0 +1,58 @@
+import React from 'react';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
+import { Button, ButtonGroup, Hyperlink } from '@openedx/paragon';
+import PropTypes from 'prop-types';
+import { useEditorContext } from '@src/editors/EditorContext';
+import SettingsOption from '../SettingsOption';
+import messages from '../messages';
+import { resetCardHooks, useAdvancedSettingsHref } from '../hooks';
+
+const ResetCard = ({
+  showResetButton,
+  defaultValue,
+  updateSettings,
+}) => {
+  const intl = useIntl();
+  const { isLibrary } = useEditorContext();
+  const { setResetTrue, setResetFalse } = resetCardHooks(updateSettings);
+  const advancedSettingsLink = useAdvancedSettingsHref('show_reset_button');
+  const currentResetButton = showResetButton !== null ? showResetButton : defaultValue;
+  return (
+    <SettingsOption
+      title={intl.formatMessage(messages.resetSettingsTitle)}
+      summary={currentResetButton
+        ? intl.formatMessage(messages.resetSettingsTrue) :
+        intl.formatMessage(messages.resetSettingsFalse)}
+      className="resetCard"
+    >
+      <div className="halfSpacedMessage">
+        <span>
+          <FormattedMessage {...messages.resetSettingText} />
+        </span>
+      </div>
+      {!isLibrary && (
+        <div className="spacedMessage">
+          <Hyperlink destination={advancedSettingsLink} target="_blank">
+            <FormattedMessage {...messages.advancedSettingsLinkText} />
+          </Hyperlink>
+        </div>
+      )}
+      <ButtonGroup size="sm" className="resetSettingsButtons mb-2">
+        <Button variant={currentResetButton ? 'outline-primary' : 'primary'} size="sm" onClick={setResetFalse}>
+          <FormattedMessage {...messages.resetSettingsFalse} />
+        </Button>
+        <Button variant={currentResetButton ? 'primary' : 'outline-primary'} size="sm" onClick={setResetTrue}>
+          <FormattedMessage {...messages.resetSettingsTrue} />
+        </Button>
+      </ButtonGroup>
+    </SettingsOption>
+  );
+};
+
+ResetCard.propTypes = {
+  showResetButton: PropTypes.bool.isRequired,
+  defaultValue: PropTypes.bool.isRequired,
+  updateSettings: PropTypes.func.isRequired,
+};
+
+export default ResetCard;

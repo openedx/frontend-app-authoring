@@ -1,11 +1,17 @@
 // oxlint-disable unicorn/no-useless-spread
 /* eslint-disable react/prop-types */
 import userEvent, { UserEvent } from '@testing-library/user-event';
+import { WidgetOperationTypes } from '@openedx/frontend-base';
 
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
+import { xblockEditorSlotId } from '@src/slots/XBlockEditorSlot/slotId';
+import { problemEditorWidgetId } from '@src/widgets/ProblemEditor';
+import { textEditorWidgetId } from '@src/widgets/TextEditor';
+import { videoEditorWidgetId } from '@src/widgets/VideoEditor';
 import { RenderResult } from '@testing-library/react';
 import {
   act,
+  addSlotOperations,
   render,
   screen,
   waitFor,
@@ -22,6 +28,7 @@ import messages from './messages';
 import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
 import { getCmsOrigin } from '../../generic/hooks/origins';
 import { messageTypes } from '../constants';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
 // AddComponent loads the picker lazily: load it here, so the first test to show it does not wait for it.
 import '../../library-authoring/component-picker/ComponentPicker';
 
@@ -77,6 +84,7 @@ const renderComponent = (props?: AddComponentProps) =>
 describe('<AddComponent />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    addXBlockEditorApps();
     axiosMock = mocks.axiosMock;
     queryClient = mocks.queryClient;
     axiosMock
@@ -471,6 +479,49 @@ describe('<AddComponent />', () => {
       type: COMPONENT_TYPES.html,
       boilerplate: COMPONENT_TYPES.html,
     }, expect.any(Function));
+  });
+
+  describe('on a site that removed an editor', () => {
+    const removeEditor = (widgetId: string) => {
+      addSlotOperations([{ slotId: xblockEditorSlotId, op: WidgetOperationTypes.REMOVE, relatedId: widgetId }]);
+    };
+
+    it('only creates a Text block', async () => {
+      removeEditor(textEditorWidgetId);
+      const user = userEvent.setup();
+      const { getByRole } = renderComponent();
+
+      await user.click(getByRole('button', { name: new RegExp(`${messages.buttonText.defaultMessage} Text`, 'i') }));
+      const modalContainer = getByRole('dialog');
+      await user.click(within(modalContainer).getByRole('radio', { name: 'Text' }));
+      await user.click(within(modalContainer).getByRole('button', { name: messages.modalBtnText.defaultMessage }));
+
+      expect(handleCreateNewCourseXBlockMock).toHaveBeenCalledTimes(1);
+      expect(handleCreateNewCourseXBlockMock.mock.calls[0]).toEqual([{
+        parentLocator: '123',
+        type: COMPONENT_TYPES.html,
+        boilerplate: COMPONENT_TYPES.html,
+      }]);
+    });
+
+    it.each([
+      [
+        'Problem',
+        `problem ${messages.buttonText.defaultMessage} Problem`,
+        COMPONENT_TYPES.problem,
+        problemEditorWidgetId,
+      ],
+      ['Video', `${messages.buttonText.defaultMessage} Video`, COMPONENT_TYPES.video, videoEditorWidgetId],
+    ])('only creates a %s block', async (_, buttonName, type, widgetId) => {
+      removeEditor(widgetId);
+      const user = userEvent.setup();
+      const { getByRole } = renderComponent();
+
+      await user.click(getByRole('button', { name: new RegExp(buttonName, 'i') }));
+
+      expect(handleCreateNewCourseXBlockMock).toHaveBeenCalledTimes(1);
+      expect(handleCreateNewCourseXBlockMock.mock.calls[0]).toEqual([{ parentLocator: '123', type }]);
+    });
   });
 
   it('verifies "Open Response" component creation and submission in modal', async () => {

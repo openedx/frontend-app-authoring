@@ -19,6 +19,7 @@ export { CoursePromotionCard } from './schedule-and-details/basic-section';
 
 // What widgets outside this package build on: a widget hosted in another package uses the same parts as Authoring's.
 export { default as AuthoringWidgetProviders } from './AuthoringWidgetProviders';
+export { type XBlockEditorAppOptions, xblockEditorApp } from './editors/xblockEditorApp';
 export {
   ContextBar,
   type ContextBarContext,
@@ -182,11 +183,104 @@ export { default as UnitPublishControls } from './course-unit/unit-sidebar/unit-
 export { useUnitSidebarContext } from './course-unit/unit-sidebar/UnitSidebarContext';
 export { default as XBlockContainerIframe } from './course-unit/xblock-container-iframe';
 
-// The block editors, opened from the unit sidebar's Add page.
-export { ProblemTypeKeys } from './editors/data/constants/problem';
+// The block editors' host, opened from the unit sidebar's Add page. (The problem types are with the editor toolkit.)
 export { default as EditorPage } from './editors/EditorPage';
-export { hasBuiltInEditor } from './editors/hasBuiltInEditor';
 export { default as VideoSelectorPage } from './editors/VideoSelectorPage';
+export { useXBlockEditors } from './slots/XBlockEditorSlot/useXBlockEditors';
 
 // The content search, loaded on first render.
 export { default as LazySearchModal } from './search-modal/LazySearchModal';
+
+// What the block editors are built with: the editor toolkit. A site that imports only the app from here loads none
+// of it: the package says its modules have no side effects, so a bundler drops what nobody uses.
+
+// The editor frame, its context, and the ways out of it.
+export {
+  default as EditorContainer,
+  EditorModalBody,
+  EditorModalWrapper,
+  FooterWrapper,
+} from './editors/containers/EditorContainer';
+export { useHandleCancel, useLatestBlockTitle, useSendSaveEvent } from './editors/containers/EditorContainer/hooks';
+export { default as editorAnalyticsEvents } from './editors/data/constants/analyticsEvt';
+export type { EditorComponent } from './editors/EditorComponent';
+export { useEditorContext } from './editors/EditorContext';
+export { nullMethod as editorNullMethod, sendEditorEvent, useNavigateTo as useEditorNavigateTo } from './editors/hooks';
+export { useEditorReturn } from './editors/useEditorReturn';
+
+// The editor data hooks, and the Studio API and URLs they use.
+export {
+  type CourseVideo,
+  type EditorBlock,
+  type StudioView,
+  useBlockAncestors,
+  useBlockTitle,
+  useCourseDetails as useEditorCourseDetails,
+  useEditorBlock,
+  useHandlerUrl,
+  useProblemDefaultSettings,
+  useSaveBlock,
+  useStudioView,
+  useTranscriptImportCheck,
+  useUploadAsset,
+  useUploadVideo,
+  useVideoFeatures,
+  useVideos,
+} from './editors/data/apiHooks';
+export { default as editorCmsApi, parseYoutubeId } from './editors/data/services/cms/api';
+export { resolveHandlerUrl } from './editors/data/services/cms/handlerUrl';
+export { downloadVideoTranscriptURL, downloadVideoTranscriptURLV2 } from './editors/data/services/cms/urls';
+export { authoringKey } from './queryClient';
+
+// Problem types.
+export {
+  AdvanceProblemKeys,
+  AdvanceProblems,
+  getAdvanceProblems,
+  getProblemTypes,
+  ProblemTypeKeys,
+  ProblemTypes,
+  ShowAnswerTypesKeys,
+} from './editors/data/constants/problem';
+
+// Transcript languages: the languages' names, and a video's transcripts listed by them.
+export { videoTranscriptLanguages } from './editors/data/constants/video';
+export { default as TranscriptLanguageNames } from './editors/sharedComponents/SelectionModal/LanguageNamesWidget';
+export { hasTranscripts, transcriptLanguages as formatTranscriptLanguages } from './editors/utils/transcriptLanguages';
+
+// The TinyMCE widget, the images it picks from, and the raw HTML and XML editor.
+export { usePickableImages } from './editors/sharedComponents/ImageUploadModal/usePickableImages';
+export { default as RawEditor } from './editors/sharedComponents/RawEditor';
+export { default as TinyMceWidget } from './editors/sharedComponents/TinyMceWidget';
+export {
+  replaceStaticWithAsset,
+  setAssetToStaticUrl,
+  useEditorRef,
+} from './editors/sharedComponents/TinyMceWidget/hooks';
+
+// Shared form parts.
+export { default as EditorBaseModal } from './editors/sharedComponents/BaseModal';
+export { default as EditorButton } from './editors/sharedComponents/Button';
+export { default as EditorCheckboxField } from './editors/sharedComponents/CheckboxField';
+export { default as CollapsibleFormWidget } from './editors/sharedComponents/CollapsibleFormWidget/CollapsibleFormWidget';
+export { default as EditorErrorAlert } from './editors/sharedComponents/ErrorAlerts/ErrorAlert';
+export { default as UploadErrorAlert } from './editors/sharedComponents/ErrorAlerts/UploadErrorAlert';
+export { default as ExpandableTextArea } from './editors/sharedComponents/ExpandableTextArea';
+export { FileInput, fileInput as useFileInput } from './editors/sharedComponents/FileInput';
+export { default as EditorSelectableBox } from './editors/sharedComponents/SelectableBox';
+export { default as SelectionModal } from './editors/sharedComponents/SelectionModal';
+export { default as EditorTextField } from './editors/sharedComponents/TextField';
+export { UploadWidget } from './editors/sharedComponents/UploadWidget';
+export { default as DraggableList, SortableItem } from './generic/DraggableList';
+
+// Editor utilities: key and case helpers, Markdown to OLX, durations as `hh:mm:ss`, and form validators.
+export {
+  camelizeKeys,
+  convertMarkdownToXml,
+  durationStringFromValue,
+  keyStore,
+  snakeCaseKeys,
+  StrictDict,
+} from './editors/utils';
+export { optional as optionalValidator, useUrlValidator } from './editors/utils/validators';
+export { isLibraryKey } from './generic/key-utils';

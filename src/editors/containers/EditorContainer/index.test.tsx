@@ -9,6 +9,9 @@ import {
 import editorCmsApi from '../../data/services/cms/api';
 
 import EditorPage from '../../EditorPage';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
+// The editor the text editor app loads lazily, loaded up front.
+import '@src/widgets/TextEditor/editor';
 
 // Always mock out the "fetch course images" endpoint:
 jest.spyOn(editorCmsApi, 'fetchCourseImages').mockImplementation(async () => ( // eslint-disable-next-line
@@ -17,8 +20,8 @@ jest.spyOn(editorCmsApi, 'fetchCourseImages').mockImplementation(async () => ( /
 // Mock out the 'get ancestors' API:
 
 const mockIsDirty = jest.fn();
-jest.mock('../TextEditor/hooks', () => ({
-  ...jest.requireActual('../TextEditor/hooks'),
+jest.mock('@src/widgets/TextEditor/editor/hooks', () => ({
+  ...jest.requireActual('@src/widgets/TextEditor/editor/hooks'),
   isDirty: () => mockIsDirty,
 }));
 
@@ -26,7 +29,8 @@ const defaultPropsHtml = {
   blockId: 'block-v1:Org+TS100+24+type@html+block@123456html',
   blockType: 'html',
   courseId: 'course-v1:Org+TS100+24',
-  onClose: jest.fn(),
+  onCancel: jest.fn(),
+  onSave: jest.fn(),
 };
 const fieldsHtml = {
   displayName: 'Introduction to Testing',
@@ -39,6 +43,7 @@ describe('EditorContainer', () => {
 
   beforeEach(() => {
     initializeMocks();
+    addXBlockEditorApps();
     mockEvent = new Event('beforeunload');
     jest.spyOn(window, 'addEventListener');
     jest.spyOn(window, 'removeEventListener');
@@ -81,19 +86,19 @@ describe('EditorContainer', () => {
     fireEvent.click(closeButton);
     // Now we should see the confirmation message:
     expect(await screen.findByText(confirmMessage)).toBeInTheDocument();
-    expect(defaultPropsHtml.onClose).not.toHaveBeenCalled();
+    expect(defaultPropsHtml.onCancel).not.toHaveBeenCalled();
 
     // Should close modal if cancelled
     const cancelBtn = await screen.findByRole('button', { name: 'Keep Editing' });
     fireEvent.click(cancelBtn);
-    expect(defaultPropsHtml.onClose).not.toHaveBeenCalled();
+    expect(defaultPropsHtml.onCancel).not.toHaveBeenCalled();
 
     // open modal again
     fireEvent.click(closeButton);
     // And can confirm the cancelation:
     const confirmButton = await screen.findByRole('button', { name: 'Discard Changes and Exit' });
     fireEvent.click(confirmButton);
-    expect(defaultPropsHtml.onClose).toHaveBeenCalled();
+    expect(defaultPropsHtml.onCancel).toHaveBeenCalled();
     window.dispatchEvent(mockEvent);
     // should not be blocked by beforeunload event as the page was unloaded using close/cancel option
     expect(window.removeEventListener).toHaveBeenCalledWith('beforeunload', expect.any(Function));
@@ -121,8 +126,8 @@ describe('EditorContainer', () => {
     // Even now we should not see the confirmation message as data is not dirty, i.e. not changed:
     expect(screen.queryByText(confirmMessage)).not.toBeInTheDocument();
 
-    // And onClose is directly called
-    expect(defaultPropsHtml.onClose).toHaveBeenCalled();
+    // And onCancel is directly called
+    expect(defaultPropsHtml.onCancel).toHaveBeenCalled();
   });
 
   test('it disables the save button until the fields have been loaded', async () => {

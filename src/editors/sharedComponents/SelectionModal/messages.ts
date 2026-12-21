@@ -1,4 +1,6 @@
-const messages = {
+import { defineMessages } from '@openedx/frontend-base';
+
+const messages = defineMessages({
   searchPlaceholder: {
     id: 'authoring.selectionmodal.search.placeholder',
     defaultMessage: 'Search',
@@ -29,6 +31,11 @@ const messages = {
     defaultMessage: 'By',
     description: '"By" before sort option',
   },
-};
+  noTranscriptsAdded: {
+    id: 'authoring.videoeditor.transcripts.empty',
+    defaultMessage: 'No transcripts added',
+    description: 'Message shown when the user has not selected any transcripts for the video.',
+  },
+});
 
 export default messages;
