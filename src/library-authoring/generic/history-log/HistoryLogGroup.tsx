@@ -8,7 +8,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { useLibraryPublishHistoryEntries } from '@src/library-authoring/data/apiHooks';
 import { LoadingSpinner } from '@src/generic/Loading';
 
-import { LibraryHistoryEntry, LibraryPublishHistoryGroup } from '../../data/api';
+import { LibraryHistoryEntry, LibraryPublishHistoryGroup } from '@src/library-authoring/data/api';
 import messages from './messages';
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { ContributorsAvatars } from './ContributorAvatars';

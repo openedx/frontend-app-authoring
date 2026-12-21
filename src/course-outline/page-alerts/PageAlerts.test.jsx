@@ -1,5 +1,3 @@
-import { getSiteConfig } from '@openedx/frontend-base';
-
 import { useCourseUserPermissions, useLibraryViewPermissions } from '@src/authz/hooks';
 import {
   act,
@@ -57,7 +55,6 @@ const pageAlertsData = {
   deprecatedBlocksInfo: {},
   proctoringErrors: [],
   mfeProctoredExamSettingsUrl: '',
-  advanceSettingsUrl: '',
   savingStatus: '',
 };
 
@@ -137,20 +134,28 @@ describe('<PageAlerts />', () => {
     renderComponent({
       ...pageAlertsData,
       deprecatedBlocksInfo: {
-        blocks: [['url1', 'block1'], ['url2']],
+        blocks: [
+          ['/container/block-v1:org+course+run+type@vertical+block@unit1', 'block1'],
+          ['url2'],
+        ],
         deprecatedEnabledBlockTypes: ['lti', 'video'],
-        advanceSettingsUrl: '/some-url',
+        advanceSettingsUrl: '/settings/advanced/course-id',
       },
     });
 
     expect(screen.queryByText(messages.deprecationWarningTitle.defaultMessage)).toBeInTheDocument();
     expect(screen.queryByText(messages.deprecationWarningBlocksText.defaultMessage)).toBeInTheDocument();
-    expect(screen.queryByText('block1')).toHaveAttribute('href', 'url1');
+    // Legacy Studio's unit page is this app's unit page.
+    expect(screen.queryByText('block1')).toHaveAttribute(
+      'href',
+      '/course/course-id/container/block-v1:org+course+run+type@vertical+block@unit1',
+    );
     expect(screen.queryByText(messages.deprecatedComponentName.defaultMessage)).toHaveAttribute('href', 'url2');
 
     const feedbackLink = screen.queryByText(messages.advancedSettingLinkText.defaultMessage);
     expect(feedbackLink).toBeInTheDocument();
-    expect(feedbackLink).toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}/some-url`);
+    expect(feedbackLink).toHaveAttribute('href', '/course/course-id/settings/advanced');
+    expect(feedbackLink).toHaveAttribute('target', '_blank');
     expect(screen.queryByText('lti')).toBeInTheDocument();
     expect(screen.queryByText('video')).toBeInTheDocument();
   });
@@ -193,7 +198,6 @@ describe('<PageAlerts />', () => {
   it('renders proctoring alerts without mfe settings link', async () => {
     renderComponent({
       ...pageAlertsData,
-      advanceSettingsUrl: '/some-url',
       proctoringErrors: [
         { key: '1', model: { displayName: 'error 1' }, message: 'message 1' },
         { key: '2', model: { displayName: 'error 2' }, message: 'message 2' },
@@ -204,17 +208,15 @@ describe('<PageAlerts />', () => {
     expect(screen.queryByText('error 2')).toBeInTheDocument();
     expect(screen.queryByText('message 1')).toBeInTheDocument();
     expect(screen.queryByText('message 2')).toBeInTheDocument();
-    expect(screen.queryByText(messages.advancedSettingLinkText.defaultMessage)).toHaveAttribute(
-      'href',
-      `${getSiteConfig().cmsBaseUrl}/some-url`,
-    );
+    const advancedSettingsLink = screen.queryByText(messages.advancedSettingLinkText.defaultMessage);
+    expect(advancedSettingsLink).toHaveAttribute('href', '/course/course-id/settings/advanced');
+    expect(advancedSettingsLink).toHaveAttribute('target', '_blank');
   });
 
   it('does not render the advanced settings link when the user cannot manage advanced settings', async () => {
     mockPermissions({ canManageAdvancedSettings: false });
     renderComponent({
       ...pageAlertsData,
-      advanceSettingsUrl: '/some-url',
       proctoringErrors: [
         { key: '1', model: { displayName: 'error 1' }, message: 'message 1' },
       ],
@@ -236,7 +238,7 @@ describe('<PageAlerts />', () => {
     expect(screen.queryByText(messages.errorFileAlertTitle.defaultMessage)).toBeInTheDocument();
     expect(screen.queryByText(messages.newFileAlertAction.defaultMessage)).toHaveAttribute(
       'href',
-      `${getSiteConfig().cmsBaseUrl}/assets/course-id`,
+      '/course/course-id/assets/',
     );
   });
 
@@ -250,7 +252,7 @@ describe('<PageAlerts />', () => {
     expect(screen.queryByText(messages.conflictingFileAlertTitle.defaultMessage)).toBeInTheDocument();
     expect(screen.queryByText(messages.newFileAlertAction.defaultMessage)).toHaveAttribute(
       'href',
-      `${getSiteConfig().cmsBaseUrl}/assets/course-id`,
+      '/course/course-id/assets/',
     );
   });
 

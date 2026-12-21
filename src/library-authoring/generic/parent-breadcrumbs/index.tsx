@@ -8,7 +8,7 @@ import {
 } from '@openedx/paragon';
 import { ContainerType } from '@src/generic/key-utils';
 import { getAuthoringPath } from '@src/paths';
-import type { ContentLibrary } from '../../data/api';
+import type { ContentLibrary } from '@src/library-authoring/data/api';
 import messages from './messages';
 
 interface OverflowLinksProps {

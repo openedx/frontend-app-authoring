@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Icon, Spinner } from '@openedx/paragon';
 import { Check, ErrorOutline } from '@openedx/paragon/icons';
-import { RequestStatus } from '../../../data/constants';
+import { RequestStatus } from '@src/data/constants';
 
 const UploadStatusIcon = ({ status }) => {
   switch (status) {

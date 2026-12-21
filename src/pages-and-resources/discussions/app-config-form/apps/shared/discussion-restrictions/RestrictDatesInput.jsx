@@ -3,7 +3,7 @@ import { Form } from '@openedx/paragon';
 import { useFormikContext, getIn } from 'formik';
 import PropTypes from 'prop-types';
 
-import FieldFeedback from '../../../../../../generic/FieldFeedback';
+import FieldFeedback from '@src/generic/FieldFeedback';
 
 const RestrictDatesInput = ({
   value,

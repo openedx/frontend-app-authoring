@@ -4,13 +4,14 @@ import { useIntl } from '@openedx/frontend-base';
 
 import PageBannerSlot from '@src/slots/PageBannerSlot';
 
-import SectionSubHeader from '../../generic/section-sub-header';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import CoursePromotionCard from './CoursePromotionCard';
 import messages from './messages';
 
 export { CoursePromotionCard };
 
 const BasicSection = ({
+  courseId,
   org,
   courseNumber,
   run,
@@ -49,6 +50,7 @@ const BasicSection = ({
 
   const renderPageBanner = () => (
     <PageBannerSlot
+      courseId={courseId}
       show={showPageBanner}
       onDismiss={() => setShowPageBanner(false)}
       lmsLinkForAboutPage={lmsLinkForAboutPage}
@@ -78,6 +80,7 @@ const BasicSection = ({
 };
 
 BasicSection.propTypes = {
+  courseId: PropTypes.string.isRequired,
   org: PropTypes.string.isRequired,
   courseNumber: PropTypes.string.isRequired,
   run: PropTypes.string.isRequired,

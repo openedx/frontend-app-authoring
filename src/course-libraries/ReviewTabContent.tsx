@@ -4,7 +4,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { FormattedMessage, getSiteConfig, useIntl } from '@openedx/frontend-base';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Breadcrumb,
@@ -17,10 +17,11 @@ import {
 } from '@openedx/paragon';
 
 import { tail, keyBy } from 'lodash';
+import { useHref } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loop } from '@openedx/paragon/icons';
 import messages from './messages';
-import previewChangesMessages from '../course-unit/preview-changes/messages';
+import previewChangesMessages from '@src/course-unit/preview-changes/messages';
 import { invalidateLinksQuery, useEntityLinks } from './data/apiHooks';
 import {
   SearchContextProvider,
@@ -29,25 +30,26 @@ import {
   BlockTypeLabel,
   Highlight,
   SearchSortWidget,
-} from '../search-manager';
-import { getItemIcon } from '../generic/block-type-utils';
-import type { ContentHit } from '../search-manager/data/api';
-import { SearchSortOption } from '../search-manager/data/api';
-import Loading from '../generic/Loading';
-import { useAcceptLibraryBlockChanges, useIgnoreLibraryBlockChanges } from '../course-unit/data/apiHooks';
+} from '@src/search-manager';
+import { getItemIcon } from '@src/generic/block-type-utils';
+import type { ContentHit } from '@src/search-manager/data/api';
+import { SearchSortOption } from '@src/search-manager/data/api';
+import Loading from '@src/generic/Loading';
+import { useAcceptLibraryBlockChanges, useIgnoreLibraryBlockChanges } from '@src/course-unit/data/apiHooks';
 import {
   LibraryPermissionNotice,
   PreviewLibraryXBlockChanges,
   LibraryChangesMessageData,
 } from '@src/course-unit/preview-changes';
-import LoadingButton from '../generic/loading-button';
-import { ToastContext } from '../generic/toast-context';
-import { useLoadOnScroll } from '../hooks';
-import DeleteModal from '../generic/delete-modal/DeleteModal';
+import LoadingButton from '@src/generic/loading-button';
+import { ToastContext } from '@src/generic/toast-context';
+import { useLoadOnScroll } from '@src/hooks';
+import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 import { PublishableEntityLink } from './data/api';
-import AlertError from '../generic/alert-error';
-import NewsstandIcon from '../generic/NewsstandIcon';
+import AlertError from '@src/generic/alert-error';
+import NewsstandIcon from '@src/generic/NewsstandIcon';
 import { useLibraryViewPermissions } from '@src/authz/hooks';
+import { getAuthoringPath } from '@src/paths';
 
 interface Props {
   courseId: string;
@@ -74,23 +76,26 @@ const ItemCard: React.FC<ItemCardProps> = ({
   const itemIcon = getItemIcon(info.blockType);
   const breadcrumbs = tail(info.breadcrumbs) as Array<{ displayName: string; usageKey: string; }>;
 
-  const getItemLink = useCallback(() => {
+  // Where the item is used: the unit page for a component, the outline for a container. Both are pages of this app,
+  // opened in a new tab by a plain anchor, so the href carries the router's basename.
+  const itemPath = useMemo(() => {
     let key = info.usageKey;
     if (breadcrumbs?.length > 1) {
       key = breadcrumbs[breadcrumbs.length - 1].usageKey || key;
     }
 
     if (itemType === 'component') {
-      return `${getSiteConfig().cmsBaseUrl}/container/${key}`;
+      return getAuthoringPath(`/course/${info.contextKey}/container/${key}`);
     }
     if (itemType === 'container') {
       const encodedKey = encodeURIComponent(key);
-      return `${getSiteConfig().cmsBaseUrl}/course/${info.contextKey}?show=${encodedKey}`;
+      return getAuthoringPath(`/course/${info.contextKey}?show=${encodedKey}`);
     }
 
     // istanbul ignore next
     return '';
-  }, [info]);
+  }, [info, itemType]);
+  const itemHref = useHref(itemPath);
 
   return (
     <Card
@@ -118,7 +123,7 @@ const ItemCard: React.FC<ItemCardProps> = ({
                 </Stack>
               )}
               {intl.formatMessage(messages.breadcrumbLabel)}
-              <Hyperlink showLaunchIcon={false} destination={getItemLink()} target="_blank">
+              <Hyperlink showLaunchIcon={false} destination={itemPath ? itemHref : ''} target="_blank">
                 {info.blockType === 'chapter' ?
                   (
                     <div className="micro text-gray-700 border-bottom">

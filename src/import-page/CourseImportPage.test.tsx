@@ -1,11 +1,17 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Helmet } from 'react-helmet';
 import Cookies from 'universal-cookie';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getCourseDetailsUrl } from '@src/data/api';
-import { initializeMocks, render, waitFor } from '@src/testUtils';
+import {
+  initializeMocks,
+  render,
+  renderRoutes,
+  waitFor,
+} from '@src/testUtils';
 import messages from './messages';
 import CourseImportPage from './CourseImportPage';
 import { getImportStatusApiUrl } from './data/api';
@@ -147,5 +153,68 @@ describe('<CourseImportPage />', () => {
     expect(await screen.findByRole('status')).toBeInTheDocument();
     expect(screen.queryByTestId('permissionDeniedAlert')).not.toBeInTheDocument();
     expect(screen.queryByText(messages.headingSubtitle.defaultMessage)).not.toBeInTheDocument();
+  });
+
+  describe('has one main landmark', () => {
+    it('when loaded', async () => {
+      renderComponent();
+      const heading = await screen.findByText(messages.headingTitle.defaultMessage, { selector: 'h2' });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(heading);
+    });
+
+    it('while permissions are loading', async () => {
+      mockPermissions({ isLoading: true, canImportCourse: false });
+      renderComponent();
+      const spinner = await screen.findByRole('status');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(spinner);
+    });
+
+    it('when the user may not import', async () => {
+      mockPermissions({ canImportCourse: false });
+      renderComponent();
+      const alert = await screen.findByTestId('permissionDeniedAlert');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
+
+    it('when the import status is denied', async () => {
+      axiosMock
+        .onGet(getImportStatusApiUrl(courseId, 'testFileName.tar.gz'))
+        .reply(403);
+      cookies.get.mockReturnValue({ date: 1679787000, fileName: 'testFileName.tar.gz' });
+      renderComponent();
+      const alert = await screen.findByRole('alert');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
+  });
+
+  it('goes to the course outline through the router once the import is done, in place of the import page', async () => {
+    axiosMock
+      .onGet(getImportStatusApiUrl(courseId, 'testFileName.tar.gz'))
+      .reply(200, { importStatus: IMPORT_STAGES.SUCCESS, message: '' });
+    cookies.get.mockReturnValue({ date: 1679787000, fileName: 'testFileName.tar.gz' });
+    const { router } = renderRoutes([
+      {
+        path: '/course/:courseId/import',
+        element: (
+          <CourseAuthoringProvider courseId={courseId}>
+            <CourseImportProvider>
+              <CourseImportPage />
+            </CourseImportProvider>
+          </CourseAuthoringProvider>
+        ),
+      },
+      { path: '/course/:courseId', element: <p>The outline</p> },
+    ], `/course/${courseId}/import`);
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: stepperMessages.viewOutlineButton.defaultMessage }));
+
+    expect(await screen.findByText('The outline')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/course/${courseId}`);
+    expect(router.state.historyAction).toBe('REPLACE');
   });
 });

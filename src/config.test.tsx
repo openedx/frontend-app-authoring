@@ -53,7 +53,7 @@ describe('normalizeAuthoringConfig', () => {
 
   it('returns a real boolean for every flag', () => {
     const allTrue = Object.fromEntries(flagKeys.map(key => [key, true]));
-    expect(flagKeys).toHaveLength(11);
+    expect(flagKeys).toHaveLength(10);
     expect(normalizeAuthoringConfig(Object.fromEntries(flagKeys.map(key => [key, 'true'])))).toMatchObject(allTrue);
   });
 

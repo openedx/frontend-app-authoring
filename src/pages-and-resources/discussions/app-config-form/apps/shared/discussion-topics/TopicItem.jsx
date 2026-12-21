@@ -10,9 +10,9 @@ import {
   Form,
 } from '@openedx/paragon';
 
-import CollapsableEditor from '../../../../../../generic/CollapsableEditor';
+import CollapsableEditor from '@src/generic/CollapsableEditor';
+import FieldFeedback from '@src/generic/FieldFeedback';
 import messages from '../../../messages';
-import FieldFeedback from '../../../../../../generic/FieldFeedback';
 
 const TopicItem = ({
   index,

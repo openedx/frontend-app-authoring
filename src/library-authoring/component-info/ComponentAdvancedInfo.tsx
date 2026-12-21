@@ -10,8 +10,8 @@ import {
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
-import { LoadingSpinner } from '../../generic/Loading';
-import { CodeEditor, EditorAccessor } from '../../generic/CodeEditor';
+import { LoadingSpinner } from '@src/generic/Loading';
+import { CodeEditor, EditorAccessor } from '@src/generic/CodeEditor';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import {

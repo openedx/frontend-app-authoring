@@ -8,7 +8,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { BoldText } from '@src/utils';
 
 import messages from './messages';
-import LoadingButton from '../loading-button';
+import LoadingButton from '@src/generic/loading-button';
 
 type UnlinkModalPropsContainer = {
   displayName?: string;

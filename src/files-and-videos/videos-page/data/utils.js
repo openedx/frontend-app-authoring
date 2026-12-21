@@ -1,5 +1,5 @@
-import { getSiteConfig } from '@openedx/frontend-base';
 import { isArray, isEmpty } from 'lodash';
+import { getApiBaseUrl } from './api';
 import {
   ASPECT_RATIO,
   ASPECT_RATIO_ERROR_MARGIN,
@@ -31,7 +31,7 @@ export const updateFileValues = (files, isNewFile) => {
 
     let thumbnail = courseVideoImageUrl;
     if (thumbnail && thumbnail.startsWith('/')) {
-      thumbnail = `${getSiteConfig().cmsBaseUrl}${thumbnail}`;
+      thumbnail = `${getApiBaseUrl()}${thumbnail}`;
     }
     const transcriptStatus = transcripts?.length > 0 ? 'transcribed' : 'notTranscribed';
 

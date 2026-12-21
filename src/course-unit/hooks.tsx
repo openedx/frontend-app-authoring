@@ -11,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useUnlinkDownstream } from '@src/generic/unlink-modal';
 import { useClipboard } from '@src/generic/clipboard';
-import { useEventListener } from '@src/generic/hooks';
+import { getCmsOrigin, useCmsMessageListener } from '@src/generic/hooks';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { COURSE_BLOCK_NAMES, iframeMessageTypes, NOTIFICATION_MESSAGES } from '@src/constants';
 import type { CreateCourseXBlockType } from '@src/course-outline/data/api';
@@ -121,7 +121,8 @@ export const useCourseUnit = ({
   const handleNavigate = (id) => {
     if (sequenceId) {
       const path = getAuthoringPath(`/course/${courseId}/container/${blockId}/${id}`);
-      const options = { replace: true };
+      // The same page, with the subsection in its address: in place of the entry, and without scrolling.
+      const options = { replace: true, preventScrollReset: true };
       if (searchParams.size) {
         navigate({
           pathname: path,
@@ -228,7 +229,7 @@ export const useCourseUnit = ({
     }
   }, [courseId, sequenceId]);
 
-  useEventListener('message', receiveMessage);
+  useCmsMessageListener(receiveMessage);
 
   useEffect(() => {
     // Put the subsection in the URL, once it's known.
@@ -379,7 +380,7 @@ export const useScrollToLastPosition = (storageKey = 'createXBlockLastYPosition'
   }, [storageKey]);
 
   const handleMessage = useCallback((event) => {
-    if (event.data?.type === iframeMessageTypes.resize) {
+    if (event.origin === getCmsOrigin() && event.data?.type === iframeMessageTypes.resize) {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }

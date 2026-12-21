@@ -1,4 +1,4 @@
-import { DivisionSchemes } from '../../../data/constants';
+import { DivisionSchemes } from '@src/data/constants';
 
 export const generatePiazzaApiResponse = (piiSharingAllowed = false) => ({
   context_key: 'course-v1:edX+DemoX+Demo_Course',

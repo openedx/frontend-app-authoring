@@ -1,6 +1,6 @@
 import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
-import { deepConvertingKeysToCamelCase, deepConvertingKeysToSnakeCase } from '../../utils';
+import { deepConvertingKeysToCamelCase, deepConvertingKeysToSnakeCase } from '@src/utils';
 
 const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 

@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.library-authoring.collection.page.title',
+    defaultMessage: '{libraryTitle} | {siteName}',
+    description: 'Document title of a library collection\'s page: the library name and the site name.',
+  },
   openCollectionButton: {
     id: 'course-authoring.library-authoring.collections-sidebbar.open-button',
     defaultMessage: 'Open',

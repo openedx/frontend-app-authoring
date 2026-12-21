@@ -1,4 +1,4 @@
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Container,
@@ -26,7 +26,6 @@ import SubHeader from '@src/generic/sub-header/SubHeader';
 import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 import AlertMessage from '@src/generic/alert-message';
 import InternetConnectionAlert from '@src/generic/internet-connection-alert';
-import getPageHeadTitle from '@src/generic/utils';
 
 import {
   useGradingSettings,
@@ -111,19 +110,24 @@ const GradingSettings = () => {
   }, [savePending]);
 
   if (!isLoadingUserPermissions && !canViewGradingSettings) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (isLoadingDenied) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
   }
 
   if (isLoading) {
-    return null;
+    // Nothing to show yet, but the page still has its main landmark.
+    return <main />;
   }
 
   const isEditable = !isLoadingUserPermissions && canEditGradingSettings;
@@ -171,9 +175,15 @@ const GradingSettings = () => {
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle(courseName, intl.formatMessage(messages.headingTitle))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName,
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
-      <Container size="xl" className="grading px-4">
+      <Container as="main" size="xl" className="grading px-4">
         <div className="mt-5">
           <AlertMessage
             show={showSuccessAlert}

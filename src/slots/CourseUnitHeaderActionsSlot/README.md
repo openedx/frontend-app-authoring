@@ -5,16 +5,17 @@
 ### Slot Props
 
 - `courseId: string` - the ID of the current course.
-- `headerNavigationsActions: { handleViewLive: () => void; handlePreview: () => void; handleEdit: () => void }` - the header's actions.
-- `category: string` - the unit's category (`vertical`, `library_content`, ...).
-- `unitTitle: string` - the unit's display name.
-- `isUnitVerticalType: boolean` - whether the unit is a `vertical`. It is `false` for others, like library blocks.
+- `blockId: string` - the usage key of the unit, or of the other container the page shows (a split test or a library content block).
+- `headerNavigationsActions: { handleViewLive: () => void; handlePreview: () => void; handleEdit: () => void }` - the default buttons' actions: open the live version or the preview of the unit in the LMS, in a new tab, and open the container's editor.
+- `category: string` - the block's category (`vertical` for a unit, `split_test`, `library_content`, ...).
+- `unitTitle: string` - the block's display name.
+- `isUnitVerticalType: boolean` - whether the block is a unit (`vertical`). It is `false` on the other containers' pages.
 - `verticalBlocks: { id: string; blockId: string; name: string; blockType: string }[]` - the components in the unit.
 - `isPublished: boolean` - whether the unit is published.
 
 ## Description
 
-This slot renders in the sub-header of the unit page, on the right of the unit title, and is meant for action buttons. Its default content is the unit's header navigations: the "View live version" and "Preview" buttons, or "Edit" for a library block.
+This slot renders in the sub-header of the unit page, on the right of the unit title, and is meant for action buttons. The same page shows split tests and library content blocks, so the slot is there too. Its default content is the page's header navigations: the "Preview" and "View live version" buttons on a unit (with "Info" and "Add" when the new unit page design is on), or "Edit" on a split test or a library content block.
 
 ## Examples
 

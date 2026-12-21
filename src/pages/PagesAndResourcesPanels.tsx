@@ -1,9 +1,9 @@
 import { PageWrap } from '@openedx/frontend-base';
 import { Navigate, Outlet, useOutletContext } from 'react-router-dom';
 
-import DiscussionsSettings from '../pages-and-resources/discussions';
-import type { PagesAndResourcesOutletContext } from '../pages-and-resources/PagesAndResources';
-import SettingsComponent from '../pages-and-resources/SettingsComponent';
+import DiscussionsSettings from '@src/pages-and-resources/discussions';
+import type { PagesAndResourcesOutletContext } from '@src/pages-and-resources/PagesAndResources';
+import SettingsComponent from '@src/pages-and-resources/SettingsComponent';
 
 /** The panels are for users who may change pages and resources. Others are sent back to the page. */
 export const EditablePanels = () => {

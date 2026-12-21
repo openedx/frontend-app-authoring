@@ -4,7 +4,7 @@ import {
 } from '@openedx/paragon';
 
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
-import { type ContentHit, PublishStatus } from '../../search-manager';
+import { type ContentHit, PublishStatus } from '@src/search-manager';
 import { useComponentPickerContext } from '../common/context/ComponentPickerContext';
 import { SidebarBodyItemId, useSidebarContext } from '../common/context/SidebarContext';
 import AddComponentWidget from './AddComponentWidget';

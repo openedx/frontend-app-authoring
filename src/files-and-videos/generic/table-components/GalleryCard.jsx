@@ -8,8 +8,8 @@ import {
   Truncate,
 } from '@openedx/paragon';
 import { ClosedCaption } from '@openedx/paragon/icons';
-import FileMenu from '../FileMenu';
-import FileThumbnail from '../ThumbnailPreview';
+import FileMenu from '@src/files-and-videos/generic/FileMenu';
+import FileThumbnail from '@src/files-and-videos/generic/ThumbnailPreview';
 
 const GalleryCard = ({
   className,

@@ -6,7 +6,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { mockContentLibrary } from '@src/library-authoring/data/api.mocks';
 import { authoringKey } from '@src/queryClient';
 import { initializeMocks } from '@src/testUtils';
-import { libraryAuthoringQueryKeys } from '../../data/apiHooks';
+import { libraryAuthoringQueryKeys } from '@src/library-authoring/data/apiHooks';
 import {
   useCreateLibraryRestore,
   useCreateLibraryV2,

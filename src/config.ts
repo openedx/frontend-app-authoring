@@ -37,7 +37,6 @@ export type AuthoringConfig = {
   ENABLE_COURSE_IMPORT_IN_LIBRARY: boolean;
   ENABLE_CHECKLIST_QUALITY: boolean;
   ENABLE_UNIT_PAGE_NEW_DESIGN: boolean;
-  ENABLE_ASSETS_PAGE: boolean;
   /** Block types that cannot be added to or edited in a library. */
   LIBRARY_UNSUPPORTED_BLOCKS: string[];
   TINYMCE_LICENSE_KEY: string | null;
@@ -50,8 +49,6 @@ export type AuthoringConfig = {
   AGREEMENT_GATING: Record<string, string[]> | null;
   /** @deprecated Transitional: a later chunk replaces it with the `adminConsole` route role. */
   ADMIN_CONSOLE_URL: string | null;
-  /** @deprecated Transitional: a later chunk replaces it with Learning's course route roles. */
-  LEARNING_BASE_URL: string | null;
 };
 
 /** Every key with its default. `normalizeAuthoringConfig()` gives a key that is not set its default from here. */
@@ -72,7 +69,6 @@ export const defaultConfig: AuthoringConfig = {
   ENABLE_COURSE_IMPORT_IN_LIBRARY: false,
   ENABLE_CHECKLIST_QUALITY: true,
   ENABLE_UNIT_PAGE_NEW_DESIGN: true,
-  ENABLE_ASSETS_PAGE: false,
   // "Multi-level" blocks are unsupported in libraries.
   LIBRARY_UNSUPPORTED_BLOCKS: ['conditional', 'step-builder', 'problem-builder', 'library_content', 'itembank'],
   TINYMCE_LICENSE_KEY: null,
@@ -81,7 +77,6 @@ export const defaultConfig: AuthoringConfig = {
   MEILISEARCH_ENABLED: false,
   AGREEMENT_GATING: null,
   ADMIN_CONSOLE_URL: null,
-  LEARNING_BASE_URL: null,
 };
 
 /**

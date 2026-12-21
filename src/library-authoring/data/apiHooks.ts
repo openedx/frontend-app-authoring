@@ -23,7 +23,7 @@ import {
   useContentSearchResults,
   buildSearchQueryKey,
   type SearchIndexType,
-} from '../../search-manager';
+} from '@src/search-manager';
 
 export const libraryQueryPredicate = (query: Query, libraryId: string): boolean => {
   // Invalidate all content queries related to this library.

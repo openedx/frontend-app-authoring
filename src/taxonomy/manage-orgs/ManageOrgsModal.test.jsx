@@ -25,8 +25,8 @@ jest.mock('../data/api', () => ({
   getTaxonomy: jest.fn().mockResolvedValue(taxonomy),
 }));
 
-jest.mock('../../generic/data/api', () => ({
-  ...jest.requireActual('../../generic/data/api'),
+jest.mock('@src/generic/data/api', () => ({
+  ...jest.requireActual('@src/generic/data/api'),
   getOrganizations: jest.fn().mockResolvedValue(orgs),
 }));
 

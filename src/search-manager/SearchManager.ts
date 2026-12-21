@@ -17,7 +17,7 @@ import {
 } from './data/api';
 import { TypesFilterData, useStateOrUrlSearchParam } from './hooks';
 import { useContentSearchConnection, useContentSearchResults } from './data/apiHooks';
-import { getBlockType } from '../generic/key-utils';
+import { getBlockType } from '@src/generic/key-utils';
 
 export interface SearchContextData {
   client?: MeiliSearch;

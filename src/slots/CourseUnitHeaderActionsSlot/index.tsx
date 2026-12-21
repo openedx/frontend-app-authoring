@@ -8,7 +8,10 @@ import { COURSE_BLOCK_NAMES } from '@src/constants';
 export const courseUnitHeaderActionsSlotId = 'org.openedx.frontend.slot.authoring.unitHeaderActions.v1';
 
 export interface CourseUnitHeaderActionsSlotProps {
+  /** The course the unit belongs to. */
   courseId: string;
+  /** The usage key of the unit, or of the other container (a split test, a library content block) the page shows. */
+  blockId: string;
   headerNavigationsActions: HeaderNavigationActions;
   category: string;
   unitTitle: string;
@@ -24,6 +27,7 @@ export interface CourseUnitHeaderActionsSlotProps {
 
 const CourseUnitHeaderActionsSlot = ({
   courseId,
+  blockId,
   headerNavigationsActions,
   category,
   unitTitle,
@@ -35,6 +39,7 @@ const CourseUnitHeaderActionsSlot = ({
     <Slot
       id={courseUnitHeaderActionsSlotId}
       courseId={courseId}
+      blockId={blockId}
       headerNavigationsActions={headerNavigationsActions}
       category={category}
       unitTitle={unitTitle}

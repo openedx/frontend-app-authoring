@@ -3,6 +3,7 @@ import { camelCaseObject } from '@openedx/frontend-base';
 
 import userEvent from '@testing-library/user-event';
 import {
+  act,
   initializeMocks,
   render,
   screen,
@@ -11,8 +12,11 @@ import {
 } from '../../testUtils';
 import { getCourseOutlineInfoUrl } from '../data/api';
 import { courseOutlineInfoMock } from '../__mocks__';
+import { messageTypes } from '../constants';
 import { CourseUnitProvider } from '../CourseUnitContext';
+import { dispatchShowMoveXBlockModal } from '../iframeEvents';
 import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
+import { getCmsOrigin } from '../../generic/hooks/origins';
 import { IXBlock } from './interfaces';
 import MoveModal from './index';
 import messages from './messages';
@@ -69,6 +73,43 @@ describe('<MoveModal />', () => {
     renderModal();
     expect(screen.getByText('Loading...')).toBeInTheDocument();
     await screen.findByLabelText('Course Outline breadcrumb');
+  });
+
+  describe('showMoveXBlockModal message', () => {
+    const sourceXBlockInfo = { id: components[0]?.id ?? 'block-v1:x', displayName: 'Text', category: 'html' };
+    const sourceParentXBlockInfo = { id: blockId, displayName: 'Unit', category: 'vertical' };
+    const dispatchFrom = (init: MessageEventInit) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: messageTypes.showMoveXBlockModal, payload: { sourceXBlockInfo, sourceParentXBlockInfo } },
+            ...init,
+          }),
+        );
+      });
+
+    beforeEach(() => {
+      openModalMockFn.mockClear();
+    });
+
+    it('opens the modal when the CMS sends it', () => {
+      renderModal({ isOpenModal: false });
+      dispatchFrom({ origin: getCmsOrigin() });
+      expect(openModalMockFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the modal when the unit sidebar sends it to the page', () => {
+      renderModal({ isOpenModal: false });
+      act(() => dispatchShowMoveXBlockModal(sourceXBlockInfo, sourceParentXBlockInfo));
+      expect(openModalMockFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores it from another origin, or dispatched without saying it is the page\'s', () => {
+      renderModal({ isOpenModal: false });
+      dispatchFrom({ origin: 'http://attacker.example.org' });
+      dispatchFrom({});
+      expect(openModalMockFn).not.toHaveBeenCalled();
+    });
   });
 
   it('does not load the outline while closed', () => {

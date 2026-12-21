@@ -5,9 +5,9 @@ import { Helmet } from 'react-helmet';
 import ErrorAlert from '@src/generic/alert-error';
 import { ContainerType } from '@src/generic/key-utils';
 import type { ContainerHit } from '@src/search-manager';
-import Loading from '../../generic/Loading';
-import NotFoundAlert from '../../generic/NotFoundAlert';
-import SubHeader from '../../generic/sub-header/SubHeader';
+import Loading from '@src/generic/Loading';
+import NotFoundAlert from '@src/generic/NotFoundAlert';
+import SubHeader from '@src/generic/sub-header/SubHeader';
 
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
@@ -48,23 +48,40 @@ export const LibraryUnitPage = () => {
 
   // Only show loading if unit or library data is not fetched from index yet
   if (isLibPending || isPending) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!libraryData || !unitData) {
-    return <NotFoundAlert />;
+    return (
+      <main>
+        <NotFoundAlert />
+      </main>
+    );
   }
 
   // istanbul ignore if
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return (
+      <main>
+        <ErrorAlert error={error} />
+      </main>
+    );
   }
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
+          <title>
+            {intl.formatMessage(messages.pageTitle, {
+              libraryTitle: libraryData.title,
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
         </Helmet>
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
@@ -104,6 +121,6 @@ export const LibraryUnitPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </div>
+    </main>
   );
 };

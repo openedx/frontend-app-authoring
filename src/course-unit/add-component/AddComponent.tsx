@@ -10,13 +10,12 @@ import {
 import { useWaffleFlags } from '@src/data/apiHooks';
 import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
 import { COMPONENT_TYPES } from '@src/generic/block-type-utils/constants';
-import { LibraryAndComponentPicker } from '@src/library-authoring/component-picker';
 import { ContentType } from '@src/library-authoring/routes';
 import { useIframe } from '@src/generic/hooks/context/hooks';
-import { useEventListener } from '@src/generic/hooks';
+import { useCmsMessageListener } from '@src/generic/hooks';
 import VideoSelectorPage from '@src/editors/VideoSelectorPage';
 import EditorPage from '@src/editors/EditorPage';
-import { SelectedComponent } from '@src/library-authoring';
+import { LibraryAndComponentPicker, SelectedComponent } from '@src/library-authoring';
 import { type CreateCourseXBlockParams } from '@src/course-unit/hooks';
 import { useCourseSectionVertical, useCourseVerticalChildren, useReloadCourseUnit } from '../data/apiHooks';
 import { messageTypes } from '../constants';
@@ -117,7 +116,7 @@ const AddComponent = ({
     }
   }, [showSelectLibraryContentModal, showAddLibraryContentModal, setUsageId]);
 
-  useEventListener('message', receiveMessage);
+  useCmsMessageListener(receiveMessage);
 
   const onComponentSelectionSubmit = useCallback(() => {
     sendMessageToIframe(messageTypes.addSelectedComponentsToBank, { selectedComponents });

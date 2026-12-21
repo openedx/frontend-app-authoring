@@ -1,5 +1,10 @@
 import React, { useEffect, useContext } from 'react';
-import { getSiteConfig, useIntl } from '@openedx/frontend-base';
+import {
+  getLinkProps,
+  getSiteConfig,
+  resolveRouteByRole,
+  useIntl,
+} from '@openedx/frontend-base';
 import {
   Form,
   TransitionReplace,
@@ -8,14 +13,28 @@ import {
 } from '@openedx/paragon';
 import { FieldArray, useFormikContext } from 'formik';
 import size from 'lodash/size';
-import { useParams } from 'react-router-dom';
-import FormSwitchGroup from '../../../../../generic/FormSwitchGroup';
+import { instructorDashboardRole } from '@src/constants';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
+import { useDiscussionsContext } from '@src/pages-and-resources/discussions/DiscussionsProvider';
 import messages from '../../messages';
 import AppConfigFormDivider from './AppConfigFormDivider';
 import { OpenedXConfigFormContext } from '../openedx/OpenedXConfigFormProvider';
 
+/**
+ * The course's instructor dashboard: the page of the app in this site that provides its route role, or the LMS's
+ * own dashboard otherwise. An external route for the role is not used: it would not know the course.
+ */
+const getInstructorDashboardUrl = (courseId) => {
+  const instructorDashboard = resolveRouteByRole(instructorDashboardRole, { courseId });
+  if (instructorDashboard?.isInternal) {
+    return instructorDashboard.url;
+  }
+  return `${getSiteConfig().lmsBaseUrl}/courses/${courseId}/instructor`;
+};
+
 const DivisionByGroupFields = () => {
   const intl = useIntl();
+  const { courseId } = useDiscussionsContext();
   const { validDiscussionTopics } = useContext(OpenedXConfigFormContext);
   const {
     handleChange,
@@ -31,8 +50,7 @@ const DivisionByGroupFields = () => {
     cohortsEnabled,
   } = appConfig;
 
-  const { courseId } = useParams();
-  const learningCourseURL = `${getSiteConfig().lmsBaseUrl}/courses/${courseId}/instructor`;
+  const instructorDashboardUrl = getInstructorDashboardUrl(courseId);
 
   useEffect(() => {
     if (divideByCohorts) {
@@ -78,7 +96,7 @@ const DivisionByGroupFields = () => {
         && (
           <Alert className="bg-light-200 font-weight-normal h5" id="alert">
             {intl.formatMessage(messages.cohortsEnabled)}
-            <Hyperlink destination={learningCourseURL} target="_blank">
+            <Hyperlink {...getLinkProps(instructorDashboardUrl)} target="_blank">
               {intl.formatMessage(messages.instructorDashboard)}
             </Hyperlink>
           </Alert>

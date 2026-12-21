@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import EditorPage from '../editors/EditorPage';
+import EditorPage from '@src/editors/EditorPage';
 
 const EditModal = ({
   pageId,

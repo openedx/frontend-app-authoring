@@ -6,8 +6,8 @@ import {
 } from '@testing-library/react';
 import { IntlProvider } from '@openedx/frontend-base';
 
-import { courseDetailsMock } from '../../__mocks__';
-import scheduleMessage from '../../messages';
+import { courseDetailsMock } from '@src/schedule-and-details/__mocks__';
+import scheduleMessage from '@src/schedule-and-details/messages';
 import messages from './messages';
 import GradeRequirements from '.';
 

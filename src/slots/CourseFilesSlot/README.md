@@ -54,14 +54,29 @@ To keep the default content but wrap it in extra markup, replace the slot's layo
 
 ### Replaced with a custom component
 
-To replace the files table, replace the default content with a component that reads the slot's props:
+To replace the files table, replace the default content with a component that reads the slot's props. The diff below is against a site config that already includes `authoringApp`.
 
 ```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
+
 -import { authoringApp } from '@openedx/frontend-app-authoring';
 +import { authoringApp, type CourseFilesSlotProps } from '@openedx/frontend-app-authoring';
 
 +const MyFiles = ({ courseId }: CourseFilesSlotProps) => <p>Files for {courseId} are managed elsewhere.</p>;
 +
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
 +        {
 +          slotId: 'org.openedx.frontend.slot.authoring.filesPageTable.v1',
 +          id: 'org.example.widget.myFiles',
@@ -69,4 +84,8 @@ To replace the files table, replace the default content with a component that re
 +          relatedId: 'defaultContent',
 +          component: MyFiles,
 +        },
++      ],
++    },
+   ],
+ };
 ```

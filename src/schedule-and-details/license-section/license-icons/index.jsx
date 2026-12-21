@@ -12,8 +12,8 @@ import {
   Sa,
 } from '@openedx/paragon/icons';
 
-import ApplyWrapper from '../../../generic/ApplyWrapper';
-import { LICENSE_TYPE } from '../constants';
+import ApplyWrapper from '@src/generic/ApplyWrapper';
+import { LICENSE_TYPE } from '@src/schedule-and-details/license-section/constants';
 import messages from './messages';
 
 const LicenseIcons = ({ licenseType, licenseDetails, licenseURL }) => (

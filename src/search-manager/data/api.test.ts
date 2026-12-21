@@ -1,5 +1,23 @@
+import { mergeSiteConfig } from '@openedx/frontend-base';
+
 import { initializeMocks } from '@src/testUtils';
 import { getContentSearchConfig, getContentSearchConfigUrl } from './api';
+
+describe('getContentSearchConfigUrl', () => {
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com'],
+    ['https://studio.example.com/', 'https://studio.example.com'],
+    ['https://example.com/studio', 'https://example.com/studio'],
+    ['https://example.com/studio/', 'https://example.com/studio'],
+  ])('builds the endpoint from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(getContentSearchConfigUrl()).toBe(`${expected}/api/content_search/v2/studio/`);
+  });
+});
 
 describe('getContentSearchConfig', () => {
   it('returns the separate course and library indexes', async () => {

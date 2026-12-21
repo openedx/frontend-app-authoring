@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.grading-settings.page.title',
+    defaultMessage: '{headingTitle} | {courseName} | {siteName}',
+    description: 'Document title of the grading settings page: the page name, the course name and the site name.',
+  },
   headingTitle: {
     id: 'course-authoring.grading-settings.heading.title',
     defaultMessage: 'Grading',

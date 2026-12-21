@@ -1,4 +1,4 @@
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Breadcrumb,
   Container,
@@ -8,7 +8,6 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 
 import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 import Loading from '@src/generic/Loading';
-import getPageHeadTitle from '@src/generic/utils';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import CompetencyIcon from '@src/generic/CompetencyIcon';
 import taxonomyMessages from '@src/taxonomy/messages';
@@ -59,7 +58,9 @@ const CompetencyManagementPage = () => {
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle(intl.formatMessage(messages.headerTitle), taxonomy.name)}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, { taxonomyName: taxonomy.name, siteName: getSiteConfig().siteName })}
+        </title>
       </Helmet>
       <div className="pt-4.5 pr-4.5 pl-4.5 pb-2 bg-light-100 box-shadow-down-2">
         <Container size="xl">

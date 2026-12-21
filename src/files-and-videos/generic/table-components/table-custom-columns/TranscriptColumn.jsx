@@ -3,8 +3,8 @@ import PropTypes from 'prop-types';
 import { FormattedMessage } from '@openedx/frontend-base';
 import { Button, Icon } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
-import { TRANSCRIPT_FAILURE_STATUSES } from '../../../videos-page/data/constants';
-import messages from '../../messages';
+import { TRANSCRIPT_FAILURE_STATUSES } from '@src/files-and-videos/videos-page/data/constants';
+import messages from '@src/files-and-videos/generic/messages';
 
 const TranscriptColumn = ({ row, handleOpenFileInfo = /** @type {((file: any) => void) | null} */ (null) }) => {
   const { transcripts, transcriptionStatus } = row.original;

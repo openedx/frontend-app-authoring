@@ -3,8 +3,8 @@ import { PropTypes } from 'prop-types';
 import { isNil } from 'lodash';
 import { Icon } from '@openedx/paragon';
 import { Check } from '@openedx/paragon/icons';
-import { RequestStatus } from '../../../../data/constants';
-import { LoadingSpinner } from '../../../../generic/Loading';
+import { RequestStatus } from '@src/data/constants';
+import { LoadingSpinner } from '@src/generic/Loading';
 
 const ActiveColumn = ({ row, pageLoadStatus }) => {
   const { usageLocations } = row.original;

@@ -120,7 +120,7 @@ The following are requirements for this feature to function correctly:
 
   * ``discussions.pages_and_resources_mfe``: must be enabled for the set of users meant to access this feature.
 
-* `frontend-app-learning <https://github.com/openedx/frontend-app-learning>`_: This MFE expects it to be the LMS frontend.
+* `frontend-app-learning <https://github.com/openedx/frontend-app-learning>`_: This MFE expects it to be the LMS frontend.  The `View Live` button links to it when it is an app of the same site, and is left out otherwise.
 * `frontend-app-discussions <https://github.com/openedx/frontend-app-discussions/>`_: This is what the "Discussions" configuration provided by this feature actually configures.  Without it, discussion settings are ignored.
 
 Configuration
@@ -128,7 +128,6 @@ Configuration
 
 In additional to the standard settings, the following local configuration items are required:
 
-* ``LEARNING_BASE_URL``: points to Learning MFE; necessary so that the `View Live` button works
 * ``ENABLE_PROGRESS_GRAPH_SETTINGS``: allow enabling or disabling the learner progress graph course-wide
 
 Feature Description

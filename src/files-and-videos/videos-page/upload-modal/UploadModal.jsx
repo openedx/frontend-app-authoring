@@ -12,7 +12,7 @@ import {
 import { WarningFilled } from '@openedx/paragon/icons';
 import messages from '../messages';
 import UploadProgressList from './UploadProgressList';
-import { RequestStatus } from '../../../data/constants';
+import { RequestStatus } from '@src/data/constants';
 
 const UploadModal = ({
   isUploadTrackerOpen,

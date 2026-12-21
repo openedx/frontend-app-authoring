@@ -74,7 +74,7 @@ const AccessibilityBody = ({
       </ol>
       <div className="small">
         <FormattedMessage
-          {...messages.a11yBodyA11yFeedback}
+          {...messages.a11yBodyA11yFeedbackByEmail}
           values={{
             emailElement: (
               <MailtoLink

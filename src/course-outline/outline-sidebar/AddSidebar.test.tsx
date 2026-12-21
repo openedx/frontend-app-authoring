@@ -28,6 +28,8 @@ import { snakeCaseKeys } from '@src/editors/utils';
 import { getXBlockApiUrl, getXBlockBaseApiUrl } from '@src/course-outline/data/api';
 import MockAdapter from 'axios-mock-adapter/types';
 import { AddSidebar } from './AddSidebar';
+// The library picker is lazy. Loading it here keeps the cost of the import out of the first test's time limit.
+import '@src/library-authoring/component-picker/ComponentPicker';
 
 mockContentSearchConfig.applyMock();
 mockContentLibrary.applyMock();

@@ -1,4 +1,4 @@
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 
 import { Container } from '@openedx/paragon';
 import React from 'react';
@@ -8,7 +8,6 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import CourseFilesSlot from '@src/slots/CourseFilesSlot';
 import Placeholder from '@src/editors/Placeholder';
 import { RequestStatus } from '@src/data/constants';
-import getPageHeadTitle from '@src/generic/utils';
 import EditFileAlertsSlot from '@src/slots/EditFileAlertsSlot';
 import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature';
 import { AgreementGated } from '@src/constants';
@@ -35,27 +34,43 @@ const FilesPage = () => {
   } = useCourseUserPermissions(courseId, getFilesPermissions(courseId));
 
   if (isLoadingPermissions) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!isLoadingPermissions && !canViewFiles) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (loadingStatus === RequestStatus.DENIED) {
     return (
-      <div data-testid="under-construction-placeholder" className="row justify-contnt-center m-6">
-        <Placeholder />
-      </div>
+      <main>
+        <div data-testid="under-construction-placeholder" className="row justify-contnt-center m-6">
+          <Placeholder />
+        </div>
+      </main>
     );
   }
 
   return (
     <FilesPageProvider courseId={courseId}>
       <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.heading),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
-      <Container size="xl" className="p-4 pt-4.5">
+      <Container as="main" size="xl" className="p-4 pt-4.5">
         <FilesPageErrors loadingStatus={loadingStatus} />
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_FILES]}

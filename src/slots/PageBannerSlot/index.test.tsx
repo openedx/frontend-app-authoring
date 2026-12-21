@@ -6,6 +6,7 @@ import PageBannerSlot, { pageBannerSlotId } from '.';
 
 describe('PageBannerSlot', () => {
   const props = {
+    courseId: 'course-v1:edX+DemoX+Demo_Course',
     show: true,
     onDismiss: jest.fn(),
     lmsLinkForAboutPage: 'https://lms.example.com/courses/course-v1:edX+DemoX+Demo_Course/about',

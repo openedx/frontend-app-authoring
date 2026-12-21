@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { getSiteConfig } from '@openedx/frontend-base';
 import {
   useQuery,
   useQueries,
@@ -21,8 +20,9 @@ import {
   libraryAuthoringQueryKeys,
   libraryQueryPredicate,
   xblockQueryKeys,
-} from '../../library-authoring/data/apiHooks';
-import { getLibraryId } from '../../generic/key-utils';
+} from '@src/library-authoring/data/apiHooks';
+import { getCmsOrigin } from '@src/generic/hooks';
+import { getLibraryId } from '@src/generic/key-utils';
 import type { UpdateTagsData } from './types';
 
 export const contentTagsQueryKeys = {
@@ -201,49 +201,32 @@ export const useContentTaxonomyTagsUpdater = (contentId: string) => {
         }
       }
     },
-    onSuccess: /* istanbul ignore next */ () => {
-      /* istanbul ignore next */
-      if (window.top != null) {
-        // Sends messages to the parent page if the drawer was opened
-        // from an iframe or the unit iframe within the course.
-        // Is used on Studio to update tags data and counts.
-        // In the future, when the Course Outline Page and Unit Page are integrated into this MFE,
-        // they should just use React Query to load the tag counts, and React Query will automatically
-        // refresh those counts when the mutation invalidates them. So this postMessage is just a temporary
-        // feature to support the legacy Django template courseware page.
-
-        // Sends content tags.
-        // eslint-disable-next-line @typescript-eslint/no-floating-promises
-        getContentTaxonomyTagsData(contentId).then((data) => {
-          const contentData = { contentId, ...data };
-
-          const message = {
-            type: 'authoring.events.tags.updated',
-            data: contentData,
-          };
-
-          const targetOrigin = getSiteConfig().cmsBaseUrl ?? '';
-
-          unitIframe?.postMessage(message, targetOrigin);
-          window.top?.postMessage(message, targetOrigin);
-        });
-
-        // Sends tags count.
-        // eslint-disable-next-line @typescript-eslint/no-floating-promises
-        getContentTaxonomyTagsCount(contentId).then((count) => {
-          const contentData = { contentId, count };
-
-          const message = {
-            type: 'authoring.events.tags.count.updated',
-            data: contentData,
-          };
-
-          const targetOrigin = getSiteConfig().cmsBaseUrl ?? '';
-
-          unitIframe?.postMessage(message, targetOrigin);
-          window.top?.postMessage(message, targetOrigin);
-        });
+    onSuccess: () => {
+      // This app's own pages refresh their tags and counts through the queries invalidated above. What still needs
+      // to be told is legacy Studio's markup: the blocks inside the unit page's iframe, which show each block's tags
+      // and tag count, and a legacy Studio page that frames the drawer (`window.top`). Only when the drawer is framed:
+      // otherwise `window.top` is this page, at another origin than the CMS's, and the browser would refuse the
+      // message. See `../README.md`.
+      const recipients = [unitIframe, window.top !== window ? window.top : null].filter((w): w is Window => !!w);
+      if (recipients.length === 0) {
+        return;
       }
+      const targetOrigin = getCmsOrigin();
+      const sendToLegacyStudio = (message: { type: string; data: object; }) => {
+        recipients.forEach((recipient) => recipient.postMessage(message, targetOrigin));
+      };
+
+      // Sends content tags.
+      // eslint-disable-next-line @typescript-eslint/no-floating-promises
+      getContentTaxonomyTagsData(contentId).then((data) => {
+        sendToLegacyStudio({ type: 'authoring.events.tags.updated', data: { contentId, ...data } });
+      });
+
+      // Sends tags count.
+      // eslint-disable-next-line @typescript-eslint/no-floating-promises
+      getContentTaxonomyTagsCount(contentId).then((count) => {
+        sendToLegacyStudio({ type: 'authoring.events.tags.count.updated', data: { contentId, count } });
+      });
     },
   });
 };

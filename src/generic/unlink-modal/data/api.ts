@@ -1,8 +1,9 @@
-import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
-const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
+import { getCmsBaseUrl } from '@src/urls';
+
 export const getDownstreamApiUrl = (downstreamBlockId: string) => (
-  `${getApiBaseUrl()}/api/contentstore/v2/downstreams/${downstreamBlockId}`
+  `${getCmsBaseUrl()}/api/contentstore/v2/downstreams/${downstreamBlockId}`
 );
 
 export const unlinkDownstream = async (downstreamBlockId: string): Promise<void> => {

@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { IntlProvider } from '@openedx/frontend-base';
 
-import { courseSettingsMock } from '../__mocks__';
+import { courseSettingsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import DetailsSection from '.';
 

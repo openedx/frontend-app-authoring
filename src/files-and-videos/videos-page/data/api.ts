@@ -1,8 +1,10 @@
 import saveAs from 'file-saver';
-import { camelCaseObject, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient, getHttpClient } from '@openedx/frontend-base';
 import { isEmpty } from 'lodash';
 
-export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
+import { getCmsBaseUrl } from '@src/urls';
+
+export const getApiBaseUrl = getCmsBaseUrl;
 export const getVideosUrl = (courseId: string) => `${getApiBaseUrl()}/api/contentstore/v1/videos/${courseId}`;
 export const getCourseVideosApiUrl = (courseId: string) => `${getApiBaseUrl()}/videos/${courseId}`;
 

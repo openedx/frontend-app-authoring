@@ -1,4 +1,4 @@
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,
@@ -18,7 +18,13 @@ import {
 } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 import { Formik } from 'formik';
-import { useCallback, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 import * as Yup from 'yup';
 
@@ -159,17 +165,33 @@ export const CreateLibrary = ({
     }
   }, [restoreMutation, intl]);
 
-  if (data) {
+  // In an effect, not while rendering: a navigation started during a render updates the router, which renders this
+  // component again, which starts the navigation over. Under the shell's router that never gets to finish.
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
     if (handlePostCreate) {
       handlePostCreate(data);
     } else {
       navigate(getAuthoringPath(`/library/${data.id}`));
     }
-  }
+  }, [data]);
 
   return (
     <>
-      <Container size="md" className="p-4 mt-3">
+      {!showInModal && (
+        <Helmet>
+          <title>
+            {intl.formatMessage(messages.pageTitle, {
+              headingTitle: intl.formatMessage(messages.createLibrary),
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
+        </Helmet>
+      )}
+      {/* The page's `main` as a route's page. In a modal, the page that opens the modal has its own. */}
+      <Container as={showInModal ? 'div' : 'main'} size="md" className="p-4 mt-3">
         {!showInModal && (
           <SubHeader
             title={intl.formatMessage(messages.createLibrary)}

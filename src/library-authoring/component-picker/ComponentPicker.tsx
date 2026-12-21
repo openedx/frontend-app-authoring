@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Alert, Stepper } from '@openedx/paragon';
 import { FormattedMessage } from '@openedx/frontend-base';
 
+import { getCmsOrigin } from '@src/generic/hooks';
 import { FiltersProps } from '@src/library-authoring/library-filters';
 import { PublishedFilterContextProvider } from '@src/library-authoring/common/context/PublishedFilterContext';
 import {
@@ -43,14 +44,17 @@ const InnerComponentPicker: React.FC<LibraryComponentPickerProps> = ({
   );
 };
 
+// The two defaults below tell legacy Studio, which frames the picker, what was picked. They target the CMS origin, so
+// the browser drops the message when the frame's parent is not a CMS page. See `../legacy-integration/README.md`.
+
 /** Default handler in single-select mode. Used by the legacy UI for adding a single selected component to a course. */
 const defaultComponentSelectedCallback: ComponentSelectedEvent = ({ usageKey, blockType }) => {
-  window.parent.postMessage({ usageKey, type: 'pickerComponentSelected', category: blockType }, '*');
+  window.parent.postMessage({ usageKey, type: 'pickerComponentSelected', category: blockType }, getCmsOrigin());
 };
 
 /** Default handler in multi-select mode. Used by the legacy UI for adding components to a problem bank. */
 const defaultSelectionChangedCallback: ComponentSelectionChangedEvent = (selections) => {
-  window.parent.postMessage({ type: 'pickerSelectionChanged', selections }, '*');
+  window.parent.postMessage({ type: 'pickerSelectionChanged', selections }, getCmsOrigin());
 };
 
 type PickerProps = {

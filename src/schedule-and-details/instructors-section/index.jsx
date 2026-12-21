@@ -6,7 +6,7 @@ import { Button } from '@openedx/paragon';
 import { Add as AddIcon } from '@openedx/paragon/icons';
 
 import InstructorContainer from './instructor-container';
-import SectionSubHeader from '../../generic/section-sub-header';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import messages from './messages';
 
 const InstructorsSection = ({ instructors, isEditable = true, onChange }) => {

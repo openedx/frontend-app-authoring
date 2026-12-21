@@ -1,7 +1,7 @@
 import { forwardRef, ForwardedRef, IframeHTMLAttributes } from 'react';
 import classNames from 'classnames';
 
-import { IFRAME_FEATURE_POLICY } from '../../constants';
+import { IFRAME_FEATURE_POLICY } from '@src/constants';
 
 interface ModalIframeProps extends IframeHTMLAttributes<HTMLIFrameElement> {
   title: string;

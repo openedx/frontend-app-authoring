@@ -3,12 +3,11 @@ import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature
 import React from 'react';
 import { Helmet } from 'react-helmet';
 
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
 import CourseVideosSlot from '@src/slots/CourseVideosSlot';
 import { RequestStatus } from '@src/data/constants';
 import Placeholder from '@src/editors/Placeholder';
-import getPageHeadTitle from '@src/generic/utils';
 import EditVideoAlertsSlot from '@src/slots/EditVideoAlertsSlot';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -40,20 +39,35 @@ const VideosPageContent = () => {
     }
   };
 
+  const pageTitle = (
+    <Helmet>
+      <title>
+        {intl.formatMessage(messages.pageTitle, {
+          headingTitle: intl.formatMessage(messages.heading),
+          courseName: courseDetails?.name ?? '',
+          siteName: getSiteConfig().siteName,
+        })}
+      </title>
+    </Helmet>
+  );
+
   if (loadingStatus === RequestStatus.DENIED) {
     return (
-      <div data-testid="under-construction-placeholder" className="row justify-contnt-center m-6">
-        <Placeholder />
-      </div>
+      <>
+        {pageTitle}
+        <main>
+          <div data-testid="under-construction-placeholder" className="row justify-contnt-center m-6">
+            <Placeholder />
+          </div>
+        </main>
+      </>
     );
   }
 
   return (
     <>
-      <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
-      </Helmet>
-      <Container size="xl" className="p-4 pt-4.5">
+      {pageTitle}
+      <Container as="main" size="xl" className="p-4 pt-4.5">
         <EditFileErrors
           resetErrors={handleErrorReset}
           errorMessages={{

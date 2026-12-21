@@ -1,4 +1,6 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+
+import { getCmsBaseUrl } from '@src/urls';
 
 export interface CustomPage {
   id: string;
@@ -8,7 +10,7 @@ export interface CustomPage {
   [key: string]: unknown;
 }
 
-export const getApiBaseUrl = (): string => getSiteConfig().cmsBaseUrl ?? '';
+export const getApiBaseUrl = getCmsBaseUrl;
 export const getTabHandlerUrl = (courseId: string): string => `${getApiBaseUrl()}/api/contentstore/v0/tabs/${courseId}`;
 
 /**

@@ -15,8 +15,8 @@ import { mockContentLibrary, mockLibraryBlockMetadata } from '../data/api.mocks'
 import { appId } from '@src/constants';
 import ComponentManagement from './ComponentManagement';
 
-jest.mock('../../content-tags-drawer', () => ({
-  ...jest.requireActual('../../content-tags-drawer'),
+jest.mock('@src/content-tags-drawer', () => ({
+  ...jest.requireActual('@src/content-tags-drawer'),
   ContentTagsDrawer: ({ readOnly }: { readOnly: boolean; }) => (
     <div>Mocked {readOnly ? 'read-only' : 'editable'} ContentTagsDrawer</div>
   ),

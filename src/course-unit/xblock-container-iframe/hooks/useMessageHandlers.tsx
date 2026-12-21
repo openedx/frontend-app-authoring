@@ -8,7 +8,7 @@ import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
 import { messageTypes } from '@src/course-unit/constants';
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 
-import { MessageHandlersTypes, UseMessageHandlersTypes } from './types';
+import { MessageHandlersTypes, UseMessageHandlersTypes, XBlockEditorRequest } from './types';
 
 /**
  * Hook for creating message handlers used to handle iframe messages.
@@ -39,49 +39,68 @@ export const useMessageHandlers = ({
   const { copyToClipboard } = useClipboard();
   const waffleFlags = useWaffleFlags(courseId);
 
-  return useMemo(() => ({
-    [messageTypes.copyXBlock]: ({ usageId }) => copyToClipboard(usageId),
-    [messageTypes.deleteXBlock]: ({ usageId }) => handleDeleteXBlock(usageId),
-    [messageTypes.unlinkXBlock]: ({ usageId }) => handleUnlinkXBlock(usageId),
-    [messageTypes.newXBlockEditor]: ({ blockType, usageId }) => handleEditXBlock(blockType, usageId),
-    [messageTypes.duplicateXBlock]: ({ usageId }) => handleDuplicateXBlock(usageId),
-    [messageTypes.manageXBlockAccess]: ({ usageId }) => handleManageXBlockAccess(usageId),
-    [messageTypes.scrollToXBlock]: debounce(({ scrollOffset }) => handleScrollToXBlock(scrollOffset), 1000),
-    [messageTypes.toggleCourseXBlockDropdown]: ({
-      courseXBlockDropdownHeight,
-    }) => setIframeOffset(courseXBlockDropdownHeight),
-    // Studio sends `newXBlockEditor` only for the block types it knows this app
-    // edits; every other Edit click arrives here as a legacy-modal request.
-    // This app knows its own editors, so a block it can edit opens here without
-    // Studio having to be told about each new block type.
-    [messageTypes.editXBlock]: ({ id }) => {
-      const blockType = getBlockType(id, 'empty');
-      if (blockType && hasBuiltInEditor(blockType, waffleFlags)) {
-        handleEditXBlock(blockType, id);
+  return useMemo(() => {
+    /**
+     * The one place a block's editor opens from the iframe.
+     *
+     * Studio sends `newXBlockEditor` (and `handleRedirectToXBlockEditPage`) only for the block types
+     * it knows this app edits, asking for this app's editor; every other Edit click arrives as
+     * `editXBlock`, asking for its legacy modal. This app knows its own editors, so a block it can
+     * edit opens here either way, without Studio having to be told about each new block type.
+     */
+    const openXBlockEditor = (request: XBlockEditorRequest) => {
+      const { usageId } = request;
+      if (request.editor === 'authoring') {
+        handleEditXBlock(request.blockType, usageId);
         return;
       }
-      handleShowLegacyEditXBlockModal(id);
-    },
-    [messageTypes.closeXBlockEditorModal]: handleCloseLegacyEditorXBlockModal,
-    [messageTypes.saveEditedXBlockData]: handleSaveEditedXBlockData,
-    [messageTypes.studioAjaxError]: ({ error }) => reportSavingError(error),
-    [messageTypes.refreshPositions]: handleFinishXBlockDragging,
-    [messageTypes.refreshIframe]: handleRefreshIframe,
-    [messageTypes.openManageTags]: (payload) => handleOpenManageTagsModal(payload.contentId),
-    [messageTypes.addNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.adding),
-    [messageTypes.pasteNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.pasting),
-    [messageTypes.copyXBlockLegacy]: /* istanbul ignore next */ () =>
-      handleShowProcessingNotification(
-        NOTIFICATION_MESSAGES.copying,
-      ),
-    [messageTypes.hideProcessingNotification]: handleHideProcessingNotification,
-    [messageTypes.handleRedirectToXBlockEditPage]: /* istanbul ignore next */ (payload) =>
-      handleEditXBlock(
-        payload.type,
-        payload.locator,
-      ),
-    [messageTypes.xblockSelected]: ({ contentId }) => handleXBlockSelected(contentId),
-  }), [
+      const legacyBlockType = getBlockType(usageId, 'empty');
+      if (legacyBlockType && hasBuiltInEditor(legacyBlockType, waffleFlags)) {
+        handleEditXBlock(legacyBlockType, usageId);
+        return;
+      }
+      handleShowLegacyEditXBlockModal(usageId);
+    };
+
+    return {
+      [messageTypes.copyXBlock]: ({ usageId }) => copyToClipboard(usageId),
+      [messageTypes.deleteXBlock]: ({ usageId }) => handleDeleteXBlock(usageId),
+      [messageTypes.unlinkXBlock]: ({ usageId }) => handleUnlinkXBlock(usageId),
+      [messageTypes.newXBlockEditor]: ({ blockType, usageId }) =>
+        openXBlockEditor({
+          usageId,
+          blockType,
+          editor: 'authoring',
+        }),
+      [messageTypes.duplicateXBlock]: ({ usageId }) => handleDuplicateXBlock(usageId),
+      [messageTypes.manageXBlockAccess]: ({ usageId }) => handleManageXBlockAccess(usageId),
+      [messageTypes.scrollToXBlock]: debounce(({ scrollOffset }) => handleScrollToXBlock(scrollOffset), 1000),
+      [messageTypes.toggleCourseXBlockDropdown]: ({
+        courseXBlockDropdownHeight,
+      }) => setIframeOffset(courseXBlockDropdownHeight),
+      [messageTypes.editXBlock]: ({ id }) => openXBlockEditor({ usageId: id, editor: 'legacy' }),
+      [messageTypes.closeXBlockEditorModal]: handleCloseLegacyEditorXBlockModal,
+      [messageTypes.saveEditedXBlockData]: handleSaveEditedXBlockData,
+      [messageTypes.studioAjaxError]: ({ error }) => reportSavingError(error),
+      [messageTypes.refreshPositions]: handleFinishXBlockDragging,
+      [messageTypes.refreshIframe]: handleRefreshIframe,
+      [messageTypes.openManageTags]: (payload) => handleOpenManageTagsModal(payload.contentId),
+      [messageTypes.addNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.adding),
+      [messageTypes.pasteNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.pasting),
+      [messageTypes.copyXBlockLegacy]: /* istanbul ignore next */ () =>
+        handleShowProcessingNotification(
+          NOTIFICATION_MESSAGES.copying,
+        ),
+      [messageTypes.hideProcessingNotification]: handleHideProcessingNotification,
+      [messageTypes.handleRedirectToXBlockEditPage]: (payload) =>
+        openXBlockEditor({
+          usageId: payload.locator,
+          blockType: payload.type,
+          editor: 'authoring',
+        }),
+      [messageTypes.xblockSelected]: ({ contentId }) => handleXBlockSelected(contentId),
+    };
+  }, [
     courseId,
     reportSavingError,
     handleDeleteXBlock,

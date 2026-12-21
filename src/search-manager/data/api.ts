@@ -1,17 +1,14 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import type {
   Filter,
   MeiliSearch,
   MultiSearchQuery,
   SearchResponse,
 } from 'meilisearch';
-import { ContainerType } from '../../generic/key-utils';
+import { ContainerType } from '@src/generic/key-utils';
+import { getCmsUrl } from '@src/urls';
 
-export const getContentSearchConfigUrl = () =>
-  new URL(
-    'api/content_search/v2/studio/',
-    getSiteConfig().cmsBaseUrl,
-  ).href;
+export const getContentSearchConfigUrl = () => getCmsUrl('api/content_search/v2/studio/');
 
 export const HIGHLIGHT_PRE_TAG = '__meili-highlight__'; // Indicate the start of a highlighted (matching) term
 export const HIGHLIGHT_POST_TAG = '__/meili-highlight__'; // Indicate the end of a highlighted (matching) term

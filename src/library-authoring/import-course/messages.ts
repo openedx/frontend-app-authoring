@@ -1,6 +1,17 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  documentTitle: {
+    id: 'course-authoring.library-authoring.import-course.page.title',
+    defaultMessage: '{libraryTitle} | {siteName}',
+    description: 'Document title of the library\'s course import pages: the library name and the site name.',
+  },
+  importStatusDocumentTitle: {
+    id: 'course-authoring.library-authoring.import-course.import-details.page.title',
+    defaultMessage: '{libraryTitle} | {importStatus} | {siteName}',
+    description: 'Document title of a finished course import\'s page: the library name, how the import ended'
+      + ' (successful, failed or partial) and the site name.',
+  },
   pageTitle: {
     id: 'course-authoring.library-authoring.import-course.title',
     defaultMessage: 'Import',

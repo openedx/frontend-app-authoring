@@ -1,4 +1,9 @@
 const descriptions = {
+  pageTitle: {
+    id: 'course-authoring.textbooks.page.title',
+    defaultMessage: '{headingTitle} | {courseName} | {siteName}',
+    description: 'Document title of the textbooks page: the page name, the course name and the site name.',
+  },
   headingTitle: {
     id: 'course-authoring.textbooks.header.title',
     defaultMessage: 'Textbooks',

@@ -17,13 +17,13 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
 import Loading from '@src/generic/Loading';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 import messages from './messages';
 import DiscussionsProvider, { useDiscussionsContext } from './DiscussionsProvider';
 import { useDiscussionsProviders, useDiscussionsSettings } from './data/apiHooks';
 import AppList from './app-list';
 import AppConfigForm from './app-config-form';
-import { PagesAndResourcesContext } from '../PagesAndResourcesProvider';
 
 const SELECTION_STEP = 'selection';
 const SETTINGS_STEP = 'settings';

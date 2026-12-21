@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 
-import SectionSubHeader from '../../generic/section-sub-header';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import LicenseDisplay from './license-display';
 import LicenseSelector from './license-selector';
 import LicenseCommonsOptions from './license-commons-options';

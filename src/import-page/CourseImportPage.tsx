@@ -37,16 +37,24 @@ const CourseImportPage = () => {
   } = useCourseUserPermissions(courseId, getImportExportPermissions(courseId));
 
   if (isLoadingUserPermissions) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!canImportCourse) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (isLoadingDenied) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
@@ -63,7 +71,7 @@ const CourseImportPage = () => {
           })}
         </title>
       </Helmet>
-      <Container size="xl" className="mt-4 px-4 import">
+      <Container as="main" size="xl" className="mt-4 px-4 import">
         <section className="setting-items mb-4">
           <Layout
             lg={[{ span: 9 }, { span: 3 }]}

@@ -1,6 +1,8 @@
 import React from 'react';
 import type MockAdapter from 'axios-mock-adapter';
 import userEvent from '@testing-library/user-event';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
 
 import {
   fireEvent,
@@ -312,6 +314,31 @@ describe('<CreateLibrary />', () => {
       expect(JSON.parse(axiosMock.history.post[1].data)).toMatchObject({ org: 'org2', slug: 'taken_slug' });
       expect(mockNavigate).toHaveBeenCalledWith('/library/library-id');
     });
+  });
+
+  test('is a page with its heading as its title and one main landmark', async () => {
+    render(<CreateLibrary />);
+
+    expect(await screen.findByRole('heading', { name: 'Create new library' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(`Create new library | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
+  test('leaves the title and the main landmark to the page that opens it in a modal', async () => {
+    render(
+      <>
+        <Helmet>
+          <title>Page with a modal</title>
+        </Helmet>
+        <CreateLibrary showInModal handleCancel={jest.fn()} handlePostCreate={jest.fn()} />
+      </>,
+    );
+
+    expect(await screen.findByRole('button', { name: /cancel/i })).toBeInTheDocument();
+    expect(Helmet.peek().title).toEqual('Page with a modal');
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
   });
 
   test('cancel creating library navigates to libraries page', async () => {

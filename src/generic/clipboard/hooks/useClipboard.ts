@@ -9,8 +9,8 @@ import {
 } from '@src/constants';
 import { authoringKey } from '@src/queryClient';
 
-import { getClipboard, updateClipboard } from '../../data/api';
-import { ToastContext } from '../../toast-context';
+import { getClipboard, updateClipboard } from '@src/generic/data/api';
+import { ToastContext } from '@src/generic/toast-context';
 import messages from './messages';
 
 const CLIPBOARD_QUERY_KEY = authoringKey('clipboard');

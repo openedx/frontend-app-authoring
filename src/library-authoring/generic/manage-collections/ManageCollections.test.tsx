@@ -2,19 +2,23 @@ import fetchMock from 'fetch-mock-jest';
 
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter/types';
-import { mockContentSearchConfig } from '../../../search-manager/data/api.mock';
+import { mockContentSearchConfig } from '@src/search-manager/data/api.mock';
 import {
   initializeMocks,
   render as baseRender,
   screen,
   waitFor,
-} from '../../../testUtils';
-import mockCollectionsResults from '../../__mocks__/collection-search.json';
-import { LibraryProvider } from '../../common/context/LibraryContext';
-import { SidebarProvider } from '../../common/context/SidebarContext';
-import { getLibraryBlockCollectionsUrl, getLibraryContainerCollectionsUrl } from '../../data/api';
-import { useUpdateComponentCollections, useUpdateContainerCollections } from '../../data/apiHooks';
-import { mockContentLibrary, mockLibraryBlockMetadata, mockGetContainerMetadata } from '../../data/api.mocks';
+} from '@src/testUtils';
+import mockCollectionsResults from '@src/library-authoring/__mocks__/collection-search.json';
+import { LibraryProvider } from '@src/library-authoring/common/context/LibraryContext';
+import { SidebarProvider } from '@src/library-authoring/common/context/SidebarContext';
+import { getLibraryBlockCollectionsUrl, getLibraryContainerCollectionsUrl } from '@src/library-authoring/data/api';
+import { useUpdateComponentCollections, useUpdateContainerCollections } from '@src/library-authoring/data/apiHooks';
+import {
+  mockContentLibrary,
+  mockLibraryBlockMetadata,
+  mockGetContainerMetadata,
+} from '@src/library-authoring/data/api.mocks';
 import ManageCollections from './ManageCollections';
 
 let axiosMock: MockAdapter;

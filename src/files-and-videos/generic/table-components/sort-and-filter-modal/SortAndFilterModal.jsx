@@ -11,7 +11,7 @@ import {
 } from '@openedx/paragon';
 import messages from './messages';
 // SelectableBox in paragon has a bug only visible on stage where you can't change selection. So we override it
-import SelectableBox from '../../../../editors/sharedComponents/SelectableBox';
+import SelectableBox from '@src/editors/sharedComponents/SelectableBox';
 import { getCheckedFilters, getFilterOptions, processFilters } from './utils';
 
 const SortAndFilterModal = ({

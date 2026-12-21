@@ -1,4 +1,6 @@
-import { initializeMocks } from '../../testUtils';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
+
+import { initializeMocks } from '@src/testUtils';
 import * as api from './api';
 
 let axiosMock;
@@ -6,6 +8,28 @@ let axiosMock;
 describe('library data API', () => {
   beforeEach(() => {
     ({ axiosMock } = initializeMocks());
+  });
+
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(api.getContentLibraryApiUrl('lib:org:1')).toBe(`${expected}/api/libraries/v2/lib:org:1/`);
+      expect(api.getLibraryBlockMetadataUrl('lb:org:1:html:1')).toBe(
+        `${expected}/api/libraries/v2/blocks/lb:org:1:html:1/`,
+      );
+      expect(api.getXBlockBaseApiUrl()).toBe(`${expected}/xblock/`);
+    });
   });
 
   describe('createLibraryBlock', () => {

@@ -7,7 +7,7 @@ import {
 import { useIntl } from '@openedx/frontend-base';
 
 import messages from './messages';
-import LoadingButton from '../loading-button';
+import LoadingButton from '@src/generic/loading-button';
 
 interface DeleteModalProps {
   isOpen: boolean;

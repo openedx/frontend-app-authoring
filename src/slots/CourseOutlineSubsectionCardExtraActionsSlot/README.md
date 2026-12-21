@@ -4,6 +4,7 @@
 
 ### Slot Props
 
+- `courseId: string` - the ID of the current course.
 - `section: XBlock` - the section the subsection is in.
 - `subsection: XBlock` - the subsection the card shows.
 

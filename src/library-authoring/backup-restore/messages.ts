@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  documentTitle: {
+    id: 'course-authoring.library-authoring.backup.page.title',
+    defaultMessage: '{libraryTitle} | {siteName}',
+    description: 'Document title of the library backup page: the library name and the site name.',
+  },
   backupPageTitle: {
     id: 'course-authoring.library-authoring.backup-page.title',
     defaultMessage: 'Library Backup',

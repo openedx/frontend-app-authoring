@@ -2,10 +2,10 @@ import moment from 'moment/moment';
 import { useState } from 'react';
 import { useToggle } from '@openedx/paragon';
 
-import { COMMA_SEPARATED_DATE_FORMAT } from '../constants';
-import { convertToDateFromString } from '../utils';
+import { COMMA_SEPARATED_DATE_FORMAT } from '@src/constants';
+import { convertToDateFromString } from '@src/utils';
 import { REQUEST_TYPES } from './constants';
-import type { ValueOf } from '../types';
+import type { ValueOf } from '@src/types';
 import {
   useCourseHandoutsQuery,
   useCourseUpdatesQuery,

@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 
-import { CreateOrRerunCourseForm } from '../../generic/create-or-rerun-course';
+import { CreateOrRerunCourseForm } from '@src/generic/create-or-rerun-course';
 import messages from './messages';
 
 const CourseRerunForm = ({ initialFormValues, onClickCancel }) => {

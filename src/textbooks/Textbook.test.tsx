@@ -1,11 +1,15 @@
 import userEvent from '@testing-library/user-event';
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { getCourseDetailsUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import {
   initializeMocks,
   render,
   screen,
+  waitFor,
 } from '@src/testUtils';
 import { getTextbooksApiUrl } from './data/api';
 import { textbooksMock } from './__mocks__';
@@ -74,6 +78,31 @@ describe('<Textbooks />', () => {
     renderComponent();
 
     expect(await screen.findByTestId('connectionErrorAlert')).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('connectionErrorAlert'));
+  });
+
+  it('sets the page title and renders the whole page as its one main landmark', async () => {
+    axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, { name: 'Demonstration Course' });
+    renderComponent();
+
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(
+        `${messages.headingTitle.defaultMessage} | Demonstration Course | ${getSiteConfig().siteName}`,
+      );
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    screen.getAllByTestId('textbook-card').forEach((card) => expect(main).toContainElement(card));
+    expect(main).toContainElement(screen.getByRole('button', { name: messages.newTextbookButton.defaultMessage }));
+  });
+
+  it('keeps the main landmark while loading', () => {
+    axiosMock.onGet(getTextbooksApiUrl(courseId)).reply(() => new Promise(() => {}));
+    renderComponent();
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.queryByTestId('textbook-card')).not.toBeInTheDocument();
   });
 
   describe('with AuthZ enabled', () => {

@@ -4,7 +4,7 @@ import {
   initializeMocks,
   render as baseRender,
   waitFor,
-} from '../testUtils';
+} from '@src/testUtils';
 
 import { apiUrls } from './data/api';
 import { TaxonomyListPage } from './TaxonomyListPage';

@@ -8,10 +8,10 @@ import {
   Icon,
   Image,
 } from '@openedx/paragon';
-import { FileInput, useFileInput } from '../generic';
+import { FileInput, useFileInput } from '@src/files-and-videos/generic';
 import messages from './messages';
 import { VIDEO_SUCCESS_STATUSES, VIDEO_FAILURE_STATUSES } from './data/constants';
-import { RequestStatus } from '../../data/constants';
+import { RequestStatus } from '@src/data/constants';
 
 const VideoThumbnail = ({
   thumbnail,

@@ -3,7 +3,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { Question as QuestionIcon } from '@openedx/paragon/icons';
 
-import messages from '../messages';
+import messages from '@src/generic/clipboard/paste-component/messages';
 
 interface WhatsInClipboardProps {
   handlePopoverToggle: (show: boolean) => void;

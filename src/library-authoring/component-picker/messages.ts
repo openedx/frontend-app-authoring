@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.library-authoring.pick-components.page.title',
+    defaultMessage: 'Add library content | {siteName}',
+    description: 'Document title of the component picker pages that legacy Studio shows in a modal, followed by the site name.',
+  },
   'selectLibraryInfo.components': {
     id: 'course-authoring.library-authoring.pick-components.select-library.info.components',
     defaultMessage: 'Choose a library to browse components.',

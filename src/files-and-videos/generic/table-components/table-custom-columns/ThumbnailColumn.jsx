@@ -1,6 +1,6 @@
 import React from 'react';
 import { PropTypes } from 'prop-types';
-import ThumbnailPreview from '../../ThumbnailPreview';
+import ThumbnailPreview from '@src/files-and-videos/generic/ThumbnailPreview';
 
 const ThumbnailColumn = ({ row, thumbnailPreview }) => {
   const {

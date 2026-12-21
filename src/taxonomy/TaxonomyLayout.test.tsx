@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 
 import userEvent from '@testing-library/user-event';
-import { initializeMocks, render, screen } from '../testUtils';
+import { initializeMocks, render, screen } from '@src/testUtils';
 import { TaxonomyContext } from './common/context';
 import { TaxonomyLayout } from './TaxonomyLayout';
 

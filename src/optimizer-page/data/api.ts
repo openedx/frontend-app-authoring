@@ -1,4 +1,5 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { getCmsBaseUrl } from '@src/urls';
 import type { LinkCheckResult } from '../types';
 import type { LinkCheckStatusTypes, RawRerunLinkUpdateStatus, RerunLinkUpdateStatus } from './constants';
 
@@ -41,15 +42,14 @@ export interface RerunLinkUpdateResponseBody {
   status: RerunLinkUpdateStatus;
 }
 
-const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const postLinkCheckCourseApiUrl = (courseId: string) =>
-  new URL(`api/contentstore/v0/link_check/${courseId}`, getApiBaseUrl()).href;
+  `${getCmsBaseUrl()}/api/contentstore/v0/link_check/${courseId}`;
 export const getLinkCheckStatusApiUrl = (courseId: string) =>
-  new URL(`api/contentstore/v0/link_check_status/${courseId}`, getApiBaseUrl()).href;
+  `${getCmsBaseUrl()}/api/contentstore/v0/link_check_status/${courseId}`;
 export const postRerunLinkUpdateApiUrl = (courseId: string) =>
-  new URL(`api/contentstore/v0/rerun_link_update/${courseId}`, getApiBaseUrl()).href;
+  `${getCmsBaseUrl()}/api/contentstore/v0/rerun_link_update/${courseId}`;
 export const getRerunLinkUpdateStatusApiUrl = (courseId: string) =>
-  new URL(`api/contentstore/v0/rerun_link_update_status/${courseId}`, getApiBaseUrl()).href;
+  `${getCmsBaseUrl()}/api/contentstore/v0/rerun_link_update_status/${courseId}`;
 
 export async function postLinkCheck(
   courseId: string,

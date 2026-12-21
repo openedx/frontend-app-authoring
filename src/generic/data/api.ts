@@ -1,23 +1,17 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import isEmpty from 'lodash/isEmpty';
 
 import { getLibraryContainerCopyApiUrl } from '@src/library-authoring/data/api';
+import { getCmsBaseUrl, getCmsUrl } from '@src/urls';
 import { convertObjectToSnakeCase } from '@src/utils';
 
-export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
-export const getCreateOrRerunCourseUrl = () => new URL('course/', getApiBaseUrl()).href;
-export const getCourseRerunUrl = (courseId: string) =>
-  new URL(
-    `/api/contentstore/v1/course_rerun/${courseId}`,
-    getApiBaseUrl(),
-  ).href;
-export const getOrganizationsUrl = () => new URL('organizations', getApiBaseUrl()).href;
-export const getClipboardUrl = () => `${getApiBaseUrl()}/api/content-staging/v1/clipboard/`;
+export const getApiBaseUrl = getCmsBaseUrl;
+export const getCreateOrRerunCourseUrl = () => getCmsUrl('course/');
+export const getCourseRerunUrl = (courseId: string) => getCmsUrl(`api/contentstore/v1/course_rerun/${courseId}`);
+export const getOrganizationsUrl = () => getCmsUrl('organizations');
+export const getClipboardUrl = () => getCmsUrl('api/content-staging/v1/clipboard/');
 export const getTagsCountApiUrl = (contentPattern: string) =>
-  new URL(
-    `api/content_tagging/v1/object_tag_counts/${contentPattern}/?count_implicit`,
-    getApiBaseUrl(),
-  ).href;
+  getCmsUrl(`api/content_tagging/v1/object_tag_counts/${contentPattern}/?count_implicit`);
 
 /**
  * Get's organizations data. Returns list of organization names.

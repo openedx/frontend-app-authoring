@@ -225,9 +225,15 @@ function customRender(ui: React.ReactElement, options: WrapperOptions & RouteOpt
  * `Main`, its own `CurrentAppProvider` and toast provider take over from the ones given here.
  *
  * Returns the render result, plus the `router` (to check `router.state.location`, or to `router.navigate()`).
+ *
+ * `basename` is the router's, as a site under a path gives it: `path` then starts with it.
  */
-export function renderRoutes(routes: RoleRouteObject[], path: string, { extraWrapper }: WrapperOptions = {}) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+export function renderRoutes(
+  routes: RoleRouteObject[],
+  path: string,
+  { extraWrapper, basename }: WrapperOptions & { basename?: string; } = {},
+) {
+  const router = createMemoryRouter(routes, { initialEntries: [path], basename });
   const routerElement = <RouterProvider router={router} />;
   return {
     ...render(

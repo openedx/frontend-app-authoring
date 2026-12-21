@@ -1,5 +1,8 @@
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
 import {
   act,
+  defaultUser,
   fireEvent,
   render,
   screen,
@@ -7,7 +10,7 @@ import {
   waitFor,
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
-import { getCourseSettingsApiUrl } from '@src/data/api';
+import { getCourseDetailsUrl, getCourseSettingsApiUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 
@@ -201,6 +204,7 @@ describe('<GradingSettings /> permissions', () => {
     const mocks = initializeMocks();
     Object.defineProperty(window, 'scrollTo', { value: jest.fn(), writable: true });
     const { axiosMock: mock } = mocks;
+    axiosMock = mock;
     mock.onGet(getGradingSettingsApiUrl(courseId)).reply(200, gradingSettings);
     mock.onPatch(getAuthoringGradingApiUrl(courseId)).reply(200, {});
     mock.onGet(getCourseSettingsApiUrl(courseId)).reply(200, {});
@@ -232,6 +236,39 @@ describe('<GradingSettings /> permissions', () => {
     });
     render(<RootWrapper />);
     expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('permissionDeniedAlert'));
+  });
+
+  it('sets the page title and renders the whole page as its one main landmark', async () => {
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demonstration Course' });
+    render(<RootWrapper />);
+
+    const segmentInputs = await screen.findAllByTestId('grading-scale-segment-input');
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(`Grading | Demonstration Course | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByText(messages.policy.defaultMessage));
+    segmentInputs.forEach((input) => expect(main).toContainElement(input));
+    expect(main).toContainElement(document.querySelector('.help-sidebar'));
+  });
+
+  it('keeps the main landmark while loading', async () => {
+    jest.mocked(useCourseUserPermissions).mockReturnValue({ isLoading: true });
+    render(<RootWrapper />);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.queryByText(messages.policy.defaultMessage)).not.toBeInTheDocument();
+  });
+
+  it('shows the connection error alert in the page\'s one main landmark', async () => {
+    jest.spyOn(apiHooks, 'useGradingSettings').mockReturnValue({ isError: true });
+    render(<RootWrapper />);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('connectionErrorAlert'));
   });
 
   it('should disable inputs when user has view but not edit permission', async () => {

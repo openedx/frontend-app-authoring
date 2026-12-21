@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event';
 import { Helmet } from 'react-helmet';
 import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import {
+  defaultUser,
   screen,
   initializeMocks,
   render as baseRender,
@@ -9,6 +10,7 @@ import {
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { USER_ROLES, appId } from '@src/constants';
+import { getCourseDetailsUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 
 import { courseTeamMock, courseTeamWithOneUser, courseTeamWithoutUsers } from './__mocks__';
@@ -74,12 +76,30 @@ describe('<CourseTeam />', () => {
     axiosMock
       .onGet(getCourseTeamApiUrl(courseId))
       .reply(200, courseTeamMock);
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demo course' });
 
     render();
 
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${messages.headingTitle.defaultMessage} | ${getSiteConfig().siteName}`);
+      expect(Helmet.peek().title).toEqual(
+        `${messages.headingTitle.defaultMessage} | Demo course | ${getSiteConfig().siteName}`,
+      );
     });
+  });
+
+  it('has one main landmark', async () => {
+    axiosMock
+      .onGet(getCourseTeamApiUrl(courseId))
+      .reply(200, courseTeamMock);
+
+    render();
+
+    const heading = await screen.findByText(messages.headingTitle.defaultMessage);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(heading);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('course-team-sidebar'));
   });
 
   it('render CourseTeam component with 1 team member correctly', async () => {

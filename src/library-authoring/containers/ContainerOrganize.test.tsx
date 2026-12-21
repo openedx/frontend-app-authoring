@@ -1,20 +1,20 @@
 import { mergeAppConfig } from '@openedx/frontend-base';
 
-import { mockContentTaxonomyTagsData } from '../../content-tags-drawer/data/api.mocks';
+import { mockContentTaxonomyTagsData } from '@src/content-tags-drawer/data/api.mocks';
 import {
   initializeMocks,
   render as baseRender,
   screen,
   waitFor,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { SidebarBodyItemId, SidebarProvider } from '../common/context/SidebarContext';
 import { mockContentLibrary, mockGetContainerMetadata } from '../data/api.mocks';
 import { appId } from '@src/constants';
 import ContainerOrganize from './ContainerOrganize';
 
-jest.mock('../../content-tags-drawer', () => ({
-  ...jest.requireActual('../../content-tags-drawer'),
+jest.mock('@src/content-tags-drawer', () => ({
+  ...jest.requireActual('@src/content-tags-drawer'),
   ContentTagsDrawer: ({ readOnly }: { readOnly: boolean; }) => (
     <div>Mocked {readOnly ? 'read-only' : 'editable'} ContentTagsDrawer</div>
   ),

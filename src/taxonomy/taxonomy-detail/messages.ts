@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.taxonomy-detail.page.title',
+    defaultMessage: '{taxonomyName} | Taxonomies | {siteName}',
+    description: 'Document title of a taxonomy page: the taxonomy name, the section name and the site name.',
+  },
   taxonomyDetailsHeader: {
     id: 'course-authoring.taxonomy-detail.side-card.header',
     defaultMessage: 'Taxonomy details',

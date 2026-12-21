@@ -8,9 +8,9 @@ import {
 } from '@openedx/paragon';
 import { Add as IconAdd } from '@openedx/paragon/icons';
 
-import AlertError from '../../generic/alert-error';
-import Loading from '../../generic/Loading';
-import { ToastContext } from '../../generic/toast-context';
+import AlertError from '@src/generic/alert-error';
+import Loading from '@src/generic/Loading';
+import { ToastContext } from '@src/generic/toast-context';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { LibraryAccessLevel } from '../data/api';
 import {

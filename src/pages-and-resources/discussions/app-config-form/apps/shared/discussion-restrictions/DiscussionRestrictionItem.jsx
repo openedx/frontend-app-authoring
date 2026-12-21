@@ -13,8 +13,8 @@ import {
   deleteRestrictedDatesHelperText,
   badgeVariant,
 } from '../../../../data/constants';
-import CollapsableEditor from '../../../../../../generic/CollapsableEditor';
-import ConfirmationPopup from '../../../../../../generic/ConfirmationPopup';
+import CollapsableEditor from '@src/generic/CollapsableEditor';
+import ConfirmationPopup from '@src/generic/ConfirmationPopup';
 import CollapseCardHeading from './CollapseCardHeading';
 
 const DiscussionRestrictionItem = ({

@@ -7,7 +7,7 @@ import {
 } from '@src/testUtils';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
-import PagesAndResourcesProvider from '../../PagesAndResourcesProvider';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 import AppCard from './AppCard';
 import messages from './messages';
 import appMessages from '../app-config-form/messages';

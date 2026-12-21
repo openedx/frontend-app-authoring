@@ -1,5 +1,5 @@
 // @ts-check
-import { initializeMocks, render } from '../../testUtils';
+import { initializeMocks, render } from '@src/testUtils';
 import CourseRerunSideBar from '.';
 import messages from './messages';
 

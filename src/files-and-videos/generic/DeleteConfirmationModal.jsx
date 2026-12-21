@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import PropTypes from 'prop-types';
-import { useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   AlertModal,
@@ -10,8 +10,10 @@ import {
   Hyperlink,
   Truncate,
 } from '@openedx/paragon';
+import { useParams } from 'react-router-dom';
 
 import messages from './messages';
+import { getUsageLinkProps } from './urls';
 
 const DeleteConfirmationModal = ({
   isDeleteConfirmationOpen,
@@ -21,6 +23,7 @@ const DeleteConfirmationModal = ({
   fileType,
 }) => {
   const intl = useIntl();
+  const { courseId } = useParams();
   const { clearSelection } = useContext(DataTableContext);
 
   const handleConfirmDeletion = () => {
@@ -51,7 +54,7 @@ const DeleteConfirmationModal = ({
         <ul className="px-2 py-0">
           {original.usageLocations.map(location => (
             <li key={`usage-location-${location.displayLocation}`} style={{ listStyle: 'square' }}>
-              <Hyperlink destination={`${getSiteConfig().cmsBaseUrl}${location.url}`} target="_blank">
+              <Hyperlink {...getUsageLinkProps(courseId, location.url)} target="_blank">
                 {location.displayLocation}
               </Hyperlink>
             </li>

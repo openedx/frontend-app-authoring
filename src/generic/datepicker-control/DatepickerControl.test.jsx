@@ -2,10 +2,10 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react';
 import { IntlProvider } from '@openedx/frontend-base';
 
-import { convertToStringFromDate } from '../../utils';
+import { convertToStringFromDate } from '@src/utils';
 import { DatepickerControl, DATEPICKER_TYPES } from '.';
 import messages from './messages';
-import { DATE_FORMAT } from '../../constants';
+import { DATE_FORMAT } from '@src/constants';
 
 describe('<DatepickerControl />', () => {
   const onChangeMock = jest.fn();

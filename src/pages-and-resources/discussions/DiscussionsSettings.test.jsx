@@ -25,7 +25,7 @@ import {
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { getCourseDetailsUrl } from '@src/data/api';
 import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
-import PagesAndResourcesProvider from '../PagesAndResourcesProvider';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 import ltiMessages from './app-config-form/apps/lti/messages';
 import appMessages from './app-config-form/messages';
 import messages from './app-list/messages';

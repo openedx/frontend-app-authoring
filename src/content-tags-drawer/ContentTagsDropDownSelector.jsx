@@ -9,7 +9,7 @@ import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { ArrowDropDown, ArrowDropUp, Add } from '@openedx/paragon/icons';
 import PropTypes from 'prop-types';
 
-import SelectableBox from '../editors/sharedComponents/SelectableBox';
+import SelectableBox from '@src/editors/sharedComponents/SelectableBox';
 import { useTaxonomyTagsData } from './data/apiHooks';
 import messages from './messages';
 

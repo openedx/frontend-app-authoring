@@ -7,8 +7,8 @@ import {
 import { Delete } from '@openedx/paragon/icons';
 import { getAuthenticatedHttpClient, FormattedMessage, FormattedNumber, useIntl } from '@openedx/frontend-base';
 
-import { LoadingSpinner } from '../../generic/Loading';
-import DeleteModal from '../../generic/delete-modal/DeleteModal';
+import { LoadingSpinner } from '@src/generic/Loading';
+import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { getXBlockAssetsApiUrl } from '../data/api';

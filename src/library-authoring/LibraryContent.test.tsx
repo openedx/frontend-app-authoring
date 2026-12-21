@@ -11,7 +11,7 @@ import {
 import MockAdapter from 'axios-mock-adapter/types';
 import { useGetContentHits } from '@src/search-manager';
 import { mockContentLibrary } from './data/api.mocks';
-import mockEmptyResult from '../search-modal/__mocks__/empty-search-result.json';
+import mockEmptyResult from '@src/search-modal/__mocks__/empty-search-result.json';
 import { LibraryProvider } from './common/context/LibraryContext';
 import LibraryContent from './LibraryContent';
 import { libraryComponentsMock } from './__mocks__';
@@ -49,7 +49,7 @@ const returnEmptyResult = (_url: string, req) => {
 };
 
 jest.mock('@src/search-manager', () => ({
-  ...jest.requireActual('../search-manager'),
+  ...jest.requireActual('@src/search-manager'),
   useSearchContext: () => mockUseSearchContext(),
   useGetContentHits: jest.fn().mockReturnValue({ isPending: true, data: null }),
 }));

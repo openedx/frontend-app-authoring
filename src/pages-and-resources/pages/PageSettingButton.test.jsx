@@ -1,11 +1,11 @@
 // @ts-check
-import { screen, render, initializeMocks, fireEvent } from '../../testUtils';
+import { screen, render, initializeMocks, fireEvent } from '@src/testUtils';
 import PageSettingButton from './PageSettingButton';
-import { useCourseUserPermissions } from '../../authz/hooks';
-import PagesAndResourcesProvider from '../PagesAndResourcesProvider';
+import { useCourseUserPermissions } from '@src/authz/hooks';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 
-jest.mock('../../authz/hooks', () => ({
-  ...jest.requireActual('../../authz/hooks'),
+jest.mock('@src/authz/hooks', () => ({
+  ...jest.requireActual('@src/authz/hooks'),
   useCourseUserPermissions: jest.fn(),
 }));
 

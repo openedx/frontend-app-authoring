@@ -1,7 +1,7 @@
 import type MockAdapter from 'axios-mock-adapter';
 import fetchMock from 'fetch-mock-jest';
 
-import { mockContentSearchConfig, mockGetBlockTypes } from '../../search-manager/data/api.mock';
+import { mockContentSearchConfig, mockGetBlockTypes } from '@src/search-manager/data/api.mock';
 import {
   initializeMocks,
   fireEvent,
@@ -9,7 +9,7 @@ import {
   screen,
   waitFor,
   within,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { SidebarBodyItemId, SidebarProvider } from '../common/context/SidebarContext';
 import * as api from '../data/api';

@@ -4,7 +4,7 @@ import { Field } from 'formik';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
-import { COURSE_BLOCK_NAMES } from '../../constants';
+import { COURSE_BLOCK_NAMES } from '@src/constants';
 import messages from './messages';
 import { getAuthoringPath } from '@src/paths';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';

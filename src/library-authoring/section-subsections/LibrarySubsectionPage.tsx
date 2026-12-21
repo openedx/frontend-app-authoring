@@ -6,11 +6,11 @@ import type { ContainerHit } from '@src/search-manager';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { useContentFromSearchIndex, useContentLibrary } from '../data/apiHooks';
-import Loading from '../../generic/Loading';
-import NotFoundAlert from '../../generic/NotFoundAlert';
-import ErrorAlert from '../../generic/alert-error';
-import { ContainerType } from '../../generic/key-utils';
-import SubHeader from '../../generic/sub-header/SubHeader';
+import Loading from '@src/generic/Loading';
+import NotFoundAlert from '@src/generic/NotFoundAlert';
+import ErrorAlert from '@src/generic/alert-error';
+import { ContainerType } from '@src/generic/key-utils';
+import SubHeader from '@src/generic/sub-header/SubHeader';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { subsectionMessages } from './messages';
 import { LibrarySidebar } from '../library-sidebar';
@@ -41,24 +41,40 @@ export const LibrarySubsectionPage = () => {
 
   // Only show loading if section or library data is not fetched from index yet
   if (isLibPending || isPending) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!libraryData || !subsectionData) {
-    return <NotFoundAlert />;
+    return (
+      <main>
+        <NotFoundAlert />
+      </main>
+    );
   }
 
   // istanbul ignore if
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return (
+      <main>
+        <ErrorAlert error={error} />
+      </main>
+    );
   }
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
           <title>
-            {libraryData.title} | {subsectionData.displayName} | {getSiteConfig().siteName}
+            {intl.formatMessage(subsectionMessages.pageTitle, {
+              libraryTitle: libraryData.title,
+              subsectionName: subsectionData.displayName,
+              siteName: getSiteConfig().siteName,
+            })}
           </title>
         </Helmet>
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
@@ -100,6 +116,6 @@ export const LibrarySubsectionPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </div>
+    </main>
   );
 };

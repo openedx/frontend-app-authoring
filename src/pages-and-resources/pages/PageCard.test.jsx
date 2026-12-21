@@ -11,7 +11,7 @@ import {
 import PageGrid from './PageGrid';
 import PageCard from './PageCard';
 
-import PagesAndResourcesProvider from '../PagesAndResourcesProvider';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 let axiosMock;
 const courseId = '123';

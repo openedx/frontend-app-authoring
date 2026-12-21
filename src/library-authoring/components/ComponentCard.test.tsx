@@ -5,13 +5,13 @@ import {
   screen,
   waitFor,
   initializeMocks,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { SidebarProvider } from '../common/context/SidebarContext';
-import { getClipboardUrl } from '../../generic/data/api';
-import { ContentHit } from '../../search-manager';
+import { getClipboardUrl } from '@src/generic/data/api';
+import { ContentHit } from '@src/search-manager';
 import ComponentCard from './ComponentCard';
-import { PublishStatus } from '../../search-manager/data/api';
+import { PublishStatus } from '@src/search-manager/data/api';
 
 const mockNavigate = jest.fn();
 

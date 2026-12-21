@@ -1,14 +1,19 @@
 import userEvent from '@testing-library/user-event';
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
+import app from '@src/app';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import {
   render as baseRender,
+  defaultUser,
   fireEvent,
   initializeMocks,
   screen,
+  waitFor,
 } from '@src/testUtils';
-import { getCourseAdvancedSettingsApiUrl } from '@src/data/api';
+import { getCourseAdvancedSettingsApiUrl, getCourseDetailsUrl } from '@src/data/api';
 import { advancedSettingsMock } from './__mocks__';
 import { getProctoringErrorsApiUrl } from './data/api';
 import AdvancedSettings from './AdvancedSettings';
@@ -65,6 +70,37 @@ describe('<AdvancedSettings />', () => {
       .reply(403);
     render();
     expect(await screen.findByText(/Under Construction/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByText(/Under Construction/i));
+  });
+
+  it('shows the loading spinner in the page\'s one main landmark', async () => {
+    jest.mocked(useCourseUserPermissions).mockReturnValue({
+      isLoading: true,
+    } as ReturnType<typeof useCourseUserPermissions>);
+    render();
+    const spinner = await screen.findByRole('status');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(spinner);
+  });
+
+  it('sets the page title and renders the whole page as its one main landmark', async () => {
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demonstration Course' });
+    render();
+
+    const textarea = await screen.findByLabelText(/Advanced Module List/i);
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(`Advanced settings | Demonstration Course | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByText(messages.headingTitle.defaultMessage, {
+      selector: 'h2.sub-header-title',
+    }));
+    expect(main).toContainElement(textarea);
+    expect(main).toContainElement(document.querySelector<HTMLElement>('.help-sidebar'));
   });
 
   it('should render without errors', async () => {
@@ -215,6 +251,8 @@ describe('<AdvancedSettings />', () => {
     render();
     expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
     expect(screen.queryByText(/Under Construction/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('permissionDeniedAlert'));
   });
 
   it('should show view-only alert and disable editing when user has view but not manage permission', async () => {
@@ -256,5 +294,41 @@ describe('<AdvancedSettings />', () => {
     expect(await screen.findByText('Invalid provider')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: helpSidebarMessages.sidebarLinkToProctoredExamSettings.defaultMessage }))
       .toHaveAttribute('href', proctoredExamSettingsUrl);
+  });
+
+  it('links to the proctored exam settings and the other settings pages through the router', async () => {
+    const proctoredExamSettingsUrl = `/course/${courseId}/pages-and-resources/proctoring/settings`;
+    axiosMock
+      .onGet(`${getProctoringErrorsApiUrl()}${courseId}`)
+      .reply(200, { mfe_proctored_exam_settings_url: proctoredExamSettingsUrl, proctoring_errors: [] });
+    jest.mocked(useCourseUserPermissions).mockReturnValue({
+      isLoading: false,
+      isAuthzEnabled: false,
+      canViewAdvancedSettings: true,
+      canManageAdvancedSettings: true,
+      canViewGradingSettings: true,
+      canViewGroupConfigurations: true,
+      canManagePagesAndResources: true,
+    } as ReturnType<typeof useCourseUserPermissions>);
+    // Authoring's routes at `/authoring`, in a site served under `/site`.
+    setSiteConfig({ ...getSiteConfig(), apps: [app] });
+    baseRender(
+      <CourseAuthoringProvider courseId={courseId}>
+        <AdvancedSettings />
+      </CourseAuthoringProvider>,
+      {
+        path: '/authoring/course/:courseId/settings/advanced',
+        routerProps: { basename: '/site', initialEntries: [`/site/authoring/course/${courseId}/settings/advanced`] },
+      },
+    );
+
+    const proctoringLink = await screen.findByRole('link', {
+      name: helpSidebarMessages.sidebarLinkToProctoredExamSettings.defaultMessage,
+    });
+    expect(proctoringLink).toHaveAttribute('href', `/site/authoring${proctoredExamSettingsUrl}`);
+    expect(screen.getByRole('link', { name: helpSidebarMessages.sidebarLinkToGrading.defaultMessage }))
+      .toHaveAttribute('href', `/site/authoring/course/${courseId}/settings/grading`);
+    expect(screen.getByRole('link', { name: helpSidebarMessages.sidebarLinkToGroupConfigurations.defaultMessage }))
+      .toHaveAttribute('href', `/site/authoring/course/${courseId}/group_configurations`);
   });
 });

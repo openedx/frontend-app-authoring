@@ -7,7 +7,7 @@ import {
   initializeMocks,
 } from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
-import { getStudioHomeApiUrl } from '../../studio-home/data/api';
+import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
 import mockResult from '../__mocks__/library-search.json';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { ComponentPicker } from '../component-picker';

@@ -10,16 +10,16 @@ import {
 } from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import mockResult from '../__mocks__/library-search.json';
-import editorCmsApi from '../../editors/data/services/cms/api';
-import * as textEditorHooks from '../../editors/containers/TextEditor/hooks';
+import editorCmsApi from '@src/editors/data/services/cms/api';
+import * as textEditorHooks from '@src/editors/containers/TextEditor/hooks';
 import {
   mockContentLibrary,
   mockCreateLibraryBlock,
   mockXBlockFields,
 } from '../data/api.mocks';
-import { mockClipboardEmpty } from '../../generic/data/api.mock';
-import { mockContentSearchConfig, mockSearchResult } from '../../search-manager/data/api.mock';
-import { getStudioHomeApiUrl } from '../../studio-home/data/api';
+import { mockClipboardEmpty } from '@src/generic/data/api.mock';
+import { mockContentSearchConfig, mockSearchResult } from '@src/search-manager/data/api.mock';
+import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
 import { renderLibraryRoutes } from '../testUtils';
 
 mockContentSearchConfig.applyMock();

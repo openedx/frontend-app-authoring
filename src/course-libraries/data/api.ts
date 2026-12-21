@@ -1,7 +1,8 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import type { UsageKeyBlock, UserTaskStatusWithUuid } from '@src/data/types';
+import { getCmsBaseUrl } from '@src/urls';
 
-const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
+const getApiBaseUrl = getCmsBaseUrl;
 
 export const getEntityLinksByDownstreamContextUrl = () => `${getApiBaseUrl()}/api/contentstore/v2/downstreams/`;
 export const getEntityLinksSummaryByDownstreamContextUrl = (downstreamContextKey: string) =>

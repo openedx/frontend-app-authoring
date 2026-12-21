@@ -4,7 +4,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { Form, Button } from '@openedx/paragon';
 import { Add as AddIcon } from '@openedx/paragon/icons';
 
-import SectionSubHeader from '../../generic/section-sub-header';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import messages from './messages';
 
 const LearningOutcomesSection = ({ learningInfo, isEditable = true, onChange }) => {

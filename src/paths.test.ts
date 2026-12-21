@@ -1,7 +1,12 @@
 import { getSiteConfig, getUrlByRouteRole, mergeSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 
 import { appId, authoringRole } from './constants';
-import { getAuthoringBrowserPath, getAuthoringPath, getAuthoringRootPath } from './paths';
+import {
+  getAuthoringBrowserPath,
+  getAuthoringPath,
+  getAuthoringRootPath,
+  getUnitPagePath,
+} from './paths';
 
 // The real one, counted.
 jest.mock('@openedx/frontend-base', () => {
@@ -157,6 +162,56 @@ describe('paths', () => {
       mountAt('authoring');
       withBasename('/site');
       expect(getAuthoringBrowserPath('http://localhost:18010/course/x')).toBe('http://localhost:18010/course/x');
+    });
+  });
+
+  describe('getUnitPagePath', () => {
+    const courseId = 'course-v1:a+b+c';
+    const unitKey = 'block-v1:a+b+c+type@vertical+block@unit1';
+    const blockKey = 'block-v1:a+b+c+type@html+block@html1';
+
+    beforeEach(() => mountAt('authoring'));
+
+    it('gives the unit page for a legacy unit path, with or without a trailing slash', () => {
+      expect(getUnitPagePath(courseId, `/container/${unitKey}`)).toBe(
+        `/authoring/course/${courseId}/container/${unitKey}`,
+      );
+      expect(getUnitPagePath(courseId, `/container/${unitKey}/`)).toBe(
+        `/authoring/course/${courseId}/container/${unitKey}`,
+      );
+    });
+
+    it('keeps a hash', () => {
+      expect(getUnitPagePath(courseId, `/container/${unitKey}#${blockKey}`)).toBe(
+        `/authoring/course/${courseId}/container/${unitKey}#${blockKey}`,
+      );
+      expect(getUnitPagePath(courseId, `/container/${unitKey}/#${blockKey}`)).toBe(
+        `/authoring/course/${courseId}/container/${unitKey}#${blockKey}`,
+      );
+    });
+
+    it('follows the root route where the site mounts it', () => {
+      mountAt('studio');
+      expect(getUnitPagePath(courseId, `/container/${unitKey}`)).toBe(
+        `/studio/course/${courseId}/container/${unitKey}`,
+      );
+    });
+
+    it.each([
+      '/some/other/page',
+      `/container/${unitKey}/more`,
+      `/container/${unitKey}?a=b`,
+      '/container/',
+      `container/${unitKey}`,
+      `https://studio.example.com/container/${unitKey}`,
+      '',
+    ])('is undefined for anything but a legacy unit path: %s', (url) => {
+      expect(getUnitPagePath(courseId, url)).toBeUndefined();
+    });
+
+    it('is undefined without a course', () => {
+      expect(getUnitPagePath(undefined, `/container/${unitKey}`)).toBeUndefined();
+      expect(getUnitPagePath('', `/container/${unitKey}`)).toBeUndefined();
     });
   });
 });

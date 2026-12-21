@@ -1,7 +1,7 @@
 import React, { useContext, useEffect } from 'react';
 import { isEmpty } from 'lodash';
 import { PropTypes } from 'prop-types';
-import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   DataTableContext,
@@ -9,7 +9,8 @@ import {
   useToggle,
 } from '@openedx/paragon';
 import { Add, Tune } from '@openedx/paragon/icons';
-import messages from '../messages';
+import messages from '@src/files-and-videos/generic/messages';
+import { getCmsUrl } from '@src/urls';
 import SortAndFilterModal from './sort-and-filter-modal';
 
 const TableActions = ({
@@ -60,7 +61,7 @@ const TableActions = ({
               (
                 <Dropdown.Item
                   download
-                  href={`${getSiteConfig().cmsBaseUrl}${encodingsDownloadUrl}`}
+                  href={getCmsUrl(encodingsDownloadUrl)}
                 >
                   <FormattedMessage {...messages.downloadEncodingsTitle} />
                 </Dropdown.Item>

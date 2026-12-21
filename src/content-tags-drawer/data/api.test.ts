@@ -1,5 +1,10 @@
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import {
+  getAuthenticatedHttpClient,
+  getSiteConfig,
+  initializeMockApp,
+  mergeSiteConfig,
+} from '@openedx/frontend-base';
 
 import { makeTestUser } from '@src/testUtils';
 
@@ -15,6 +20,7 @@ import {
   getTaxonomyTagsApiUrl,
   getContentTaxonomyTagsApiUrl,
   getXBlockContentDataApiURL,
+  getCourseContentDataApiURL,
   getLibraryContentDataApiUrl,
   getTaxonomyTagsData,
   getContentTaxonomyTagsData,
@@ -34,6 +40,38 @@ describe('content tags drawer api calls', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+    const blockId = 'block-v1:org+course+run+type@vertical+block@abc';
+    const courseId = 'course-v1:org+course+run';
+    const libraryBlockId = 'lb:org:lib:html:abc';
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(getTaxonomyTagsApiUrl(1)).toBe(
+        `${expected}/api/content_tagging/v1/taxonomies/1/tags/?full_depth_threshold=1000`,
+      );
+      expect(getContentTaxonomyTagsApiUrl(blockId)).toBe(`${expected}/api/content_tagging/v1/object_tags/${blockId}/`);
+      expect(getContentTaxonomyTagsCountApiUrl(blockId)).toBe(
+        `${expected}/api/content_tagging/v1/object_tag_counts/${blockId}/?count_implicit`,
+      );
+      expect(getXBlockContentDataApiURL(blockId)).toBe(`${expected}/xblock/outline/${blockId}`);
+      expect(getCourseContentDataApiURL(courseId)).toBe(`${expected}/api/contentstore/v1/course_settings/${courseId}`);
+      expect(getLibraryContentDataApiUrl(libraryBlockId)).toBe(
+        `${expected}/api/libraries/v2/blocks/${libraryBlockId}/`,
+      );
+    });
   });
 
   it('should get taxonomy tags data', async () => {

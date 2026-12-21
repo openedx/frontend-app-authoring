@@ -7,13 +7,19 @@ import {
   Link,
   Navigate,
 } from 'react-router-dom';
-import { PageWrap, useIntl, FormattedMessage } from '@openedx/frontend-base';
+import {
+  FormattedMessage,
+  getLinkProps,
+  getSiteConfig,
+  PageWrap,
+  resolveRouteByRole,
+  useIntl,
+} from '@openedx/frontend-base';
 import {
   ActionRow,
   Breadcrumb,
   Button,
   Layout,
-  Hyperlink,
   StatefulButton,
   Icon,
   useToggle,
@@ -26,12 +32,11 @@ import Placeholder from '@src/editors/Placeholder';
 import DraggableList, { SortableItem } from '@src/generic/DraggableList';
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import { RequestStatus } from '@src/data/constants';
-import getPageHeadTitle from '@src/generic/utils';
 import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 import { getPagePath } from '@src/utils';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
-import { getAuthoringConfig } from '@src/config';
+import { learningCourseRole } from '@src/constants';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import {
@@ -75,6 +80,15 @@ const CustomPageEditorRoute = ({
   );
 };
 
+/**
+ * The course in Learning, when Learning is an app of this site. An external route for the role is not used: it would
+ * not know the course.
+ */
+const getLearningCourseUrl = (courseId: string): string | null => {
+  const learningCourse = resolveRouteByRole(learningCourseRole, { courseId });
+  return learningCourse?.isInternal ? learningCourse.url : null;
+};
+
 const CustomPages = () => {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -88,10 +102,8 @@ const CustomPages = () => {
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
   const isEditable = !isLoadingUserPermissions && canManagePagesAndResources;
 
-  // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
-  const learningBaseUrl = getAuthoringConfig().LEARNING_BASE_URL;
   // No "View live" button without it.
-  const learningCourseURL = learningBaseUrl ? `${learningBaseUrl}/course/${courseId}` : null;
+  const learningCourseUrl = getLearningCourseUrl(courseId);
 
   const { data: pages, isLoading, error, isError } = useCustomPages(courseId);
   const addPageMutation = useAddCustomPage(courseId);
@@ -139,21 +151,27 @@ const CustomPages = () => {
     disabledStates: ['pending'],
   };
 
+  // The page has one `<main>` in every state.
   if (isLoading || isLoadingUserPermissions) {
-    // eslint-disable-next-line react/jsx-no-useless-fragment
-    return <></>;
+    return <main />;
   }
   if (isDenied) {
     return (
-      <div data-testid="under-construction-placeholder" className="row justify-content-center m-6">
+      <main data-testid="under-construction-placeholder" className="row justify-content-center m-6">
         <Placeholder />
-      </div>
+      </main>
     );
   }
   return (
-    <Container size="xl" className="p-4 pt-5">
+    <Container as="main" size="xl" className="p-4 pt-5">
       <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.heading),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
       <div className="small gray-700">
         <Breadcrumb
@@ -185,18 +203,15 @@ const CustomPages = () => {
             <FormattedMessage {...messages.addPageHeaderLabel} />
           </Button>
         )}
-        {learningCourseURL && (
-          <Hyperlink
-            destination={learningCourseURL}
+        {learningCourseUrl && (
+          <Button
+            {...getLinkProps(learningCourseUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            showLaunchIcon={false}
             data-testid="header-view-live-button"
           >
-            <Button>
-              <FormattedMessage {...messages.viewLiveLabel} />
-            </Button>
-          </Hyperlink>
+            <FormattedMessage {...messages.viewLiveLabel} />
+          </Button>
         )}
       </ActionRow>
       {!isEditable && <ViewOnlyPermissionsAlert className="mt-3 mb-0" />}
