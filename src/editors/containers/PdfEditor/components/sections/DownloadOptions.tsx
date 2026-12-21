@@ -10,7 +10,7 @@ import messages from './messages';
 const DownloadOptions: React.FC = () => {
   const intl = useIntl();
   const { values } = useFormikContext<PdfState>();
-  const urlValidator = optional(useUrlValidator());
+  const urlValidator = optional(useUrlValidator({ allowAbsolute: true }));
   if (values.disableAllDownload) {
     // Download configuration is disabled at the instance-level, so don't even show these options.
     return <></>; // eslint-disable-line react/jsx-no-useless-fragment
