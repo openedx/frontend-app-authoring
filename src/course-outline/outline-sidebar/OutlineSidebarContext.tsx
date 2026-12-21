@@ -8,10 +8,17 @@ import {
 import { useToggle } from '@openedx/paragon';
 
 import { useEscapeClick, useStateWithUrlSearchParam, useToggleWithValue } from '@src/hooks';
+import { getAuthoringConfig } from '@src/config';
 import { SelectionState } from '@src/data/types';
+import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseOutlineContext } from '@src/course-outline/CourseOutlineContext';
 import { ContainerType } from '@src/generic/key-utils';
+import { SidebarSlotStateContext, type SidebarSlotState } from '@src/generic/sidebar';
 
+/**
+ * The keys of the sidebar's built-in pages. A page a site adds goes by a key of its own, so the current page's key is
+ * any string.
+ */
 export type OutlineSidebarPageKeys = 'help' | 'info' | 'add' | 'align';
 export type OutlineFlow = {
   flowType: ContainerType;
@@ -20,8 +27,8 @@ export type OutlineFlow = {
 };
 
 interface OutlineSidebarContextData {
-  currentPageKey: OutlineSidebarPageKeys;
-  setCurrentPageKey: (pageKey: OutlineSidebarPageKeys) => void;
+  currentPageKey: string;
+  setCurrentPageKey: (pageKey: string) => void;
   isCurrentFlowOn?: boolean;
   currentFlow?: OutlineFlow;
   startCurrentFlow: (flow: OutlineFlow) => void;
@@ -54,11 +61,11 @@ interface OutlineSidebarContextData {
 const OutlineSidebarContext = createContext<OutlineSidebarContextData | undefined>(undefined);
 
 export const OutlineSidebarProvider = ({ children }: { children?: React.ReactNode; }) => {
-  const [currentPageKey, setCurrentPageKeyState] = useStateWithUrlSearchParam<OutlineSidebarPageKeys>(
-    'info',
+  const [currentPageKey, setCurrentPageKeyState] = useStateWithUrlSearchParam<string>(
+    'info' satisfies OutlineSidebarPageKeys,
     'sidebar',
-    (value: string) => value as OutlineSidebarPageKeys,
-    (value: OutlineSidebarPageKeys) => value,
+    (value) => value ?? undefined,
+    (value) => value,
   );
   const [
     isCurrentFlowOn,
@@ -85,7 +92,7 @@ export const OutlineSidebarProvider = ({ children }: { children?: React.ReactNod
     openContainerInfo,
   } = useCourseOutlineContext();
 
-  const setCurrentPageKey = useCallback((pageKey: OutlineSidebarPageKeys) => {
+  const setCurrentPageKey = useCallback((pageKey: string) => {
     setCurrentPageKeyState(pageKey);
     setCurrentTabKey(undefined);
     stopCurrentFlow();
@@ -173,9 +180,25 @@ export const OutlineSidebarProvider = ({ children }: { children?: React.ReactNod
     ],
   );
 
+  // What the sidebar slot's layout needs: the page shown, and which of the built-in pages this user gets.
+  const { canEditCourseContent } = useCourseAuthoringContext();
+  const showAlignPage = !!getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES;
+  const slotState = useMemo<SidebarSlotState>(() => ({
+    currentPageKey,
+    setCurrentPageKey,
+    isOpen,
+    toggle,
+    pageStatus: {
+      add: { hidden: !canEditCourseContent },
+      align: { hidden: !showAlignPage },
+    },
+  }), [currentPageKey, setCurrentPageKey, isOpen, toggle, canEditCourseContent, showAlignPage]);
+
   return (
     <OutlineSidebarContext.Provider value={context}>
-      {children}
+      <SidebarSlotStateContext.Provider value={slotState}>
+        {children}
+      </SidebarSlotStateContext.Provider>
     </OutlineSidebarContext.Provider>
   );
 };

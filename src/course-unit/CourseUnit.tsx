@@ -47,8 +47,7 @@ import XBlockContainerIframe from './xblock-container-iframe';
 import MoveModal from './move-modal';
 import IframePreviewLibraryXBlockChanges from './preview-changes';
 import CourseUnitHeaderActionsSlot from '../slots/CourseUnitHeaderActionsSlot';
-import { UnitSidebarProvider } from './unit-sidebar/UnitSidebarContext';
-import { UnitSidebarPagesProvider } from './unit-sidebar/UnitSidebarPagesContext';
+import { UnitSidebarProvider, UnitSidebarSlotStateProvider } from './unit-sidebar/UnitSidebarContext';
 import { UNIT_VISIBILITY_STATES } from './constants';
 import { isUnitPageNewDesignEnabled } from './utils';
 import { useHelpUrls } from '@src/help-urls/hooks';
@@ -241,7 +240,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
 
   return (
     <UnitSidebarProvider readOnly={readOnly}>
-      <UnitSidebarPagesProvider>
+      <UnitSidebarSlotStateProvider>
         <Helmet>
           <title>{intl.formatMessage(messages.pageTitle, { unitTitle, siteName: getSiteConfig().siteName })}</title>
         </Helmet>
@@ -433,7 +432,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
             errorMessage={savingErrorMessage}
           />
         </div>
-      </UnitSidebarPagesProvider>
+      </UnitSidebarSlotStateProvider>
     </UnitSidebarProvider>
   );
 };

@@ -1,8 +1,10 @@
 import { Slot } from '@openedx/frontend-base';
 
-import OutlineSideBar from '@src/course-outline/outline-sidebar/OutlineSidebar';
+import { SidebarSlotLayout } from '@src/generic/sidebar/SidebarSlotLayout';
 
-export const courseAuthoringOutlineSidebarSlotId = 'org.openedx.frontend.slot.authoring.outlineSidebar.v1';
+import { courseAuthoringOutlineSidebarSlotId } from './slotId';
+
+export { courseAuthoringOutlineSidebarSlotId };
 
 type Section = {
   id: string;
@@ -17,21 +19,24 @@ export interface CourseAuthoringOutlineSidebarSlotProps {
   sections: Section[];
 }
 
+/**
+ * The sidebar beside the course outline. It has no default content: its pages are widgets, which the outline sidebar
+ * app adds (`src/widgets/OutlineSidebar/app.tsx`), and its layout shows them as a sidebar, a column it draws only when
+ * there is a page. The page and its state come from `OutlineSidebarProvider`, around the outline. Kept free of the
+ * pages' code, which loads with them.
+ */
 const CourseAuthoringOutlineSidebarSlot = ({
   courseId,
   courseName,
   sections,
 }: CourseAuthoringOutlineSidebarSlotProps) => (
-  <div className="sidebar sidebar-layout__aside">
-    <Slot
-      id={courseAuthoringOutlineSidebarSlotId}
-      courseId={courseId}
-      courseName={courseName}
-      sections={sections}
-    >
-      <OutlineSideBar />
-    </Slot>
-  </div>
+  <Slot
+    id={courseAuthoringOutlineSidebarSlotId}
+    layout={SidebarSlotLayout}
+    courseId={courseId}
+    courseName={courseName}
+    sections={sections}
+  />
 );
 
 export default CourseAuthoringOutlineSidebarSlot;

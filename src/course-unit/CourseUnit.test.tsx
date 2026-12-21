@@ -7,6 +7,7 @@ import { cloneDeep, set } from 'lodash';
 
 import {
   act,
+  addSlotOperations,
   cleanup,
   fireEvent,
   initializeMocks,
@@ -74,8 +75,10 @@ import unitInfoMessages from './unit-sidebar/unit-info/messages';
 import messages from './messages';
 
 import { getApiWaffleFlagsUrl } from '../data/api';
-// The library picker the add sidebar shows is lazy. Loading it here keeps the cost of the import out of the first
-// test's time limit.
+import { unitSidebarApp } from '@src/widgets/UnitSidebar';
+// The sidebar's pages are lazy. Loading them here keeps the cost of the import out of the first test's time limit.
+import '@src/widgets/UnitSidebar/sidebarPages';
+// So is the library picker the add sidebar shows.
 import '@src/library-authoring/component-picker/ComponentPicker';
 
 let axiosMock;
@@ -152,6 +155,8 @@ describe('<CourseUnit />', () => {
     // Most tests here cover the legacy unit page. Before config was reset between tests, they
     // inherited this value from the first test; the tests of the new design set it themselves.
     mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: false });
+    // The sidebar's pages, which Authoring adds to a site.
+    addSlotOperations(unitSidebarApp.slots ?? []);
 
     window.scrollTo = jest.fn();
     global.localStorage.clear();

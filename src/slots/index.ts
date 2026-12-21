@@ -4,14 +4,8 @@
 
 export type { AdditionalCoursePluginSlotProps } from './AdditionalCoursePluginSlot';
 export type { AdditionalTranslationsComponentSlotProps } from './AdditionalTranslationsComponentSlot';
-export {
-  courseAuthoringOutlineSidebarSlotId,
-  type CourseAuthoringOutlineSidebarSlotProps,
-} from './CourseAuthoringOutlineSidebarSlot';
-export {
-  courseAuthoringUnitSidebarSlotId,
-  type CourseAuthoringUnitSidebarSlotProps,
-} from './CourseAuthoringUnitSidebarSlot';
+export type { CourseAuthoringOutlineSidebarSlotProps } from './CourseAuthoringOutlineSidebarSlot';
+export type { CourseAuthoringUnitSidebarSlotProps } from './CourseAuthoringUnitSidebarSlot';
 export type { CourseFilesSlotProps } from './CourseFilesSlot';
 export type { CourseOutlineHeaderActionsSlotProps } from './CourseOutlineHeaderActionsSlot';
 export type { CourseOutlinePageAlertsSlotProps } from './CourseOutlinePageAlertsSlot';

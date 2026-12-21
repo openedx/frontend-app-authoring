@@ -1,9 +1,10 @@
 .sidebar {
   position: sticky;
-  top: 0;
+  // Under the context bar, where the bar sticks: the property is set only while it does.
+  top: var(--authoring-context-bar-height, 0);
   align-self: flex-start;
-  height: 100vh;
-  max-height: 100vh;
+  height: calc(100vh - var(--authoring-context-bar-height, 0px));
+  max-height: calc(100vh - var(--authoring-context-bar-height, 0px));
   display: flex;
   flex-direction: column;
   margin-left: 1rem;

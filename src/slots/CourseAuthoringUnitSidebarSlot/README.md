@@ -14,66 +14,51 @@
 
 ## Description
 
-This slot holds the sidebar on the right of the unit page. It is not rendered for units from a legacy library. Its default content is the unit sidebar: with the new unit page design, the info, add and align pages, with the buttons that switch between them; otherwise the legacy sidebar, which holds the [Legacy Unit Sidebar slot](../LegacyUnitSidebarSlot/README.md).
+This slot holds the sidebar on the right of the unit page. It is not rendered for units from a legacy library.
 
-The sidebar's pages come from `UnitSidebarPagesContext`, which the page provides above the slot. A slot layout can read it with `useUnitSidebarPagesContext()` and provide a changed copy to the widgets it renders, which is how a plugin adds a page (see the last example).
+With the new unit page design (`ENABLE_UNIT_PAGE_NEW_DESIGN`), the sidebar is a rail of buttons, one per page, and a panel beside it that shows the page whose button is selected, under a menu of all the pages. The slot has no default content. Each page is a widget in it, which Authoring adds, so a site can remove a page, replace one, or add its own:
+
+| Page  | Widget ID                                                       | Page key | Shown                                                                                                                                                   |
+| ----- | --------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Info  | `org.openedx.frontend.widget.authoring.unitSidebarInfoPage.v1`  | `info`   | always                                                                                                                                                  |
+| Add   | `org.openedx.frontend.widget.authoring.unitSidebarAddPage.v1`   | `add`    | to those who can edit the course's content, when the unit is not read-only; disabled, with a tooltip, while a component is selected and in a split test |
+| Align | `org.openedx.frontend.widget.authoring.unitSidebarAlignPage.v1` | `align`  | when `ENABLE_TAGGING_TAXONOMY_PAGES` is on                                                                                                              |
+
+A page widget receives the slot's props. What makes a widget a page is its options, set with a widget options operation on its ID:
+
+- `icon: ComponentType` - the page's button, such as a Paragon icon.
+- `title: MessageDescriptor` - the page's name: the button's label and the page's entry in the menu.
+- `pageKey?: string` - the name the page goes by in the page's address (`?sidebar=info`). Defaults to the widget's ID.
+
+The slot's layout shows a widget as a page only when its options give it an `icon` and a `title`, and leaves out any other widget. Options operations merge in the order the apps are listed, so a site can also change the icon or title of a built-in page.
+
+The page opens on Info, and on whichever page the address names. If that page is not shown, the first page is.
+
+Without the new design, the slot's layout is the legacy sidebar instead, which shows no pages. It holds the [Legacy Unit Sidebar slot](../LegacyUnitSidebarSlot/README.md).
+
+To change the sidebar as a whole, with either design, replace the slot's layout: the replacement receives the widgets (`useWidgets()`, with `byId()` to pick one) and the slot's props (`useSlotContext()`). The layout draws the sidebar's column beside the page's content as well, and draws nothing when there is no page, so a replacement draws whatever it needs there, or nothing.
 
 ## Examples
 
-### Wrapped with a dashed border (custom layout)
+### Added page, removed page
 
-![The unit sidebar inside a dashed red border](./images/unit_sidebar_with_border.png)
-
-To keep the default content but wrap it in extra markup, replace the slot's layout (not its widget). The layout receives the list of widgets, which includes the default content. The diff below is against a site config that already includes `authoringApp`.
+Add the following to your site config to remove the Align page and add a page that lists the unit's problems. The diff below is against a site config that already includes `authoringApp`.
 
 ```diff
 -import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
 +import {
-+  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useWidgets,
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
 +} from '@openedx/frontend-base';
++import { Assignment } from '@openedx/paragon/icons';
 
--import { authoringApp } from '@openedx/frontend-app-authoring';
-+import { authoringApp, courseAuthoringUnitSidebarSlotId } from '@openedx/frontend-app-authoring';
-
-+const DashedBorderLayout = () => {
-+  const widgets = useWidgets();
-+  return <div style={{ border: 'thick dashed red' }}>{widgets}</div>;
-+};
-+
- const siteConfig: SiteConfig = {
-   // ...
-   apps: [
-     shellApp,
-     headerApp,
-     footerApp,
-     authoringApp,
-+    {
-+      appId: 'org.example.app.myPlugin',
-+      slots: [
-+        {
-+          slotId: courseAuthoringUnitSidebarSlotId,
-+          op: LayoutOperationTypes.REPLACE,
-+          component: DashedBorderLayout,
-+        },
-+      ],
-+    },
-   ],
- };
-```
-
-### Added list of problem blocks
-
-![The unit sidebar with an extra component listing the problem blocks](./images/unit_sidebar_with_problem_blocks_list.png)
-
-To add a component below the default sidebar, append a widget that reads the slot's props:
-
-```diff
 -import { authoringApp } from '@openedx/frontend-app-authoring';
 +import {
-+  authoringApp, courseAuthoringUnitSidebarSlotId, type CourseAuthoringUnitSidebarSlotProps,
++  authoringApp,
++  type CourseAuthoringUnitSidebarSlotProps,
++  sidebarPageOperations,
 +} from '@openedx/frontend-app-authoring';
 
-+const ProblemBlocks = ({ unitTitle, xBlocks }: CourseAuthoringUnitSidebarSlotProps) => (
++const ProblemsPage = ({ unitTitle, xBlocks }: CourseAuthoringUnitSidebarSlotProps) => (
 +  <>
 +    <h4 className="h4">{unitTitle}: Problem Blocks</h4>
 +    <ul>
@@ -84,56 +69,95 @@ To add a component below the default sidebar, append a widget that reads the slo
 +  </>
 +);
 +
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.problems',
++      slots: [
 +        {
-+          slotId: courseAuthoringUnitSidebarSlotId,
-+          id: 'org.example.widget.problemBlocks',
-+          op: WidgetOperationTypes.APPEND,
-+          component: ProblemBlocks,
++          slotId: 'org.openedx.frontend.slot.authoring.unitSidebar.v1',
++          op: WidgetOperationTypes.REMOVE,
++          relatedId: 'org.openedx.frontend.widget.authoring.unitSidebarAlignPage.v1',
++        },
++        ...sidebarPageOperations('org.openedx.frontend.slot.authoring.unitSidebar.v1', [
++          {
++            id: 'org.example.widget.problemsPage',
++            component: ProblemsPage,
++            options: {
++              pageKey: 'problems',
++              icon: Assignment,
++              title: { id: 'example.problems.title', defaultMessage: 'Problems' },
++            },
++          },
++        ]),
++      ],
++    },
+   ],
+ };
+```
+
+`sidebarPageOperations()` turns each page into the two operations a page needs: an `APPEND` of its widget, and an `OPTIONS` operation with its options. With the page in a module of its own, `component: lazySidebarPage(() => import('./ProblemsPage'))` keeps the page's code out of the site's entry bundle until the page first shows, as Authoring's own pages do.
+
+To put the page elsewhere on the rail, write its two operations by hand, with `WidgetOperationTypes.INSERT_BEFORE` or `INSERT_AFTER` in place of the `APPEND`, and a built-in page's widget ID as `relatedId`.
+
+### Replaced page
+
+To replace what a built-in page shows but keep its button, replace its widget with one under the same ID: its options, and so its button, stay as they are.
+
+```diff
++        {
++          slotId: 'org.openedx.frontend.slot.authoring.unitSidebar.v1',
++          id: 'org.openedx.frontend.widget.authoring.unitSidebarAlignPage.v1',
++          op: WidgetOperationTypes.REPLACE,
++          relatedId: 'org.openedx.frontend.widget.authoring.unitSidebarAlignPage.v1',
++          element: <p>Tags are managed by your course team lead.</p>,
 +        },
 ```
 
-To show it in place of the sidebar instead, use `op: WidgetOperationTypes.REPLACE` with `relatedId: 'defaultContent'`.
+To rename it, or give it another icon, set its options instead:
 
-### Added sidebar page
+```diff
++        {
++          slotId: 'org.openedx.frontend.slot.authoring.unitSidebar.v1',
++          op: WidgetOperationTypes.OPTIONS,
++          relatedId: 'org.openedx.frontend.widget.authoring.unitSidebarAlignPage.v1',
++          options: { title: { id: 'example.align.title', defaultMessage: 'Tags' } },
++        },
+```
 
-On the legacy plugin framework, a plugin added a page to the sidebar by wrapping the default content in a new `UnitSidebarPagesContext.Provider`. Here, the plugin replaces the slot's layout with one that does the same around the widgets:
+### Replaced sidebar
+
+To replace the sidebar entirely, with either design, replace the slot's layout with a component that reads the slot's props:
 
 ```diff
 -import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
 +import {
-+  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useWidgets,
++  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useSlotContext,
 +} from '@openedx/frontend-base';
-+import { AutoGraph } from '@openedx/paragon/icons';
-+import { useMemo } from 'react';
 
 -import { authoringApp } from '@openedx/frontend-app-authoring';
 +import {
-+  authoringApp,
-+  courseAuthoringUnitSidebarSlotId,
-+  UnitSidebarPagesContext,
-+  useUnitSidebarPagesContext,
++  authoringApp, type CourseAuthoringUnitSidebarSlotProps,
 +} from '@openedx/frontend-app-authoring';
 
-+const AnalyticsPage = () => <p>Unit analytics</p>;
-+
-+const AnalyticsSidebarLayout = () => {
-+  const widgets = useWidgets();
-+  const sidebarPages = useUnitSidebarPagesContext();
-+  const pages = useMemo(() => ({
-+    ...sidebarPages,
-+    analytics: {
-+      component: AnalyticsPage,
-+      icon: AutoGraph,
-+      title: { id: 'example.analytics.title', defaultMessage: 'Analytics' },
-+    },
-+  }), [sidebarPages]);
-+
-+  return <UnitSidebarPagesContext.Provider value={pages}>{widgets}</UnitSidebarPagesContext.Provider>;
++const ComponentList = () => {
++  const { unitTitle, xBlocks } = useSlotContext() as unknown as CourseAuthoringUnitSidebarSlotProps;
++  return (
++    <>
++      <h4>{unitTitle}</h4>
++      <ul>{xBlocks.map((block) => <li key={block.id}>{block.name}</li>)}</ul>
++    </>
++  );
 +};
 +
 +        {
-+          slotId: courseAuthoringUnitSidebarSlotId,
++          slotId: 'org.openedx.frontend.slot.authoring.unitSidebar.v1',
 +          op: LayoutOperationTypes.REPLACE,
-+          component: AnalyticsSidebarLayout,
++          component: ComponentList,
 +        },
 ```

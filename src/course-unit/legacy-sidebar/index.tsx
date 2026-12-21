@@ -28,7 +28,7 @@ export interface LegacySidebarProps {
 /**
  * Sidebar that renders the unit details.
  *
- * This is an old sidebar replaced by src/course-unit/unit-sidebar/unit-info/UnitInfoSidebar.tsx
+ * This is an old sidebar replaced by src/widgets/UnitSidebar/unit-info/UnitInfoSidebar.tsx
  * When the new sidebar is active by default, this sidebar will be removed.
  */
 const LegacySidebar = ({

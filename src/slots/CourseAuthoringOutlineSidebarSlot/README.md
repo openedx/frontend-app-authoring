@@ -10,31 +10,52 @@
 
 ## Description
 
-This slot holds the sidebar on the right of the Course Outline page. Its default content is the outline sidebar: the info, add, align and help pages, with the buttons that switch between them.
+This slot holds the sidebar on the right of the Course Outline page: a rail of buttons, one per page, and a panel beside it that shows the page whose button is selected, under a menu of all the pages.
 
-The sidebar's pages come from `OutlineSidebarPagesContext`, which the page provides above the slot. A slot layout can read it with `useOutlineSidebarPagesContext()` and provide a changed copy to the widgets it renders, which is how a plugin adds a page (see the last example).
+The slot has no default content. Each page is a widget in it, which Authoring adds, so a site can remove a page, replace one, or add its own:
+
+| Page  | Widget ID                                                          | Page key | Shown                                      |
+| ----- | ------------------------------------------------------------------ | -------- | ------------------------------------------ |
+| Info  | `org.openedx.frontend.widget.authoring.outlineSidebarInfoPage.v1`  | `info`   | always                                     |
+| Add   | `org.openedx.frontend.widget.authoring.outlineSidebarAddPage.v1`   | `add`    | to those who can edit the course's content |
+| Align | `org.openedx.frontend.widget.authoring.outlineSidebarAlignPage.v1` | `align`  | when `ENABLE_TAGGING_TAXONOMY_PAGES` is on |
+| Help  | `org.openedx.frontend.widget.authoring.outlineSidebarHelpPage.v1`  | `help`   | always                                     |
+
+A page widget receives the slot's props. What makes a widget a page is its options, set with a widget options operation on its ID:
+
+- `icon: ComponentType` - the page's button, such as a Paragon icon.
+- `title: MessageDescriptor` - the page's name: the button's label and the page's entry in the menu.
+- `pageKey?: string` - the name the page goes by in the page's address (`?sidebar=info`). Defaults to the widget's ID.
+
+The slot's layout shows a widget as a page only when its options give it an `icon` and a `title`, and leaves out any other widget. Options operations merge in the order the apps are listed, so a site can also change the icon or title of a built-in page.
+
+The page opens on Info, and on whichever page the address names. If that page is not shown, the first page is.
+
+To change the sidebar as a whole, replace the slot's layout: the replacement receives the widgets (`useWidgets()`, with `byId()` to pick one) and the slot's props (`useSlotContext()`). The layout draws the sidebar's column beside the page's content as well, and draws nothing when there is no page, so a replacement draws whatever it needs there, or nothing.
 
 ## Examples
 
-### Wrapped with a dashed border (custom layout)
+### Added page, removed page
 
-![The outline sidebar inside a dashed red border](./images/outline_sidebar_with_border.png)
-
-To keep the default content but wrap it in extra markup, replace the slot's layout (not its widget). The layout receives the list of widgets, which includes the default content. The diff below is against a site config that already includes `authoringApp`.
+Add the following to your site config to remove the Help page and add an "Analytics" page. The diff below is against a site config that already includes `authoringApp`.
 
 ```diff
 -import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
 +import {
-+  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useWidgets,
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
 +} from '@openedx/frontend-base';
++import { AutoGraph } from '@openedx/paragon/icons';
 
 -import { authoringApp } from '@openedx/frontend-app-authoring';
-+import { authoringApp, courseAuthoringOutlineSidebarSlotId } from '@openedx/frontend-app-authoring';
++import {
++  authoringApp,
++  type CourseAuthoringOutlineSidebarSlotProps,
++  sidebarPageOperations,
++} from '@openedx/frontend-app-authoring';
 
-+const DashedBorderLayout = () => {
-+  const widgets = useWidgets();
-+  return <div style={{ border: 'thick dashed red' }}>{widgets}</div>;
-+};
++const AnalyticsPage = ({ courseId }: CourseAuthoringOutlineSidebarSlotProps) => (
++  <p>Analytics for {courseId}</p>
++);
 +
  const siteConfig: SiteConfig = {
    // ...
@@ -44,85 +65,87 @@ To keep the default content but wrap it in extra markup, replace the slot's layo
      footerApp,
      authoringApp,
 +    {
-+      appId: 'org.example.app.myPlugin',
++      appId: 'org.example.app.analytics',
 +      slots: [
 +        {
-+          slotId: courseAuthoringOutlineSidebarSlotId,
-+          op: LayoutOperationTypes.REPLACE,
-+          component: DashedBorderLayout,
++          slotId: 'org.openedx.frontend.slot.authoring.outlineSidebar.v1',
++          op: WidgetOperationTypes.REMOVE,
++          relatedId: 'org.openedx.frontend.widget.authoring.outlineSidebarHelpPage.v1',
 +        },
++        ...sidebarPageOperations('org.openedx.frontend.slot.authoring.outlineSidebar.v1', [
++          {
++            id: 'org.example.widget.analyticsPage',
++            component: AnalyticsPage,
++            options: {
++              pageKey: 'analytics',
++              icon: AutoGraph,
++              title: { id: 'example.analytics.title', defaultMessage: 'Analytics' },
++            },
++          },
++        ]),
 +      ],
 +    },
    ],
  };
 ```
 
-### Replaced with a custom component
+`sidebarPageOperations()` turns each page into the two operations a page needs: an `APPEND` of its widget, and an `OPTIONS` operation with its options. With the page in a module of its own, `component: lazySidebarPage(() => import('./AnalyticsPage'))` keeps the page's code out of the site's entry bundle until the page first shows, as Authoring's own pages do.
 
-To replace the sidebar entirely, replace the default content with a component that reads the slot's props:
+To put the page elsewhere on the rail, write its two operations by hand, with `WidgetOperationTypes.INSERT_BEFORE` or `INSERT_AFTER` in place of the `APPEND`, and a built-in page's widget ID as `relatedId`.
+
+### Replaced page
+
+To replace what a built-in page shows but keep its button, replace its widget with one under the same ID: its options, and so its button, stay as they are.
 
 ```diff
--import { authoringApp } from '@openedx/frontend-app-authoring';
-+import {
-+  authoringApp, courseAuthoringOutlineSidebarSlotId, type CourseAuthoringOutlineSidebarSlotProps,
-+} from '@openedx/frontend-app-authoring';
-
-+const SectionList = ({ courseName, sections }: CourseAuthoringOutlineSidebarSlotProps) => (
-+  <>
-+    <h4>{courseName}</h4>
-+    <ul>{sections.map((section) => <li key={section.id}>{section.displayName}</li>)}</ul>
-+  </>
-+);
-+
 +        {
-+          slotId: courseAuthoringOutlineSidebarSlotId,
-+          id: 'org.example.widget.sectionList',
++          slotId: 'org.openedx.frontend.slot.authoring.outlineSidebar.v1',
++          id: 'org.openedx.frontend.widget.authoring.outlineSidebarHelpPage.v1',
 +          op: WidgetOperationTypes.REPLACE,
-+          relatedId: 'defaultContent',
-+          component: SectionList,
++          relatedId: 'org.openedx.frontend.widget.authoring.outlineSidebarHelpPage.v1',
++          element: <p>Ask your course team lead.</p>,
 +        },
 ```
 
-### Added sidebar page
+To rename it, or give it another icon, set its options instead:
 
-On the legacy plugin framework, a plugin added a page to the sidebar by wrapping the default content in a new `OutlineSidebarPagesContext.Provider`. Here, the plugin replaces the slot's layout with one that does the same around the widgets:
+```diff
++        {
++          slotId: 'org.openedx.frontend.slot.authoring.outlineSidebar.v1',
++          op: WidgetOperationTypes.OPTIONS,
++          relatedId: 'org.openedx.frontend.widget.authoring.outlineSidebarHelpPage.v1',
++          options: { title: { id: 'example.help.title', defaultMessage: 'Guide' } },
++        },
+```
+
+### Replaced sidebar
+
+To replace the sidebar entirely, replace the slot's layout with a component that reads the slot's props:
 
 ```diff
 -import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
 +import {
-+  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useWidgets,
++  EnvironmentTypes, LayoutOperationTypes, SiteConfig, footerApp, headerApp, shellApp, useSlotContext,
 +} from '@openedx/frontend-base';
-+import { AutoGraph } from '@openedx/paragon/icons';
-+import { useMemo } from 'react';
 
 -import { authoringApp } from '@openedx/frontend-app-authoring';
 +import {
-+  authoringApp,
-+  courseAuthoringOutlineSidebarSlotId,
-+  OutlineSidebarPagesContext,
-+  useOutlineSidebarPagesContext,
++  authoringApp, type CourseAuthoringOutlineSidebarSlotProps,
 +} from '@openedx/frontend-app-authoring';
 
-+const AnalyticsPage = () => <p>Course analytics</p>;
-+
-+const AnalyticsSidebarLayout = () => {
-+  const widgets = useWidgets();
-+  const sidebarPages = useOutlineSidebarPagesContext();
-+  const pages = useMemo(() => ({
-+    ...sidebarPages,
-+    analytics: {
-+      component: AnalyticsPage,
-+      icon: AutoGraph,
-+      title: { id: 'example.analytics.title', defaultMessage: 'Analytics' },
-+    },
-+  }), [sidebarPages]);
-+
-+  return <OutlineSidebarPagesContext.Provider value={pages}>{widgets}</OutlineSidebarPagesContext.Provider>;
++const SectionList = () => {
++  const { courseName, sections } = useSlotContext() as unknown as CourseAuthoringOutlineSidebarSlotProps;
++  return (
++    <>
++      <h4>{courseName}</h4>
++      <ul>{sections.map((section) => <li key={section.id}>{section.displayName}</li>)}</ul>
++    </>
++  );
 +};
 +
 +        {
-+          slotId: courseAuthoringOutlineSidebarSlotId,
++          slotId: 'org.openedx.frontend.slot.authoring.outlineSidebar.v1',
 +          op: LayoutOperationTypes.REPLACE,
-+          component: AnalyticsSidebarLayout,
++          component: SectionList,
 +        },
 ```
