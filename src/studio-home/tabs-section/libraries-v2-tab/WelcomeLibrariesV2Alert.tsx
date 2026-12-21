@@ -2,6 +2,7 @@ import { Alert, Button, Hyperlink } from '@openedx/paragon';
 import { FormattedMessage, getExternalLinkUrl } from '@openedx/frontend-base';
 import { useNavigate } from 'react-router-dom';
 
+import { getAuthoringPath } from '@src/paths';
 import { useLibrariesV1Data } from '@src/studio-home/data/apiHooks';
 
 import messages from '../messages';
@@ -42,7 +43,7 @@ export const WelcomeLibrariesV2Alert = () => {
                 <FormattedMessage {...messages.alertDescriptionV2MigrationPending} />
               </div>
               <div className="col-4 d-flex justify-content-center align-items-start">
-                <Button onClick={() => navigate('../libraries-v1/migrate')}>
+                <Button onClick={() => navigate(getAuthoringPath('/libraries-v1/migrate'))}>
                   <FormattedMessage {...messages.alertReviewButton} />
                 </Button>
               </div>

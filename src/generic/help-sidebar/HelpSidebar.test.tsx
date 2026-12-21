@@ -1,8 +1,8 @@
-import { mergeAppConfig } from '@openedx/frontend-base';
+import { getSiteConfig, mergeSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
-import { appId } from '@src/constants';
-import { initializeMocks, render, waitFor } from '@src/testUtils';
+import { adminConsoleRole, appId, authoringRole } from '@src/constants';
+import { addTestApp, initializeMocks, render, waitFor } from '@src/testUtils';
 
 import messages from './messages';
 import { HelpSidebar } from '.';
@@ -119,8 +119,7 @@ describe('HelpSidebar', () => {
     });
 
     it('should render the roles and permissions link instead of course team when authz is enabled', async () => {
-      // FB-TODO(generic): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'http://admin-console.example.com' });
+      mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: 'http://admin-console.example.com/authz' }] });
       mockCoursePermissions({ canViewCourseTeam: true });
       const { queryByText } = renderHelpSidebar(props);
       await waitFor(() => expect(queryByText(messages.sidebarLinkToRolesAndPermissions.defaultMessage)).toBeTruthy());
@@ -129,6 +128,24 @@ describe('HelpSidebar', () => {
         `http://admin-console.example.com/authz?scope=${props.courseId}`,
       );
       expect(queryByText(messages.sidebarLinkToCourseTeam.defaultMessage)).toBeFalsy();
+    });
+
+    it('should link roles and permissions to the Admin Console\'s path when it is an app of the site', async () => {
+      // Authoring's root route is at `/authoring`, as in `src/routes.tsx`, so the Admin Console's path is outside it.
+      const siteConfig = getSiteConfig();
+      setSiteConfig({
+        ...siteConfig,
+        apps: (siteConfig.apps ?? []).map((app) => (
+          app.appId === appId ? { ...app, routes: [{ path: '/authoring', handle: { roles: [authoringRole] } }] } : app
+        )),
+      });
+      addTestApp({ routes: [{ path: '/admin-console/authz/*', handle: { roles: [adminConsoleRole] } }] });
+      mockCoursePermissions({ canViewCourseTeam: true });
+      const { findByText } = renderHelpSidebar(props);
+      expect(await findByText(messages.sidebarLinkToRolesAndPermissions.defaultMessage)).toHaveAttribute(
+        'href',
+        `/admin-console/authz?scope=${props.courseId}`,
+      );
     });
 
     it('should render the course team link when authz is enabled but there is no admin console', async () => {

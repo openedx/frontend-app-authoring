@@ -8,7 +8,8 @@
     "url": "git+https://github.com/openedx/frontend-app-authoring.git"
   },
   "exports": {
-    ".": "./dist/index.js"
+    ".": "./dist/index.js",
+    "./widgets": "./dist/widgets/index.js"
   },
   "files": [
     "/dist"
@@ -102,7 +103,7 @@
   "devDependencies": {
     "@edx/browserslist-config": "1.5.1",
     "@edx/stylelint-config-edx": "2.3.3",
-    "@openedx/frontend-base": "^2.0.0-alpha.24 || 0.0.0-dev",
+    "@openedx/frontend-base": "^2.0.0-alpha.26 || 0.0.0-dev",
     "@openedx/paragon": "^23.23.3 || 0.0.0-dev",
     "@tanstack/react-query": "^5.95.2",
     "@testing-library/jest-dom": "^6.6.3",
@@ -131,7 +132,7 @@
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
-    "@openedx/frontend-base": "^2.0.0-alpha.24 || 0.0.0-dev",
+    "@openedx/frontend-base": "^2.0.0-alpha.26 || 0.0.0-dev",
     "@openedx/paragon": "^23 || 0.0.0-dev",
     "@tanstack/react-query": "^5",
     "react": "^18",

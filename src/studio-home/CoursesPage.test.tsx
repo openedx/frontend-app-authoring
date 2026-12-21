@@ -1,4 +1,5 @@
-import { mergeAppConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
+import { getSiteConfig, mergeAppConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
 
@@ -7,15 +8,17 @@ import {
   render,
   screen,
   initializeMocks,
+  userEvent,
   waitFor,
   within,
 } from '@src/testUtils';
-import { COURSE_CREATOR_STATES } from '../constants';
+import { adminConsoleRole, appId, COURSE_CREATOR_STATES } from '@src/constants';
 import studioHomeMock from './__mocks__/studioHomeMock';
 import { generateGetStudioCoursesApiResponseV2 } from './factories/mockApiResponses';
 import { getStudioHomeApiUrl, getStudioHomeCoursesV2ApiUrl } from './data/api';
-import { appId } from '@src/constants';
-import { StudioHome } from '.';
+import messages from './messages';
+import tabMessages from './tabs-section/messages';
+import { CoursesPage } from '.';
 
 const {
   studioShortName,
@@ -27,11 +30,11 @@ jest.mock('@src/authz/data/apiHooks', () => ({
 }));
 
 let axiosMock;
+const courseApiLinkV2 = getStudioHomeCoursesV2ApiUrl();
 
 /** Set the result of the scope-less "can view any team" permission check. */
 const mockViewTeamPermissions = (data: Record<string, boolean>) => {
-  // Mirror production: the query is skipped (data undefined) unless it is enabled,
-  // which happens only when authz is on and the admin console URL is configured.
+  // Mirror production: the query is skipped (data undefined) unless it is enabled.
   jest.mocked(useUserPermissions).mockImplementation((_permissions, enabled = true) => ({
     isLoading: false,
     data: enabled ? data : undefined,
@@ -43,16 +46,16 @@ const mockStudioHomeData = (overrides: Record<string, unknown> = {}) => {
   axiosMock.onGet(getStudioHomeApiUrl()).reply(200, { ...studioHomeMock, ...overrides });
 };
 
-/** Helper function to get the Studio header in the rendered HTML, once the page has loaded */
+/** Helper function to get the page's sub-header in the rendered HTML, once the page has loaded */
 async function getHeaderElement(): Promise<HTMLElement> {
   const header = await screen.findByRole('banner');
   expect(header.tagName).toEqual('HEADER');
   return header;
 }
 
-const renderComponent = () => render(<StudioHome />, { path: '/home' });
+const renderComponent = () => render(<CoursesPage />, { path: '/home' });
 
-describe('<StudioHome />', () => {
+describe('<CoursesPage />', () => {
   describe('api fetch fails', () => {
     beforeEach(async () => {
       const mocks = initializeMocks();
@@ -66,11 +69,11 @@ describe('<StudioHome />', () => {
       expect(await screen.findByText('Failed to load Studio home. Please try again later.')).toBeInTheDocument();
     });
 
-    it('should render Studio home title', async () => {
+    it('should render the page title', async () => {
       renderComponent();
       // Search only within the header; don't match on the similar text in the body's error message.
       const header = await getHeaderElement();
-      expect(within(header).getByText('Studio home')).toBeInTheDocument();
+      expect(within(header).getByText('Courses')).toBeInTheDocument();
     });
   });
 
@@ -79,14 +82,28 @@ describe('<StudioHome />', () => {
       const mocks = initializeMocks();
       axiosMock = mocks.axiosMock;
       mockStudioHomeData();
-      axiosMock.onGet(getStudioHomeCoursesV2ApiUrl()).reply(200, generateGetStudioCoursesApiResponseV2());
+      axiosMock.onGet(courseApiLinkV2).reply(200, generateGetStudioCoursesApiResponseV2());
       mockViewTeamPermissions({});
     });
 
     it('should render page and page title correctly', async () => {
       renderComponent();
       const header = await getHeaderElement();
-      expect(within(header).getByText(`${studioShortName} home`)).toBeInTheDocument();
+      expect(within(header).getByRole('heading', { name: 'Courses' })).toBeInTheDocument();
+      // The block the Playwright suite waits for.
+      expect(header.closest('.studio-home-sub-header')).not.toBeNull();
+    });
+
+    it('sets the document title', async () => {
+      renderComponent();
+      await getHeaderElement();
+      await waitFor(() => expect(Helmet.peek().title).toEqual(`Courses | ${getSiteConfig().siteName}`));
+    });
+
+    it('renders one main landmark', async () => {
+      renderComponent();
+      await getHeaderElement();
+      expect(document.querySelectorAll('main')).toHaveLength(1);
     });
 
     it('should render "email staff" header button for users without create permission', async () => {
@@ -106,50 +123,34 @@ describe('<StudioHome />', () => {
       within(header).getByRole('button', { name: 'New course' }); // will error if not found
     });
 
-    it.each([
-      ['course', { canViewCourseTeam: true, canViewLibraryTeam: false }],
-      ['library', { canViewCourseTeam: false, canViewLibraryTeam: true }],
-    ])('should render roles and permissions button when authz is enabled and the user can view a %s team', async (
-      _team,
-      permissions,
-    ) => {
-      // FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'https://admin-console.example.com',
-      });
+    it('does not link to the Admin Console: the header has an Admin tab for that', async () => {
+      // Turn on everything that could make this page link to the Admin Console.
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'https://admin-console.example.com' });
+      mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: 'https://admin-console.example.com/authz' }] });
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      mockViewTeamPermissions(permissions);
-
-      renderComponent();
-      const header = await getHeaderElement();
-      const rolesButton = within(header).getByRole('link', { name: 'Roles and permissions' });
-      expect(rolesButton).toHaveAttribute('href', 'https://admin-console.example.com/authz');
-    });
-
-    it('should not render roles and permissions button when authz is enabled but the user cannot manage any team', async () => {
-      // FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'https://admin-console.example.com',
-      });
-      mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      mockViewTeamPermissions({ canViewCourseTeam: false, canViewLibraryTeam: false });
-
-      renderComponent();
-      const header = await getHeaderElement();
-      expect(within(header).queryByRole('link', { name: 'Roles and permissions' })).not.toBeInTheDocument();
-    });
-
-    it('should not render roles and permissions button when authz is disabled', async () => {
-      // FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'https://admin-console.example.com',
-      });
-      mockWaffleFlags({ enableAuthzCourseAuthoring: false });
       mockViewTeamPermissions({ canViewCourseTeam: true, canViewLibraryTeam: true });
 
       renderComponent();
       const header = await getHeaderElement();
+      await screen.findByText(generateGetStudioCoursesApiResponseV2().results.courses[0].displayName);
       expect(within(header).queryByRole('link', { name: 'Roles and permissions' })).not.toBeInTheDocument();
+      expect(document.querySelector('a[href*="admin-console.example.com"]')).toBeNull();
+    });
+
+    it('does not offer to create a library: the Libraries page does', async () => {
+      renderComponent();
+      await getHeaderElement();
+      await screen.findByText(generateGetStudioCoursesApiResponseV2().results.courses[0].displayName);
+      expect(screen.queryByRole('link', { name: messages.addNewLibraryBtnText.defaultMessage })).not
+        .toBeInTheDocument();
+    });
+
+    it('has no tabs: the header has them', async () => {
+      renderComponent();
+      await screen.findByText(generateGetStudioCoursesApiResponseV2().results.courses[0].displayName);
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+      expect(screen.queryByText(tabMessages.librariesTabTitle.defaultMessage)).not.toBeInTheDocument();
+      expect(screen.queryByText(tabMessages.taxonomiesTabTitle.defaultMessage)).not.toBeInTheDocument();
     });
 
     it('should show verify email layout if user inactive', async () => {
@@ -165,32 +166,6 @@ describe('<StudioHome />', () => {
       renderComponent();
       const spinner = screen.getByRole('status');
       expect(spinner.textContent).toEqual('Loading...');
-    });
-
-    describe('render new library button', () => {
-      it('should not render new library button when libraries-v2 disabled', async () => {
-        mockStudioHomeData({
-          courseCreatorStatus: COURSE_CREATOR_STATES.granted,
-          librariesV2Enabled: false,
-        });
-
-        renderComponent();
-        await getHeaderElement();
-        expect(screen.queryByRole('link', { name: 'New library' })).not.toBeInTheDocument();
-      });
-
-      it('should render a link to the library authoring page when libraries-v2 enabled', async () => {
-        renderComponent();
-        const createNewLibraryButton = await screen.findByRole('link', { name: 'New library' });
-        expect(createNewLibraryButton).toHaveAttribute('href', '/library/create');
-      });
-    });
-
-    it('does not render new library button when showNewLibraryV2Button is False', async () => {
-      mockStudioHomeData({ showNewLibraryV2Button: false });
-      renderComponent();
-      await getHeaderElement();
-      expect(screen.queryByRole('link', { name: 'New library' })).not.toBeInTheDocument();
     });
 
     it('should render "create new course" container', async () => {
@@ -226,6 +201,79 @@ describe('<StudioHome />', () => {
       expect(await screen.findByText(courses[0].displayName)).toBeInTheDocument();
     });
 
+    it('should render specific course details', async () => {
+      renderComponent();
+
+      expect(await screen.findByText(studioHomeMock.courses[0].displayName)).toBeVisible();
+
+      expect(screen.getByText(
+        `${studioHomeMock.courses[0].org} / ${studioHomeMock.courses[0].number} / ${studioHomeMock.courses[0].run}`,
+      )).toBeVisible();
+    });
+
+    it('should render default sections when courses are empty', async () => {
+      const data = generateGetStudioCoursesApiResponseV2();
+      data.results.courses = [];
+      axiosMock.onGet(courseApiLinkV2).reply(200, data);
+
+      renderComponent();
+
+      expect(await screen.findByText(`Are you staff on an existing ${studioShortName} course?`)).toBeInTheDocument();
+
+      expect(screen.getByText(messages.defaultSection_1_Description.defaultMessage)).toBeInTheDocument();
+
+      expect(screen.getByRole('button', { name: messages.defaultSection_2_Title.defaultMessage })).toBeInTheDocument();
+
+      expect(screen.getByText(messages.defaultSection_2_Description.defaultMessage)).toBeInTheDocument();
+    });
+
+    it('should render course fetch failure alert', async () => {
+      axiosMock.onGet(courseApiLinkV2).reply(404);
+      renderComponent();
+
+      expect(await screen.findByText(tabMessages.courseTabErrorMessage.defaultMessage)).toBeVisible();
+    });
+
+    it('should render pagination when there are courses', async () => {
+      renderComponent();
+      const data = generateGetStudioCoursesApiResponseV2();
+      const coursesLength = data.results.courses.length;
+      const totalItems = data.count;
+      const paginationInfoText = `Showing ${coursesLength} of ${totalItems}`;
+
+      expect(await screen.findByText(studioHomeMock.courses[0].displayName)).toBeVisible();
+
+      const pagination = screen.getByRole('navigation');
+      const paginationInfo = screen.getByTestId('pagination-info');
+      expect(paginationInfo.textContent).toContain(paginationInfoText);
+      expect(pagination).toBeVisible();
+    });
+
+    it('should load the selected page', async () => {
+      const user = userEvent.setup();
+      renderComponent();
+      await screen.findByText(studioHomeMock.courses[0].displayName);
+
+      await user.click(screen.getByRole('button', { name: /next/i }));
+
+      await waitFor(() => {
+        expect(axiosMock.history.get.some(
+          (req) => req.url === courseApiLinkV2 && req.params.page === 2,
+        )).toBe(true);
+      });
+    });
+
+    it('should not render pagination when there are not courses', async () => {
+      const data = generateGetStudioCoursesApiResponseV2();
+      data.results.courses = [];
+      axiosMock.onGet(courseApiLinkV2).reply(200, data);
+      renderComponent();
+
+      await screen.findByText(`Are you staff on an existing ${studioShortName} course?`);
+      const pagination = screen.queryByRole('navigation');
+      expect(pagination).not.toBeInTheDocument();
+    });
+
     it('shows the reruns in progress, and dismisses a failed one', async () => {
       const coursesResponse = generateGetStudioCoursesApiResponseV2();
       const inProcessCourse = {
@@ -247,7 +295,7 @@ describe('<StudioHome />', () => {
         dismissLink: '/course_notifications/2',
       };
       let dismissed = false;
-      axiosMock.onGet(getStudioHomeCoursesV2ApiUrl()).reply(() => [200, {
+      axiosMock.onGet(courseApiLinkV2).reply(() => [200, {
         ...coursesResponse,
         results: {
           ...coursesResponse.results,
@@ -274,7 +322,7 @@ describe('<StudioHome />', () => {
     it('does not show the reruns in progress if reruns are not allowed', async () => {
       mockStudioHomeData({ allowCourseReruns: false });
       const coursesResponse = generateGetStudioCoursesApiResponseV2();
-      axiosMock.onGet(getStudioHomeCoursesV2ApiUrl()).reply(200, {
+      axiosMock.onGet(courseApiLinkV2).reply(200, {
         ...coursesResponse,
         results: {
           ...coursesResponse.results,
@@ -297,17 +345,17 @@ describe('<StudioHome />', () => {
     });
 
     it('filters the course list by the organization in the URL', async () => {
-      axiosMock.onGet(`${getStudioHomeCoursesV2ApiUrl()}?org=edX`).reply(200, generateGetStudioCoursesApiResponseV2());
-      render(<StudioHome />, { path: '/home', routerProps: { initialEntries: ['/home?org=edX&unrelated=1'] } });
+      axiosMock.onGet(`${courseApiLinkV2}?org=edX`).reply(200, generateGetStudioCoursesApiResponseV2());
+      render(<CoursesPage />, { path: '/home', routerProps: { initialEntries: ['/home?org=edX&unrelated=1'] } });
       await screen.findByText(generateGetStudioCoursesApiResponseV2().results.courses[0].displayName);
-      const coursesRequest = axiosMock.history.get.find((req) => req.url?.startsWith(getStudioHomeCoursesV2ApiUrl()));
-      expect(coursesRequest?.url).toEqual(`${getStudioHomeCoursesV2ApiUrl()}?org=edX`);
+      const coursesRequest = axiosMock.history.get.find((req) => req.url?.startsWith(courseApiLinkV2));
+      expect(coursesRequest?.url).toEqual(`${courseApiLinkV2}?org=edX`);
     });
 
     it('shows the course list filters of the URL, and lets them be changed', async () => {
-      render(<StudioHome />, { path: '/home', routerProps: { initialEntries: ['/home?archived_only=true'] } });
+      render(<CoursesPage />, { path: '/home', routerProps: { initialEntries: ['/home?archived_only=true'] } });
       await screen.findByText(generateGetStudioCoursesApiResponseV2().results.courses[0].displayName);
-      const coursesRequests = () => axiosMock.history.get.filter((req) => req.url === getStudioHomeCoursesV2ApiUrl());
+      const coursesRequests = () => axiosMock.history.get.filter((req) => req.url === courseApiLinkV2);
       expect(coursesRequests()[0].params).toEqual(expect.objectContaining({ archived_only: true }));
 
       const typeMenu = screen.getByTestId('dropdown-toggle-course-type-menu');
@@ -324,7 +372,7 @@ describe('<StudioHome />', () => {
       const emptyCourseList = () => {
         const response = generateGetStudioCoursesApiResponseV2();
         response.results.courses = [];
-        axiosMock.onGet(getStudioHomeCoursesV2ApiUrl()).reply(200, response);
+        axiosMock.onGet(courseApiLinkV2).reply(200, response);
       };
 
       it('should show the "contact administrator" card with no "add course" buttons', async () => {

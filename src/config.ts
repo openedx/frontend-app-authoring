@@ -47,8 +47,6 @@ export type AuthoringConfig = {
   MEILISEARCH_ENABLED: boolean;
   /** Gated feature (an `AgreementGated` value) to the agreement types a user must accept to use it. */
   AGREEMENT_GATING: Record<string, string[]> | null;
-  /** @deprecated Transitional: a later chunk replaces it with the `adminConsole` route role. */
-  ADMIN_CONSOLE_URL: string | null;
 };
 
 /** Every key with its default. `normalizeAuthoringConfig()` gives a key that is not set its default from here. */
@@ -76,7 +74,6 @@ export const defaultConfig: AuthoringConfig = {
   TINYMCE_PLUGIN_OPTIONS: null,
   MEILISEARCH_ENABLED: false,
   AGREEMENT_GATING: null,
-  ADMIN_CONSOLE_URL: null,
 };
 
 /**

@@ -1,11 +1,12 @@
-import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { type COURSE_CREATOR_STATES } from '@src/constants';
+import { getCmsBaseUrl, getCmsUrl } from '@src/urls';
 
-export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
-export const getStudioHomeApiUrl = () => new URL('api/contentstore/v1/home', getApiBaseUrl()).href;
+export const getApiBaseUrl = getCmsBaseUrl;
+export const getStudioHomeApiUrl = () => getCmsUrl('api/contentstore/v1/home');
 export const getStudioHomeCoursesV2ApiUrl = () => `${getApiBaseUrl()}/api/contentstore/v2/home/courses`;
-export const getRequestCourseCreatorUrl = () => new URL('request_course_creator', getApiBaseUrl()).href;
-export const getCourseNotificationUrl = (url: string) => new URL(url, getApiBaseUrl()).href;
+export const getRequestCourseCreatorUrl = () => getCmsUrl('request_course_creator');
+export const getCourseNotificationUrl = (url: string) => getCmsUrl(url);
 
 /**
  * The Studio Home data: user permissions and site-wide settings.
@@ -127,7 +128,7 @@ export async function getStudioHomeLibraries(): Promise<LibrariesV1ListData> {
   return camelCaseObject(data);
 }
 
-export const getLibraryV1ExportUrl = (libraryKey: string) => new URL(`export/${libraryKey}`, getApiBaseUrl()).href;
+export const getLibraryV1ExportUrl = (libraryKey: string) => getCmsUrl(`export/${libraryKey}`);
 
 /**
  * Handle course notification requests.

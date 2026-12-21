@@ -1,8 +1,19 @@
+import { getActiveRoles, getProvidesAsStrings, providesChromelessRolesId } from '@openedx/frontend-base';
+
 import { StrictDict } from '../../utils';
 import { getAuthoringConfig } from '@src/config';
 import { buttons, plugins } from '../../data/constants/tinyMCE';
 
 const mapToolbars = toolbars => toolbars.map(toolbar => toolbar.join(' ')).join(' | ');
+
+/**
+ * Whether the page has the site's header. It does everywhere except on routes that ask the shell to leave it out (the
+ * full-page editors, and the pages legacy Studio loads in iframes).
+ */
+const hasSiteHeader = () => {
+  const activeRoles = getActiveRoles();
+  return !getProvidesAsStrings(providesChromelessRolesId).some(role => activeRoles.includes(role));
+};
 
 /**
  * Operators who have licensed TinyMCE premium plugins (e.g. "a11ychecker" or "powerpaste") can load them by setting
@@ -39,7 +50,7 @@ const pluginConfig = ({ placeholder, editorType, enableImageUpload }) => {
   const toolbar = editorType !== 'expandable';
   const autoresizeBottomMargin = editorType === 'expandable' ? 10 : 50;
   const defaultFormat = (editorType === 'question' || editorType === 'expandable') ? 'div' : 'p';
-  const hasStudioHeader = document.querySelector('.studio-header');
+  const hasStudioHeader = hasSiteHeader();
   const { externalPlugins, hasA11yChecker, pluginOptions } = getExternalPluginConfig();
   const a11yCheckButton = hasA11yChecker ? buttons.a11ycheck : '';
 

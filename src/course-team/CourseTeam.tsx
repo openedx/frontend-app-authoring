@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
-import { getSiteConfig, useIntl } from '@openedx/frontend-base';
+import { useNavigate } from 'react-router-dom';
+import { getSiteConfig, isInternalUrl, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Container,
@@ -11,7 +12,7 @@ import { Add as IconAdd } from '@openedx/paragon/icons';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getCourseTeamPermissions } from '@src/authz/permissionHelpers';
-import { getAdminConsoleScopeUrl } from '@src/authz/urls';
+import { getAdminConsoleScopeUrl } from '@src/authz/adminConsole';
 import InternetConnectionAlert from '@src/generic/internet-connection-alert';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import { USER_ROLES } from '@src/constants';
@@ -29,6 +30,7 @@ import { useCourseTeam } from './hooks';
 
 const CourseTeam = () => {
   const intl = useIntl();
+  const navigate = useNavigate();
   const { courseId } = useCourseAuthoringContext();
 
   const {
@@ -73,12 +75,18 @@ const CourseTeam = () => {
   const shouldRedirectToAdminConsole = adminConsoleUrl !== null;
 
   useEffect(() => {
-    if (adminConsoleUrl) {
+    if (!adminConsoleUrl) {
+      return;
+    }
+    // When the Admin Console is an app of this site, its URL is a path here, so navigate in the client.
+    if (isInternalUrl(adminConsoleUrl)) {
+      navigate(adminConsoleUrl, { replace: true });
+    } else {
       window.location.replace(adminConsoleUrl);
     }
-  }, [adminConsoleUrl]);
+  }, [adminConsoleUrl, navigate]);
 
-  // The page has one `<main>` in every state below.
+  // The page has one `<main>` in every state.
   // The redirect is fired from the effect above, so keep the spinner up while the browser leaves.
   if (isLoadingPermissions || shouldRedirectToAdminConsole) {
     return (

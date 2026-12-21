@@ -1,6 +1,13 @@
 import { defineMessages } from '@openedx/frontend-base';
 
+// The menu labels and items use the legacy Studio header's message IDs, which already have translations. The library
+// bar uses the same IDs for the same menu labels.
 const messages = defineMessages({
+  label: {
+    id: 'authoring.courseBar.label',
+    defaultMessage: 'Course',
+    description: 'Accessible name of the bar under the Studio header that shows the current course and its menus.',
+  },
   'header.links.content': {
     id: 'header.links.content',
     defaultMessage: 'Content',
@@ -41,11 +48,6 @@ const messages = defineMessages({
     defaultMessage: 'Files',
     description: 'Link to Studio Files page',
   },
-  'header.links.textbooks': {
-    id: 'header.links.textbooks',
-    defaultMessage: 'Textbooks',
-    description: 'Link to Studio Textbooks page',
-  },
   'header.links.videoUploads': {
     id: 'header.links.videoUploads',
     defaultMessage: 'Videos',
@@ -76,11 +78,6 @@ const messages = defineMessages({
     defaultMessage: 'Group Configurations',
     description: 'Link to Studio Group Configurations page',
   },
-  'header.links.proctoredExamSettings': {
-    id: 'header.links.proctoredExamSettings',
-    defaultMessage: 'Proctored Exam Settings',
-    description: 'Link to Studio Proctored Exam Settings page',
-  },
   'header.links.advancedSettings': {
     id: 'header.links.advancedSettings',
     defaultMessage: 'Advanced Settings',
@@ -91,40 +88,25 @@ const messages = defineMessages({
     defaultMessage: 'Certificates',
     description: 'Link to Studio Certificates page',
   },
-  'header.links.publisher': {
-    id: 'header.links.publisher',
-    defaultMessage: 'Publisher',
-    description: 'Link to Publisher',
-  },
   'header.links.import': {
     id: 'header.links.import',
     defaultMessage: 'Import',
     description: 'Link to Studio Import page',
-  },
-  'header.links.lib.import': {
-    id: 'header.links.lib.import',
-    defaultMessage: 'Import',
-    description: 'Link to Course Import page in library',
   },
   'header.links.exportCourse': {
     id: 'header.links.exportCourse',
     defaultMessage: 'Export Course',
     description: 'Link to Studio Export page',
   },
-  'header.links.exportLibrary': {
-    id: 'header.links.exportLibrary',
-    defaultMessage: 'Back up to local archive',
-    description: 'Link to Studio Library Backup page',
-  },
-  'header.menu.teamAccess': {
-    id: 'header.links.teamAccess',
-    defaultMessage: 'Library Team',
-    description: 'Menu item to open team access popup',
-  },
   'header.links.optimizer': {
     id: 'header.links.optimizer',
     defaultMessage: 'Course Optimizer',
     description: 'Fix broken links and other issues in your course',
+  },
+  // Uses the Course Optimizer's message ID, which already has translations.
+  'header.links.optimizer.new': {
+    id: 'course-authoring.course-optimizer.new',
+    defaultMessage: 'New',
   },
   'header.links.exportTags': {
     id: 'header.links.exportTags',
@@ -135,46 +117,6 @@ const messages = defineMessages({
     id: 'header.links.checklists',
     defaultMessage: 'Checklists',
     description: 'Link to Studio Checklists page',
-  },
-  'header.user.menu.studio': {
-    id: 'header.user.menu.studio',
-    defaultMessage: 'Studio Home',
-    description: 'Link to Studio Home',
-  },
-  'header.user.menu.logout': {
-    id: 'header.user.menu.logout',
-    defaultMessage: 'Logout',
-    description: 'Logout link',
-  },
-  'header.label.account.menu': {
-    id: 'header.label.account.menu',
-    defaultMessage: 'Account Menu',
-    description: 'The aria label for the account menu trigger',
-  },
-  'header.label.account.menu.for': {
-    id: 'header.label.account.menu.for',
-    defaultMessage: 'Account menu for {username}',
-    description: 'The aria label for the account menu trigger when the username is displayed in it',
-  },
-  'header.label.main.nav': {
-    id: 'header.label.main.nav',
-    defaultMessage: 'Main',
-    description: 'The aria label for the main menu nav',
-  },
-  'header.label.main.menu': {
-    id: 'header.label.main.menu',
-    defaultMessage: 'Main Menu',
-    description: 'The aria label for the main menu trigger',
-  },
-  'header.label.main.header': {
-    id: 'header.label.main.header',
-    defaultMessage: 'Main',
-    description: 'The aria label for the main header',
-  },
-  'header.label.secondary.nav': {
-    id: 'header.label.secondary.nav',
-    defaultMessage: 'Secondary',
-    description: 'The aria label for the secondary nav',
   },
   'header.label.courseOutline': {
     id: 'header.label.courseOutline',

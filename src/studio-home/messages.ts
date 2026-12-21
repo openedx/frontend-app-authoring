@@ -1,9 +1,15 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
-  headingTitle: {
-    id: 'course-authoring.studio-home.heading.title',
-    defaultMessage: '{studioShortName} home',
+  coursesPageTitle: {
+    id: 'course-authoring.studio-home.courses.page.title',
+    defaultMessage: 'Courses | {siteName}',
+    description: 'Document title of the Studio page that lists the courses the user can author.',
+  },
+  librariesPageTitle: {
+    id: 'course-authoring.studio-home.libraries.page.title',
+    defaultMessage: 'Libraries | {siteName}',
+    description: 'Document title of the Studio page that lists the content libraries the user can author.',
   },
   addNewCourseBtnText: {
     id: 'course-authoring.studio-home.add-new-course.btn.text',
@@ -12,11 +18,6 @@ const messages = defineMessages({
   addNewLibraryBtnText: {
     id: 'course-authoring.studio-home.add-new-library.btn.text',
     defaultMessage: 'New library',
-  },
-  addRolesPermissionsBtnText: {
-    id: 'course-authoring.studio-home.add-roles-permissions.btn.text',
-    defaultMessage: 'Roles and permissions',
-    description: 'Text for the button that links to the Admin Console Roles and Permissions page.',
   },
   homePageLoadFailedMessage: {
     id: 'course-authoring.studio-home.page-load.failed.message',

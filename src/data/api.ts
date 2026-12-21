@@ -1,10 +1,11 @@
 import { camelCase, snakeCase } from 'lodash';
-import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { getCmsBaseUrl, getLmsBaseUrl } from '@src/urls';
 import { convertObjectToSnakeCase } from '@src/utils';
 
-const getStudioBaseUrl = () => getSiteConfig().cmsBaseUrl as string;
+const getStudioBaseUrl = getCmsBaseUrl;
 export const getCourseDetailsUrl = (courseId: string, username: string) => (
-  `${getSiteConfig().lmsBaseUrl}/api/courses/v1/courses/${courseId}?username=${username}`
+  `${getLmsBaseUrl()}/api/courses/v1/courses/${courseId}?username=${username}`
 );
 
 export type CourseDetailsData = {
@@ -54,13 +55,6 @@ export const getPreviewModulestoreMigrationUrl = () =>
 export const getCourseSettingsApiUrl = (courseId: string) =>
   `${getStudioBaseUrl()}/api/contentstore/v1/course_settings/${courseId}`;
 
-export const getApiWaffleFlagsUrl = (courseId?: string): string => {
-  const baseUrl = getStudioBaseUrl();
-  const apiPath = '/api/contentstore/v1/course_waffle_flags';
-
-  return courseId ? `${baseUrl}${apiPath}/${courseId}` : `${baseUrl}${apiPath}`;
-};
-
 export async function getCourseDetails(courseId: string, username: string): Promise<CourseDetailsData> {
   const { data } = await getAuthenticatedHttpClient()
     .get(getCourseDetailsUrl(courseId, username));
@@ -70,42 +64,14 @@ export async function getCourseDetails(courseId: string, username: string): Prom
   };
 }
 
-/**
- * The default values of waffle flags, used while we're loading the "real"
- * values from Studio's REST API, and/or if we fail to load them.
- * May drift from edx-platform's actual defaults!
- * TODO: clarify our strategy here: https://github.com/openedx/frontend-app-authoring/issues/2094
- */
-export const waffleFlagDefaults = {
-  enableNotifications: false,
-  useNewVideoUploadsPage: true,
-  useNewPdfEditor: true,
-  useVideoGalleryFlow: false,
-  enableAuthzCourseAuthoring: false,
-} as const;
-
-export type WaffleFlagName = keyof typeof waffleFlagDefaults;
-
-export type WaffleFlagsStatus = { id: string | undefined; } & Record<WaffleFlagName, boolean>;
-
-/**
- * Get Waffle Flags from Studio's REST API.
- * Don't use this directly; use the `useWaffleFlags()` hook.
- *
- * A `mockWaffleFlags()` method is available if you need to override this in
- * tests.
- *
- * @param courseId Get the flags for a specific course, which may be different
- *    than the system-wide flags.
- */
-export async function getWaffleFlags(courseId?: string): Promise<WaffleFlagsStatus> {
-  const { data } = await getAuthenticatedHttpClient()
-    .get(getApiWaffleFlagsUrl(courseId));
-  return {
-    id: data.course_id,
-    ...camelCaseObject(data),
-  };
-}
+// The waffle flags' API is defined in `./waffleFlags`, a module with few imports.
+export {
+  getApiWaffleFlagsUrl,
+  getWaffleFlags,
+  waffleFlagDefaults,
+  type WaffleFlagName,
+  type WaffleFlagsStatus,
+} from './waffleFlags';
 
 export interface MigrateParameters {
   id: number;
@@ -199,7 +165,7 @@ export async function getPreviewModulestoreMigration(
 }
 
 export const getUserAgreementRecordApi = (agreementType: string) =>
-  `${getSiteConfig().lmsBaseUrl}/api/agreements/v1/agreement_record/${agreementType}`;
+  `${getLmsBaseUrl()}/api/agreements/v1/agreement_record/${agreementType}`;
 
 export async function getUserAgreementRecord(agreementType: string) {
   const client = getAuthenticatedHttpClient();
@@ -214,7 +180,7 @@ export async function updateUserAgreementRecord(agreementType: string) {
 }
 
 export const getUserAgreementApi = (agreementType: string) =>
-  `${getSiteConfig().lmsBaseUrl}/api/agreements/v1/agreement/${agreementType}/`;
+  `${getLmsBaseUrl()}/api/agreements/v1/agreement/${agreementType}/`;
 
 export async function getUserAgreement(agreementType: string) {
   const client = getAuthenticatedHttpClient();

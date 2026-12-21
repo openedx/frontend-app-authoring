@@ -1,7 +1,7 @@
-import { mergeAppConfig } from '@openedx/frontend-base';
+import { getSiteConfig, mergeSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 
-import { initializeMocks, render, screen, userEvent } from '@src/testUtils';
-import { appId } from '@src/constants';
+import { addTestApp, initializeMocks, render, screen, userEvent } from '@src/testUtils';
+import { adminConsoleRole, appId, authoringRole } from '@src/constants';
 import { getCourseSettingsApiUrl } from '@src/data/api';
 import type { SelectionState } from '@src/data/types';
 import { CourseOutlineProvider } from '@src/course-outline/CourseOutlineContext';
@@ -266,8 +266,7 @@ describe('InfoSidebar component', () => {
 
   it('links to the admin console for the course team when authz is enabled', async () => {
     const user = userEvent.setup();
-    // FB-TODO(course-outline): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-    mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'http://admin-console.example.com' });
+    mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: 'http://admin-console.example.com/authz' }] });
     mockWaffleFlags({ enableAuthzCourseAuthoring: true });
     renderComponent();
     await user.click(await screen.findByRole('tab', { name: 'Settings' }));
@@ -276,6 +275,26 @@ describe('InfoSidebar component', () => {
       `http://admin-console.example.com/authz?scope=${courseId}`,
     );
     expect(screen.queryByRole('link', { name: 'Course team' })).not.toBeInTheDocument();
+  });
+
+  it('links to the admin console\'s path for the course team when it is an app of the site', async () => {
+    const user = userEvent.setup();
+    // Authoring's root route is at `/authoring`, as in `src/routes.tsx`, so the Admin Console's path is outside it.
+    const siteConfig = getSiteConfig();
+    setSiteConfig({
+      ...siteConfig,
+      apps: (siteConfig.apps ?? []).map((app) => (
+        app.appId === appId ? { ...app, routes: [{ path: '/authoring', handle: { roles: [authoringRole] } }] } : app
+      )),
+    });
+    addTestApp({ routes: [{ path: '/admin-console/authz/*', handle: { roles: [adminConsoleRole] } }] });
+    mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    renderComponent();
+    await user.click(await screen.findByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByRole('link', { name: 'Roles and Permissions' })).toHaveAttribute(
+      'href',
+      `/admin-console/authz?scope=${courseId}`,
+    );
   });
 
   it('links to the course team page when authz is enabled but there is no admin console', async () => {

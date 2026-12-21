@@ -56,3 +56,21 @@ All IDs share the prefix `org.openedx.frontend.slot.authoring.` and end in `.v1`
 | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | [Image Settings Modal](./ImageSettingsModalSlot/README.md)           | `org.openedx.frontend.slot.authoring.imageSettingsModal.v1`      |
 | [Image Additional Settings](./ImageAdditionalSettingsSlot/README.md) | `org.openedx.frontend.slot.authoring.imageAdditionalSettings.v1` |
+
+## Course and library bars
+
+These slots belong to the bars, and live with them in `src/widgets/CourseBar/` and `src/widgets/LibraryBar/`. Their props types are exported from the package's widgets subpath, not from its root:
+
+```ts
+import type { CourseBarMenusSlotProps, LibraryBarMenusSlotProps } from '@openedx/frontend-app-authoring/widgets';
+```
+
+| Slot                                                                                          | ID                                                               |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [Course Bar Menus](../widgets/CourseBar/slots/CourseBarMenusSlot/README.md)                   | `org.openedx.frontend.slot.authoring.courseBar.menus.v1`         |
+| [Course Bar Content Menu](../widgets/CourseBar/slots/CourseBarContentMenuSlot/README.md)      | `org.openedx.frontend.slot.authoring.courseBar.contentMenu.v1`   |
+| [Course Bar Settings Menu](../widgets/CourseBar/slots/CourseBarSettingsMenuSlot/README.md)    | `org.openedx.frontend.slot.authoring.courseBar.settingsMenu.v1`  |
+| [Course Bar Tools Menu](../widgets/CourseBar/slots/CourseBarToolsMenuSlot/README.md)          | `org.openedx.frontend.slot.authoring.courseBar.toolsMenu.v1`     |
+| [Library Bar Menus](../widgets/LibraryBar/slots/LibraryBarMenusSlot/README.md)                | `org.openedx.frontend.slot.authoring.libraryBar.menus.v1`        |
+| [Library Bar Settings Menu](../widgets/LibraryBar/slots/LibraryBarSettingsMenuSlot/README.md) | `org.openedx.frontend.slot.authoring.libraryBar.settingsMenu.v1` |
+| [Library Bar Tools Menu](../widgets/LibraryBar/slots/LibraryBarToolsMenuSlot/README.md)       | `org.openedx.frontend.slot.authoring.libraryBar.toolsMenu.v1`    |

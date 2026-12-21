@@ -10,6 +10,7 @@ import {
 import { authoringApp } from './index';
 import { defaultConfig, getAuthoringConfig, normalizeAuthoringConfig } from './config';
 import { appId, authoringEditorRole, authoringEmbedRole, authoringRole } from './constants';
+import { providesStudioRolesId } from './provides';
 import routes from './routes';
 import slots from './slots';
 
@@ -22,9 +23,10 @@ describe('authoringApp', () => {
     expect(normalizeAuthoringConfig(authoringApp.defaultConfig ?? {})).toEqual(defaultConfig);
   });
 
-  it('renders the editor and embed routes without the site chrome', () => {
+  it('renders the editor and embed routes without the site chrome, and every route in the Studio chrome', () => {
     expect(authoringApp.provides).toEqual({
       [providesChromelessRolesId]: [authoringEditorRole, authoringEmbedRole],
+      [providesStudioRolesId]: [authoringRole],
     });
   });
 

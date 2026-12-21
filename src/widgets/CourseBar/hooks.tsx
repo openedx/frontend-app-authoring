@@ -1,17 +1,28 @@
-import { useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { useIntl } from '@openedx/frontend-base';
 import { Badge } from '@openedx/paragon';
 import { getAuthoringPath } from '@src/paths';
 import { getPagePath } from '@src/utils';
 
 import { useWaffleFlags } from '@src/data/apiHooks';
 import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
-import courseOptimizerMessages from '@src/optimizer-page/messages';
-import { SidebarActions } from '@src/library-authoring/common/context/SidebarContext';
-import { LibQueryParamKeys } from '@src/library-authoring/routes';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 
-import * as permissionHelpers from '@src/authz/permissionHelpers';
-import { getAdminConsoleScopeUrl, isAdminConsoleEnabled } from '@src/authz/urls';
+import {
+  getAdvancedSettingsPermissions,
+  getCertificatesPermissions,
+  getChecklistsPermissions,
+  getCourseOutlinePermissions,
+  getCourseTeamPermissions,
+  getCourseUpdatesPermissions,
+  getFilesPermissions,
+  getGradingPermissions,
+  getGroupConfigurationsPermissions,
+  getImportExportPermissions,
+  getLibraryUpdatesPermissions,
+  getPagesAndResourcesPermissions,
+  getScheduleAndDetailsPermissions,
+} from '@src/authz/permissionHelpers';
+import { getAdminConsoleScopeUrl } from '@src/authz/adminConsole';
 import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
@@ -30,11 +41,11 @@ export const useContentMenuItems = (courseId: string) => {
   const perms = useCourseUserPermissions(
     courseId,
     {
-      ...permissionHelpers.getCourseOutlinePermissions(courseId),
-      ...permissionHelpers.getLibraryUpdatesPermissions(courseId),
-      ...permissionHelpers.getPagesAndResourcesPermissions(courseId),
-      ...permissionHelpers.getCourseUpdatesPermissions(courseId),
-      ...permissionHelpers.getFilesPermissions(courseId),
+      ...getCourseOutlinePermissions(courseId),
+      ...getLibraryUpdatesPermissions(courseId),
+      ...getPagesAndResourcesPermissions(courseId),
+      ...getCourseUpdatesPermissions(courseId),
+      ...getFilesPermissions(courseId),
     },
   );
 
@@ -95,12 +106,12 @@ export const useSettingMenuItems = (courseId: string) => {
     Otherwise, fallback to existing logic.
   */
   const perms = useCourseUserPermissions(courseId, {
-    ...permissionHelpers.getAdvancedSettingsPermissions(courseId),
-    ...permissionHelpers.getGradingPermissions(courseId),
-    ...permissionHelpers.getScheduleAndDetailsPermissions(courseId),
-    ...permissionHelpers.getCourseTeamPermissions(courseId),
-    ...permissionHelpers.getGroupConfigurationsPermissions(courseId),
-    ...permissionHelpers.getCertificatesPermissions(courseId),
+    ...getAdvancedSettingsPermissions(courseId),
+    ...getGradingPermissions(courseId),
+    ...getScheduleAndDetailsPermissions(courseId),
+    ...getCourseTeamPermissions(courseId),
+    ...getGroupConfigurationsPermissions(courseId),
+    ...getCertificatesPermissions(courseId),
   });
 
   // While permissions (or the authz waffle flag) are loading, don't fall back to the
@@ -164,12 +175,11 @@ export const useSettingMenuItems = (courseId: string) => {
 
 export const useToolsMenuItems = (courseId: string) => {
   const intl = useIntl();
-  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
 
   const perms = useCourseUserPermissions(courseId, {
-    ...permissionHelpers.getCourseOutlinePermissions(courseId),
-    ...permissionHelpers.getChecklistsPermissions(courseId),
-    ...permissionHelpers.getImportExportPermissions(courseId),
+    ...getCourseOutlinePermissions(courseId),
+    ...getChecklistsPermissions(courseId),
+    ...getImportExportPermissions(courseId),
   });
 
   const items = [
@@ -187,7 +197,8 @@ export const useToolsMenuItems = (courseId: string) => {
       : []),
     ...(getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && perms.canExportTags
       ? [{
-        href: `${studioBaseUrl}/course/${courseId}#export-tags`,
+        // The outline exports the tags when its URL has this hash, even if the outline is already showing.
+        href: getAuthoringPath(`/course/${courseId}#export-tags`),
         title: intl.formatMessage(messages['header.links.exportTags']),
       }] :
       []),
@@ -203,66 +214,14 @@ export const useToolsMenuItems = (courseId: string) => {
         title: (
           <>
             {intl.formatMessage(messages['header.links.optimizer'])}
-            <Badge variant="primary" className="ml-2">{intl.formatMessage(courseOptimizerMessages.new)}</Badge>
+            <Badge variant="primary" className="ml-2">
+              {intl.formatMessage(messages['header.links.optimizer.new'])}
+            </Badge>
           </>
         ),
       }] :
       []),
   ];
-
-  return items;
-};
-
-export const useLibraryToolsMenuItems = (itemId: string) => {
-  const intl = useIntl();
-
-  const items = [
-    {
-      href: getAuthoringPath(`/library/${itemId}/backup`),
-      title: intl.formatMessage(messages['header.links.exportLibrary']),
-    },
-    {
-      href: getAuthoringPath(`/library/${itemId}/import`),
-      title: intl.formatMessage(messages['header.links.lib.import']),
-    },
-  ];
-
-  return items;
-};
-
-export const useLibrarySettingsMenuItems = (itemId: string, readOnly: boolean) => {
-  const intl = useIntl();
-
-  const openTeamAccessModalUrl = () => {
-    // always show link to admin console MFE if it is being used
-    const shouldShowAdminConsoleLink = isAdminConsoleEnabled();
-
-    // if the admin console MFE isn't being used, show team modal button for non–read-only users
-    const shouldShowTeamModalButton = !shouldShowAdminConsoleLink && !readOnly;
-    if (shouldShowTeamModalButton) {
-      if (!window.location.href) {
-        return null;
-      }
-      const url = new URL(window.location.href);
-      // Set ?sa=manage-team in url which in turn opens team access modal
-      url.searchParams.set(LibQueryParamKeys.SidebarActions, SidebarActions.ManageTeam);
-      return url.toString();
-    }
-    if (shouldShowAdminConsoleLink) {
-      return getAdminConsoleScopeUrl(itemId);
-    }
-    return null;
-  };
-
-  const items: { title: string; href: string; }[] = [];
-
-  const teamAccessUrl = openTeamAccessModalUrl();
-  if (teamAccessUrl) {
-    items.push({
-      title: intl.formatMessage(messages['header.menu.teamAccess']),
-      href: teamAccessUrl,
-    });
-  }
 
   return items;
 };

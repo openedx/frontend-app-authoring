@@ -1,4 +1,4 @@
-import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
+import { mergeAppConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
@@ -6,15 +6,13 @@ import { useCourseUserPermissions } from '@src/authz/hooks';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
 import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
-import { initializeMocks } from '@src/testUtils';
+import { addTestApp, initializeMocks } from '@src/testUtils';
 import messages from './messages';
-import { appId } from '@src/constants';
+import { adminConsoleRole, appId } from '@src/constants';
 import {
   useContentMenuItems,
   useToolsMenuItems,
   useSettingMenuItems,
-  useLibrarySettingsMenuItems,
-  useLibraryToolsMenuItems,
 } from './hooks';
 
 jest.mock('@openedx/frontend-base', () => ({
@@ -382,10 +380,7 @@ describe('header utils', () => {
 
     it('should encode courseId in roles and permissions URL', () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'http://admin-console.example.com',
-      });
+      mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: 'http://admin-console.example.com/authz' }] });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
         isLoading: false,
         isAuthzEnabled: true,
@@ -401,12 +396,37 @@ describe('header utils', () => {
       );
     });
 
+    it('should link roles and permissions to the Admin Console\'s path when it is an app of the site', () => {
+      mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+      addTestApp({ routes: [{ path: '/admin-console/authz/*', handle: { roles: [adminConsoleRole] } }] });
+      jest.mocked(useCourseUserPermissions).mockReturnValue({
+        isLoading: false,
+        isAuthzEnabled: true,
+        canViewCourseTeam: true,
+      } as ReturnType<typeof useCourseUserPermissions>);
+      const actualItems =
+        renderHook(() => useSettingMenuItems('course-123'), { wrapper: createWrapper() }).result.current;
+      expect(actualItems.find(item => item.title === 'Roles and Permissions')?.href)
+        .toBe('/admin-console/authz?scope=course-123');
+    });
+
+    it('should not take the Admin Console from ADMIN_CONSOLE_URL, which its role replaces', () => {
+      mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'http://admin-console.example.com' });
+      jest.mocked(useCourseUserPermissions).mockReturnValue({
+        isLoading: false,
+        isAuthzEnabled: true,
+        canViewCourseTeam: true,
+      } as ReturnType<typeof useCourseUserPermissions>);
+      const actualItems =
+        renderHook(() => useSettingMenuItems('course-123'), { wrapper: createWrapper() }).result.current;
+      expect(actualItems.find(item => item.title === 'Roles and Permissions')).toBeUndefined();
+      expect(actualItems.find(item => item.title === 'Course Team')).toBeDefined();
+    });
+
     it('should open the roles and permissions link in a new tab when authz is enabled', () => {
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'http://admin-console.example.com',
-      });
+      mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: 'http://admin-console.example.com/authz' }] });
       jest.mocked(useCourseUserPermissions).mockReturnValue({
         isLoading: false,
         isAuthzEnabled: true,
@@ -539,10 +559,7 @@ describe('header utils', () => {
         canViewScheduleAndDetails: true,
         canViewCourseTeam: true,
       } as ReturnType<typeof useCourseUserPermissions>);
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'http://admin-console.example.com',
-      });
+      mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: 'http://admin-console.example.com/authz' }] });
       const actualItems =
         renderHook(() => useSettingMenuItems('course-123'), { wrapper: createWrapper() }).result.current;
       const rolesPermissionsItem = actualItems.find(item => item.title === 'Roles and Permissions');
@@ -615,7 +632,7 @@ describe('header utils', () => {
       expect(actualItemsHref).toEqual([
         '/course/course-123/import',
         '/course/course-123/export',
-        `${getSiteConfig().cmsBaseUrl}/course/course-123#export-tags`,
+        '/course/course-123#export-tags',
         '/course/course-123/checklists',
         '/course/course-123/optimizer',
       ]);
@@ -664,48 +681,6 @@ describe('header utils', () => {
     });
   });
 
-  describe('useLibrarySettingsMenuItems', () => {
-    afterEach(() => {
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
-    });
-
-    it('should contain team access url', () => {
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
-
-      const items =
-        renderHook(() => useLibrarySettingsMenuItems('library-123', false), { wrapper: createWrapper() }).result
-          .current;
-      expect(items).toContainEqual({ title: 'Library Team', href: 'http://localhost/?sa=manage-team' });
-    });
-    it('should contain admin console url if set', () => {
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'http://admin-console.com',
-      });
-      const items =
-        renderHook(() => useLibrarySettingsMenuItems('library-123', false), { wrapper: createWrapper() }).result
-          .current;
-      expect(items).toContainEqual({
-        title: 'Library Team',
-        href: 'http://admin-console.com/authz?scope=library-123',
-      });
-    });
-    it('should contain admin console url if set and readOnly is true', () => {
-      // FB-TODO(header): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
-      mergeAppConfig(appId, {
-        ADMIN_CONSOLE_URL: 'http://admin-console.com',
-      });
-      const items =
-        renderHook(() => useLibrarySettingsMenuItems('library-123', true), { wrapper: createWrapper() }).result.current;
-      expect(items).toContainEqual({
-        title: 'Library Team',
-        href: 'http://admin-console.com/authz?scope=library-123',
-      });
-    });
-  });
-
   describe('with the Studio Home data loaded from the server', () => {
     beforeEach(() => {
       // Use the real query, not the mock
@@ -750,18 +725,6 @@ describe('header utils', () => {
       await waitFor(() => expect(axiosMock.history.get.length).toBeGreaterThan(0));
       expect(content.result.current.map((item) => item.title)).not.toContain('Library Updates');
       expect(settings.result.current.map((item) => item.title)).not.toContain('Advanced Settings');
-    });
-  });
-
-  describe('useLibraryToolsMenuItems', () => {
-    it('should contain backup and import url', () => {
-      const items =
-        renderHook(() => useLibraryToolsMenuItems('course-123'), { wrapper: createWrapper() }).result.current;
-      expect(items).toContainEqual({
-        href: '/library/course-123/backup',
-        title: 'Back up to local archive',
-      });
-      expect(items).toContainEqual({ href: '/library/course-123/import', title: 'Import' });
     });
   });
 });

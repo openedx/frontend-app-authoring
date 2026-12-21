@@ -1,5 +1,7 @@
-import { mergeAppConfig } from '@openedx/frontend-base';
-import { appId } from '@src/constants';
+import { mergeAppConfig, setActiveRouteRoles } from '@openedx/frontend-base';
+import { appId, authoringCourseRole, authoringEditorRole, authoringRole } from '@src/constants';
+import provides from '@src/provides';
+import { addTestApp } from '@src/testUtils';
 import pluginConfig from './pluginConfig';
 
 const baseProps = { placeholder: '', enableImageUpload: true };
@@ -43,5 +45,26 @@ describe('pluginConfig', () => {
     expect(toolbar).toBe(false);
     expect(quickbarsSelectionToolbar).toContain('a11ycheck');
     expect(config).not.toHaveProperty('powerpaste_word_import');
+  });
+
+  describe('the toolbar\'s sticky offset', () => {
+    beforeEach(() => {
+      // Authoring's chromeless routes, as the app declares them.
+      addTestApp({ provides });
+    });
+
+    afterEach(() => {
+      setActiveRouteRoles([]);
+    });
+
+    test('is 0 on a page with the site\'s header, which scrolls away', () => {
+      setActiveRouteRoles([authoringRole, authoringCourseRole]);
+      expect(pluginConfig({ ...baseProps, editorType: 'text' }).config.toolbar_sticky_offset).toBe(0);
+    });
+
+    test('leaves room for the editor\'s own title bar on a full-page editor, which has no site header', () => {
+      setActiveRouteRoles([authoringRole, authoringCourseRole, authoringEditorRole]);
+      expect(pluginConfig({ ...baseProps, editorType: 'text' }).config.toolbar_sticky_offset).toBe(76);
+    });
   });
 });

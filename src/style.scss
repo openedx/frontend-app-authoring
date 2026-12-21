@@ -30,6 +30,7 @@
 @use "./optimizer-page/scan-results/ScanResults";
 @use "./legacy-libraries-migration";
 @use "./container-comparison";
+@use "./generic/context-bar/ContextBar";
 
 // To apply the glow effect to the selected Section/Subsection, in the Course Outline
 div.row:has(> div > div.highlight) {
