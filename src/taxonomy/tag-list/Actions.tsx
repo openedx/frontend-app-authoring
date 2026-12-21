@@ -8,7 +8,7 @@ import {
   AddCircle,
   MoreVert,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import type { Row } from '@tanstack/react-table';
 
 import type {

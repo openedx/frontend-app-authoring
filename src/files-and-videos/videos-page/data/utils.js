@@ -1,4 +1,4 @@
-import { ensureConfig, getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { isArray, isEmpty } from 'lodash';
 import {
   ASPECT_RATIO,
@@ -8,10 +8,6 @@ import {
   MIN_HEIGHT,
   MIN_WIDTH,
 } from './constants';
-
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
 
 export const updateFileValues = (files, isNewFile) => {
   const updatedFiles = [];
@@ -35,7 +31,7 @@ export const updateFileValues = (files, isNewFile) => {
 
     let thumbnail = courseVideoImageUrl;
     if (thumbnail && thumbnail.startsWith('/')) {
-      thumbnail = `${getConfig().STUDIO_BASE_URL}${thumbnail}`;
+      thumbnail = `${getSiteConfig().cmsBaseUrl}${thumbnail}`;
     }
     const transcriptStatus = transcripts?.length > 0 ? 'transcribed' : 'notTranscribed';
 

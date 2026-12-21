@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Stack,
   Container,
@@ -11,7 +11,6 @@ import {
   DataTable,
 } from '@openedx/paragon';
 
-import Header from '@src/header';
 import { useCourseDetails } from '@src/course-outline/data/apiHooks';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import {
@@ -26,6 +25,7 @@ import { Paragraph } from '@src/utils';
 import { useBulkModulestoreMigrate, useModulestoreMigrationStatus } from '@src/data/apiHooks';
 import { useGetContentHits } from '@src/search-manager';
 import { ContainerType, getBlockType } from '@src/generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 
 import messages from './messages';
 import { SummaryCard } from './stepper/SummaryCard';
@@ -196,7 +196,7 @@ const ImportDetailsContent = () => {
     if (courseImportDetails?.targetCollection?.key) {
       libUrl += `/collection/${courseImportDetails.targetCollection.key}`;
     }
-    return libUrl;
+    return getAuthoringPath(libUrl);
   };
 
   const handleImportCourse = async () => {
@@ -234,7 +234,7 @@ const ImportDetailsContent = () => {
         <Helmet>
           <title>
             {libraryData?.title || ''} | {intl.formatMessage(messages.importSuccessfulAlertTitle)} |{' '}
-            {process.env.SITE_NAME}
+            {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Alert
@@ -293,7 +293,8 @@ const ImportDetailsContent = () => {
       <Stack gap={3}>
         <Helmet>
           <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importFailedAlertTitle)} | {process.env.SITE_NAME}
+            {libraryData?.title || ''} | {intl.formatMessage(messages.importFailedAlertTitle)} |{' '}
+            {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Alert
@@ -339,7 +340,7 @@ const ImportDetailsContent = () => {
         <Helmet>
           <title>
             {libraryData?.title || ''} | {intl.formatMessage(messages.importPartialAlertTitle)} |{' '}
-            {process.env.SITE_NAME}
+            {getSiteConfig().siteName}
           </title>
         </Helmet>
         <Alert
@@ -467,25 +468,14 @@ export interface MigrationSummary {
 
 export const ImportDetailsPage = () => {
   const intl = useIntl();
-  const { libraryId, libraryData, readOnly } = useLibraryContext();
+  const { libraryData } = useLibraryContext();
 
   return (
     <div className="d-flex">
       <Helmet>
-        <title>{libraryData?.title || ''} | {process.env.SITE_NAME}</title>
+        <title>{libraryData?.title || ''} | {getSiteConfig().siteName}</title>
       </Helmet>
       <div className="flex-grow-1">
-        <Header
-          number={libraryData?.slug}
-          title={libraryData?.title}
-          org={libraryData?.org}
-          contextId={libraryId}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="mt-4 mb-5">
           <div className="px-4 bg-light-200 border-bottom">
             <SubHeader

@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { SearchField } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { LoadingSpinner } from '../../../../generic/Loading';
 import LibrariesV2OrderFilterMenu from './libraries-v2-order-filter-menu';

@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import MockAdapter from 'axios-mock-adapter';
 import { initializeMocks } from '@src/testUtils';
 import PdfEditor from '@src/editors/containers/PdfEditor/index';
@@ -11,7 +11,7 @@ import editorMessages from '@src/editors/containers/EditorContainer/messages';
 import { fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const studio = getConfig().STUDIO_BASE_URL;
+const studio = getSiteConfig().cmsBaseUrl;
 const blockId = 'block-v1:Test+TS102+2026+type@pdf+block@pdf-block-id';
 const blockUrl = `${studio}/xblock/${blockId}`;
 const loadUrl = `${blockUrl}/handler/load_pdf`;

@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { FieldArray, Formik } from 'formik';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Alert,
   ActionRow,

@@ -1,8 +1,6 @@
 import React from 'react';
-import { AppProvider } from '@edx/frontend-platform/react';
+import { SiteProvider, initializeMockApp, IntlProvider } from '@openedx/frontend-base';
 import { fireEvent, render } from '@testing-library/react';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
 
 import messages from './messages';
 import CourseUploadImage from '.';
@@ -10,9 +8,9 @@ import CourseUploadImage from '.';
 const onChangeMock = jest.fn();
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <AppProvider>
+    <SiteProvider>
       <CourseUploadImage {...props} />
-    </AppProvider>
+    </SiteProvider>
   </IntlProvider>
 );
 

@@ -16,11 +16,11 @@ import {
   Tooltip,
 } from '@openedx/paragon';
 import { ArrowForward, Download, MoreHoriz } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Link } from 'react-router-dom';
 
 import { COURSE_CREATOR_STATES } from '@src/constants';
+import { getAuthoringPath } from '@src/paths';
 import classNames from 'classnames';
 import { useStudioHomeData } from '../data/apiHooks';
 import messages from '../messages';
@@ -45,12 +45,13 @@ export const MakeLinkOrSpan = ({
   className,
 }: {
   when: boolean;
+  /** An Authoring page's path (under the root path or not), or a full URL. */
   to: string;
   children: React.ReactNode;
   className?: string;
 }) => {
   if (when) {
-    return <Link className={className} to={to}>{children}</Link>;
+    return <Link className={className} to={getAuthoringPath(to)}>{children}</Link>;
   }
   return <span className={className}>{children}</span>;
 };
@@ -171,7 +172,7 @@ const CardMenu = ({
         {isShowRerunLink && (
           <Dropdown.Item
             as={Link}
-            to={rerunLink ?? ''}
+            to={rerunLink ? getAuthoringPath(rerunLink) : ''}
           >
             <FormattedMessage {...messages.btnReRunText} />
           </Dropdown.Item>
@@ -277,7 +278,7 @@ export const CardItem: React.FC<Props> = ({
   const destinationUrl: string = path ?? (
     !isLibraries
       ? url
-      : new URL(url, getConfig().STUDIO_BASE_URL).toString()
+      : new URL(url, getSiteConfig().cmsBaseUrl).toString()
   );
   const readOnlyItem = !(lmsLink || rerunLink || url || path);
   const showActionsMenu = !(readOnlyItem || isLibraries || selectMode !== undefined);

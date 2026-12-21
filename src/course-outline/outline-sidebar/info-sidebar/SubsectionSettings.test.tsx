@@ -1,6 +1,5 @@
 import { initializeMocks, render, screen } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 
 import { SubsectionSettings } from './SubsectionSettings';
 
@@ -9,7 +8,7 @@ const subsectionId = 'sub-1';
 // Make useFieldDraft commit synchronously (no debounce) so edits call mutate immediately.
 jest.mock('@src/hooks/useFieldDraft', () => ({
   useFieldDraft: (serverValue: any, commit?: any) => {
-    const [override, setOverride] = useState<any>(null);
+    const [override, setOverride] = jest.requireActual('react').useState(null);
     const value = override ?? serverValue;
     const update = (patch: any) => {
       const next = typeof patch === 'function' ? patch(value) : { ...value, ...patch };
@@ -57,9 +56,9 @@ jest.mock('@src/generic/configure-modal/AdvancedTab', () => ({
 }));
 
 // Mock hooks
-const mutate = jest.fn();
+const mockMutate = jest.fn();
 jest.mock('@src/course-outline/data/apiHooks', () => ({
-  useConfigureSubsection: () => ({ mutate }),
+  useConfigureSubsection: () => ({ mutate: mockMutate }),
   useCourseDetails: jest.fn(),
   useCourseItemData: jest.fn(),
 }));
@@ -106,7 +105,7 @@ const baseItemData = {
 describe('SubsectionSettings', () => {
   beforeEach(() => {
     initializeMocks();
-    mutate.mockReset();
+    mockMutate.mockReset();
   });
 
   it('renders core sections and calls mutate for release, visibility, grading, and special exam', async () => {
@@ -118,23 +117,23 @@ describe('SubsectionSettings', () => {
 
     // Release
     await user.click(await screen.findByRole('button', { name: 'Release' }));
-    expect(mutate).toHaveBeenCalledWith(
+    expect(mockMutate).toHaveBeenCalledWith(
       expect.objectContaining({ itemId: subsectionId, sectionId: 'section-abc', releaseDate: '2030-01-01' }),
     );
 
     // Visibility
     await user.click(await screen.findByRole('button', { name: 'Visibility' }));
-    expect(mutate).toHaveBeenCalledWith(
+    expect(mockMutate).toHaveBeenCalledWith(
       expect.objectContaining({ itemId: subsectionId, sectionId: 'section-abc', visibility: 'v' }),
     );
 
     // Grading -> Ungraded
     await user.click(await screen.findByRole('button', { name: 'Ungraded' }));
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, graderType: 'notgraded' }));
+    expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, graderType: 'notgraded' }));
 
     // Special exam
     await user.click(await screen.findByRole('button', { name: 'Set Proctored' }));
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, isProctoredExam: true }));
+    expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, isProctoredExam: true }));
   });
 
   it('handles grading select and due date/time changes', async () => {
@@ -155,12 +154,12 @@ describe('SubsectionSettings', () => {
     await user.click(await screen.findByRole('button', { name: 'Graded' }));
     const select = await screen.findByTestId('grader-type-select');
     await user.selectOptions(select as HTMLSelectElement, 'g1');
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, graderType: 'g1' }));
+    expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, graderType: 'g1' }));
 
     await user.click(await screen.findByTestId('due-date-picker'));
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, dueDate: '2025-12-31' }));
+    expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, dueDate: '2025-12-31' }));
     await user.click(await screen.findByTestId('time'));
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, dueDate: '12:00' }));
+    expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, dueDate: '12:00' }));
   });
 
   it('toggles assessment result visibility', async () => {
@@ -171,14 +170,20 @@ describe('SubsectionSettings', () => {
     render(<SubsectionSettings subsectionId={subsectionId} />);
 
     await user.click(await screen.findByRole('button', { name: 'Show' }));
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, showCorrectness: 'always' }));
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: subsectionId, showCorrectness: 'always' }),
+    );
 
     await user.click(await screen.findByRole('button', { name: 'Hide' }));
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, showCorrectness: 'never' }));
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: subsectionId, showCorrectness: 'never' }),
+    );
 
     const checkbox = await screen.findByRole('checkbox');
     await user.click(checkbox);
-    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ itemId: subsectionId, showCorrectness: 'past_due' }));
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: subsectionId, showCorrectness: 'past_due' }),
+    );
   });
 
   it('does not render ReleaseSection when course is self paced', () => {
@@ -206,7 +211,7 @@ describe('SubsectionSettings', () => {
     render(<SubsectionSettings subsectionId={subsectionId} />);
 
     await user.click(screen.getByRole('button', { name: 'Visibility' }));
-    expect(mutate).not.toHaveBeenCalled();
+    expect(mockMutate).not.toHaveBeenCalled();
   });
 
   it('reflects external grading changes without re-saving', async () => {
@@ -225,11 +230,11 @@ describe('SubsectionSettings', () => {
 
     const { rerender } = render(<SubsectionSettings subsectionId={subsectionId} />);
 
-    mutate.mockClear();
+    mockMutate.mockClear();
     apiHooks.useCourseItemData.mockReturnValue({ data: secondItemData, isPending: false });
     rerender(<SubsectionSettings subsectionId={subsectionId} />);
 
-    expect(mutate).not.toHaveBeenCalled();
+    expect(mockMutate).not.toHaveBeenCalled();
   });
 
   it('reflects external assessment visibility changes without re-saving', async () => {
@@ -241,11 +246,11 @@ describe('SubsectionSettings', () => {
 
     const { rerender } = render(<SubsectionSettings subsectionId={subsectionId} />);
 
-    mutate.mockClear();
+    mockMutate.mockClear();
     apiHooks.useCourseItemData.mockReturnValue({ data: secondItemData, isPending: false });
     rerender(<SubsectionSettings subsectionId={subsectionId} />);
 
-    expect(mutate).not.toHaveBeenCalled();
+    expect(mockMutate).not.toHaveBeenCalled();
   });
 
   it('does not call mutate when item data is absent', async () => {
@@ -256,6 +261,6 @@ describe('SubsectionSettings', () => {
     render(<SubsectionSettings subsectionId={subsectionId} />);
 
     await user.click(screen.getByRole('button', { name: 'Visibility' }));
-    expect(mutate).not.toHaveBeenCalled();
+    expect(mockMutate).not.toHaveBeenCalled();
   });
 });

@@ -10,8 +10,7 @@ import {
   useToggle,
 } from '@openedx/paragon';
 import { DeleteOutline as DeleteOutlineIcon } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 
 import ModalDropzone from '@src/generic/modal-dropzone/ModalDropzone';
 import ModalNotification from '@src/generic/modal-notification';
@@ -126,7 +125,7 @@ const SignatoryForm = ({
           <FormLabel>{intl.formatMessage(messages.imageLabel)}</FormLabel>
           {signatureImagePath && (
             <Image
-              src={`${getConfig().STUDIO_BASE_URL}${signatureImagePath}`}
+              src={`${getSiteConfig().cmsBaseUrl}${signatureImagePath}`}
               fluid
               alt={intl.formatMessage(messages.imageLabel)}
               className="signatory__image"

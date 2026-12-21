@@ -1,0 +1,11 @@
+// fixture: src/course-libraries/ReviewLink.tsx
+import React from 'react';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Button } from '@openedx/paragon';
+
+// A merge took the other side's imports, which never had getSiteConfig.
+const ReviewLink = ({ id }: { id: string; }) => (
+  <Button href={`${getSiteConfig().cmsBaseUrl}/container/${id}`}>Review</Button>
+);
+
+export default ReviewLink;

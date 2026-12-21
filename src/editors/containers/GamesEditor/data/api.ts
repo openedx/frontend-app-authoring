@@ -1,4 +1,4 @@
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import type { AxiosResponse } from 'axios';
 
 import { resolveHandlerUrl } from '@src/editors/data/services/cms/handlerUrl';

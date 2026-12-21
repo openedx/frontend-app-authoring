@@ -16,7 +16,7 @@ import {
 } from '@tanstack/react-table';
 
 import { ArrowDropUpDown } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import TableBody from './TableBody';
 // @ts-ignore
 import './TableView.scss';

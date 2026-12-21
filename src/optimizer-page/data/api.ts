@@ -1,5 +1,4 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import type { LinkCheckResult } from '../types';
 import type { LinkCheckStatusTypes, RawRerunLinkUpdateStatus, RerunLinkUpdateStatus } from './constants';
 
@@ -42,7 +41,7 @@ export interface RerunLinkUpdateResponseBody {
   status: RerunLinkUpdateStatus;
 }
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const postLinkCheckCourseApiUrl = (courseId: string) =>
   new URL(`api/contentstore/v0/link_check/${courseId}`, getApiBaseUrl()).href;
 export const getLinkCheckStatusApiUrl = (courseId: string) =>

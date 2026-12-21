@@ -1,4 +1,4 @@
-import { FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedDate, useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 
 import CourseStepper from '@src/generic/course-stepper';

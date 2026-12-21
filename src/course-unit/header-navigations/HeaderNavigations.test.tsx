@@ -1,17 +1,17 @@
 import userEvent from '@testing-library/user-event';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { IntlProvider, mergeAppConfig } from '@openedx/frontend-base';
 import {
   initializeMocks,
   render,
   screen,
   waitFor,
 } from '@src/testUtils';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-
 import { COURSE_BLOCK_NAMES } from '../../constants';
+
 import HeaderNavigations from './HeaderNavigations';
 import messages from './messages';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { appId } from '@src/constants';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 
 const handleViewLiveFn = jest.fn();
@@ -112,8 +112,7 @@ describe('<HeaderNavigations />', () => {
   });
 
   it('click Info button should open info sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
 

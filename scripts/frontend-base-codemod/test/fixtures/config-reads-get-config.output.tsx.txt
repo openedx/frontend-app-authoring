@@ -1,0 +1,46 @@
+// fixture: src/studio-home/Links.tsx
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { getConfig } from '@edx/frontend-platform';
+import { getAuthoringConfig } from '@src/config';
+import messages from './messages';
+
+export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
+const lms = getSiteConfig()?.lmsBaseUrl;
+const site = getSiteConfig().siteName;
+const { cmsBaseUrl: STUDIO_BASE_URL, loginUrl: login } = getSiteConfig();
+const { ENABLE_CHECKLIST_QUALITY } = getAuthoringConfig();
+// FB-TODO(studio-home): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
+const { SUPPORT_URL, LMS_BASE_URL } = getConfig();
+// FB-TODO(studio-home): config key pluginSlots is dropped: remove this read
+const slots = getConfig()?.pluginSlots?.additional_course_plugin;
+
+export const Links = () => {
+  const intl = useIntl();
+  const enabled = getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true';
+  // FB-TODO(studio-home): getConfig() object used directly: read each key with getSiteConfig() or getAuthoringConfig()
+  const config = getConfig();
+  if (!enabled) {
+    return null;
+  }
+  return (
+    <ul>
+      <li>
+        {/* FB-TODO(studio-home): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL */}
+        <a href={`${getAuthoringConfig().ADMIN_CONSOLE_URL}/authz`}>{intl.formatMessage(messages.admin)}</a>
+      </li>
+      <li>
+        {/* FB-TODO(studio-home): PUBLIC_PATH is gone: build this link as a router path */}
+        <a href={`${getConfig().PUBLIC_PATH}library`}>
+          {/* FB-TODO(studio-home): config key FAVICON_URL is dropped: remove this read */}
+          {getConfig().FAVICON_URL}
+        </a>
+      </li>
+      <li>
+        {/* FB-TODO(studio-home): unknown config key SOMETHING_NEW: add it to the app config or drop it */}
+        {getAuthoringConfig().SOMETHING_NEW}
+      </li>
+      <li>{config.LEARNING_BASE_URL}</li>
+      <li>{lms}{site}{STUDIO_BASE_URL}{login}{ENABLE_CHECKLIST_QUALITY}{SUPPORT_URL}{LMS_BASE_URL}{slots}</li>
+    </ul>
+  );
+};

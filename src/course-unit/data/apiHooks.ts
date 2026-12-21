@@ -14,6 +14,7 @@ import { ConfigureUnitData } from '@src/course-outline/data/types';
 import { useReloadStaticFileNotices, useSavingErrorHandlers } from '@src/course-unit/CourseUnitContext';
 import { closeToastOutsideReact, showToastOutsideReact } from '@src/generic/toast-context';
 import { ParentIds } from '@src/generic/types';
+import { authoringKey } from '@src/queryClient';
 
 import {
   acceptLibraryBlockChanges,
@@ -29,7 +30,7 @@ import {
 import type { CourseSectionVerticalData } from './types';
 
 export const courseUnitQueryKeys = {
-  all: ['courseUnit'] as const,
+  all: authoringKey('courseUnit'),
   /** Everything loaded for the unit pages */
   units: () => [...courseUnitQueryKeys.all, 'unit'] as const,
   /** Everything loaded for the page of one unit (or other container) */

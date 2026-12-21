@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { videoTranscriptLanguages } from '@src/editors/data/constants/video';
 import {
   buildTranscriptUrl,
@@ -10,7 +10,7 @@ import {
   videoSettings,
 } from './videoState';
 
-const studioBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const studioBaseUrl = () => getSiteConfig().cmsBaseUrl;
 const blockId = 'block-v1:Org+TS100+24+type@video+block@123';
 
 describe('videoReducer', () => {

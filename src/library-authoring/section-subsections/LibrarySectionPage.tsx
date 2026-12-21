@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Breadcrumb, Container } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
@@ -9,8 +9,8 @@ import Loading from '../../generic/Loading';
 import NotFoundAlert from '../../generic/NotFoundAlert';
 import ErrorAlert from '../../generic/alert-error';
 import { ContainerType } from '../../generic/key-utils';
-import Header from '../../header';
 import SubHeader from '../../generic/sub-header/SubHeader';
+import { getAuthoringPath } from '@src/paths';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { messages, sectionMessages } from './messages';
 import { LibrarySidebar } from '../library-sidebar';
@@ -20,7 +20,7 @@ import { ContainerEditableTitle, FooterActions, HeaderActions } from '../contain
 /** Full library section page */
 export const LibrarySectionPage = () => {
   const intl = useIntl();
-  const { libraryId, containerId, readOnly } = useLibraryContext();
+  const { libraryId, containerId } = useLibraryContext();
   const {
     sidebarItemInfo,
   } = useSidebarContext();
@@ -58,7 +58,7 @@ export const LibrarySectionPage = () => {
       links={[
         {
           label: libraryData.title,
-          to: `/library/${libraryId}`,
+          to: getAuthoringPath(`/library/${libraryId}`),
         },
         // Adding empty breadcrumb to add the last `>` spacer.
         {
@@ -75,20 +75,9 @@ export const LibrarySectionPage = () => {
       <div className="flex-grow-1">
         <Helmet>
           <title>
-            {libraryData.title} | {sectionData.displayName} | {process.env.SITE_NAME}
+            {libraryData.title} | {sectionData.displayName} | {getSiteConfig().siteName}
           </title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryData.id}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
             <SubHeader

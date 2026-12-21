@@ -1,4 +1,4 @@
-import { type IntlShape } from '@edx/frontend-platform/i18n';
+import type { IntlShape } from '@openedx/frontend-base';
 import { type ReactNode } from 'react';
 import type { MessageDescriptor } from 'react-intl';
 

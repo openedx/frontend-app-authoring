@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import * as tinyMCEKeys from '../../data/constants/tinyMCE';
 import ImageSettingsModal from './ImageSettingsModal';
@@ -19,7 +19,7 @@ export const imgProps = ({
   editorType,
   isLibrary,
 }) => {
-  const lmsBaseUrl = getConfig().LMS_BASE_URL;
+  const lmsBaseUrl = getSiteConfig().lmsBaseUrl;
   let url = selection?.externalUrl;
   if (url?.startsWith(lmsBaseUrl) && editorType !== 'expandable') {
     url = url.substring(lmsBaseUrl.length);

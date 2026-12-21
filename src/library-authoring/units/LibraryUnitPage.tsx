@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
 import { Helmet } from 'react-helmet';
 
@@ -8,7 +8,6 @@ import type { ContainerHit } from '@src/search-manager';
 import Loading from '../../generic/Loading';
 import NotFoundAlert from '../../generic/NotFoundAlert';
 import SubHeader from '../../generic/sub-header/SubHeader';
-import Header from '../../header';
 
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
@@ -23,7 +22,7 @@ import { ContainerEditableTitle, FooterActions, HeaderActions } from '../contain
 export const LibraryUnitPage = () => {
   const intl = useIntl();
 
-  const { libraryId, containerId, readOnly } = useLibraryContext();
+  const { libraryId, containerId } = useLibraryContext();
 
   // istanbul ignore if: this should never happen
   if (!containerId) {
@@ -65,19 +64,8 @@ export const LibraryUnitPage = () => {
     <div className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryId}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
             <SubHeader

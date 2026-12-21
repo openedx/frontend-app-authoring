@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Hyperlink } from '@openedx/paragon';
 
 import { HelpSidebar } from '@src/generic/help-sidebar';

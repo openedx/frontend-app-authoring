@@ -1,0 +1,24 @@
+// fixture: src/hooks.jsx
+import { useContext } from 'react';
+import { useIntl } from '@openedx/frontend-base';
+import { history, getPath, injectIntl } from '@edx/frontend-platform';
+import { AppContext } from '@edx/frontend-platform/react';
+import { intlShape } from '@edx/frontend-platform/i18n';
+
+export const useGoHome = () => {
+  const intl = useIntl();
+  // FB-TODO(src): AppContext is gone: read config with getSiteConfig() or getAuthoringConfig()
+  const { config } = useContext(AppContext);
+  return () => {
+    // FB-TODO(src): replace the platform's history with the router (useNavigate, useLocation)
+    // FB-TODO(src): drop getPath(): in-app links are router paths
+    history.push(`${getPath(config.PUBLIC_PATH)}home`);
+    return intl;
+  };
+};
+
+// FB-TODO(src): intlShape from @edx/frontend-platform has no frontend-base equivalent
+export const propTypes = { intl: intlShape };
+
+// FB-TODO(src): injectIntl is not a known export of @edx/frontend-platform: find its frontend-base counterpart
+export default injectIntl(() => null);

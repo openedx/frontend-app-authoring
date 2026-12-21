@@ -6,7 +6,7 @@ import {
 import { cloneDeep } from 'lodash';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
-import { courseSectionVerticalMock } from '@src/course-unit/__mocks__';
+import { courseSectionVerticalMock as mockCourseSectionVertical } from '@src/course-unit/__mocks__';
 import { getCourseSectionVerticalApiUrl } from '@src/course-unit/data/api';
 import { AddSidebar } from './AddSidebar';
 import { UnitSidebarProvider } from './UnitSidebarContext';
@@ -14,7 +14,7 @@ import { UnitSidebarProvider } from './UnitSidebarContext';
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: () => ({
-    blockId: courseSectionVerticalMock.xblock_info.id,
+    blockId: mockCourseSectionVertical.xblock_info.id,
     sequenceId: 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@19a30717eff543078a5d94ae9d6c18a5',
   }),
 }));
@@ -44,13 +44,13 @@ jest.mock('../hooks', () => ({
 }));
 
 const courseId = '123';
-const blockId = courseSectionVerticalMock.xblock_info.id;
+const blockId = mockCourseSectionVertical.xblock_info.id;
 
 const renderComponent = async (customSectionVerticalMock?: any) => {
   const mocks = initializeMocks();
   const axiosMock = mocks.axiosMock;
 
-  const mockData = customSectionVerticalMock || courseSectionVerticalMock;
+  const mockData = customSectionVerticalMock || mockCourseSectionVertical;
 
   axiosMock
     .onGet(getCourseSectionVerticalApiUrl(blockId))
@@ -91,7 +91,7 @@ describe('AddSidebar - Add New Content', () => {
 
   it('renders only available block types when backend omits video and openassessment', async () => {
     // Simulate WGU config that removes video and openassessment from COMPONENT_TYPES
-    const mockData = cloneDeep(courseSectionVerticalMock);
+    const mockData = cloneDeep(mockCourseSectionVertical);
     mockData.component_templates = mockData.component_templates.filter(
       (t: any) => !['video', 'openassessment'].includes(t.type),
     );
@@ -111,7 +111,7 @@ describe('AddSidebar - Add New Content', () => {
 
   it('renders only available block types when backend omits itembank', async () => {
     // Simulate libraries_v2_enabled() === false
-    const mockData = cloneDeep(courseSectionVerticalMock);
+    const mockData = cloneDeep(mockCourseSectionVertical);
     mockData.component_templates = mockData.component_templates.filter(
       (t: any) => t.type !== 'itembank',
     );

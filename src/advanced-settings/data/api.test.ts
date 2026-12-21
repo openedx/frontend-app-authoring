@@ -1,7 +1,8 @@
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { getProctoringExamErrors } from './api';
 
-jest.mock('@edx/frontend-platform/auth', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   getAuthenticatedHttpClient: jest.fn(),
 }));
 
@@ -28,7 +29,7 @@ describe('advanced settings API', () => {
 
       const result = await getProctoringExamErrors('course-v1:Test+T101+2024');
       expect(mockHttpClient.get).toHaveBeenCalledWith(
-        `${process.env.STUDIO_BASE_URL}/api/contentstore/v1/proctoring_errors/course-v1:Test+T101+2024`,
+        `${getSiteConfig().cmsBaseUrl}/api/contentstore/v1/proctoring_errors/course-v1:Test+T101+2024`,
       );
       expect(result).toEqual({
         mfeProctoredExamSettingsUrl: fakeData.mfe_proctored_exam_settings_url,

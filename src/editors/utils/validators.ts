@@ -1,5 +1,5 @@
 /* Formik-compatible validators. */
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import type { FieldValidator } from 'formik';
 import messages from '../sharedComponents/UploadWidget/messages';
 

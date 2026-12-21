@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Form } from '@openedx/paragon';
 
 import type { FieldError, TextField } from '@src/editors/containers/GamesEditor/gameContent';

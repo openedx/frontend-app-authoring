@@ -1,8 +1,7 @@
 import React from 'react';
 import isNil from 'lodash/isNil';
 import PropTypes from 'prop-types';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Form, Hyperlink } from '@openedx/paragon';
 import { useEditorContext } from '@src/editors/EditorContext';
 import SettingsOption from '../SettingsOption';
@@ -121,7 +120,7 @@ const ScoringCard = ({
       </Form.Group>
       {!isLibrary && (
         <Hyperlink
-          destination={`${getConfig().STUDIO_BASE_URL}/settings/advanced/${learningContextId}#max_attempts`}
+          destination={`${getSiteConfig().cmsBaseUrl}/settings/advanced/${learningContextId}#max_attempts`}
           target="_blank"
         >
           <FormattedMessage {...messages.advancedSettingsLinkText} />

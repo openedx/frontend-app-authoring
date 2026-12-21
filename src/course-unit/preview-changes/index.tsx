@@ -14,7 +14,7 @@ import {
   useToggle,
 } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import type { MessageDescriptor } from 'react-intl';
 
 import { ToastContext } from '@src/generic/toast-context';

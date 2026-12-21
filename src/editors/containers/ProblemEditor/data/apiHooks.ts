@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 import api from '@src/editors/data/services/cms/api';
 
 interface ValidationResult {

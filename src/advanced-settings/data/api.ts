@@ -1,10 +1,6 @@
-import {
-  camelCaseObject,
-  getConfig,
-} from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getProctoringErrorsApiUrl = () => `${getApiBaseUrl()}/api/contentstore/v1/proctoring_errors/`;
 
 export interface ProctoringExamErrors {

@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event';
 import { Helmet } from 'react-helmet';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import {
   screen,
   initializeMocks,
@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
-import { USER_ROLES } from '@src/constants';
+import { USER_ROLES, appId } from '@src/constants';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 
 import { courseTeamMock, courseTeamWithOneUser, courseTeamWithoutUsers } from './__mocks__';
@@ -78,7 +78,7 @@ describe('<CourseTeam />', () => {
     render();
 
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${messages.headingTitle.defaultMessage} | ${process.env.SITE_NAME}`);
+      expect(Helmet.peek().title).toEqual(`${messages.headingTitle.defaultMessage} | ${getSiteConfig().siteName}`);
     });
   });
 
@@ -279,7 +279,8 @@ describe('<CourseTeam />', () => {
 
   describe('when authz is enabled for the course', () => {
     beforeEach(() => {
-      setConfig({ ...getConfig(), ADMIN_CONSOLE_URL: adminConsoleUrl });
+      // FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: adminConsoleUrl });
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
       axiosMock
         .onGet(getCourseTeamApiUrl(courseId))
@@ -311,10 +312,22 @@ describe('<CourseTeam />', () => {
       expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
       expect(window.location.replace).not.toHaveBeenCalled();
     });
+
+    it('renders the course team page when there is no admin console to redirect to', async () => {
+      // FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+      mergeAppConfig(appId, { ADMIN_CONSOLE_URL: null });
+      validateUserPermissionsMock.mockResolvedValue({ canViewCourseTeam: true });
+
+      render();
+
+      expect(await screen.findByText(messages.headingTitle.defaultMessage)).toBeInTheDocument();
+      expect(window.location.replace).not.toHaveBeenCalled();
+    });
   });
 
   it('renders the course team page when authz is disabled', async () => {
-    setConfig({ ...getConfig(), ADMIN_CONSOLE_URL: adminConsoleUrl });
+    // FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+    mergeAppConfig(appId, { ADMIN_CONSOLE_URL: adminConsoleUrl });
     axiosMock
       .onGet(getCourseTeamApiUrl(courseId))
       .reply(200, courseTeamMock);

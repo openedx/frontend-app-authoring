@@ -1,9 +1,7 @@
 import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
 
-import { ensureConfig } from '@edx/frontend-platform';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { getAuthenticatedUser, FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Card, Form, MailtoLink } from '@openedx/paragon';
 
 import { useFormik } from 'formik';
@@ -14,8 +12,6 @@ import { useDiscussionsProviders, useDiscussionsSettings } from '@src/pages-and-
 import AppExternalLinks from '../shared/AppExternalLinks';
 import messages from './messages';
 import appMessages from '../../messages';
-
-ensureConfig(['SITE_NAME', 'SUPPORT_EMAIL'], 'LTI Config Form');
 
 const LtiConfigForm = ({ onSubmit, formRef }) => {
   const intl = useIntl();

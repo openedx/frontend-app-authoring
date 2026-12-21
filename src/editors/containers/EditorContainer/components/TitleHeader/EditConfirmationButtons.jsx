@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 import { IconButtonWithTooltip, ButtonGroup, Icon } from '@openedx/paragon';
 import { Check, Close } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import messages from './messages';
 

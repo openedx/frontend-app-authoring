@@ -1,9 +1,4 @@
-import {
-  FormattedDate,
-  FormattedMessage,
-  FormattedTime,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedDate, FormattedMessage, FormattedTime, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Container,

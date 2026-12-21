@@ -1,12 +1,12 @@
 import React from 'react';
 
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MockAdapter from 'axios-mock-adapter';
 import fetchMock from 'fetch-mock-jest';
 import * as searchApi from '@src/search-manager/data/api';
+import { makeTestUser } from '@src/testUtils';
 import { hydrateSearchResult, mockContentSearchConfig } from '@src/search-manager/data/api.mock';
 import {
   getCommitLibraryChangesUrl,
@@ -58,12 +58,7 @@ const wrapper = ({ children }) => (
 describe('library api hooks', () => {
   beforeEach(() => {
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser({ administrator: true }),
     });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
   });

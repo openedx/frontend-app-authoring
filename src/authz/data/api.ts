@@ -1,13 +1,12 @@
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import {
   PermissionValidationAnswer,
   PermissionValidationQuery,
   PermissionValidationRequestItem,
   PermissionValidationResponseItem,
 } from '@src/authz/types';
-import { getConfig } from '@edx/frontend-platform';
 
-export const getAuthzApiUrl = (path: string) => `${getConfig().STUDIO_BASE_URL}/api/authz/${path || ''}`;
+export const getAuthzApiUrl = (path: string) => `${getSiteConfig().cmsBaseUrl}/api/authz/${path || ''}`;
 
 export const validateUserPermissions = async (
   query: PermissionValidationQuery,

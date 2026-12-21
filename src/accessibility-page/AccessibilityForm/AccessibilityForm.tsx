@@ -1,9 +1,4 @@
-import {
-  FormattedMessage,
-  FormattedDate,
-  FormattedTime,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedMessage, FormattedDate, FormattedTime, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,

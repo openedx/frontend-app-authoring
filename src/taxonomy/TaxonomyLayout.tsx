@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react';
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { Toast } from '@openedx/paragon';
 
 import AlertError, { type AlertErrorProps } from '../generic/alert-error';
-import Header from '../header';
 import { TaxonomyContext } from './common/context';
 
 export const TaxonomyLayout = () => {
@@ -23,7 +21,6 @@ export const TaxonomyLayout = () => {
   return (
     <TaxonomyContext.Provider value={context}>
       <div className="bg-light-400">
-        <Header isHiddenMainMenu />
         {alertError && (
           <AlertError
             {...alertError}
@@ -31,7 +28,6 @@ export const TaxonomyLayout = () => {
           />
         )}
         <Outlet />
-        <StudioFooterSlot />
         {toastMessage && (
           <Toast
             show

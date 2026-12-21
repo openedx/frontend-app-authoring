@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   screen,
   initializeMocks,
@@ -52,7 +52,7 @@ describe('ScoringCard', () => {
     fireEvent.click(screen.getByText('Scoring'));
     expect(screen.getByText('Set a default value in advanced settings').closest('a')).toHaveAttribute(
       'href',
-      `${getConfig().STUDIO_BASE_URL}/settings/advanced/course-v1:Org+COURSE+RUN#max_attempts`,
+      `${getSiteConfig().cmsBaseUrl}/settings/advanced/course-v1:Org+COURSE+RUN#max_attempts`,
     );
   });
 

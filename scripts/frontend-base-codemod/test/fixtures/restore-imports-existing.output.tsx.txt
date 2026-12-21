@@ -1,0 +1,19 @@
+// fixture: src/course-libraries/ReviewTabContent.tsx
+import React from 'react';
+import { FormattedMessage, useIntl, type IntlShape, getSiteConfig } from '@openedx/frontend-base';
+import { Button } from '@openedx/paragon';
+
+import messages from './messages';
+
+const linkFor = (intl: IntlShape, key: string) => `${getSiteConfig().cmsBaseUrl}/container/${key}`;
+
+const ReviewTabContent = ({ id }: { id: string; }) => {
+  const intl = useIntl();
+  return (
+    <Button href={linkFor(intl, id)}>
+      <FormattedMessage {...messages.review} />
+    </Button>
+  );
+};
+
+export default ReviewTabContent;

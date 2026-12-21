@@ -1,9 +1,10 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { PermissionValidationAnswer, PermissionValidationQuery } from '@src/authz/types';
+import { authoringKey } from '@src/queryClient';
 import { validateUserPermissions } from './api';
 
 const adminConsoleQueryKeys = {
-  all: ['authz'],
+  all: authoringKey('authz'),
   permissions: (permissions: PermissionValidationQuery) =>
     [...adminConsoleQueryKeys.all, 'validatePermissions', permissions] as const,
 };

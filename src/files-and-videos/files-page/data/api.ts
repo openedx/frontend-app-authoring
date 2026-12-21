@@ -1,15 +1,10 @@
-import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 import saveAs from 'file-saver';
 
 import type { RawFile } from './utils';
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
-
-export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getAssetsUrl = (courseId: string) => `${getApiBaseUrl()}/assets/${courseId}/`;
 
 /** The number of assets Studio returns per page. */

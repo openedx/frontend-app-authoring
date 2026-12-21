@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useWindowSize } from '@openedx/paragon';
+import { getAuthoringPath } from '@src/paths';
 
 import { useCourseSectionVertical } from '../data/apiHooks';
 
@@ -16,15 +17,16 @@ export function useSequenceNavigationMetadata(courseId, currentSequenceId, curre
   const nextSequenceId = sequenceIndex < sequenceIds.length - 1 ? sequenceIds[sequenceIndex + 1] : null;
   const previousSequenceId = sequenceIndex > 0 ? sequenceIds[sequenceIndex - 1] : null;
 
+  // Router paths, under Authoring's root path.
   let nextLink;
   const nextIndex = unitIndex + 1;
 
   if (nextIndex < unitIds.length) {
     const nextUnitId = unitIds[nextIndex];
-    nextLink = `/course/${courseId}/container/${nextUnitId}/${currentSequenceId}`;
+    nextLink = getAuthoringPath(`/course/${courseId}/container/${nextUnitId}/${currentSequenceId}`);
   } else if (nextSequenceId) {
     const pathToNextUnit = decodeURIComponent(nextUrl);
-    nextLink = `/course/${courseId}${pathToNextUnit}/${nextSequenceId}`;
+    nextLink = getAuthoringPath(`/course/${courseId}${pathToNextUnit}/${nextSequenceId}`);
   }
 
   let previousLink;
@@ -32,10 +34,10 @@ export function useSequenceNavigationMetadata(courseId, currentSequenceId, curre
 
   if (previousIndex >= 0) {
     const previousUnitId = unitIds[previousIndex];
-    previousLink = `/course/${courseId}/container/${previousUnitId}/${currentSequenceId}`;
+    previousLink = getAuthoringPath(`/course/${courseId}/container/${previousUnitId}/${currentSequenceId}`);
   } else if (previousSequenceId) {
     const pathToPreviousUnit = decodeURIComponent(prevUrl);
-    previousLink = `/course/${courseId}${pathToPreviousUnit}/${previousSequenceId}`;
+    previousLink = getAuthoringPath(`/course/${courseId}${pathToPreviousUnit}/${previousSequenceId}`);
   }
 
   return {

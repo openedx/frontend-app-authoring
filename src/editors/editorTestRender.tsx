@@ -12,8 +12,8 @@ import { EditorContextProvider, type EditorContextInit } from './EditorContext';
  *
  * The `EditorContext` values (`learningContextId`, `blockId`, `blockType`) can be given directly. When they are not,
  * they fall back to an html block in the test course (or a library block, if `learningContextId` is a library). Pass
- * `blockId: ''` to open the editor to create a new block. Studio and LMS URLs come from the `STUDIO_BASE_URL` and
- * `LMS_BASE_URL` settings; a test that needs other ones changes them with `mergeConfig()`.
+ * `blockId: ''` to open the editor to create a new block. Studio and LMS URLs come from the site config's `cmsBaseUrl`
+ * and `lmsBaseUrl`. A test that needs other ones changes them with `mergeSiteConfig()`.
  */
 export type EditorTestOptions = Partial<EditorContextInit>;
 

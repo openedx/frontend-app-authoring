@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Context as ResponsiveContext } from 'react-responsive';
 import { breakpoints } from '@openedx/paragon';
 
@@ -20,6 +19,7 @@ jest.mock('../CompetencyAssociationsContext', () => {
   const actual = jest.requireActual<typeof import('../CompetencyAssociationsContext')>(
     '../CompetencyAssociationsContext',
   );
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     ...actual,
     CompetencyAssociationsProvider: (props: CompetencyAssociationsProviderProps) => {

@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks, render, screen } from '@src/testUtils';
 import FileThumbnail from './FileThumbnail';
 
@@ -24,7 +24,7 @@ describe('<FileThumbnail />', () => {
     );
     expect(screen.getByRole('img', { name: 'photo.png file preview' })).toHaveAttribute(
       'src',
-      `${getConfig().STUDIO_BASE_URL}${thumbnail}`,
+      `${getSiteConfig().cmsBaseUrl}${thumbnail}`,
     );
   });
 

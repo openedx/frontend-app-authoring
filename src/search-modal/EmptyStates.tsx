@@ -1,11 +1,11 @@
 import React from 'react';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import type { MessageDescriptor } from 'react-intl';
 import { Alert, Stack } from '@openedx/paragon';
 
 import { useSearchContext } from '../search-manager';
-import EmptySearchImage from './images/empty-search.svg';
-import NoResultImage from './images/no-results.svg';
+import EmptySearchImage from './assets/empty-search.svg';
+import NoResultImage from './assets/no-results.svg';
 import messages from './messages';
 
 interface InfoMessageProps {

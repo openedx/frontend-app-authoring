@@ -1,5 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
 import {
   Hyperlink,
@@ -26,7 +25,7 @@ const UsageMetricsMessage = ({
         <ul className="p-0">
           {usageLocations.map(location => (
             <li key={`usage-location-${location.displayLocation}`} style={{ listStyle: 'none' }}>
-              <Hyperlink destination={`${getConfig().STUDIO_BASE_URL}${location.url}`} target="_blank">
+              <Hyperlink destination={`${getSiteConfig().cmsBaseUrl}${location.url}`} target="_blank">
                 {location.displayLocation}
               </Hyperlink>
             </li>

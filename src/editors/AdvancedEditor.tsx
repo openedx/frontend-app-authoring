@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Icon,
@@ -37,7 +36,7 @@ const AdvancedEditor = ({ usageKey, onClose }: AdvancedEditorProps) => {
 
   useEffect(() => {
     const handleIframeMessage = (event) => {
-      if (event.origin !== getConfig().STUDIO_BASE_URL) {
+      if (event.origin !== getSiteConfig().cmsBaseUrl) {
         return;
       }
 

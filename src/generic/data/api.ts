@@ -1,11 +1,10 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import isEmpty from 'lodash/isEmpty';
 
 import { getLibraryContainerCopyApiUrl } from '@src/library-authoring/data/api';
 import { convertObjectToSnakeCase } from '@src/utils';
 
-export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getCreateOrRerunCourseUrl = () => new URL('course/', getApiBaseUrl()).href;
 export const getCourseRerunUrl = (courseId: string) =>
   new URL(

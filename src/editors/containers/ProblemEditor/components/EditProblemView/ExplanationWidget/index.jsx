@@ -1,6 +1,5 @@
 import React from 'react';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, FormattedMessage, getSiteConfig } from '@openedx/frontend-base';
 
 import { useEditorContext } from '@src/editors/EditorContext';
 import { usePickableImages } from '@src/editors/sharedComponents/ImageUploadModal/usePickableImages';
@@ -24,7 +23,7 @@ const ExplanationWidget = () => {
   const solutionContent = newContent || initialContent;
   let staticRootUrl;
   if (isLibrary) {
-    staticRootUrl = `${getConfig().STUDIO_BASE_URL}/library_assets/blocks/${blockId}/`;
+    staticRootUrl = `${getSiteConfig().cmsBaseUrl}/library_assets/blocks/${blockId}/`;
   }
   if (!refReady) { return null; }
   return (

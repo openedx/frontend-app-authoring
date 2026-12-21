@@ -1,4 +1,4 @@
-import { setConfig, getConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 
 import { mockContentTaxonomyTagsData } from '../../content-tags-drawer/data/api.mocks';
 import {
@@ -10,6 +10,7 @@ import {
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { SidebarBodyItemId, SidebarProvider } from '../common/context/SidebarContext';
 import { mockContentLibrary, mockGetContainerMetadata } from '../data/api.mocks';
+import { appId } from '@src/constants';
 import ContainerOrganize from './ContainerOrganize';
 
 jest.mock('../../content-tags-drawer', () => ({
@@ -62,8 +63,7 @@ describe('<ContainerOrganize />', () => {
   ])(
     'should render the tagging info as $expected',
     async ({ libraryId, expected }) => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       });
       render({ libraryId });
@@ -74,8 +74,7 @@ describe('<ContainerOrganize />', () => {
   );
 
   it('should render tag count in tagging info', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     render({ containerId: mockGetContainerMetadata.unitIdForTags });

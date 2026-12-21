@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from '@src/testUtils';
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent } from '@openedx/frontend-base';
 import * as urls from '@src/editors/data/services/cms/urls';
 import type { VideoSharing, VideoState } from '@src/editors/containers/VideoEditor/data/videoState';
 import {
@@ -19,8 +19,8 @@ import {
 import { analyticsEvents } from './constants';
 import SocialShareWidget from '.';
 
-jest.mock('@edx/frontend-platform/analytics', () => ({
-  ...jest.requireActual('@edx/frontend-platform/analytics'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   sendTrackEvent: jest.fn(),
 }));
 

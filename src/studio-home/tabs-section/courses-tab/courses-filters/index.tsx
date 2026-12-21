@@ -6,7 +6,7 @@ import {
 } from 'react';
 import { SearchField } from '@openedx/paragon';
 import { debounce } from 'lodash';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { LoadingSpinner } from '@src/generic/Loading';
 import CoursesTypesFilterMenu from './courses-types-filter-menu';

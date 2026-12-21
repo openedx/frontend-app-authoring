@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Card, Dropzone } from '@openedx/paragon';
 
 import { IMPORT_STAGES } from '../data/constants';

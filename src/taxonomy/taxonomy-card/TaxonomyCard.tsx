@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, Card } from '@openedx/paragon';
 import { NavLink, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
@@ -10,6 +10,7 @@ import { TaxonomyCardHeaderTitle } from './TaxonomyCardHeaderTitle';
 import messages from './messages';
 import { orgsCountEnabled } from './utils';
 import { canApplyCompetencies } from '@src/taxonomy/data/utils';
+import { getAuthoringPath } from '@src/paths';
 import { TaxonomyData } from '@src/taxonomy/data/types';
 
 type TaxonomyCardFields = Pick<
@@ -54,7 +55,7 @@ export const TaxonomyCard = ({ className = '', original }: TaxonomyCardProps) =>
     <Card
       isClickable
       as={NavLink}
-      to={`/taxonomy/${id}`}
+      to={getAuthoringPath(`/taxonomy/${id}`)}
       className={classNames('taxonomy-card', className)}
       data-testid={`taxonomy-card-${id}`}
     >
@@ -97,7 +98,7 @@ export const TaxonomyCard = ({ className = '', original }: TaxonomyCardProps) =>
             onClick={(e: MouseEvent) => {
               e.preventDefault();
               e.stopPropagation();
-              navigate(`/taxonomy/${id}/competencies`);
+              navigate(getAuthoringPath(`/taxonomy/${id}/competencies`));
             }}
           >
             {intl.formatMessage(messages.applyCompetenciesButton)}

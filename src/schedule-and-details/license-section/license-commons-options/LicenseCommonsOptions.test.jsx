@@ -1,5 +1,5 @@
 import { render, fireEvent } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import { LICENSE_COMMONS_OPTIONS } from '../constants';
 import messages from './messages';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Icon } from '@openedx/paragon';
 import { ArrowBackIos } from '@openedx/paragon/icons';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 
 // import VideoPreview from './components/VideoPreview';
 import { ErrorSummary } from './ErrorSummary';

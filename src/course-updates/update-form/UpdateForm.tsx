@@ -7,7 +7,7 @@ import {
 } from '@openedx/paragon';
 import classNames from 'classnames';
 import DatePicker from 'react-datepicker';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Calendar as CalendarIcon, Error as ErrorIcon } from '@openedx/paragon/icons';
 import { Formik, FormikConfig } from 'formik';
 import type { CourseHandouts } from '../data/api';

@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { ProblemTypeKeys, ShowAnswerTypesKeys } from '../../../../data/constants/problem';
 import ReactStateOLXParser from '../../data/ReactStateOLXParser';
 import * as hooks from './hooks';
@@ -167,7 +167,7 @@ describe('EditProblemView hooks parseState', () => {
     it('makes absolute asset links on the configured LMS portable', () => {
       const assetUrl = '/asset-v1:Org+COURSE+RUN+type@asset+block@pic.png';
       ReactStateOLXParser.mockImplementationOnce(() => ({
-        buildOLX: () => `<problem><img src="${getConfig().LMS_BASE_URL}${assetUrl}"/></problem>`,
+        buildOLX: () => `<problem><img src="${getSiteConfig().lmsBaseUrl}${assetUrl}"/></problem>`,
       }));
       const res = hooks.parseState({
         problem: problemState,

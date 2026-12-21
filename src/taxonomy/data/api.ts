@@ -1,10 +1,9 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import type { TaxonomyData, TaxonomyListData } from './types';
 import { MAX_TAXONOMY_ITEMS } from './constants';
 import messages from '../messages';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 const getTaxonomiesV1Endpoint = () => new URL('api/content_tagging/v1/taxonomies/', getApiBaseUrl()).href;
 /**
  * Helper method for creating URLs for the tagging/taxonomy API. Used only in this file.

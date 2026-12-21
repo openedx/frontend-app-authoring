@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Container } from '@openedx/paragon';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 
 import {
   ProblemTypeKeys,

@@ -1,9 +1,8 @@
-import { camelCaseObject, getConfig, snakeCaseObject } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, snakeCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
 import { VersionSpec } from '../LibraryBlock';
 import { type ContainerType } from '../../generic/key-utils';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 
 /**
  * Get the URL for the content library API.

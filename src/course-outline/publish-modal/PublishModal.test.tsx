@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import PublishModal from './PublishModal';
 import messages from './messages';
 
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
   }),
@@ -58,8 +58,8 @@ const currentItemMock = {
   },
 };
 
-const onCloseMock = jest.fn();
-const onPublishSubmitMock = jest.fn();
+const mockOnClose = jest.fn();
+const mockOnPublishSubmit = jest.fn();
 
 jest.mock('@src/CourseAuthoringContext', () => ({
   useCourseAuthoringContext: () => ({
@@ -72,7 +72,7 @@ jest.mock('@src/course-outline/CourseOutlineContext', () => ({
   useCourseOutlineContext: () => ({
     isPublishModalOpen: true,
     currentPublishModalData: { value: currentItemMock },
-    closePublishModal: onCloseMock,
+    closePublishModal: mockOnClose,
   }),
 }));
 
@@ -80,7 +80,7 @@ jest.mock('@src/course-outline/data/apiHooks', () => {
   const actual = jest.requireActual('@src/course-outline/data/apiHooks');
   return {
     ...actual,
-    usePublishCourseItem: jest.fn(() => ({ mutateAsync: onPublishSubmitMock })),
+    usePublishCourseItem: jest.fn(() => ({ mutateAsync: mockOnPublishSubmit })),
   };
 });
 
@@ -114,7 +114,7 @@ describe('<PublishModal />', () => {
 
     const cancelButton = await screen.findByRole('button', { name: messages.cancelButton.defaultMessage });
     await user.click(cancelButton);
-    expect(onCloseMock).toHaveBeenCalledTimes(1);
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
   it('calls the onPublishSubmit function when save button is clicked', async () => {
@@ -123,6 +123,6 @@ describe('<PublishModal />', () => {
 
     const publishButton = await screen.findByRole('button', { name: messages.publishButton.defaultMessage });
     await user.click(publishButton);
-    expect(onPublishSubmitMock).toHaveBeenCalledTimes(1);
+    expect(mockOnPublishSubmit).toHaveBeenCalledTimes(1);
   });
 });

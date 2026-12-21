@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { useDefaultTab } from '@src/hooks/useDefaultTab';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Stack,
@@ -38,6 +38,7 @@ import { InfoSection } from './InfoSection';
 import { useClipboard } from '@src/generic/clipboard';
 import { ToastContext } from '@src/generic/toast-context';
 import { XBlock } from '@src/data/types';
+import { getAuthoringPath } from '@src/paths';
 import { useBackNavigation } from '../back-navigation';
 interface Props {
   unitId: string;
@@ -248,7 +249,7 @@ export const UnitSidebar = () => {
     const upstreamRef = unitData?.upstreamInfo?.upstreamRef;
     if (upstreamRef) {
       const libId = getLibraryId(upstreamRef);
-      navigate(`/library/${libId}/unit/${upstreamRef}`);
+      navigate(getAuthoringPath(`/library/${libId}/unit/${upstreamRef}`));
     }
   };
 

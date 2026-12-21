@@ -3,7 +3,7 @@ import { useMediaQuery } from 'react-responsive';
 import * as Yup from 'yup';
 import { snakeCase } from 'lodash/string';
 import moment from 'moment';
-import { getConfig, getPath } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import type { TypeOfShape } from 'yup/lib/object';
 import {
@@ -14,6 +14,7 @@ import {
   startOfDayTime,
 } from './pages-and-resources/discussions/app-config-form/utils';
 import { DATE_TIME_FORMAT } from './constants';
+import { getAuthoringPath } from './paths';
 import { useCourseAdvancedSettings } from './data/apiHooks';
 import { useCourseAuthoringContext } from './CourseAuthoringContext';
 
@@ -92,31 +93,18 @@ export function parseArrayOrObjectValues(obj: { [s: string]: string; } | ArrayLi
   return result;
 }
 
-/**
- * Create a correct inner path depend on config PUBLIC_PATH.
- */
-export const createCorrectInternalRoute = (checkPath: string): string => {
-  let basePath = getPath(getConfig().PUBLIC_PATH);
-
-  if (basePath.endsWith('/')) {
-    basePath = basePath.slice(0, -1);
-  }
-
-  if (!checkPath?.startsWith(basePath)) {
-    return `${basePath}${checkPath}`;
-  }
-
-  return checkPath;
-};
+// The one helper that builds the router path of an Authoring page. It is defined in `src/paths.ts`, so that the route
+// tree can use it without loading this module.
+export { getAuthoringPath };
 
 export function getPagePath(courseId: string | undefined, isMfePageEnabled: string, urlParameter: string) {
   if (isMfePageEnabled === 'true') {
     if (urlParameter === 'tabs') {
-      return `/course/${courseId}/pages-and-resources`;
+      return getAuthoringPath(`/course/${courseId}/pages-and-resources`);
     }
-    return `/course/${courseId}/${urlParameter}`;
+    return getAuthoringPath(`/course/${courseId}/${urlParameter}`);
   }
-  return `${getConfig().STUDIO_BASE_URL}/${urlParameter}/${courseId}`;
+  return `${getSiteConfig().cmsBaseUrl}/${urlParameter}/${courseId}`;
 }
 
 /**

@@ -1,0 +1,24 @@
+// fixture: src/studio-home/StudioHome.tsx
+// FB-TODO(studio-home): port to the Slot API (F8)
+import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
+// FB-TODO(studio-home): Studio header/footer is removed (F7)
+import { StudioFooterSlot } from '@edx/frontend-component-footer';
+// FB-TODO(studio-home): Studio header/footer is removed (F7)
+import { StudioHeader } from '@edx/frontend-component-header';
+// FB-TODO(studio-home): Hotjar support is dropped
+import { initializeHotjar } from '@edx/frontend-enterprise-hotjar';
+
+// FB-TODO(studio-home): port to the Slot API (F8)
+jest.mock('@openedx/frontend-plugin-framework', () => ({
+  PluginSlot: () => null,
+}));
+
+initializeHotjar({});
+
+export const StudioHome = () => (
+  <>
+    <StudioHeader />
+    <PluginSlot id="x" />
+    <StudioFooterSlot />
+  </>
+);

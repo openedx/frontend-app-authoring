@@ -12,9 +12,20 @@ import {
   initializeMocks,
 } from '@src/testUtils';
 import * as apiHooksModule from '@src/taxonomy/data/apiHooks';
-import * as treeTableModule from '@src/taxonomy/tree-table';
+import { TreeTableContext } from '@src/taxonomy/tree-table';
 import * as hooksModule from './hooks';
 import TagListTable from './TagListTable';
+
+// `TableView` is a re-export, which `jest.spyOn` cannot replace. A test that needs its own sets `mockTableView`.
+let mockTableView = null;
+jest.mock('@src/taxonomy/tree-table', () => {
+  const actual = jest.requireActual('@src/taxonomy/tree-table');
+  const { createElement } = jest.requireActual('react');
+  return {
+    ...actual,
+    TableView: (props) => createElement(mockTableView ?? actual.TableView, props),
+  };
+});
 
 let axiosMock;
 const adminUser = {
@@ -570,6 +581,27 @@ describe('<TagListTable />', () => {
           };
           return Promise.reject(error);
         });
+
+        fireEvent.click(await screen.findByLabelText('Create Tag'));
+        const draftRow = await screen.findAllByRole('row');
+        const input = draftRow[1].querySelector('input');
+        const saveButton = within(draftRow[1]).getByRole('button', { name: 'Save' });
+
+        fireEvent.change(input, { target: { value: 'root tag 1' } });
+        fireEvent.click(saveButton);
+
+        expect(await screen.findByText('Error creating tag: Tag with this name already exists')).toBeInTheDocument();
+      });
+
+      it('should read the failure from an error made by another copy of axios', async () => {
+        // An error from frontend-base's copy of axios, when that is not the copy this package imports. It is not an
+        // instance of this copy's `AxiosError`.
+        axiosMock.onPost(createTagUrl).reply(() =>
+          Promise.reject(Object.assign(new Error('Request failed with status code 400'), {
+            isAxiosError: true,
+            response: { data: { tag: ['Tag with this name already exists'] } },
+          }))
+        );
 
         fireEvent.click(await screen.findByLabelText('Create Tag'));
         const draftRow = await screen.findAllByRole('row');
@@ -1336,14 +1368,15 @@ describe('<TagListTable /> pagination transition behavior', () => {
       startEditRow: jest.fn(),
       validate: jest.fn(() => true),
     });
-    jest.spyOn(treeTableModule, 'TableView').mockImplementation(() => {
-      tableViewProps = React.useContext(treeTableModule.TreeTableContext);
+    mockTableView = function MockTableView() {
+      tableViewProps = React.useContext(TreeTableContext);
       return <div data-testid="mock-table-view" />;
-    });
+    };
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+    mockTableView = null;
   });
 
   it('transitions from preview mode back to view mode on pagination changes', async () => {

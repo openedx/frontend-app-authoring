@@ -5,7 +5,7 @@ import {
   within,
   fireEvent,
 } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import TagsTree from './TagsTree';
 import { contentTaxonomyTagsTreeMock } from './__mocks__';
 import { ContentTagsDrawerContext } from './common/context';

@@ -6,16 +6,15 @@ import {
   ActionRow,
   Button,
 } from '@openedx/paragon';
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
 
 import { useNavigate, useParams } from 'react-router-dom';
 
-import Header from '../header';
 import Loading from '../generic/Loading';
 import InternetConnectionAlert from '../generic/internet-connection-alert';
 import CourseRerunForm from './course-rerun-form';
 import CourseRerunSideBar from './course-rerun-sidebar';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseRerun } from './hooks';
 
 const CourseRerun = () => {
@@ -36,12 +35,11 @@ const CourseRerun = () => {
   }
 
   const handleRerunCourseCancel = () => {
-    navigate('/home');
+    navigate(getAuthoringPath('/home'));
   };
 
   return (
     <>
-      <Header isHiddenMainMenu />
       <Container size="xl" className="small p-4 mt-3">
         <section className="mb-4">
           <article>
@@ -87,7 +85,6 @@ const CourseRerun = () => {
           isQueryPending={isSaving}
         />
       </div>
-      <StudioFooterSlot />
     </>
   );
 };

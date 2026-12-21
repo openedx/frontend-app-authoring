@@ -1,7 +1,6 @@
 import React from 'react';
 import { Layout, Card } from '@openedx/paragon';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getAuthenticatedUser, useIntl } from '@openedx/frontend-base';
 
 import { HelpSidebar } from '../../generic/help-sidebar';
 import messages from './messages';

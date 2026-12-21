@@ -198,11 +198,18 @@ export const in8lTranscriptLanguages = (intl) => {
     return videoTranscriptLanguages;
   }
   Object.keys(videoTranscriptLanguages).forEach((code) => {
-    messageLookup[code] = intl.formatMessage({
+    /*
+     * The names come from the table above at run time, so these descriptors are not written out in the source and
+     * cannot be extracted. Each one is built here and passed to `formatMessage` by reference. The build's
+     * `@formatjs/ts-transformer` rewrites a descriptor written inline in the call. If its `id` or `defaultMessage` is
+     * a literal, the transformer drops the parts that are not, such as the default name here.
+     */
+    const descriptor = {
       id: `authoring.videoeditor.transcripts.language.${code}`,
       defaultMessage: videoTranscriptLanguages[code],
       description: `Name of Language called in English ${videoTranscriptLanguages[code]}`,
-    });
+    };
+    messageLookup[code] = intl.formatMessage(descriptor);
   });
   return messageLookup;
 };

@@ -1,0 +1,44 @@
+// fixture: src/course-unit/CourseUnit.test.tsx
+import { getConfig, mergeConfig, setConfig } from '@edx/frontend-platform';
+import { initializeMocks } from '@src/testUtils';
+
+const appId = 'some-xblock-app';
+const STUDIO_BASE_URL = 'http://studio.test';
+
+describe('config in tests', () => {
+  let original: any;
+  beforeEach(() => {
+    initializeMocks();
+    // Start from a known Studio URL.
+    mergeConfig({ STUDIO_BASE_URL: 'https://studio.local' });
+    original = { ...getConfig() };
+  });
+  afterEach(() => {
+    setConfig(original);
+  });
+
+  it('splits site and app keys', () => {
+    mergeConfig({
+      LMS_BASE_URL: 'http://lms.test',
+      ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
+    }, 'CourseAuthoringConfig');
+    setConfig({ ...getConfig(), STUDIO_BASE_URL });
+    setConfig({
+      ...getConfig(),
+      ADMIN_CONSOLE_URL: 'http://admin.test',
+    });
+    expect(appId).toBeDefined();
+  });
+
+  it('leaves what it cannot split', () => {
+    setConfig({
+      ...getConfig(),
+      pluginSlots: {},
+    });
+    mergeConfig({ PUBLIC_PATH: '/course-authoring/' });
+    const set = () => mergeConfig({ SITE_NAME: 'x', SUPPORT_URL: 'y' });
+    const single = () => mergeConfig({ SUPPORT_URL: 'y' });
+    set();
+    single();
+  });
+});

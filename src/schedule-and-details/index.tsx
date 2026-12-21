@@ -11,7 +11,7 @@ import {
   Warning as WarningIcon,
 } from '@openedx/paragon/icons';
 import { CourseSettingsData } from '@src/data/api';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import Placeholder from '@src/editors/Placeholder';
 import AlertMessage from '@src/generic/alert-message';

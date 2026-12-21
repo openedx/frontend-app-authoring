@@ -19,7 +19,8 @@ import {
 } from '@src/generic/key-utils';
 import { useToastContext } from '@src/generic/toast-context';
 import { ParentIds } from '@src/generic/types';
-import { getConfig } from '@edx/frontend-platform';
+import { authoringKey } from '@src/queryClient';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import {
   QueryClient,
@@ -100,7 +101,8 @@ export const useCreateCourseBlock = (
       await callback?.(data.locator, variables.parentLocator);
 
       const contentPattern = data.locator.replace(/\+type@.*$/, '*');
-      queryClient.invalidateQueries({ queryKey: ['contentTagsCount', contentPattern] });
+      // The key of `useContentTagsCount()` (`src/generic/data/apiHooks.ts`).
+      queryClient.invalidateQueries({ queryKey: authoringKey('contentTagsCount', contentPattern) });
       setData({ id: data.locator });
       // If newly created block is chapter, append to outline index cache.
       if (getBlockType(data.locator) === 'chapter') {
@@ -234,13 +236,15 @@ export const useConfigureSubsection = (courseId?: string) =>
       if (variables.isPrereq !== undefined) {
         const subsectionItemQueries = queryClient.getQueryCache().findAll({
           predicate: (query) => {
+            // `courseItemId()` keys: the app ID, 'courseOutline', the course key, the item ID.
             const { queryKey } = query;
             return Array.isArray(queryKey)
-              && queryKey.length >= 3
+              && queryKey.length >= 4
               && queryKey[0] === courseOutlineQueryKeys.all[0]
-              && queryKey[1] === courseKey
-              && typeof queryKey[2] === 'string'
-              && normalizeContainerType(getBlockType(queryKey[2], 'empty')) === ContainerType.Subsection;
+              && queryKey[1] === courseOutlineQueryKeys.all[1]
+              && queryKey[2] === courseKey
+              && typeof queryKey[3] === 'string'
+              && normalizeContainerType(getBlockType(queryKey[3], 'empty')) === ContainerType.Subsection;
           },
         });
         await Promise.all(subsectionItemQueries.map((query) =>
@@ -377,7 +381,7 @@ export function useDismissNotification(courseId: string) {
   return useMutation({
     mutationKey: courseOutlineQueryKeys.mutations.savingOperation(courseId, 'dismissNotification'),
     mutationFn: (dismissUrl: string) => {
-      const url = `${getConfig().STUDIO_BASE_URL}${dismissUrl}`;
+      const url = `${getSiteConfig().cmsBaseUrl}${dismissUrl}`;
       return dismissNotification(url);
     },
   });

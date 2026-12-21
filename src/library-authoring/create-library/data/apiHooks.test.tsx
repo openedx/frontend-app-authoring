@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { mockContentLibrary } from '@src/library-authoring/data/api.mocks';
+import { authoringKey } from '@src/queryClient';
 import { initializeMocks } from '@src/testUtils';
 import { libraryAuthoringQueryKeys } from '../../data/apiHooks';
 import {
@@ -64,7 +65,7 @@ describe('create library apiHooks', () => {
         queryKey: libraryAuthoringQueryKeys.contentLibraryList(),
       });
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({
-        queryKey: ['content_search'],
+        queryKey: authoringKey('content_search'),
       });
     });
   });

@@ -1,6 +1,5 @@
-import { FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedDate, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
-import { getConfig } from '@edx/frontend-platform';
 
 import CourseStepper from '@src/generic/course-stepper';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
@@ -21,8 +20,7 @@ const ImportStepper = () => {
     successDate,
   } = useCourseImportContext();
 
-  const handleRedirectCourseOutline = () =>
-    window.location.replace(`${getConfig().STUDIO_BASE_URL}/course/${courseId}`);
+  const handleRedirectCourseOutline = () => window.location.replace(`${getSiteConfig().cmsBaseUrl}/course/${courseId}`);
 
   const successTitle = intl.formatMessage(messages.stepperSuccessTitle);
   let successTitleComponent;

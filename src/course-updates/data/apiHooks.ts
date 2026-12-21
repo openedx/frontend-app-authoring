@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 import { useSavingMutation } from '@src/generic/data/apiHooks';
@@ -17,7 +18,7 @@ import {
 } from './api';
 
 export const courseUpdatesQueryKeys = {
-  all: ['courseUpdates'] as const,
+  all: authoringKey('courseUpdates'),
   updates: (courseId: string) => [...courseUpdatesQueryKeys.all, courseId, 'updates'] as const,
   handouts: (courseId: string) => [...courseUpdatesQueryKeys.all, courseId, 'handouts'] as const,
 };

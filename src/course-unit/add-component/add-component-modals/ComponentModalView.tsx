@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Form, OverlayTrigger, Tooltip } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { getXBlockSupportMessages } from '../../constants';
 import AddComponentButton from '../add-component-btn';

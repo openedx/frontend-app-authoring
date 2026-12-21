@@ -1,6 +1,6 @@
 import { Icon, Stack, useToggle } from '@openedx/paragon';
 import { InfoOutline as InfoOutlineIcon, Person } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import ModalNotification from '@src/generic/modal-notification';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { messageTypes, PUBLISH_TYPES } from '@src/course-unit/constants';

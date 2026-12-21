@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Hyperlink,
@@ -58,7 +57,7 @@ const ExperimentCard = ({
 
   const { href: outlineUrl } = new URL(
     `/course/${courseId}`,
-    getConfig().STUDIO_BASE_URL,
+    getSiteConfig().cmsBaseUrl,
   );
 
   const outlineComponentLink = (

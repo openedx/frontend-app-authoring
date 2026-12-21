@@ -45,18 +45,18 @@ describe('taxonomy api calls', () => {
   it('Export should set window.location.href correctly', () => {
     initializeMocks();
     const origLocation = window.location;
-    // @ts-ignore
-    delete window.location;
-    // @ts-ignore
-    window.location = { href: '' };
+    // jsdom's `location` cannot be navigated: put a plain object in its place for this test.
+    Object.defineProperty(window, 'location', { configurable: true, value: { href: '' } });
 
-    const pk = 1;
-    const format = 'json';
-    getTaxonomyExportFile(pk, format);
-    expect(window.location.href).toEqual(apiUrls.exportTaxonomy(pk, format));
-
-    // Restore the location object of window:
-    window.location = origLocation;
+    try {
+      const pk = 1;
+      const format = 'json';
+      getTaxonomyExportFile(pk, format);
+      expect(window.location.href).toEqual(apiUrls.exportTaxonomy(pk, format));
+    } finally {
+      // Restore the location object of window:
+      Object.defineProperty(window, 'location', { configurable: true, value: origLocation });
+    }
   });
 
   describe('getApiErrorMessage', () => {

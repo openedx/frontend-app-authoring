@@ -1,9 +1,8 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Editor } from '@tinymce/tinymce-react';
-import { getConfig } from '@edx/frontend-platform';
+import tinymce from 'tinymce';
 
-import 'tinymce';
 import 'tinymce/themes/silver';
 import 'tinymce/models/dom';
 import 'tinymce/icons/default';
@@ -20,14 +19,20 @@ import 'tinymce/plugins/link';
 import 'tinymce/plugins/lists';
 import 'tinymce/plugins/quickbars';
 import 'tinymce/plugins/table';
-
 import ImageUploadModal from '../ImageUploadModal';
+
 import SourceCodeModal from '../SourceCodeModal';
 import * as hooks from './hooks';
-import './customTinyMcePlugins/embedIframePlugin';
+import tinyMCEEmbedIframePlugin from './customTinyMcePlugins/embedIframePlugin';
+import { getAuthoringConfig } from '@src/config';
 import { isLibraryV1Key } from '../../../generic/key-utils';
 
 export { useEditorRef } from './hooks';
+
+// The plugin is registered here rather than by importing its module for its side effect. The package's `sideEffects`
+// setting lets a bundler drop a module whose exports go unused. The editor would then ask the server for a plugin file
+// that does not exist.
+tinymce.PluginManager.add('embediframe', tinyMCEEmbedIframePlugin);
 
 const editorConfigDefaultProps = {
   setEditorRef: undefined,
@@ -93,7 +98,7 @@ const TinyMceWidget = ({
         // TinyMCE 7 is GPL-2.0-or-later licensed. Declaring the open source license key
         // silences the "running in evaluation mode" console warning. Operators using premium
         // plugins must provide their commercial license key instead.
-        licenseKey={getConfig().TINYMCE_LICENSE_KEY || 'gpl'}
+        licenseKey={getAuthoringConfig().TINYMCE_LICENSE_KEY || 'gpl'}
         {
           // @ts-ignore FIXME: this will have type errors until `editorConfig` gets proper type definitions.
           ...hooks.editorConfig({

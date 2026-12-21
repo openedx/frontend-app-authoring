@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { FormattedMessage, FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, FormattedDate, useIntl } from '@openedx/frontend-base';
 import {
   Stack,
   IconButton,

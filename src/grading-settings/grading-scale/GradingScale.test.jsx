@@ -1,6 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
+import { IntlProvider, initializeMockApp } from '@openedx/frontend-base';
 import { render, waitFor, fireEvent } from '@testing-library/react';
 
 import GradingScale from './GradingScale';

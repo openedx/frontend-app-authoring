@@ -1,5 +1,5 @@
 import React, { ChangeEvent, ChangeEventHandler, MutableRefObject } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { getSupportedFormats } from '../videos-page/data/utils';
 import messages from './messages';
 

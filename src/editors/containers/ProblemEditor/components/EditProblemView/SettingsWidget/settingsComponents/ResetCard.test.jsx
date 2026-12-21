@@ -1,5 +1,5 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   screen,
   initializeMocks,
@@ -67,7 +67,7 @@ describe('ResetCard', () => {
       expect(screen.getByRole('link', { name: 'Set a default value in advanced settings in a new tab' }))
         .toHaveAttribute(
           'href',
-          `${getConfig().STUDIO_BASE_URL}/settings/advanced/course-v1:Org+COURSE+RUN#show_reset_button`,
+          `${getSiteConfig().cmsBaseUrl}/settings/advanced/course-v1:Org+COURSE+RUN#show_reset_button`,
         );
     });
 

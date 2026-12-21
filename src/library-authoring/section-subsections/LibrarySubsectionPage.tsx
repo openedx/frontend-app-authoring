@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Container } from '@openedx/paragon';
 
@@ -10,7 +10,6 @@ import Loading from '../../generic/Loading';
 import NotFoundAlert from '../../generic/NotFoundAlert';
 import ErrorAlert from '../../generic/alert-error';
 import { ContainerType } from '../../generic/key-utils';
-import Header from '../../header';
 import SubHeader from '../../generic/sub-header/SubHeader';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { subsectionMessages } from './messages';
@@ -22,7 +21,7 @@ import { ContainerEditableTitle, FooterActions, HeaderActions } from '../contain
 /** Full library subsection page */
 export const LibrarySubsectionPage = () => {
   const intl = useIntl();
-  const { libraryId, containerId, readOnly } = useLibraryContext();
+  const { libraryId, containerId } = useLibraryContext();
   const { sidebarItemInfo } = useSidebarContext();
 
   const { data: libraryData, isPending: isLibPending } = useContentLibrary(libraryId);
@@ -59,20 +58,9 @@ export const LibrarySubsectionPage = () => {
       <div className="flex-grow-1">
         <Helmet>
           <title>
-            {libraryData.title} | {subsectionData.displayName} | {process.env.SITE_NAME}
+            {libraryData.title} | {subsectionData.displayName} | {getSiteConfig().siteName}
           </title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryData.id}
-          readOnly={readOnly}
-          isLibrary
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
             <SubHeader

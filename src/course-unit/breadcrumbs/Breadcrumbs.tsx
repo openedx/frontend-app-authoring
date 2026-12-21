@@ -5,6 +5,7 @@ import {
   ChevronRight as ChevronRightIcon,
 } from '@openedx/paragon/icons';
 import { useCourseSectionVertical } from '../data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import { adoptCourseSectionUrl, subsectionFirstUnitEditUrl } from '../utils';
 
 interface BreadcrumbsProps {
@@ -22,6 +23,7 @@ const Breadcrumbs = ({ courseId, unitId, parentUnitId }: BreadcrumbsProps) => {
   // based on the level of breadcrumbs the url will differ
   // at the subsection level it should navigate to the first unit if available
   // if no unit then navigate to the subsection outline
+  // (Each of them is a path relative to Authoring's root.)
   function getPathToCoursePage(index, url, usageKey: string) {
     let navUrl: string;
     if (index === 0) {
@@ -31,7 +33,7 @@ const Breadcrumbs = ({ courseId, unitId, parentUnitId }: BreadcrumbsProps) => {
     } else {
       navUrl = getPathToCourseUnitPage(url);
     }
-    return navUrl;
+    return getAuthoringPath(navUrl);
   }
 
   const hasChildWithUrl = (children: any[] = []) => (

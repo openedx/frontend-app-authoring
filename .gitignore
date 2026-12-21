@@ -1,32 +1,25 @@
-.DS_Store
-.eslintcache
-.idea
-.run
 node_modules
 npm-debug.log
 coverage
-
 dist/
+packages/
+/.turbo
+/turbo.json
+/*.tgz
+
+### i18n ###
 src/i18n/transifex_input.json
-temp/babel-plugin-react-intl
+src/i18n/messages.ts
+src/i18n/messages/
 
-### pyenv ###
-.python-version
-
-### vim ###
+### Editors ###
+.DS_Store
+.idea
+.run
 *.swp
-
-### Emacs ###
 *~
 /temp
 /.vscode
-/module.config.js
 
-# Local environment overrides
-.env.private
-
-# Messages .json files fetched by atlas
-src/i18n/messages/
-
-# environment js config
-env.config.jsx
+### pyenv ###
+.python-version

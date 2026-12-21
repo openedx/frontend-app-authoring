@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks } from '@src/testUtils';
 
 import { resolveHandlerUrl } from './handlerUrl';
@@ -8,7 +8,7 @@ const libraryBlockId = 'lb:org:lib:games:abc';
 
 describe('resolveHandlerUrl', () => {
   let axiosMock: ReturnType<typeof initializeMocks>['axiosMock'];
-  const studio = () => getConfig().STUDIO_BASE_URL;
+  const studio = () => getSiteConfig().cmsBaseUrl;
 
   beforeEach(() => {
     ({ axiosMock } = initializeMocks());

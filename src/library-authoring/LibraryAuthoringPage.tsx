@@ -7,8 +7,7 @@ import {
 } from 'react';
 import { Helmet } from 'react-helmet';
 import classNames from 'classnames';
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Alert,
   Badge,
@@ -26,7 +25,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useModulestoreMigrationStatus } from '@src/data/apiHooks';
 import Loading from '@src/generic/Loading';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
 import NotFoundAlert from '@src/generic/NotFoundAlert';
 import { useStudioHome } from '@src/studio-home/hooks';
 import {
@@ -170,7 +168,6 @@ const LibraryAuthoringPage = ({
     libraryData,
     isLoadingLibraryData,
     extraFilter: contextExtraFilter,
-    readOnly,
   } = useOptionalLibraryContext();
   const { selectedLibraries, selectedCollections } = useMultiLibraryContext();
   const { sidebarItemInfo } = useSidebarContext();
@@ -354,24 +351,9 @@ const LibraryAuthoringPage = ({
       <div className="flex-grow-1">
         {libraryData
           && (
-            <>
-              <Helmet>
-                <title>{libraryData.title} | {process.env.SITE_NAME}</title>
-              </Helmet>
-              {!componentPickerMode && (
-                <Header
-                  number={libraryData.slug}
-                  title={libraryData.title}
-                  org={libraryData.org}
-                  contextId={libraryId}
-                  readOnly={readOnly}
-                  isLibrary
-                  containerProps={{
-                    size: undefined,
-                  }}
-                />
-              )}
-            </>
+            <Helmet>
+              <title>{libraryData.title} | {getSiteConfig().siteName}</title>
+            </Helmet>
           )}
         <Container
           className={classNames('library-authoring-page', {
@@ -409,7 +391,6 @@ const LibraryAuthoringPage = ({
             <LibraryContent contentType={activeKey} />
           </SearchContextProvider>
         </Container>
-        {!componentPickerMode && <StudioFooterSlot containerProps={{ size: undefined }} />}
       </div>
       {!!sidebarItemInfo?.type && (
         <div className="library-authoring-sidebar box-shadow-left-1 bg-white" data-testid="library-sidebar">

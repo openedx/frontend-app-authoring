@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Collapsible, Dropdown, Icon, IconButton } from '@openedx/paragon';
 import { ExpandLess, ExpandMore, MoreHoriz } from '@openedx/paragon/icons';
 

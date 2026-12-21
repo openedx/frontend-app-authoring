@@ -1,5 +1,5 @@
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { getConfig } from '@edx/frontend-platform';
+import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { getAuthoringConfig } from '@src/config';
 import { convertObjectToSnakeCase } from '../../utils';
 
 class ExamsApiService {
@@ -8,7 +8,7 @@ class ExamsApiService {
   }
 
   static getExamsBaseUrl() {
-    return getConfig().EXAMS_BASE_URL;
+    return getAuthoringConfig().EXAMS_BASE_URL;
   }
 
   static getExamConfigurationUrl(courseId) {

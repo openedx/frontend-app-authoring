@@ -1,3 +1,5 @@
+@use "../../assets/scss/variables" as *;
+
 .sub-header {
   display: flex;
   gap: var(--pgn-spacing-spacer-4-5);

@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks } from '@src/testUtils';
 
 import { getExportStatus, postExportCourseApiUrl, startCourseExporting } from './api';
@@ -27,7 +27,7 @@ describe('API Functions', () => {
 
   it('should fetch on get export status', async () => {
     const data = { exportStatus: 2 };
-    const queryUrl = new URL(`export_status/${courseId}`, getConfig().STUDIO_BASE_URL).href;
+    const queryUrl = new URL(`export_status/${courseId}`, getSiteConfig().cmsBaseUrl).href;
     axiosMock.onGet(queryUrl).reply(200, data);
 
     const result = await getExportStatus(courseId);

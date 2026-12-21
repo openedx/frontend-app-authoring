@@ -1,5 +1,5 @@
-import { getConfig } from '@edx/frontend-platform';
 import { StrictDict } from '../../utils';
+import { getAuthoringConfig } from '@src/config';
 import { buttons, plugins } from '../../data/constants/tinyMCE';
 
 const mapToolbars = toolbars => toolbars.map(toolbar => toolbar.join(' ')).join(' | ');
@@ -10,7 +10,7 @@ const mapToolbars = toolbars => toolbars.map(toolbar => toolbar.join(' ')).join(
  * Any options those plugins need can be passed via `TINYMCE_PLUGIN_OPTIONS`.
  */
 export const getExternalPluginConfig = () => {
-  const externalPlugins = getConfig().TINYMCE_EXTERNAL_PLUGINS || {};
+  const externalPlugins = getAuthoringConfig().TINYMCE_EXTERNAL_PLUGINS || {};
   const hasPowerPaste = 'powerpaste' in externalPlugins;
   return {
     externalPlugins,
@@ -22,7 +22,7 @@ export const getExternalPluginConfig = () => {
         powerpaste_html_import: 'prompt',
         powerpaste_googledoc_import: 'prompt',
       }),
-      ...getConfig().TINYMCE_PLUGIN_OPTIONS,
+      ...getAuthoringConfig().TINYMCE_PLUGIN_OPTIONS,
     },
   };
 };

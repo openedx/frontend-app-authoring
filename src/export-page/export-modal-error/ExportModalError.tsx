@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Error as ErrorIcon } from '@openedx/paragon/icons';
 
 import ModalNotification from '@src/generic/modal-notification';
@@ -28,7 +27,7 @@ const ExportModalError = () => {
     window.location.assign(errorUnitUrl ?? '');
   };
   const handleRedirectCourseHome = () => {
-    window.location.assign(`${getConfig().STUDIO_BASE_URL}/course/${courseId}`);
+    window.location.assign(`${getSiteConfig().cmsBaseUrl}/course/${courseId}`);
   };
   return (
     <ModalNotification

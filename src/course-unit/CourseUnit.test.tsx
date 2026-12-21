@@ -2,12 +2,7 @@ import fetchMock from 'fetch-mock-jest';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { Helmet } from 'react-helmet';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import {
-  camelCaseObject,
-  getConfig,
-  setConfig,
-} from '@edx/frontend-platform';
+import { getAuthenticatedHttpClient, camelCaseObject, mergeAppConfig, getSiteConfig } from '@openedx/frontend-base';
 import { cloneDeep, set } from 'lodash';
 
 import {
@@ -21,7 +16,7 @@ import {
   screen,
 } from '@src/testUtils';
 import mockResult from '@src/library-authoring/__mocks__/library-search.json';
-import { IFRAME_FEATURE_POLICY, NOTIFICATION_MESSAGES } from '@src/constants';
+import { IFRAME_FEATURE_POLICY, NOTIFICATION_MESSAGES, appId } from '@src/constants';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import pasteComponentMessages from '@src/generic/clipboard/paste-component/messages';
 import { getClipboardUrl } from '@src/generic/data/api';
@@ -85,7 +80,7 @@ let mockShowToast;
 let mockCloseToast;
 let validateUserPermissionsMock;
 const courseId = '123';
-const blockId = courseSectionVerticalMock.xblock_info.id;
+const mockBlockId = courseSectionVerticalMock.xblock_info.id;
 const sequenceId = 'block-v1:edX+DemoX+Demo_Course+type@sequential+block@19a30717eff543078a5d94ae9d6c18a5';
 const unitDisplayName = courseSectionVerticalMock.xblock_info.display_name;
 const mockedUsedNavigate = jest.fn();
@@ -104,13 +99,13 @@ const {
 const userPartitionInfoFormatted = camelCaseObject(userPartitionInfo);
 
 const postXBlockBody = {
-  parent_locator: blockId,
+  parent_locator: mockBlockId,
   staged_content: 'clipboard',
 };
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
-  useParams: () => ({ blockId, sequenceId }),
+  useParams: () => ({ blockId: mockBlockId, sequenceId }),
   useNavigate: () => mockedUsedNavigate,
 }));
 
@@ -149,6 +144,9 @@ const RootWrapper = () => (
 describe('<CourseUnit />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    // Most tests here cover the legacy unit page. Before config was reset between tests, they
+    // inherited this value from the first test; the tests of the new design set it themselves.
+    mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: false });
 
     window.scrollTo = jest.fn();
     global.localStorage.clear();
@@ -169,18 +167,18 @@ describe('<CourseUnit />', () => {
       .onGet(getClipboardUrl())
       .reply(200, clipboardUnit);
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     axiosMock
-      .onGet(getCourseVerticalChildrenApiUrl(blockId))
+      .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
       .reply(200, courseVerticalChildrenMock);
-    await loadCourseVerticalChildren(queryClient, blockId);
+    await loadCourseVerticalChildren(queryClient, mockBlockId);
     axiosMock
-      .onGet(getContentTaxonomyTagsApiUrl(blockId))
+      .onGet(getContentTaxonomyTagsApiUrl(mockBlockId))
       .reply(200, { taxonomies: [] });
     axiosMock
-      .onGet(getContentTaxonomyTagsCountApiUrl(blockId))
+      .onGet(getContentTaxonomyTagsCountApiUrl(mockBlockId))
       .reply(200, 17);
     axiosMock.onGet(getApiWaffleFlagsUrl()).reply(200, {
       waffle_flags: {
@@ -190,8 +188,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('render CourseUnit component correctly', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -216,7 +213,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
     expect(await screen.findByTestId('unit-header-title')).toBeInTheDocument();
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${unitDisplayName} | ${process.env.SITE_NAME}`);
+      expect(Helmet.peek().title).toEqual(`${unitDisplayName} | ${getSiteConfig().siteName}`);
     });
   });
 
@@ -224,7 +221,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     const iframe = await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
-    expect(iframe).toHaveAttribute('src', `${getConfig().STUDIO_BASE_URL}/container_embed/${blockId}`);
+    expect(iframe).toHaveAttribute('src', `${getSiteConfig().cmsBaseUrl}/container_embed/${mockBlockId}`);
     expect(iframe).toHaveAttribute('allow', IFRAME_FEATURE_POLICY);
     expect(iframe).toHaveAttribute('style', 'height: 0px;');
     expect(iframe).toHaveAttribute('scrolling', 'no');
@@ -261,7 +258,7 @@ describe('<CourseUnit />', () => {
 
     const xblocksIframe = await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
     expect(xblocksIframe).toBeInTheDocument();
-    simulatePostMessageEvent(messageTypes.editXBlock, { id: blockId });
+    simulatePostMessageEvent(messageTypes.editXBlock, { id: mockBlockId });
 
     const legacyXBlockEditModalIframe = await screen.findByTitle(
       xblockContainerIframeMessages.legacyEditModalIframeTitle.defaultMessage,
@@ -274,7 +271,7 @@ describe('<CourseUnit />', () => {
 
     await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
 
-    simulatePostMessageEvent(messageTypes.openManageTags, { contentId: blockId });
+    simulatePostMessageEvent(messageTypes.openManageTags, { contentId: mockBlockId });
 
     await screen.findByText(tagsDrawerMessages.headerSubtitle.defaultMessage);
   });
@@ -284,7 +281,7 @@ describe('<CourseUnit />', () => {
 
     const xblocksIframe = await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
     expect(xblocksIframe).toBeInTheDocument();
-    simulatePostMessageEvent(messageTypes.closeXBlockEditorModal, { id: blockId });
+    simulatePostMessageEvent(messageTypes.closeXBlockEditorModal, { id: mockBlockId });
 
     const legacyXBlockEditModalIframe = screen.queryByTitle(
       xblockContainerIframeMessages.legacyEditModalIframeTitle.defaultMessage,
@@ -293,8 +290,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('closes legacy edit modal and updates course unit sidebar after saveEditedXBlockData message', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -309,7 +305,7 @@ describe('<CourseUnit />', () => {
     expect(legacyXBlockEditModalIframe).not.toBeInTheDocument();
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -335,7 +331,7 @@ describe('<CourseUnit />', () => {
 
   it('loads a content experiment again after saveEditedXBlockData message', async () => {
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: { ...courseSectionVerticalMock.xblock_info, category: 'split_test' },
@@ -347,7 +343,9 @@ describe('<CourseUnit />', () => {
     simulatePostMessageEvent(messageTypes.saveEditedXBlockData);
 
     await waitFor(() => {
-      expect(axiosMock.history.get.map((request) => request.url)).toContain(getCourseSectionVerticalApiUrl(blockId));
+      expect(axiosMock.history.get.map((request) => request.url)).toContain(
+        getCourseSectionVerticalApiUrl(mockBlockId),
+      );
     });
     expect(await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage))
       .toBeInTheDocument();
@@ -369,8 +367,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('updates course unit sidebar after receiving refreshPositions message', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -380,7 +377,7 @@ describe('<CourseUnit />', () => {
     simulatePostMessageEvent(messageTypes.refreshPositions);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -406,8 +403,7 @@ describe('<CourseUnit />', () => {
 
   it('checks whether xblock is removed when the corresponding delete button is clicked and the sidebar is the updated', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -447,12 +443,12 @@ describe('<CourseUnit />', () => {
     await waitFor(() => expect(axiosMock.history.delete.length).toBe(1));
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.makePublic,
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -488,18 +484,18 @@ describe('<CourseUnit />', () => {
     );
 
     axiosMock
-      .onGet(getCourseVerticalChildrenApiUrl(blockId))
+      .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
       .reply(200, {
         children: updatedCourseVerticalChildren,
         isPublished: false,
         canPasteComponent: true,
       });
-    await loadCourseVerticalChildren(queryClient, blockId);
+    await loadCourseVerticalChildren(queryClient, mockBlockId);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     expect(
       await screen.findByTitle(
@@ -571,12 +567,11 @@ describe('<CourseUnit />', () => {
   });
 
   it('checks if xblock is a duplicate when the corresponding duplicate button is clicked and if the sidebar status is updated', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -594,7 +589,7 @@ describe('<CourseUnit />', () => {
       .replyOnce(200, { locator: '1234567890' });
 
     axiosMock
-      .onPost(getCourseItemApiUrl(blockId), {
+      .onPost(getCourseItemApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.makePublic,
       })
       .reply(200, { dummy: 'value' });
@@ -635,7 +630,7 @@ describe('<CourseUnit />', () => {
       },
     ];
     axiosMock
-      .onGet(getCourseVerticalChildrenApiUrl(blockId))
+      .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
       .reply(200, {
         ...courseVerticalChildrenMock,
         children: updatedCourseVerticalChildren,
@@ -646,7 +641,7 @@ describe('<CourseUnit />', () => {
     });
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     const xblockIframe = await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -698,8 +693,8 @@ describe('<CourseUnit />', () => {
       .onPost(postXBlockBaseApiUrl())
       .replyOnce(200, { courseKey: courseId, locator: 'copy-b' });
     // The unit is never refetched
-    axiosMock.onGet(getCourseSectionVerticalApiUrl(blockId)).reply(() => new Promise(() => {}));
-    axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(() => new Promise(() => {}));
+    axiosMock.onGet(getCourseSectionVerticalApiUrl(mockBlockId)).reply(() => new Promise(() => {}));
+    axiosMock.onGet(getCourseVerticalChildrenApiUrl(mockBlockId)).reply(() => new Promise(() => {}));
 
     // Duplicate two components, the second before the first is done
     simulatePostMessageEvent(messageTypes.duplicateXBlock, {
@@ -755,14 +750,14 @@ describe('<CourseUnit />', () => {
     const newDisplayName = `${unitDisplayName} new`;
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         metadata: {
           display_name: newDisplayName,
         },
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -773,7 +768,7 @@ describe('<CourseUnit />', () => {
         },
       });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -812,7 +807,7 @@ describe('<CourseUnit />', () => {
     const user = userEvent.setup();
     const { courseKey, locator } = courseCreateXblockMock;
     axiosMock
-      .onPost(postXBlockBaseApiUrl(), { type: 'video', category: 'video', parent_locator: blockId })
+      .onPost(postXBlockBaseApiUrl(), { type: 'video', category: 'video', parent_locator: mockBlockId })
       .reply(500, {});
     render(<RootWrapper />);
 
@@ -827,17 +822,17 @@ describe('<CourseUnit />', () => {
   it('handle creating Problem xblock and showing editor modal', async () => {
     const user = userEvent.setup();
     axiosMock
-      .onPost(postXBlockBaseApiUrl(), { type: 'problem', category: 'problem', parent_locator: blockId })
+      .onPost(postXBlockBaseApiUrl(), { type: 'problem', category: 'problem', parent_locator: mockBlockId })
       .reply(200, courseCreateXblockMock);
     render(<RootWrapper />);
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.makePublic,
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -862,7 +857,7 @@ describe('<CourseUnit />', () => {
     ];
 
     axiosMock
-      .onGet(getCourseVerticalChildrenApiUrl(blockId))
+      .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
       .reply(200, {
         ...courseVerticalChildrenMock,
         children: updatedCourseVerticalChildren,
@@ -872,7 +867,7 @@ describe('<CourseUnit />', () => {
     await user.click(publishBtn);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     const problemButton = await screen.findByRole('button', {
@@ -883,7 +878,7 @@ describe('<CourseUnit />', () => {
     await user.click(problemButton);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     // after creating problem xblock, the sidebar status changes to Draft (unpublished changes)
@@ -933,16 +928,16 @@ describe('<CourseUnit />', () => {
     });
 
     axiosMock
-      .onPost(postXBlockBaseApiUrl(), { parent_locator: blockId, category: 'vertical', display_name: 'Unit' })
+      .onPost(postXBlockBaseApiUrl(), { parent_locator: mockBlockId, category: 'vertical', display_name: 'Unit' })
       .reply(200, { dummy: 'value' });
     axiosMock.reset();
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...updatedCourseSectionVerticalData,
       });
 
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     const addNewUnitBtn = screen.getByRole('button', { name: courseSequenceMessages.newUnitBtnText.defaultMessage });
     units = screen.getAllByTestId('course-unit-btn');
@@ -953,7 +948,9 @@ describe('<CourseUnit />', () => {
     expect(units.length).toEqual(updatedCourseUnits.length);
     expect(mockedUsedNavigate).toHaveBeenCalled();
     expect(mockedUsedNavigate)
-      .toHaveBeenCalledWith(`/course/${courseId}/container/${blockId}/${updatedAncestorsChild.id}`, { replace: true });
+      .toHaveBeenCalledWith(`/course/${courseId}/container/${mockBlockId}/${updatedAncestorsChild.id}`, {
+        replace: true,
+      });
   });
 
   it('opens the new unit, with its title ready to edit, after adding a unit', async () => {
@@ -985,7 +982,7 @@ describe('<CourseUnit />', () => {
     // Set childAddable to false for sequence i.e. current units parent.
     set(updatedCourseSectionVerticalData, 'xblock_info.ancestor_info.ancestors[0].actions.childAddable', false);
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...updatedCourseSectionVerticalData,
       });
@@ -1014,13 +1011,13 @@ describe('<CourseUnit />', () => {
     const newDisplayName = `${unitDisplayName} new`;
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         metadata: {
           display_name: newDisplayName,
         },
       })
       .reply(200, { dummy: 'value' })
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1030,12 +1027,12 @@ describe('<CourseUnit />', () => {
           },
         },
       })
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...updatedCourseSectionVerticalData,
       });
 
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     const unitHeaderTitle = screen.getByTestId('unit-header-title');
 
@@ -1063,7 +1060,7 @@ describe('<CourseUnit />', () => {
     const waffleSpy = mockWaffleFlags({ useVideoGalleryFlow: true });
 
     axiosMock
-      .onPost(postXBlockBaseApiUrl(), { type: 'video', category: 'video', parent_locator: blockId })
+      .onPost(postXBlockBaseApiUrl(), { type: 'video', category: 'video', parent_locator: mockBlockId })
       .reply(200, courseCreateXblockMock);
     render(<RootWrapper />);
 
@@ -1073,12 +1070,12 @@ describe('<CourseUnit />', () => {
     await user.click(publishButton);
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.makePublic,
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1105,7 +1102,7 @@ describe('<CourseUnit />', () => {
       .toBeInTheDocument();
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     const videoButton = screen.getByRole('button', {
@@ -1154,7 +1151,7 @@ describe('<CourseUnit />', () => {
 
   it('handles creating Video xblock and showing editor modal', async () => {
     axiosMock
-      .onPost(postXBlockBaseApiUrl(), { type: 'video', category: 'video', parent_locator: blockId })
+      .onPost(postXBlockBaseApiUrl(), { type: 'video', category: 'video', parent_locator: mockBlockId })
       .reply(200, courseCreateXblockMock);
     const user = userEvent.setup();
     render(<RootWrapper />);
@@ -1164,12 +1161,12 @@ describe('<CourseUnit />', () => {
     );
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.makePublic,
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1200,7 +1197,7 @@ describe('<CourseUnit />', () => {
       .toBeInTheDocument();
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     const videoButton = await screen.findByRole('button', {
@@ -1218,7 +1215,7 @@ describe('<CourseUnit />', () => {
     */
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     // after creating video xblock, the sidebar status changes to Draft (unpublished changes)
@@ -1251,8 +1248,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('renders course unit details for a draft with unpublished changes', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1310,7 +1306,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1319,7 +1315,7 @@ describe('<CourseUnit />', () => {
         },
       });
 
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     await waitFor(() => {
       const alert = screen.queryAllByRole('alert').find(
@@ -1331,8 +1327,7 @@ describe('<CourseUnit />', () => {
 
   it('should toggle visibility from sidebar and update course unit state accordingly', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1347,13 +1342,13 @@ describe('<CourseUnit />', () => {
     expect(visibilityCheckbox).not.toBeChecked();
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.republish,
         metadata: { visible_to_staff_only: true },
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1402,13 +1397,13 @@ describe('<CourseUnit />', () => {
     await user.click(makeVisibilityBtn);
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.republish,
         metadata: { visible_to_staff_only: null },
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, courseSectionVerticalMock);
 
     await user.click(visibilityCheckbox);
@@ -1427,8 +1422,7 @@ describe('<CourseUnit />', () => {
 
   it('should publish course unit after click on the "Publish" button', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1446,12 +1440,12 @@ describe('<CourseUnit />', () => {
     });
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.makePublic,
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1483,8 +1477,7 @@ describe('<CourseUnit />', () => {
 
   it('should discard changes after click on the Discard changes button', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
@@ -1528,12 +1521,12 @@ describe('<CourseUnit />', () => {
     });
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.discardChanges,
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -1562,8 +1555,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('should toggle visibility from header configure modal and update course unit state accordingly', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     const user = userEvent.setup();
@@ -1643,8 +1635,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('shows the Tags sidebar when enabled', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     render(<RootWrapper />);
@@ -1654,8 +1645,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('hides the Tags sidebar when not enabled', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
     });
     render(<RootWrapper />);
@@ -1666,8 +1656,7 @@ describe('<CourseUnit />', () => {
 
   describe('Copy paste functionality', () => {
     beforeEach(() => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
     });
@@ -1677,7 +1666,7 @@ describe('<CourseUnit />', () => {
       render(<RootWrapper />);
 
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -1686,7 +1675,7 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1711,12 +1700,12 @@ describe('<CourseUnit />', () => {
         .onPost(postXBlockBaseApiUrl(), postXBlockBody)
         .reply(200, { dummy: 'value' });
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...updatedCourseSectionVerticalData,
         });
 
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
 
       units = screen.getAllByTestId('course-unit-btn');
       const updatedCourseUnits = updatedCourseSectionVerticalData
@@ -1725,7 +1714,7 @@ describe('<CourseUnit />', () => {
       expect(units.length).toEqual(updatedCourseUnits.length);
       expect(mockedUsedNavigate).toHaveBeenCalled();
       expect(mockedUsedNavigate)
-        .toHaveBeenCalledWith(`/course/${courseId}/container/${blockId}/${updatedAncestorsChild.id}`, {
+        .toHaveBeenCalledWith(`/course/${courseId}/container/${mockBlockId}/${updatedAncestorsChild.id}`, {
           replace: true,
         });
     });
@@ -1739,7 +1728,7 @@ describe('<CourseUnit />', () => {
       });
 
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -1747,7 +1736,7 @@ describe('<CourseUnit />', () => {
             enable_copy_paste_units: true,
           },
         });
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1781,13 +1770,13 @@ describe('<CourseUnit />', () => {
       ];
 
       axiosMock
-        .onGet(getCourseVerticalChildrenApiUrl(blockId))
+        .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
         .reply(200, {
           ...courseVerticalChildrenMock,
           children: updatedCourseVerticalChildren,
         });
 
-      await loadCourseVerticalChildren(queryClient, blockId);
+      await loadCourseVerticalChildren(queryClient, mockBlockId);
 
       await waitFor(() => {
         const iframe = screen.getByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -1804,7 +1793,7 @@ describe('<CourseUnit />', () => {
       render(<RootWrapper />);
 
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -1813,7 +1802,7 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1855,7 +1844,7 @@ describe('<CourseUnit />', () => {
       render(<RootWrapper />);
 
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -1864,7 +1853,7 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1902,7 +1891,7 @@ describe('<CourseUnit />', () => {
       render(<RootWrapper />);
 
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -1911,7 +1900,7 @@ describe('<CourseUnit />', () => {
           },
         });
 
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
 
       await user.click(
         await screen.findByRole('button', { name: legacySidebarMessages.actionButtonCopyUnitTitle.defaultMessage }),
@@ -1941,13 +1930,13 @@ describe('<CourseUnit />', () => {
       render(<RootWrapper />);
 
       axiosMock
-        .onGet(getCourseVerticalChildrenApiUrl(blockId))
+        .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
         .reply(200, {
           ...courseVerticalChildrenMock,
           canPasteComponent: false,
         });
 
-      await loadCourseVerticalChildren(queryClient, blockId);
+      await loadCourseVerticalChildren(queryClient, mockBlockId);
 
       expect(screen.queryByRole('button', {
         name: messages.pasteButtonText.defaultMessage,
@@ -2099,7 +2088,7 @@ describe('<CourseUnit />', () => {
         .reply(200, {});
 
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, courseSectionVerticalMock);
 
       await screen.findByText(unitDisplayName);
@@ -2162,8 +2151,8 @@ describe('<CourseUnit />', () => {
       ) as HTMLIFrameElement;
       const postMessage = jest.spyOn(iframe.contentWindow!, 'postMessage');
       // The unit is never refetched
-      axiosMock.onGet(getCourseSectionVerticalApiUrl(blockId)).reply(() => new Promise(() => {}));
-      axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(() => new Promise(() => {}));
+      axiosMock.onGet(getCourseSectionVerticalApiUrl(mockBlockId)).reply(() => new Promise(() => {}));
+      axiosMock.onGet(getCourseVerticalChildrenApiUrl(mockBlockId)).reply(() => new Promise(() => {}));
 
       await moveXBlock(user);
 
@@ -2220,7 +2209,7 @@ describe('<CourseUnit />', () => {
       // The undo moves the component back to this unit
       expect(axiosMock.history.patch).toHaveLength(2);
       expect(JSON.parse(axiosMock.history.patch[1].data)).toEqual({
-        parent_locator: blockId,
+        parent_locator: mockBlockId,
         move_source_locator: requestData.sourceLocator,
       });
       expect(screen.getByText(
@@ -2428,7 +2417,7 @@ describe('<CourseUnit />', () => {
 
     beforeEach(async () => {
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock: {
@@ -2440,7 +2429,7 @@ describe('<CourseUnit />', () => {
             category: 'library_content',
           },
         });
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
     });
 
     it('navigates to library content page on receive window event', async () => {
@@ -2486,16 +2475,14 @@ describe('<CourseUnit />', () => {
     });
 
     it('should display visibility modal correctly', async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
       await checkRenderVisibilityModal('libraryContentAccess');
     });
 
     it('opens legacy edit modal on edit button click', async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
       await checkLegacyEditModalOnEditMessage();
@@ -2506,12 +2493,11 @@ describe('<CourseUnit />', () => {
     const newUnitId = '12345';
 
     beforeEach(async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: false,
       });
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock: {
@@ -2523,7 +2509,7 @@ describe('<CourseUnit />', () => {
             category: 'split_test',
           },
         });
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
     });
 
     it('navigates to split test content page on receive window event', async () => {
@@ -2666,7 +2652,7 @@ describe('<CourseUnit />', () => {
   describe('Generic Container XBlock page', () => {
     beforeEach(async () => {
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock: {
@@ -2678,7 +2664,7 @@ describe('<CourseUnit />', () => {
             category: 'custom_container',
           },
         });
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
     });
 
     it('renders the add-component strip for a generic container XBlock type', async () => {
@@ -2745,8 +2731,8 @@ describe('<CourseUnit />', () => {
       // Put a component (a non-structural block) on the clipboard so the paste button can appear.
       axiosMock = new MockAdapter(getAuthenticatedHttpClient());
       axiosMock.onGet(getClipboardUrl()).reply(200, clipboardXBlock);
-      axiosMock.onGet(getCourseSectionVerticalApiUrl(blockId)).reply(200, courseSectionVerticalMock);
-      axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(200, courseVerticalChildrenMock);
+      axiosMock.onGet(getCourseSectionVerticalApiUrl(mockBlockId)).reply(200, courseSectionVerticalMock);
+      axiosMock.onGet(getCourseVerticalChildrenApiUrl(mockBlockId)).reply(200, courseVerticalChildrenMock);
 
       render(<RootWrapper />);
 
@@ -2764,8 +2750,8 @@ describe('<CourseUnit />', () => {
       // Same clipboard setup as the granted case, so only the missing permission can hide the button.
       axiosMock = new MockAdapter(getAuthenticatedHttpClient());
       axiosMock.onGet(getClipboardUrl()).reply(200, clipboardXBlock);
-      axiosMock.onGet(getCourseSectionVerticalApiUrl(blockId)).reply(200, courseSectionVerticalMock);
-      axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(200, courseVerticalChildrenMock);
+      axiosMock.onGet(getCourseSectionVerticalApiUrl(mockBlockId)).reply(200, courseSectionVerticalMock);
+      axiosMock.onGet(getCourseVerticalChildrenApiUrl(mockBlockId)).reply(200, courseVerticalChildrenMock);
 
       render(<RootWrapper />);
 
@@ -2786,17 +2772,17 @@ describe('<CourseUnit />', () => {
 
     axiosMock
       .onPost(postXBlockBaseApiUrl(), {
-        parent_locator: blockId,
+        parent_locator: mockBlockId,
         duplicate_source_locator: targetChild.block_id,
       })
       .replyOnce(200, { locator: '1234567890' });
 
     axiosMock
-      .onGet(getCourseVerticalChildrenApiUrl(blockId))
+      .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
       .reply(200, updatedCourseVerticalChildrenMock);
 
     render(<RootWrapper />);
-    await loadCourseVerticalChildren(queryClient, blockId);
+    await loadCourseVerticalChildren(queryClient, mockBlockId);
 
     await waitFor(() => {
       const iframe = screen.getByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -2813,15 +2799,14 @@ describe('<CourseUnit />', () => {
   });
 
   it('renders units from libraries with some components read-only', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -2833,7 +2818,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     // The user can view the upstream library, so the alert links to it
     const libraryLink = await screen.findByRole('link', {
@@ -2864,8 +2849,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('does not link to the upstream library when the user cannot view it', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: false,
     });
     validateUserPermissionsMock.mockResolvedValue({
@@ -2877,7 +2861,7 @@ describe('<CourseUnit />', () => {
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -2889,7 +2873,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     await waitFor(() => {
       expect(validateUserPermissionsMock).toHaveBeenCalledWith({
@@ -2908,19 +2892,18 @@ describe('<CourseUnit />', () => {
   });
 
   it('renders new unit info/settings sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     const user = userEvent.setup();
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     expect(await screen.findByRole('tab', { name: /details/i })).toBeInTheDocument();
     const settingsTab = screen.getByRole('tab', { name: /settings/i });
@@ -2936,12 +2919,11 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays the live state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -2949,25 +2931,24 @@ describe('<CourseUnit />', () => {
           currently_visible_to_students: true,
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Live')).toBeInTheDocument();
   });
 
   it('should change the visibility of the unit in the settings sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     const user = userEvent.setup();
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
@@ -2976,17 +2957,17 @@ describe('<CourseUnit />', () => {
     await user.click(settingsTab);
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.republish,
         metadata: { visible_to_staff_only: true, discussion_enabled: true },
       })
       .reply(200, { dummy: 'value' });
 
     axiosMock
-      .onGet(getCourseVerticalChildrenApiUrl(blockId))
+      .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
       .reply(200, courseVerticalChildrenMock);
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3008,13 +2989,13 @@ describe('<CourseUnit />', () => {
     expect(await screen.findByRole('heading', { name: /visible to staff only/i })).toBeInTheDocument();
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.republish,
         metadata: { visible_to_staff_only: null, discussion_enabled: true },
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3032,13 +3013,12 @@ describe('<CourseUnit />', () => {
   });
 
   it('displays the staff only state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3047,7 +3027,7 @@ describe('<CourseUnit />', () => {
           visibility_state: 'staff_only',
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     // (1) Chip in the header.
     // (2) Status title in the unit sidebar.
@@ -3056,18 +3036,17 @@ describe('<CourseUnit />', () => {
 
   it('should disable discussions in the settings sidebar', async () => {
     const user = userEvent.setup();
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
@@ -3076,7 +3055,7 @@ describe('<CourseUnit />', () => {
     await user.click(settingsTab);
 
     axiosMock
-      .onPost(getXBlockBaseApiUrl(blockId), {
+      .onPost(getXBlockBaseApiUrl(mockBlockId), {
         publish: PUBLISH_TYPES.republish,
         metadata: {
           visible_to_staff_only: null,
@@ -3085,7 +3064,7 @@ describe('<CourseUnit />', () => {
       })
       .reply(200, { dummy: 'value' });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3105,14 +3084,13 @@ describe('<CourseUnit />', () => {
   it('should update the group access in the unit sidebar', async () => {
     const user = userEvent.setup();
 
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
@@ -3122,7 +3100,7 @@ describe('<CourseUnit />', () => {
         ...courseSectionVerticalMock,
       });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3158,7 +3136,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
@@ -3183,19 +3161,18 @@ describe('<CourseUnit />', () => {
   });
 
   it('should one group in the visibility field in the unit sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3231,25 +3208,24 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
     expect(await screen.findByText(/this unit is restricted to group a and staff/i)).toBeInTheDocument();
   });
 
   it('should multiple groups in the visibility field in the unit sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3285,7 +3261,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     expect(await screen.findByRole('heading', { name: /draft \(unpublished changes\)/i })).toBeInTheDocument();
     expect(await screen.findByText(/access restrictions applied/i)).toBeInTheDocument();
     expect(
@@ -3296,19 +3272,18 @@ describe('<CourseUnit />', () => {
   });
 
   it('should render never published state in the unit sidebar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
       });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3318,19 +3293,18 @@ describe('<CourseUnit />', () => {
           currently_visible_to_students: false,
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     // Move to settings
     expect(await screen.findByRole('heading', { name: /draft \(never published\)/i })).toBeInTheDocument();
   });
 
   it('displays the scheduled state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3339,18 +3313,17 @@ describe('<CourseUnit />', () => {
           published: true,
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Scheduled')).toBeInTheDocument();
   });
 
   it('displays the draft changes state in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3359,18 +3332,17 @@ describe('<CourseUnit />', () => {
           has_changes: true,
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Unpublished changes')).toBeInTheDocument();
   });
 
   it('displays discussions enabled label in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3378,18 +3350,17 @@ describe('<CourseUnit />', () => {
           discussion_enabled: true,
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Discussions Enabled')).toBeInTheDocument();
   });
 
   it('displays group access with one group in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3425,18 +3396,17 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Access: Visibility group 1')).toBeInTheDocument();
   });
 
   it('displays group access with multiple groups in the status bar', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3472,14 +3442,13 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
     render(<RootWrapper />);
     expect(await screen.findByText('Access: 3 Groups')).toBeInTheDocument();
   });
 
   it('opens the align sidebar on postMessage event', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
@@ -3512,8 +3481,7 @@ describe('<CourseUnit />', () => {
     };
 
     beforeEach(async () => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
       });
 
@@ -3633,7 +3601,7 @@ describe('<CourseUnit />', () => {
         expect(axiosMock.history.post[0].url).toBe(postXBlockBaseApiUrl());
         expect(JSON.parse(axiosMock.history.post[0].data)).toMatchObject({
           category: blockType,
-          parent_locator: blockId,
+          parent_locator: mockBlockId,
           type: blockType,
         });
       });
@@ -3643,8 +3611,7 @@ describe('<CourseUnit />', () => {
     // opens on it, as it does for Text and Problem. Other advanced blocks are
     // only created (see the cases below).
     it('creates a Games block and opens the built-in editor on it', async () => {
-      const settingsUrl =
-        `${getConfig().STUDIO_BASE_URL}/xblock/${courseCreateXblockMock.locator}/handler/get_settings`;
+      const settingsUrl = `${getSiteConfig().cmsBaseUrl}/xblock/${courseCreateXblockMock.locator}/handler/get_settings`;
       axiosMock.onPost(settingsUrl).reply(200, {});
 
       await user.click(await screen.findByRole('button', { name: 'Advanced' }));
@@ -3653,7 +3620,7 @@ describe('<CourseUnit />', () => {
       await waitFor(() => {
         expect(axiosMock.history.post.map((request) => request.url)).toContain(postXBlockBaseApiUrl());
       });
-      expect(JSON.parse(axiosMock.history.post[0].data)).toMatchObject({ type: 'games', parent_locator: blockId });
+      expect(JSON.parse(axiosMock.history.post[0].data)).toMatchObject({ type: 'games', parent_locator: mockBlockId });
       // The editor loads the new block's settings: it opened, on that block.
       await waitFor(() => {
         expect(axiosMock.history.post.map((request) => request.url)).toContain(settingsUrl);
@@ -3725,7 +3692,7 @@ describe('<CourseUnit />', () => {
 
           expect(JSON.parse(axiosMock.history.post[0].data)).toEqual({
             category: blockType,
-            parent_locator: blockId,
+            parent_locator: mockBlockId,
             boilerplate: template.boilerplate,
             ...(blockType !== 'openassessment' ? { type: blockType } : {}),
           });
@@ -3758,7 +3725,7 @@ describe('<CourseUnit />', () => {
         expect(axiosMock.history.post[0].url).toBe(postXBlockBaseApiUrl());
         expect(JSON.parse(axiosMock.history.post[0].data)).toMatchObject({
           category: blockType,
-          parent_locator: blockId,
+          parent_locator: mockBlockId,
           type: blockType,
         });
       });
@@ -3782,7 +3749,7 @@ describe('<CourseUnit />', () => {
       expect(axiosMock.history.post[0].url).toBe(postXBlockBaseApiUrl());
       expect(JSON.parse(axiosMock.history.post[0].data)).toEqual({
         category: 'html',
-        parent_locator: blockId,
+        parent_locator: mockBlockId,
         library_content_key: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
         type: 'library_v2',
       });
@@ -3790,14 +3757,13 @@ describe('<CourseUnit />', () => {
   });
 
   it('not render add sidebar in units from libraries (read-only)', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
     render(<RootWrapper />);
 
     axiosMock
-      .onGet(getCourseSectionVerticalApiUrl(blockId))
+      .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
       .reply(200, {
         ...courseSectionVerticalMock,
         xblock_info: {
@@ -3809,7 +3775,7 @@ describe('<CourseUnit />', () => {
           },
         },
       });
-    await loadCourseSectionVertical(queryClient, blockId);
+    await loadCourseSectionVertical(queryClient, mockBlockId);
 
     expect(await screen.findByText(messages.alertLibraryUnitReadOnlyLinkText.defaultMessage)).toBeInTheDocument();
 
@@ -3826,8 +3792,7 @@ describe('<CourseUnit />', () => {
   });
 
   it('opens the component info sidebar on postMessage event', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_UNIT_PAGE_NEW_DESIGN: 'true',
     });
 
@@ -3858,7 +3823,7 @@ describe('<CourseUnit />', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderComponentSidebar = async (data: any = componentData) => {
-      setConfig({ ...getConfig(), ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
+      mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
       axiosMock.onGet(getXBlockApiUrl(componentId)).reply(200, data);
       render(<RootWrapper />);
       await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -3877,7 +3842,7 @@ describe('<CourseUnit />', () => {
         .onPost(postXBlockBaseApiUrl())
         .reply(200, { locator: 'new-block-id' });
       axiosMock
-        .onGet(getCourseVerticalChildrenApiUrl(blockId))
+        .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
         .reply(200, courseVerticalChildrenMock);
 
       const duplicateBtn = await screen.findByText('Duplicate');
@@ -3908,7 +3873,7 @@ describe('<CourseUnit />', () => {
         .onDelete(getXBlockBaseApiUrl(componentId))
         .reply(200, {});
       axiosMock
-        .onGet(getCourseVerticalChildrenApiUrl(blockId))
+        .onGet(getCourseVerticalChildrenApiUrl(mockBlockId))
         .reply(200, courseVerticalChildrenMock);
 
       const confirmBtn = await screen.findByRole('button', { name: /^delete$/i });
@@ -3923,12 +3888,12 @@ describe('<CourseUnit />', () => {
       // The unit and its children are loaded again, once each
       const unitRequests = () =>
         axiosMock.history.get.map((request) => request.url).filter((url) => (
-          [getCourseSectionVerticalApiUrl(blockId), getCourseVerticalChildrenApiUrl(blockId)].includes(url)
+          [getCourseSectionVerticalApiUrl(mockBlockId), getCourseVerticalChildrenApiUrl(mockBlockId)].includes(url)
         ));
       await waitFor(() =>
         expect(unitRequests()).toEqual(expect.arrayContaining([
-          getCourseSectionVerticalApiUrl(blockId),
-          getCourseVerticalChildrenApiUrl(blockId),
+          getCourseSectionVerticalApiUrl(mockBlockId),
+          getCourseVerticalChildrenApiUrl(mockBlockId),
         ]))
       );
       await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
@@ -3962,7 +3927,7 @@ describe('<CourseUnit />', () => {
       await renderComponentSidebar(componentWithUpstream);
 
       axiosMock.onDelete(getDownstreamApiUrl(componentId)).reply(200, {});
-      axiosMock.onGet(getCourseVerticalChildrenApiUrl(blockId)).reply(200, courseVerticalChildrenMock);
+      axiosMock.onGet(getCourseVerticalChildrenApiUrl(mockBlockId)).reply(200, courseVerticalChildrenMock);
 
       const menuToggle = await screen.findByRole('button', { name: 'Item Menu' });
       fireEvent.click(menuToggle);
@@ -4014,7 +3979,7 @@ describe('<CourseUnit />', () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const renderUnitInfoSidebar = async (itemData: any = unitItemData) => {
-      setConfig({ ...getConfig(), ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
+      mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: 'true' });
       axiosMock.onGet(getXBlockApiUrl(unitId)).reply(200, itemData);
       render(<RootWrapper />);
       // Wait for the Details tab which is unique to the new unit info sidebar
@@ -4054,7 +4019,7 @@ describe('<CourseUnit />', () => {
         upstreamInfo: { upstreamRef },
       };
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -4066,7 +4031,7 @@ describe('<CourseUnit />', () => {
             },
           },
         });
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
       await renderUnitInfoSidebar(unitWithUpstream);
 
       axiosMock.onDelete(getDownstreamApiUrl(unitId)).reply(200, {});
@@ -4093,7 +4058,7 @@ describe('<CourseUnit />', () => {
         upstreamInfo: { upstreamRef },
       };
       axiosMock
-        .onGet(getCourseSectionVerticalApiUrl(blockId))
+        .onGet(getCourseSectionVerticalApiUrl(mockBlockId))
         .reply(200, {
           ...courseSectionVerticalMock,
           xblock_info: {
@@ -4101,7 +4066,7 @@ describe('<CourseUnit />', () => {
             upstream_info: { upstream_ref: upstreamRef },
           },
         });
-      await loadCourseSectionVertical(queryClient, blockId);
+      await loadCourseSectionVertical(queryClient, mockBlockId);
       await renderUnitInfoSidebar(unitWithUpstream);
 
       const menuToggle = screen.getByRole('button', { name: 'Item Menu' });

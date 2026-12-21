@@ -1,5 +1,5 @@
 /* istanbul ignore file */
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 
 import { mockContentTaxonomyTagsData } from '@src/content-tags-drawer/data/api.mocks';
 import { ContainerType, getBlockType } from '@src/generic/key-utils';

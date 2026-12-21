@@ -16,7 +16,7 @@ jest.mock('./hooks', () => ({
   prepareSourceCodeModal: jest.fn().mockReturnValue({
     saveBtnProps: { onClick: jest.fn() },
     value: '<p>test</p>',
-    ref: React.createRef(),
+    ref: jest.requireActual('react').createRef(),
   }),
 }));
 jest.mock('@openedx/paragon', () => ({

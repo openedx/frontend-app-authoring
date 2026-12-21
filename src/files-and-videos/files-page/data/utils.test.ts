@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { InsertDriveFile } from '@openedx/paragon/icons';
 import {
   getSrc,
@@ -74,7 +74,7 @@ describe('getSrc / hasImagePreview', () => {
   it('uses the real thumbnail (not the full-size file) for an image with a thumbnail', () => {
     const file = { thumbnail, wrapperType: 'image', externalUrl };
     expect(hasImagePreview(file)).toBe(true);
-    expect(getSrc(file)).toBe(`${getConfig().STUDIO_BASE_URL}${thumbnail}`);
+    expect(getSrc(file)).toBe(`${getSiteConfig().cmsBaseUrl}${thumbnail}`);
   });
 
   it('uses the full-size image for an image without a thumbnail', () => {
@@ -95,7 +95,7 @@ describe('getSrc / hasImagePreview', () => {
   it('still uses the thumbnail for a TIFF image that has one', () => {
     const file = { thumbnail, wrapperType: 'image', contentType: 'image/tiff', externalUrl };
     expect(hasImagePreview(file)).toBe(true);
-    expect(getSrc(file)).toBe(`${getConfig().STUDIO_BASE_URL}${thumbnail}`);
+    expect(getSrc(file)).toBe(`${getSiteConfig().cmsBaseUrl}${thumbnail}`);
   });
 
   it('uses an icon for a non-image file without a thumbnail', () => {

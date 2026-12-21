@@ -1,12 +1,11 @@
 import React, { useEffect, useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Form,
   TransitionReplace,
   Hyperlink,
   Alert,
 } from '@openedx/paragon';
-import { AppContext } from '@edx/frontend-platform/react';
 import { FieldArray, useFormikContext } from 'formik';
 import size from 'lodash/size';
 import { useParams } from 'react-router-dom';
@@ -33,8 +32,7 @@ const DivisionByGroupFields = () => {
   } = appConfig;
 
   const { courseId } = useParams();
-  const { config } = useContext(AppContext);
-  const learningCourseURL = `${config.LMS_BASE_URL}/courses/${courseId}/instructor`;
+  const learningCourseURL = `${getSiteConfig().lmsBaseUrl}/courses/${courseId}/instructor`;
 
   useEffect(() => {
     if (divideByCohorts) {

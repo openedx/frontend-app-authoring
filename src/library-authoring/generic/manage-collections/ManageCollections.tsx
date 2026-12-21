@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import type { UseMutationResult } from '@tanstack/react-query';
 import {
   Button,
