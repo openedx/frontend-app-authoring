@@ -5,7 +5,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { isEmpty } from 'lodash';
 
 import { RequestStatus, type RequestStatusType } from '@src/data/constants';
 
@@ -17,6 +16,7 @@ import {
   useDownloadCourseAssets,
   useUpdateCourseAssetLock,
 } from './data/apiHooks';
+import type { UploadConflict } from './data/utils';
 
 /** The error messages the page shows, per kind of operation. */
 export interface FileErrors {
@@ -44,12 +44,12 @@ export interface FilesPageContextData {
   updateStatus: RequestStatusType | '';
   /** Clears the errors of one kind. Unknown kinds are ignored. */
   resetErrors: (errorType: string) => void;
-  /** Files the user tried to upload that already exist in the course, keyed by name. */
-  duplicateFiles: Record<string, File>;
-  /** Uploads the given files, except those that already exist, which go to `duplicateFiles`. */
+  /** Files the user tried to upload that would replace another file. */
+  duplicateFiles: UploadConflict[];
+  /** Uploads the given files, except those that would replace another file, which go to `duplicateFiles`. */
   addFiles: (files: File[]) => Promise<void>;
-  /** Uploads the given files, replacing the existing ones with the same name. */
-  overwriteFiles: (files: Record<string, File>) => void;
+  /** Uploads the given files, replacing the existing ones. */
+  overwriteFiles: (files: UploadConflict[]) => void;
   deleteFile: (assetId: string) => Promise<void>;
   lockFile: (assetId: string, locked: boolean) => Promise<void>;
   downloadFiles: (rows: DownloadRow[]) => Promise<void>;
@@ -72,7 +72,7 @@ interface FilesPageProviderProps {
 
 export const FilesPageProvider = ({ courseId, children }: FilesPageProviderProps) => {
   const [errors, setErrors] = useState<FileErrors>(noErrors);
-  const [duplicateFiles, setDuplicateFiles] = useState<Record<string, File>>({});
+  const [duplicateFiles, setDuplicateFiles] = useState<UploadConflict[]>([]);
   const [updateStatus, setUpdateStatus] = useState<RequestStatusType | ''>('');
 
   // `mutateAsync` keeps its identity across renders, so the handlers below only depend on state.
@@ -105,8 +105,8 @@ export const FilesPageProvider = ({ courseId, children }: FilesPageProviderProps
 
   const addFiles = async (files: File[]) => {
     resetErrors('add');
-    setDuplicateFiles({});
-    let conflicts: Record<string, File>;
+    setDuplicateFiles([]);
+    let conflicts: UploadConflict[];
     let newFiles: File[];
     try {
       [conflicts, newFiles] = await checkUploadConflicts(files);
@@ -115,13 +115,13 @@ export const FilesPageProvider = ({ courseId, children }: FilesPageProviderProps
       return;
     }
     newFiles.forEach(file => uploadFile(file));
-    if (!isEmpty(conflicts)) {
+    if (conflicts.length > 0) {
       setDuplicateFiles(conflicts);
     }
   };
 
-  const overwriteFiles = (files: Record<string, File>) => {
-    Object.values(files).forEach(file => uploadFile(file));
+  const overwriteFiles = (files: UploadConflict[]) => {
+    files.forEach(({ file }) => uploadFile(file));
   };
 
   const deleteFile = async (assetId: string) => {

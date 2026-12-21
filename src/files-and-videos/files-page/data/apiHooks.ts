@@ -12,8 +12,8 @@ import type { AxiosError } from 'axios';
 import {
   addAsset,
   ASSETS_PAGE_SIZE,
+  checkFileUploads,
   deleteAsset,
-  getAssetDetails,
   getAssets,
   getAssetUsagePaths,
   getDownload,
@@ -21,7 +21,12 @@ import {
   type AssetUsageLocation,
   type DownloadRow,
 } from './api';
-import { getUploadConflicts, updateFileValues, type UpdatedFile } from './utils';
+import {
+  getUploadConflicts,
+  updateFileValues,
+  type UpdatedFile,
+  type UploadConflict,
+} from './utils';
 
 export type CourseAsset = UpdatedFile;
 
@@ -170,15 +175,18 @@ export const useInvalidateAssetUsagePaths = (courseId: string) => {
 };
 
 /**
- * Finds out which of the given files already exist in the course, by name.
- * @returns the files that do, keyed by name, and the list of files that do not
+ * Finds out which of the given files would replace another file if they were uploaded.
+ * @returns the files that would, and the list of files that would not
  */
 export const useCheckUploadConflicts = (courseId: string) =>
-  useMutation<[Record<string, File>, File[]], AxiosError, File[]>({
+  useMutation<[UploadConflict[], File[]], AxiosError, File[]>({
     mutationFn: async (files) => {
-      const filenames = files.map(file => file.name);
-      const { assets } = await getAssetDetails({ courseId, filenames, fileCount: filenames.length });
-      return getUploadConflicts(files, assets);
+      // Note: conflicts may not be correctly detected if a file name contains "double quotes" (allowed on
+      // macOS and Linux), because we're calling this API via JSON, but later uploading the file via multipart
+      // upload, and the multipart escaping of double quotes isn't reversed on the server. This case is
+      // considered too rare to worry about.
+      const checks = await checkFileUploads(courseId, files.map(file => file.name));
+      return getUploadConflicts(files, checks);
     },
   });
 

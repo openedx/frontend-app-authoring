@@ -36,7 +36,14 @@ export declare function hasImagePreview(file: FilePreviewFields): boolean;
 
 export declare function getSrc(file: FilePreviewFields): string | React.ComponentType;
 
+/** A file to upload that would replace another file. */
+export interface UploadConflict {
+  file: File;
+  /** The display name of the file that would be replaced. It can differ from the new file's name. */
+  existingDisplayName: string;
+}
+
 export declare function getUploadConflicts(
   filesToUpload: File[],
-  assets: { displayName: string; }[],
-): [Record<string, File>, File[]];
+  checks: { assetKey: string; existingDisplayName: string | null; }[],
+): [UploadConflict[], File[]];
