@@ -8,7 +8,7 @@ import {
 } from '@openedx/paragon';
 
 import { useWaffleFlags } from '@src/data/apiHooks';
-import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
+import { useXBlockEditors } from '@src/slots/XBlockEditorSlot/useXBlockEditors';
 import { COMPONENT_TYPES } from '@src/generic/block-type-utils/constants';
 import { ContentType } from '@src/library-authoring/routes';
 import { useIframe } from '@src/generic/hooks/context/hooks';
@@ -104,6 +104,7 @@ const AddComponent = ({
   const [usageId, setUsageId] = useState(null);
   const { sendMessageToIframe } = useIframe();
   const waffleFlags = useWaffleFlags(courseId ?? undefined);
+  const { hasBuiltInEditor } = useXBlockEditors();
   const { useVideoGalleryFlow } = waffleFlags;
 
   const receiveMessage = useCallback(({ data: { type, payload } }) => {
@@ -147,6 +148,27 @@ const AddComponent = ({
     closeAddLibraryContentModal();
   }, [usageId]);
 
+  /**
+   * Creates a block of `editorType`, then opens this app's editor on it if the site has one for that type. Otherwise
+   * it only creates the block, and the block's Edit button in the unit opens legacy Studio's editor.
+   */
+  const createAndEdit = (editorType: string, body: CreateCourseXBlockParams, otherwise = body) => {
+    if (!hasBuiltInEditor(editorType, waffleFlags)) {
+      handleCreateNewCourseXBlock(otherwise);
+      return;
+    }
+    handleCreateNewCourseXBlock(body, /* istanbul ignore next */ ({ courseKey, locator }) => {
+      setCourseId(courseKey);
+      setBlockType(editorType);
+      setNewBlockId(locator);
+      if (editorType === COMPONENT_TYPES.video && useVideoGalleryFlow) {
+        showVideoSelectorModal();
+      } else {
+        showXBlockEditorModal();
+      }
+    });
+  };
+
   const handleCreateNewXBlock = (type: string, moduleName?: string | null) => {
     switch (type) {
       case COMPONENT_TYPES.discussion:
@@ -154,27 +176,8 @@ const AddComponent = ({
         handleCreateNewCourseXBlock({ type, parentLocator: blockId });
         break;
       case COMPONENT_TYPES.problem:
-        handleCreateNewCourseXBlock({ type, parentLocator: blockId }, ({ courseKey, locator }) => {
-          setCourseId(courseKey);
-          setBlockType(type);
-          setNewBlockId(locator);
-          showXBlockEditorModal();
-        });
-        break;
       case COMPONENT_TYPES.video:
-        handleCreateNewCourseXBlock(
-          { type, parentLocator: blockId },
-          /* istanbul ignore next */ ({ courseKey, locator }) => {
-            setCourseId(courseKey);
-            setBlockType(type);
-            setNewBlockId(locator);
-            if (useVideoGalleryFlow) {
-              showVideoSelectorModal();
-            } else {
-              showXBlockEditorModal();
-            }
-          },
-        );
+        createAndEdit(type, { type, parentLocator: blockId });
         break;
       case COMPONENT_TYPES.itembank:
         handleCreateNewCourseXBlock({ type, category: 'itembank', parentLocator: blockId });
@@ -191,35 +194,17 @@ const AddComponent = ({
         // *in code* and not just in UI seems like a mistake in retrospect.
         //
         // There will be more of these, and soon.
-        if (moduleName && hasBuiltInEditor(moduleName, waffleFlags)) {
-          handleCreateNewCourseXBlock(
-            { type: moduleName, parentLocator: blockId },
-            /* istanbul ignore next */
-            ({ courseKey, locator }) => {
-              setCourseId(courseKey);
-              setBlockType(moduleName);
-              setNewBlockId(locator);
-              showXBlockEditorModal();
-            },
-          );
-        } else {
-          handleCreateNewCourseXBlock({ type: moduleName!, category: moduleName!, parentLocator: blockId });
-        }
+        createAndEdit(
+          moduleName!,
+          { type: moduleName!, parentLocator: blockId },
+          { type: moduleName!, category: moduleName!, parentLocator: blockId },
+        );
         break;
       case COMPONENT_TYPES.openassessment:
         handleCreateNewCourseXBlock({ boilerplate: moduleName, category: type, parentLocator: blockId });
         break;
       case COMPONENT_TYPES.html:
-        handleCreateNewCourseXBlock({
-          type,
-          boilerplate: moduleName,
-          parentLocator: blockId,
-        }, /* istanbul ignore next */ ({ courseKey, locator }) => {
-          setCourseId(courseKey);
-          setBlockType(type);
-          setNewBlockId(locator);
-          showXBlockEditorModal();
-        });
+        createAndEdit(type, { type, boilerplate: moduleName, parentLocator: blockId });
         break;
       default:
         // Generic handler for container-specific block types declared via
@@ -357,7 +342,7 @@ const AddComponent = ({
                 blockId={newBlockId}
                 courseId={courseId}
                 onCancel={closeVideoSelectorModal}
-                returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+                onSave={onXBlockSave}
               />
             )}
           </div>
@@ -368,8 +353,8 @@ const AddComponent = ({
               courseId={courseId}
               blockType={blockType}
               blockId={newBlockId}
-              onClose={onXBlockCancel}
-              returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+              onCancel={onXBlockCancel}
+              onSave={onXBlockSave}
             />
           </div>
         )}

@@ -6,6 +6,7 @@ import {
   initializeMocks,
   fireEvent,
   act,
+  waitFor,
 } from '@src/testUtils';
 import EditorContainer from './EditorContainer';
 import { mockWaffleFlags } from '../data/apiHooks.mock';
@@ -13,15 +14,13 @@ import editorCmsApi from './data/services/cms/api';
 
 mockWaffleFlags();
 
-const mockPathname = '/editor/';
+const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate,
   useParams: () => ({
     blockId: 'block-v1:Org+TS100+24+type@fake+block@123456fake',
     blockType: 'fake',
-  }),
-  useLocation: () => ({
-    pathname: mockPathname,
   }),
   useSearchParams: () => [{
     get: () => 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
@@ -72,9 +71,10 @@ describe('EditorContainer', () => {
     expect(screen.getByText('Advanced Editor Iframe')).toBeInTheDocument();
   });
 
-  test('should call onClose param when receiving "cancel-clicked" message', () => {
-    const onCloseMock = jest.fn();
-    render(<EditorContainer {...props} onClose={onCloseMock} />);
+  test('goes back to the unit page through the router on "Discard Changes and Exit"', async () => {
+    render(<EditorContainer {...props} />);
+    // The way back is known once the block's ancestors have loaded.
+    await waitFor(() => expect(editorCmsApi.fetchByUnitId).toHaveBeenCalled());
     const messageEvent = new MessageEvent('message', {
       data: {
         type: 'xblock-event',
@@ -86,7 +86,12 @@ describe('EditorContainer', () => {
     act(() => {
       window.dispatchEvent(messageEvent);
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Discard Changes and Exit' }));
-    expect(onCloseMock).toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard Changes and Exit' }));
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        '/course/cOuRsEId/container/block-v1:Org+TS100+24+type@vertical+block@parent'
+          + '#block-v1:Org+TS100+24+type@fake+block@123456fake',
+      )
+    );
   });
 });

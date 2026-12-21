@@ -29,6 +29,7 @@
     "src/**/mockData.ts",
     "src/**/mockVideoData.js",
     "src/**/testUtils.js",
+    "src/**/testUtils.ts",
     "src/**/testUtils.tsx",
     "src/**/*TestUtils.tsx",
     "src/**/*TestRender.tsx",

@@ -78,8 +78,9 @@ import { getApiWaffleFlagsUrl } from '../data/api';
 import { unitSidebarApp } from '@src/widgets/UnitSidebar';
 // The sidebar's pages are lazy. Loading them here keeps the cost of the import out of the first test's time limit.
 import '@src/widgets/UnitSidebar/sidebarPages';
-// So is the library picker the add sidebar shows.
+// The library picker on the sidebar's Add page is lazy too.
 import '@src/library-authoring/component-picker/ComponentPicker';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
 
 let axiosMock;
 let queryClient;
@@ -152,8 +153,8 @@ const RootWrapper = () => (
 describe('<CourseUnit />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
-    // Most tests here cover the legacy unit page. Before config was reset between tests, they
-    // inherited this value from the first test; the tests of the new design set it themselves.
+    addXBlockEditorApps();
+    // Most tests here cover the legacy unit page. The tests of the new design turn this on themselves.
     mergeAppConfig(appId, { ENABLE_UNIT_PAGE_NEW_DESIGN: false });
     // The sidebar's pages, which Authoring adds to a site.
     addSlotOperations(unitSidebarApp.slots ?? []);

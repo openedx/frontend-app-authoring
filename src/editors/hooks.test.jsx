@@ -1,5 +1,8 @@
 import { sendTrackEvent } from '@openedx/frontend-base';
+import { useLocation, useNavigationType } from 'react-router-dom';
+import { act } from '@testing-library/react';
 
+import { initializeMocks, render } from '@src/testUtils';
 import * as hooks from './hooks';
 
 jest.mock('@openedx/frontend-base', () => ({
@@ -13,10 +16,15 @@ describe('hooks', () => {
     delete window.location;
     window.location = {
       assign: jest.fn(),
+      replace: jest.fn(),
     };
   });
   afterAll(() => {
     window.location = locationTemp;
+  });
+  beforeEach(() => {
+    window.location.assign.mockClear();
+    window.location.replace.mockClear();
   });
 
   describe('navigateTo', () => {
@@ -29,45 +37,82 @@ describe('hooks', () => {
     });
   });
 
-  describe('navigateCallback', () => {
-    let output;
-    const SAVED_ENV = process.env;
-    const destination = 'hOmE';
+  describe('useNavigateTo', () => {
+    let navigate;
+    let currentPath;
+    let navigationType;
+    const Probe = () => {
+      navigate = hooks.useNavigateTo();
+      const location = useLocation();
+      currentPath = `${location.pathname}${location.search}${location.hash}`;
+      navigationType = useNavigationType();
+      return null;
+    };
+
     beforeEach(() => {
-      jest.resetModules();
+      initializeMocks();
+      // Every path renders the probe, so it sees where the router went.
+      render(<Probe />, { path: '*', routerProps: { initialEntries: ['/start'] } });
+    });
+
+    test('it opens an Authoring page through the router', () => {
+      act(() => {
+        navigate('/course/c1/container/u1#b1');
+      });
+      expect(currentPath).toEqual('/course/c1/container/u1#b1');
+      expect(navigationType).toEqual('PUSH');
+      expect(window.location.assign).not.toHaveBeenCalled();
+    });
+
+    test('it opens an Authoring page in place of the current one, with replace', () => {
+      act(() => {
+        navigate('/course/c1/editor/video_upload/b1', { replace: true });
+      });
+      expect(currentPath).toEqual('/course/c1/editor/video_upload/b1');
+      expect(navigationType).toEqual('REPLACE');
+      expect(window.location.assign).not.toHaveBeenCalled();
+      expect(window.location.replace).not.toHaveBeenCalled();
+    });
+
+    test('it loads a full URL in full', () => {
+      act(() => {
+        navigate('http://studio.example/library/l1');
+      });
+      expect(window.location.assign).toHaveBeenCalledWith('http://studio.example/library/l1');
+      expect(currentPath).toEqual('/start');
+    });
+
+    test('it loads a full URL in full in place of the current page, with replace', () => {
+      act(() => {
+        navigate('http://studio.example/library/l1', { replace: true });
+      });
+      expect(window.location.replace).toHaveBeenCalledWith('http://studio.example/library/l1');
+      expect(window.location.assign).not.toHaveBeenCalled();
+      expect(currentPath).toEqual('/start');
+    });
+  });
+
+  describe('sendEditorEvent', () => {
+    const SAVED_ENV = process.env;
+    beforeEach(() => {
       process.env = { ...SAVED_ENV };
-      output = hooks.navigateCallback({ destination });
+      sendTrackEvent.mockClear();
     });
     afterAll(() => {
       process.env = SAVED_ENV;
     });
-    test('it calls sendTrackEvent if given analyticsEvent and analytics', () => {
+
+    test('it sends the event with its data', () => {
       process.env.NODE_ENV = 'prod';
-      const analyticsEvent = 'iThapPeneDEVent';
-      const analytics = 'dATAonEveNT';
-      output = hooks.navigateCallback({
-        destination,
-        analyticsEvent,
-        analytics,
-      });
-      output();
+      hooks.sendEditorEvent('iThapPeneDEVent', { dATAonEveNT: 1 });
       expect(sendTrackEvent).toHaveBeenCalledTimes(1);
-      expect(sendTrackEvent).toHaveBeenCalledWith(analyticsEvent, analytics);
+      expect(sendTrackEvent).toHaveBeenCalledWith('iThapPeneDEVent', { dATAonEveNT: 1 });
     });
-    test('it navigates to the output destination', () => {
-      window.location.assign.mockClear();
-      output();
-      expect(window.location.assign).toHaveBeenCalledWith(destination);
-    });
-    it('should call returnFunction and return null', () => {
-      const returnFunction = jest.fn(() => (response) => response);
-      output = hooks.navigateCallback({
-        destination,
-        returnFunction,
-      });
-      const returnedOutput = output();
-      expect(returnFunction).toHaveBeenCalled();
-      expect(returnedOutput).toEqual(undefined);
+
+    test('it sends nothing in development', () => {
+      process.env.NODE_ENV = 'development';
+      hooks.sendEditorEvent('iThapPeneDEVent', { dATAonEveNT: 1 });
+      expect(sendTrackEvent).not.toHaveBeenCalled();
     });
   });
 

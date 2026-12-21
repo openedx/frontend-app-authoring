@@ -10,7 +10,7 @@ import {
   waitFor,
   initializeMocks,
 } from '@src/testUtils';
-import * as textEditorHooks from '@src/editors/containers/TextEditor/hooks';
+import * as textEditorHooks from '@src/widgets/TextEditor/editor/hooks';
 import editorCmsApi from '@src/editors/data/services/cms/api';
 import { ToastActionData } from '@src/generic/toast-context';
 
@@ -32,6 +32,7 @@ import { LibraryProvider } from '../common/context/LibraryContext';
 import AddContent from './AddContent';
 import messages from './messages';
 import { ComponentEditorModal } from '../components/ComponentEditorModal';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
 
 // mockCreateLibraryBlock.applyMock();
 
@@ -75,6 +76,7 @@ let mockShowToast: (message: string, action?: ToastActionData) => void;
 describe('<AddContent />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
+    addXBlockEditorApps();
     axiosMock = mocks.axiosMock;
     mockShowToast = mocks.mockShowToast;
     axiosMock.onGet(getContentLibraryApiUrl(libraryId)).reply(200, {});

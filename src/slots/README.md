@@ -57,6 +57,12 @@ All IDs share the prefix `org.openedx.frontend.slot.authoring.` and end in `.v1`
 | [Image Settings Modal](./ImageSettingsModalSlot/README.md)           | `org.openedx.frontend.slot.authoring.imageSettingsModal.v1`      |
 | [Image Additional Settings](./ImageAdditionalSettingsSlot/README.md) | `org.openedx.frontend.slot.authoring.imageAdditionalSettings.v1` |
 
+## Editors
+
+| Slot                                          | ID                                                    |
+| --------------------------------------------- | ----------------------------------------------------- |
+| [XBlock Editor](./XBlockEditorSlot/README.md) | `org.openedx.frontend.slot.authoring.xblockEditor.v1` |
+
 ## Course and library bars
 
 These slots belong to the bars, and live with them in `src/widgets/CourseBar/` and `src/widgets/LibraryBar/`. Their props types are exported from the package's widgets subpath, not from its root:

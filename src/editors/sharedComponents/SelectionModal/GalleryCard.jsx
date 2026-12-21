@@ -12,7 +12,7 @@ import { FormattedMessage, FormattedDate, FormattedTime } from '@openedx/fronten
 import SelectableBox from '../SelectableBox';
 import messages from './messages';
 import { formatDuration } from '../../utils';
-import LanguageNamesWidget from '../../containers/VideoEditor/components/VideoSettingsModal/components/VideoPreviewWidget/LanguageNamesWidget';
+import LanguageNamesWidget from './LanguageNamesWidget';
 
 const GalleryCard = ({
   asset,

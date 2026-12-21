@@ -11,7 +11,7 @@ import {
   filterMessages,
   sortKeys,
   sortMessages,
-} from '../../containers/VideoGallery/utils';
+} from '@src/widgets/VideoEditor/gallery/utils';
 import {
   sortKeys as imageSortKeys,
   sortMessages as imageSortMessages,

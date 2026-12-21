@@ -12,7 +12,7 @@ jest.mock('../../utils', () => ({
 }));
 
 jest.mock(
-  '../../containers/VideoEditor/components/VideoSettingsModal/components/VideoPreviewWidget/LanguageNamesWidget',
+  './LanguageNamesWidget',
   () =>
     function mockLanguageNamesWidget({ transcripts }) {
       return <div>Languages: {transcripts && transcripts.join(', ')}</div>;

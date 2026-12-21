@@ -73,32 +73,47 @@ interface Props extends EditorComponent {
    * Replaces this app's built-in save. Use it when the editor persists its own
    * content (GamesEditor saves through its block's own `save_settings` handler, say),
    * because the built-in path only knows how to build payloads for the block
-   * types in `supportedEditors` and throws for anything else. `validateEntry`
+   * types `html`, `problem`, `video` and `pdf`, and throws for anything else. `validateEntry`
    * still runs first and a falsy result still blocks the save. May return a
    * promise: the unsaved-changes prompt stays armed until it resolves, and a
    * rejection shows the save-failed message. Until it settles, Save is
    * disabled and further clicks are ignored, the title cannot be edited, and
    * Cancel and close are refused: the request cannot be taken back.
+   *
+   * Once it resolves, this sends the save event and calls `onSave` with what it
+   * resolved to, unless the editor has gone away meanwhile. A rejection does
+   * not call `onSave`. The editor does not close itself.
    */
-  onSave?: (() => void | Promise<unknown>) | null;
+  save?: (() => unknown) | null;
 }
 
 const EditorContainer: React.FC<Props> = ({
   children,
   getContent,
   isDirty,
-  onClose = null,
+  onCancel,
+  onSave,
   validateEntry = null,
-  returnFunction = null,
-  onSave: onSaveOverride = null,
+  save = null,
 }) => {
   const intl = useIntl();
-  // Required to mark data as not dirty on save
-  const [saved, setSaved] = React.useState(false);
-  // Failure of an `onSave` override. The built-in path reports through its
+  // Set once the content is saved (on the built-in path, as soon as the save goes out), or once the author chooses to
+  // leave without saving. The unsaved-changes prompt then stops firing. It is a ref, read when the page is about to
+  // unload, because the host may leave the page from `onSave` or `onCancel` before any re-render.
+  const doneRef = React.useRef(false);
+  // False once this editor has unmounted. A `save` that resolves after that does not call `onSave`, because the host
+  // may already show something else.
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  // Failure of a `save` override. The built-in path reports through its
   // mutation's state (`saveFailed`); the override has no such state.
   const [overrideSaveFailed, setOverrideSaveFailed] = React.useState(false);
-  // An `onSave` override that has been called and not yet settled. The ref is
+  // A `save` override that has been called and not yet settled. The ref is
   // the guard (a double-click lands both clicks before any re-render); the
   // state is its rendered counterpart.
   const overrideSavingRef = React.useRef(false);
@@ -110,7 +125,8 @@ const EditorContainer: React.FC<Props> = ({
   const isInitialized = useIsEditorInitialized();
   const { isCancelConfirmOpen, openCancelConfirmModal, closeCancelConfirmModal } = hooks.cancelConfirmModalToggle();
   const [isFullscreen, , , toggleFullscreen] = useToggle(false);
-  const handleCancel = hooks.handleCancel({ onClose, returnFunction });
+  const handleCancel = hooks.useHandleCancel(onCancel);
+  const sendSaveEvent = hooks.useSendSaveEvent();
   const {
     handleSave,
     isCreating,
@@ -122,11 +138,11 @@ const EditorContainer: React.FC<Props> = ({
   } = hooks.useBlockSave({
     getContent,
     validateEntry,
-    returnFunction,
+    onSave,
   });
   const disableSave = !isInitialized || overrideSaving || isCreating;
 
-  const onSave = async () => {
+  const onSaveClick = async () => {
     // Safari, and Firefox on macOS, leave focus in a field when a button is
     // clicked, so a field that commits on blur (the title header does) would
     // keep its edit out of this save. Blur it first, as Chrome does on click.
@@ -136,8 +152,8 @@ const EditorContainer: React.FC<Props> = ({
     if (focused instanceof HTMLElement) {
       flushSync(() => focused.blur());
     }
-    if (!onSaveOverride) {
-      setSaved(true);
+    if (!save) {
+      doneRef.current = true;
       handleSave();
       return;
     }
@@ -153,23 +169,28 @@ const EditorContainer: React.FC<Props> = ({
     }
     // Unlike the built-in path, not optimistic: the override may wait on
     // uploads before it sends anything, and leaving the page in that window
-    // must still warn. An override that navigates away on success has to
-    // report itself clean through `isDirty` before it does so.
+    // must still warn. It is marked saved before `onSave`, which may leave the page.
     setOverrideSaveFailed(false);
     setOverridePending(true);
+    let result: unknown;
     try {
-      await onSaveOverride();
-      setSaved(true);
+      result = await save();
     } catch {
       setOverrideSaveFailed(true);
-    } finally {
       setOverridePending(false);
+      return;
+    }
+    doneRef.current = true;
+    setOverridePending(false);
+    sendSaveEvent();
+    if (mountedRef.current) {
+      onSave(result);
     }
   };
   // Stops user from navigating away if they have unsaved changes.
   usePromptIfDirty(() => {
     // Do not block if cancel modal is used or data is saved.
-    if (isCancelConfirmOpen || saved) {
+    if (isCancelConfirmOpen || doneRef.current) {
       return false;
     }
     return isDirty();
@@ -216,10 +237,9 @@ const EditorContainer: React.FC<Props> = ({
         isOpen={isCancelConfirmOpen}
         closeCancelConfirmModal={closeCancelConfirmModal}
         onCloseEditor={() => {
+          doneRef.current = true;
           handleCancel();
-          if (returnFunction) {
-            closeCancelConfirmModal();
-          }
+          closeCancelConfirmModal();
         }}
       />
       <ModalDialog.Header className="shadow-sm zindex-10">
@@ -268,7 +288,7 @@ const EditorContainer: React.FC<Props> = ({
             </Button>
             <Button
               aria-label={intl.formatMessage(messages.saveButtonAriaLabel)}
-              onClick={onSave}
+              onClick={onSaveClick}
               disabled={disableSave}
             >
               {disableSave

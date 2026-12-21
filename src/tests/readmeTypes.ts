@@ -18,6 +18,7 @@ import type {
   ImageSettingsModalSlotProps,
   LegacyUnitSidebarSlotProps,
   PageBannerSlotProps,
+  XBlockEditorSlotProps,
 } from '../index';
 
 export type ReadmeTypes = [
@@ -37,6 +38,7 @@ export type ReadmeTypes = [
   ImageSettingsModalSlotProps,
   LegacyUnitSidebarSlotProps,
   PageBannerSlotProps,
+  XBlockEditorSlotProps,
   CourseBarMenusSlotProps,
   LibraryBarMenusSlotProps,
 ];

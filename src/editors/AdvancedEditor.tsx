@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Icon,
@@ -12,6 +12,7 @@ import {
 import { Close, CloseFullscreen, OpenInFull } from '@openedx/paragon/icons';
 
 import { ADVANCED_EDITOR_MIN_HEIGHT } from '@src/constants';
+import { getCmsOrigin } from '@src/generic/hooks';
 
 import { LibraryBlock } from '../library-authoring/LibraryBlock';
 import { EditorModalWrapper } from './containers/EditorContainer';
@@ -25,10 +26,12 @@ import editorModalWrapperMessages from './containers/EditorContainer/messages';
 
 interface AdvancedEditorProps {
   usageKey: string;
-  onClose: (() => void) | null;
+  onCancel: () => void;
+  /** Called when the block's own editor reports that it has saved. */
+  onSave: () => void;
 }
 
-const AdvancedEditor = ({ usageKey, onClose }: AdvancedEditorProps) => {
+const AdvancedEditor = ({ usageKey, onCancel, onSave }: AdvancedEditorProps) => {
   const intl = useIntl();
   const { showToast } = React.useContext(ToastContext);
   const [isCancelConfirmOpen, openCancelConfirmModal, closeCancelConfirmModal] = useToggle(false);
@@ -36,7 +39,7 @@ const AdvancedEditor = ({ usageKey, onClose }: AdvancedEditorProps) => {
 
   useEffect(() => {
     const handleIframeMessage = (event) => {
-      if (event.origin !== getSiteConfig().cmsBaseUrl) {
+      if (event.origin !== getCmsOrigin()) {
         return;
       }
 
@@ -45,8 +48,8 @@ const AdvancedEditor = ({ usageKey, onClose }: AdvancedEditorProps) => {
 
         if (eventName === 'cancel') {
           openCancelConfirmModal();
-        } else if (onClose && eventName === 'save' && data.state === 'end') {
-          onClose();
+        } else if (eventName === 'save' && data.state === 'end') {
+          onSave();
         } else if (eventName === 'error') {
           showToast(intl.formatMessage(messages.advancedEditorGenericError));
         }
@@ -98,7 +101,7 @@ const AdvancedEditor = ({ usageKey, onClose }: AdvancedEditorProps) => {
       <CancelConfirmModal
         isOpen={isCancelConfirmOpen}
         closeCancelConfirmModal={closeCancelConfirmModal}
-        onCloseEditor={onClose}
+        onCloseEditor={onCancel}
       />
     </>
   );

@@ -39,8 +39,8 @@ export const ComponentEditorModal: React.FC<Record<never, never>> = () => {
       courseId={libraryId}
       blockType={blockType}
       blockId={componentBeingEdited.usageKey}
-      onClose={onClose}
-      returnFunction={() => onClose}
+      onCancel={onClose}
+      onSave={onClose}
     />
   );
 };

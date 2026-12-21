@@ -404,7 +404,7 @@ describe('message descriptors', () => {
       'intl.formatMessage({ id: `language.${code}`, defaultMessage: languages[code], description: \'A language\' });',
     ],
     [
-      'editors/containers/ProblemEditor/components/EditProblemView/SettingsWidget/settingsComponents/ShowAnswerCard.jsx',
+      'widgets/ProblemEditor/editor/components/EditProblemView/SettingsWidget/settingsComponents/ShowAnswerCard.jsx',
       'name = { ...name, defaultMessage: `${name.defaultMessage} (Default)` }; intl.formatMessage(name);',
     ],
     ['Example.jsx', '<FormattedMessage id="a" defaultMessage={text} />;'],

@@ -15,10 +15,18 @@ export const libraryV1 = ({ learningContextId }) => (
   `${studioBaseUrl()}/library/${learningContextId}`
 );
 
-export const unit = ({ unitUrl, blockId }) => (
-  `${studioBaseUrl()}/container/${unitUrl.data.ancestors[0]?.id}#${blockId}`
+/**
+ * The block's unit page in this app, as a router path relative to Authoring's root, for `useNavigateTo()` (in
+ * `editors/hooks.ts`). The block's ID goes in the hash.
+ */
+export const unit = ({ unitUrl, learningContextId, blockId }) => (
+  `/course/${learningContextId}/container/${unitUrl.data.ancestors[0]?.id}#${blockId}`
 );
 
+/**
+ * Where an editor goes back to when whoever opened it gave no way back: the block's unit page (a router path, see
+ * `unit`), a v1 library's page in legacy Studio (a full URL), or `''` where there is none.
+ */
 export const returnUrl = ({
   unitUrl,
   learningContextId,
@@ -40,7 +48,7 @@ export const returnUrl = ({
   // when the learning context is a course, return to the unit page
   // only do this for v1 blocks
   if (unitUrl && blockId.includes('block-v1')) {
-    return unit({ unitUrl, blockId });
+    return unit({ unitUrl, learningContextId, blockId });
   }
   return '';
 };
@@ -92,14 +100,6 @@ export const transcriptXblockV2 = (({ transcriptHandlerUrl }) => (
 
 export const downloadVideoTranscriptURLV2 = (({ transcriptHandlerUrl, language }) => (
   `${transcriptXblockV2({ transcriptHandlerUrl })}?language_code=${language}`
-)) satisfies UrlFunction;
-
-export const mediaTranscriptURL = (({ transcriptUrl }) => (
-  `${studioBaseUrl()}${transcriptUrl}`
-)) satisfies UrlFunction;
-
-export const downloadVideoHandoutUrl = (({ handout }) => (
-  `${studioBaseUrl()}${handout}`
 )) satisfies UrlFunction;
 
 export const courseDetailsUrl = (({ learningContextId }) => (

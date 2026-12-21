@@ -32,6 +32,7 @@ const SelectionModal = ({
   isFetchError,
   isUploadError,
   isLibrary,
+  canUpload,
 }) => {
   const intl = useIntl();
   const {
@@ -67,19 +68,21 @@ const SelectionModal = ({
       isOpen={isOpen}
       size={size}
       isFullscreenScroll={isFullscreenScroll}
-      footerAction={
-        <Button
-          className="text-primary-500"
-          iconBefore={Add}
-          onClick={fileInput.click}
-          variant="link"
-          style={{
-            textDecoration: 'none',
-          }}
-        >
-          <FormattedMessage {...uploadButtonMsg} />
-        </Button>
-      }
+      footerAction={canUpload ?
+        (
+          <Button
+            className="text-primary-500"
+            iconBefore={Add}
+            onClick={fileInput.click}
+            variant="link"
+            style={{
+              textDecoration: 'none',
+            }}
+          >
+            <FormattedMessage {...uploadButtonMsg} />
+          </Button>
+        ) :
+        null}
       title={intl.formatMessage(titleMsg)}
       bodyStyle={{ background }}
       headerComponent={!isLibrary && (
@@ -125,6 +128,7 @@ const SelectionModal = ({
 SelectionModal.defaultProps = {
   size: 'lg',
   isFullscreenScroll: true,
+  canUpload: true,
 };
 
 SelectionModal.propTypes = {
@@ -162,6 +166,8 @@ SelectionModal.propTypes = {
   isFetchError: PropTypes.bool.isRequired,
   isUploadError: PropTypes.bool.isRequired,
   isLibrary: PropTypes.bool,
+  /** Whether to show the upload button. */
+  canUpload: PropTypes.bool,
 };
 
 export default SelectionModal;

@@ -21,7 +21,7 @@ import { SidebarFilters } from '@src/library-authoring/library-filters/SidebarFi
 import { COMPONENT_TYPES } from '@src/generic/block-type-utils/constants';
 import { BlockCardButton, BlockTemplate } from '@src/generic/sidebar/BlockCardButton';
 import { useWaffleFlags } from '@src/data/apiHooks';
-import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
+import { useXBlockEditors } from '@src/slots/XBlockEditorSlot/useXBlockEditors';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import EditorPage from '@src/editors/EditorPage';
 import VideoSelectorPage from '@src/editors/VideoSelectorPage';
@@ -48,6 +48,7 @@ const AddNewContent = () => {
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
   const [editorExtraProps, setEditorExtraProps] = useState<Record<string, any> | null>(null);
   const waffleFlags = useWaffleFlags(courseId ?? undefined);
+  const { hasBuiltInEditor } = useXBlockEditors();
   const { useVideoGalleryFlow } = waffleFlags;
   const [isXBlockEditorModalOpen, showXBlockEditorModal, closeXBlockEditorModal] = useToggle();
   const [isVideoSelectorModalOpen, showVideoSelectorModal, closeVideoSelectorModal] = useToggle();
@@ -114,32 +115,46 @@ const AddNewContent = () => {
   }, [closeXBlockEditorModal, reloadCourseUnit]);
 
   /* eslint-disable no-void */
+  /**
+   * Creates a block of `editorType`, then opens this app's editor on it if the site has one for that type. Otherwise
+   * it only creates the block. The unit then shows the block, and its Edit button opens legacy Studio's editor.
+   */
+  const createAndEdit = (
+    editorType: string,
+    body: Parameters<typeof handleCreateXBlock>[0],
+    { otherwise = body, extraProps }: {
+      otherwise?: Parameters<typeof handleCreateXBlock>[0];
+      extraProps?: Record<string, any>;
+    } = {},
+  ) => {
+    if (!hasBuiltInEditor(editorType, waffleFlags)) {
+      void handleCreateXBlock(otherwise);
+      return;
+    }
+    void handleCreateXBlock(body, /* istanbul ignore next */ ({ locator }) => {
+      if (extraProps) {
+        setEditorExtraProps(extraProps);
+      }
+      setBlockType(editorType);
+      setNewBlockId(locator);
+      if (editorType === COMPONENT_TYPES.video && useVideoGalleryFlow) {
+        showVideoSelectorModal();
+      } else {
+        showXBlockEditorModal();
+      }
+    });
+  };
+
   const handleSelection = useCallback((type: string, moduleName?: string) => {
     switch (type) {
       case COMPONENT_TYPES.dragAndDrop:
         void handleCreateXBlock({ type, parentLocator: blockId });
         break;
       case COMPONENT_TYPES.problem:
-        void handleCreateXBlock({ type, parentLocator: blockId }, ({ locator }) => {
-          setEditorExtraProps({ problemType: moduleName });
-          setBlockType(type);
-          setNewBlockId(locator);
-          showXBlockEditorModal();
-        });
+        createAndEdit(type, { type, parentLocator: blockId }, { extraProps: { problemType: moduleName } });
         break;
       case COMPONENT_TYPES.video:
-        void handleCreateXBlock(
-          { type, parentLocator: blockId },
-          /* istanbul ignore next */ ({ locator }) => {
-            setBlockType(type);
-            setNewBlockId(locator);
-            if (useVideoGalleryFlow) {
-              showVideoSelectorModal();
-            } else {
-              showXBlockEditorModal();
-            }
-          },
-        );
+        createAndEdit(type, { type, parentLocator: blockId });
         break;
       case COMPONENT_TYPES.openassessment:
         void handleCreateXBlock({ boilerplate: moduleName, category: type, parentLocator: blockId });
@@ -148,34 +163,20 @@ const AddNewContent = () => {
         void handleCreateXBlock({ type, category: 'itembank', parentLocator: blockId });
         break;
       case COMPONENT_TYPES.html:
-        void handleCreateXBlock({
-          type,
-          boilerplate: moduleName,
-          parentLocator: blockId,
-        }, /* istanbul ignore next */ ({ locator }) => {
-          setBlockType(type);
-          setNewBlockId(locator);
-          showXBlockEditorModal();
-        });
+        createAndEdit(type, { type, boilerplate: moduleName, parentLocator: blockId });
         break;
       case COMPONENT_TYPES.advanced:
-        if (moduleName && hasBuiltInEditor(moduleName, waffleFlags)) {
-          // An advanced block this app can edit: create it, then open that editor,
-          // as the Text and Problem cases do.
-          void handleCreateXBlock({ type: moduleName, parentLocator: blockId }, ({ locator }) => {
-            setBlockType(moduleName);
-            setNewBlockId(locator);
-            showXBlockEditorModal();
-          });
-        } else {
-          void handleCreateXBlock({ type: moduleName, category: moduleName, parentLocator: blockId });
-        }
+        createAndEdit(
+          moduleName!,
+          { type: moduleName, parentLocator: blockId },
+          { otherwise: { type: moduleName, category: moduleName, parentLocator: blockId } },
+        );
         break;
       /* istanbul ignore next */
       default:
         break;
     }
-  }, [blockId, waffleFlags]);
+  }, [blockId, waffleFlags, hasBuiltInEditor, useVideoGalleryFlow]);
 
   const blockTypes = [
     {
@@ -270,7 +271,7 @@ const AddNewContent = () => {
               blockId={newBlockId}
               courseId={courseId}
               onCancel={closeVideoSelectorModal}
-              returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+              onSave={onXBlockSave}
             />
           )}
         </div>
@@ -281,8 +282,8 @@ const AddNewContent = () => {
             courseId={courseId}
             blockType={blockType}
             blockId={newBlockId}
-            onClose={onXBlockCancel}
-            returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+            onCancel={onXBlockCancel}
+            onSave={onXBlockSave}
             extraProps={editorExtraProps}
           />
         </div>

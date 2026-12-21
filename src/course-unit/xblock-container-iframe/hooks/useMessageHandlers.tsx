@@ -4,7 +4,7 @@ import { debounce } from 'lodash';
 import { useClipboard } from '@src/generic/clipboard';
 import { getBlockType } from '@src/generic/key-utils';
 import { useWaffleFlags } from '@src/data/apiHooks';
-import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
+import { useXBlockEditors } from '@src/slots/XBlockEditorSlot/useXBlockEditors';
 import { messageTypes } from '@src/course-unit/constants';
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 
@@ -38,25 +38,24 @@ export const useMessageHandlers = ({
 }: UseMessageHandlersTypes): MessageHandlersTypes => {
   const { copyToClipboard } = useClipboard();
   const waffleFlags = useWaffleFlags(courseId);
+  const { hasBuiltInEditor } = useXBlockEditors();
 
   return useMemo(() => {
     /**
-     * The one place a block's editor opens from the iframe.
-     *
-     * Studio sends `newXBlockEditor` (and `handleRedirectToXBlockEditPage`) only for the block types
-     * it knows this app edits, asking for this app's editor; every other Edit click arrives as
-     * `editXBlock`, asking for its legacy modal. This app knows its own editors, so a block it can
-     * edit opens here either way, without Studio having to be told about each new block type.
+     * Opens a block's editor from the iframe. Studio sends `newXBlockEditor` (or `handleRedirectToXBlockEditPage`)
+     * for the block types it knows this app edits, and `editXBlock` (asking for its legacy modal) for the rest. Both
+     * open this app's editor when the site has one for the block's type, so Studio need not know every type.
+     * If a site removed a type's editor widget, its blocks get the legacy modal. Studio checks the course's opt-out
+     * flags before it sends `newXBlockEditor`, so this checks them for `editXBlock` only.
      */
     const openXBlockEditor = (request: XBlockEditorRequest) => {
       const { usageId } = request;
-      if (request.editor === 'authoring') {
-        handleEditXBlock(request.blockType, usageId);
-        return;
-      }
-      const legacyBlockType = getBlockType(usageId, 'empty');
-      if (legacyBlockType && hasBuiltInEditor(legacyBlockType, waffleFlags)) {
-        handleEditXBlock(legacyBlockType, usageId);
+      const blockType = request.editor === 'authoring' ? request.blockType : getBlockType(usageId, 'empty');
+      const hasEditor = !!blockType && (
+        request.editor === 'authoring' ? hasBuiltInEditor(blockType) : hasBuiltInEditor(blockType, waffleFlags)
+      );
+      if (blockType && hasEditor) {
+        handleEditXBlock(blockType, usageId);
         return;
       }
       handleShowLegacyEditXBlockModal(usageId);
@@ -113,5 +112,6 @@ export const useMessageHandlers = ({
     handleEditXBlock,
     handleShowLegacyEditXBlockModal,
     waffleFlags,
+    hasBuiltInEditor,
   ]);
 };

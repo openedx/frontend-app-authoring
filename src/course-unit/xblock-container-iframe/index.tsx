@@ -316,7 +316,7 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
             blockId={newBlockId}
             courseId={courseId}
             onCancel={closeVideoSelectorModal}
-            returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+            onSave={onXBlockSave}
           />
         </div>
       </StandardModal>
@@ -326,8 +326,8 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
             courseId={courseId}
             blockType={blockType}
             blockId={newBlockId}
-            onClose={closeXBlockEditorModal}
-            returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+            onCancel={closeXBlockEditorModal}
+            onSave={onXBlockSave}
           />
         </div>
       )}
