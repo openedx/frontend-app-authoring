@@ -27,7 +27,7 @@ import { useIsMobile } from '@src/utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useUpdateCourseAppStatus } from '@src/data/apiHooks';
 
-import AppConfigFormDivider from '@src/pages-and-resources/discussions/app-config-form/apps/shared/AppConfigFormDivider';
+import AppConfigFormDivider from './AppConfigFormDivider';
 import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 import AppSettingsModalBase from './AppSettingsModalBase';
 import messages from './messages';

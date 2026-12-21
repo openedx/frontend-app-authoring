@@ -7,6 +7,7 @@ import {
   render,
   waitFor,
 } from '@src/testUtils';
+import { addCourseAppSettingsApps } from '@src/slots/CourseAppSettingsSlot/testUtils';
 
 import PageGrid from './PageGrid';
 import PageCard from './PageCard';
@@ -32,7 +33,8 @@ const mockPageConfig = [
     allowedOperations: {
       enable: true,
     },
-    id: '3',
+    // A course app with a settings widget, so that its card has a settings button.
+    id: 'calculator',
   },
 ];
 
@@ -47,6 +49,7 @@ const renderComponent = () => {
 describe('LiveSettings', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    addCourseAppSettingsApps();
     axiosMock = mocks.axiosMock;
     axiosMock
       .onGet(getApiWaffleFlagsUrl(courseId))

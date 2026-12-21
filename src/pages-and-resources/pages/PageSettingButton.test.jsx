@@ -1,5 +1,16 @@
 // @ts-check
-import { screen, render, initializeMocks, fireEvent } from '@src/testUtils';
+import { WidgetOperationTypes } from '@openedx/frontend-base';
+import { Route, Routes } from 'react-router-dom';
+
+import {
+  addSlotOperations,
+  addTestApp,
+  screen,
+  render,
+  initializeMocks,
+  fireEvent,
+} from '@src/testUtils';
+import { addCourseAppSettingsApps } from '@src/slots/CourseAppSettingsSlot/testUtils';
 import PageSettingButton from './PageSettingButton';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
@@ -29,9 +40,13 @@ const renderComponent = (props = {}, { isEditable = true, canManageAdvancedSetti
   );
 };
 
+// A course app whose settings Authoring has.
+const withSettings = { id: 'calculator', legacyLink: null };
+
 describe('PageSettingButton', () => {
   beforeEach(() => {
     initializeMocks();
+    addCourseAppSettingsApps();
   });
 
   it('renders the settings button with the new textbooks page link', () => {
@@ -55,14 +70,14 @@ describe('PageSettingButton', () => {
   });
 
   it('does not render an icon button when not editable', () => {
-    renderComponent({ legacyLink: null }, { isEditable: false });
+    renderComponent(withSettings, { isEditable: false });
 
     const button = screen.queryByRole('button');
     expect(button).not.toBeInTheDocument();
   });
 
   it('renders icon button when is editable', () => {
-    renderComponent({ legacyLink: null }, { isEditable: true });
+    renderComponent(withSettings, { isEditable: true });
 
     const button = screen.getByRole('button');
     expect(button).toBeInTheDocument();
@@ -76,18 +91,88 @@ describe('PageSettingButton', () => {
   });
 
   it('does not render when no legacyLink and cannot configure', () => {
-    renderComponent({ allowedOperations: null, legacyLink: null });
+    renderComponent({ ...withSettings, allowedOperations: null });
 
     expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('navigates to settings page when settings gear button clicked', () => {
-    renderComponent({ legacyLink: 'http://legacylink.com/some-value' });
+    renderComponent({ ...withSettings, legacyLink: 'http://legacylink.com/some-value' });
 
     const button = screen.getByRole('button');
     expect(button).toBeInTheDocument();
     expect(button).not.toBeDisabled();
     fireEvent.click(button);
+  });
+
+  it('opens the course app\'s settings route from the gear', () => {
+    jest.mocked(useCourseUserPermissions).mockReturnValue({
+      isLoading: false,
+      isAuthzEnabled: true,
+      canManageAdvancedSettings: true,
+    });
+    const settingsPath = `/course/${defaultProps.courseId}/pages-and-resources/calculator/settings`;
+    render(
+      <PagesAndResourcesProvider courseId={defaultProps.courseId} isEditable>
+        <Routes>
+          <Route path={settingsPath} element={<p>Calculator settings route</p>} />
+          <Route path="*" element={<PageSettingButton {...defaultProps} {...withSettings} />} />
+        </Routes>
+      </PagesAndResourcesProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(screen.getByText('Calculator settings route')).toBeInTheDocument();
+  });
+
+  it('has no gear for a course app with no settings widget', () => {
+    renderComponent({ id: 'some_course_app', legacyLink: null });
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('has no gear for a course app whose settings widget a site removed', () => {
+    addSlotOperations([{
+      slotId: 'org.openedx.frontend.slot.authoring.courseAppSettings.v1',
+      op: WidgetOperationTypes.REMOVE,
+      relatedId: 'org.openedx.frontend.widget.authoring.calculatorCourseAppSettings.v1',
+    }]);
+    renderComponent(withSettings);
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('has a gear for discussions, whose settings are a widget like the other course apps\'', () => {
+    renderComponent({ id: 'discussion', legacyLink: null });
+
+    expect(screen.getByRole('button')).toBeInTheDocument();
+  });
+
+  it('has no gear for discussions once a site removes their settings widget', () => {
+    addSlotOperations([{
+      slotId: 'org.openedx.frontend.slot.authoring.courseAppSettings.v1',
+      op: WidgetOperationTypes.REMOVE,
+      relatedId: 'org.openedx.frontend.widget.authoring.discussionsCourseAppSettings.v1',
+    }]);
+    renderComponent({ id: 'discussion', legacyLink: null });
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('has a gear for a course app whose settings another app provides', () => {
+    addTestApp({
+      slots: [{
+        slotId: 'org.openedx.frontend.slot.authoring.courseAppSettings.v1',
+        id: 'org.example.widget.myCourseAppSettings',
+        role: 'org.openedx.frontend.role.authoring.courseAppSettings.my_course_app',
+        op: WidgetOperationTypes.APPEND,
+        element: <p>My course app's settings</p>,
+      }],
+    });
+    renderComponent({ id: 'my_course_app', legacyLink: null });
+
+    expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
   it('renders disabled gear for progress app when user lacks MANAGE_ADVANCED_SETTINGS', () => {

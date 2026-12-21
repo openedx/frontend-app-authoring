@@ -6,13 +6,6 @@ import moment from 'moment';
 import { getSiteConfig } from '@openedx/frontend-base';
 
 import type { TypeOfShape } from 'yup/lib/object';
-import {
-  hasValidDateFormat,
-  hasValidTimeFormat,
-  decodeDateTime,
-  endOfDayTime,
-  startOfDayTime,
-} from './pages-and-resources/discussions/app-config-form/utils';
 import { DATE_TIME_FORMAT } from './constants';
 import { getAuthoringPath } from './paths';
 import { useCourseAdvancedSettings } from './data/apiHooks';
@@ -138,6 +131,19 @@ interface YupTestContextExtended {
   originalValue?: unknown;
 }
 
+// The dates and times the Yup extensions below compare and check: a date as `MM/DD/YYYY` or `YYYY-MM-DD`, a time as
+// `hh:mm A` or `HH:mm`. A missing start or end time stands for the start or the end of the day.
+const validTimeFormats = ['hh:mm A', 'HH:mm'];
+const hasValidDateFormat = (date: string) => moment(date, ['MM/DD/YYYY', 'YYYY-MM-DD'], true).isValid();
+const hasValidTimeFormat = (time: string) => !!time && moment(time, validTimeFormats, true).isValid();
+const startOfDayTime = (time?: string) => time || moment().startOf('day').format('HH:mm');
+const endOfDayTime = (time?: string) => time || moment().endOf('day').format('HH:mm');
+const normalizeTime = (time: string) => time && moment(time, validTimeFormats, true).format('HH:mm');
+const normalizeDate = (date: string) =>
+  moment(date, ['MM/DD/YYYY', 'YYYY-MM-DDTHH:mm', 'YYYY-MM-DD'], true).format('YYYY-MM-DD');
+const mergeDateTime = (date: string, time: string) => ((date && time) ? `${date}T${time}` : date);
+const decodeDateTime = (date: string, time: string) => moment(mergeDateTime(normalizeDate(date), normalizeTime(time)));
+
 /**
  * Adds additional validation methods to Yup.
  */
@@ -234,9 +240,9 @@ export function setupYupExtensions() {
       let isValid: boolean = false;
 
       if (type === 'date') {
-        isValid = hasValidDateFormat(originalValue);
+        isValid = hasValidDateFormat(originalValue as string);
       } else if (type === 'time') {
-        isValid = hasValidTimeFormat(originalValue);
+        isValid = hasValidTimeFormat(originalValue as string);
       }
 
       if (!isValid) {

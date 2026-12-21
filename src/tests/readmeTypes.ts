@@ -4,6 +4,7 @@ import type { CourseBarMenusSlotProps, LibraryBarMenusSlotProps } from '../widge
 import type {
   AdditionalCoursePluginSlotProps,
   AdditionalTranslationsComponentSlotProps,
+  CourseAppSettingsSlotProps,
   CourseAuthoringOutlineSidebarSlotProps,
   CourseAuthoringUnitSidebarSlotProps,
   CourseFilesSlotProps,
@@ -24,6 +25,7 @@ import type {
 export type ReadmeTypes = [
   AdditionalCoursePluginSlotProps,
   AdditionalTranslationsComponentSlotProps,
+  CourseAppSettingsSlotProps,
   CourseAuthoringOutlineSidebarSlotProps,
   CourseAuthoringUnitSidebarSlotProps,
   CourseFilesSlotProps,

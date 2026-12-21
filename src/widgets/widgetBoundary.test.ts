@@ -9,31 +9,27 @@ import ts from 'typescript';
  * widget (a directory with an `app.tsx`):
  *
  * - A relative import, static or dynamic, stays inside the widget's own directory.
- * - An `@src/...` import names something the package index exports: the same value or type, through any barrel or
- *   alias, not just the same name. A default import stands for the module's default export. So a widget imports no
- *   other widget.
- * - Nothing else in the package imports from `src/widgets`, but the lists of default apps (`src/slots.tsx`,
- *   `src/provides.ts`) and tests. Anything else would break Authoring when the widget is removed.
+ * - An `@src/...` import names something the package index exports. It must be the same value or type, reached through
+ *   any barrel or alias, not just something with the same name. A default import counts as the module's default
+ *   export. It follows that a widget imports no other widget.
+ * - Nothing else in the package imports from `src/widgets`, except the lists of default apps (`src/slots.tsx`) and
+ *   tests. Anything else would break Authoring when the widget is removed.
  *
- * The names are matched with the TypeScript compiler's type checker, over the program the package build compiles
- * (tests and their helpers are not in it).
+ * Names are matched with the TypeScript compiler's type checker, over the program the package build compiles. Tests
+ * and their helpers are not part of that program.
  */
 
 /** Directories of `src/widgets` that are not widgets yet. */
-const pending = [
-  'course-apps',
-];
+const pending: string[] = [];
 
 /**
- * Modules outside `src/widgets` that import from it, beyond the lists of default apps, with the reason each still
- * does. Relative to `src/`. Each is a reverse dependency: a widget that cannot be removed without breaking Authoring.
+ * Modules outside `src/widgets` that import from it, other than the lists of default apps, each with the reason it
+ * still does. Paths are relative to `src/`. Each entry keeps some widget from being removed without breaking Authoring.
  */
-const reverseDependencies: Record<string, string> = {
-  'pages-and-resources/SettingsComponent.jsx': 'Loads the course apps\' settings pages, which are not widgets yet.',
-};
+const reverseDependencies: Record<string, string> = {};
 
-/** What may import from `src/widgets`, beyond tests: the lists of default apps. Relative to `src/`. */
-const defaultAppLists = ['slots.tsx', 'provides.ts'];
+/** What may import from `src/widgets`, besides tests: the lists of default apps. Relative to `src/`. */
+const defaultAppLists = ['slots.tsx'];
 
 const srcDir = path.resolve(__dirname, '..');
 const rootDir = path.resolve(srcDir, '..');

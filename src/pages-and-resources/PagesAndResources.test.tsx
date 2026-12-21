@@ -17,6 +17,7 @@ import {
   addSlotOperations,
   addTestApp,
   defaultUser,
+  within,
 } from '@src/testUtils';
 
 import { getSiteConfig, mergeSiteConfig, WidgetOperationTypes } from '@openedx/frontend-base';
@@ -29,9 +30,19 @@ import { getCourseAdvancedSettingsApiUrl, getCourseAppsApiUrl, getCourseDetailsU
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { pagesAndResourcesRoutes } from '@src/routes';
+import { addCourseAppSettingsApps } from '@src/slots/CourseAppSettingsSlot/testUtils';
+// The settings forms these tests open. Their apps load them lazily, so import them up front to render without waiting.
+import '@src/widgets/CalculatorCourseApp/settings/Settings';
+import '@src/widgets/DiscussionsCourseApp/settings/DiscussionsSettings';
+import '@src/widgets/OraCourseApp/settings/Settings';
+import '@src/widgets/WikiCourseApp/settings/Settings';
+import { xpertUnitSummaryCourseApp } from '@src/widgets/XpertUnitSummaryCourseApp';
 
 import { PagesAndResources, PagesAndResourcesAccess } from '.';
-import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from './discussions/data/api';
+import {
+  getDiscussionsProvidersUrl,
+  getDiscussionsSettingsUrl,
+} from '@src/widgets/DiscussionsCourseApp/settings/data/api';
 
 import messages from './messages';
 
@@ -196,6 +207,33 @@ describe('PagesAndResources', () => {
     expect(screen.getAllByTestId('additional_course_plugin')).toHaveLength(1);
   });
 
+  // Authoring ships the Xpert unit summaries' settings form but does not insert it by default. A site whose backend has
+  // that course app adds the form's app.
+  it.each([
+    ['has no settings button on the Xpert card by default', false],
+    ['has a settings button on the Xpert card in a site that adds its settings', true],
+  ])('%s', async (_, added) => {
+    addCourseAppSettingsApps();
+    if (added) {
+      addTestApp(xpertUnitSummaryCourseApp);
+    }
+    axiosMock.onGet(`${getCourseAppsApiUrl()}/${courseId}`).reply(200, [
+      {
+        id: 'xpert_unit_summary',
+        enabled: false,
+        name: 'Xpert unit summaries',
+        description: 'Use generative AI to summarize course content and reinforce learning.',
+        allowed_operations: { enable: true, configure: true },
+        documentation_links: {},
+      },
+    ]);
+
+    renderComponent();
+
+    expect(await screen.findByText('Xpert unit summaries')).toBeInTheDocument();
+    expect(!!screen.queryByRole('button', { name: messages.settings.defaultMessage })).toBe(added);
+  });
+
   describe('permission integration', () => {
     it('shows PermissionDeniedAlert when user has no VIEW or EDIT permissions', async () => {
       mockPermissions(false, false);
@@ -271,6 +309,7 @@ describe('PagesAndResources', () => {
 
     beforeEach(() => {
       const mocks = initializeMocks();
+      addCourseAppSettingsApps();
       axiosMock = mocks.axiosMock;
       mockShowToast = mocks.mockShowToast;
       axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, { course_id: courseId, name: 'Test course' });
@@ -337,23 +376,103 @@ describe('PagesAndResources', () => {
     });
 
     it.each([
-      ['calculator/settings', 'Configure calculator'],
-      ['ora_settings/settings', 'Configure Flexible Peer Grading'],
-      ['discussion', 'Configure discussions'],
-      ['discussion/settings', 'Configure discussions'],
-      ['discussion/configure/piazza', 'Configure discussions'],
-    ])('lets managers open %s', async (route, title) => {
+      ['calculator/settings', 'Configure calculator', 'calculator/settings'],
+      ['ora_settings/settings', 'Configure Flexible Peer Grading', 'ora_settings/settings'],
+      // Every discussions settings URL leads to `discussion/settings`.
+      ['discussion', 'Configure discussions', 'discussion/settings'],
+      ['discussion/settings', 'Configure discussions', 'discussion/settings'],
+      ['discussion/configure/piazza', 'Configure discussions', 'discussion/settings'],
+    ])('lets managers open %s', async (route, title, settingsRoute) => {
       mockPermissions(true, true);
       await renderSettingsRoute(route);
 
       expect(await screen.findByRole('dialog', { name: title })).toBeVisible();
-      expect(screen.getByLabelText('Current location').textContent).toBe(`${listingPath}/${route}`);
+      expect(screen.getByLabelText('Current location').textContent).toBe(`${listingPath}/${settingsRoute}`);
     });
 
     it('keeps settings available with AuthZ disabled', async () => {
       await renderSettingsRoute('calculator/settings');
 
       expect(await screen.findByRole('dialog', { name: 'Configure calculator' })).toBeVisible();
+    });
+
+    it('shows the course app\'s own settings', async () => {
+      axiosMock.onGet(`${getCourseAppsApiUrl()}/${courseId}`).reply(200, [{
+        id: 'wiki',
+        name: 'Wiki',
+        description: 'Wiki description',
+        enabled: false,
+        documentation_links: {},
+        allowed_operations: { enable: true, configure: true },
+      }]);
+      axiosMock.onGet(getCourseAdvancedSettingsApiUrl(courseId)).reply(200, {
+        allow_public_wiki_access: { value: false },
+      });
+      await renderSettingsRoute('wiki/settings');
+
+      await screen.findByText(/The course wiki can be set up/);
+      const dialog = screen.getByRole('dialog', { name: 'Configure wiki' });
+      expect(dialog.querySelector('#enable-wiki-toggleHelpText')).toContainHTML('The course wiki can be set up');
+    });
+
+    it('closes the settings back to the page', async () => {
+      const user = userEvent.setup();
+      await renderSettingsRoute('calculator/settings');
+
+      await user.click(
+        within(await screen.findByRole('dialog', { name: 'Configure calculator' })).getByRole(
+          'button',
+          { name: 'Cancel' },
+        ),
+      );
+
+      await waitFor(() => expect(screen.getByLabelText('Current location').textContent).toBe(listingPath));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows an error for a course app with no settings', async () => {
+      await renderSettingsRoute('invalid-plugin/settings');
+
+      expect(await screen.findByText(messages.errorShowingConfiguration.defaultMessage)).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows an error for a course app whose settings widget a site removed', async () => {
+      addSlotOperations([{
+        slotId: 'org.openedx.frontend.slot.authoring.courseAppSettings.v1',
+        op: WidgetOperationTypes.REMOVE,
+        relatedId: 'org.openedx.frontend.widget.authoring.calculatorCourseAppSettings.v1',
+      }]);
+      await renderSettingsRoute('calculator/settings');
+
+      expect(await screen.findByText(messages.errorShowingConfiguration.defaultMessage)).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows the settings another app provides for a course app of its own, with the slot\'s props', async () => {
+      const Settings = jest.fn(({ onClose }: { onClose: () => void; }) => (
+        <button type="button" onClick={onClose}>Close my settings</button>
+      ));
+      addTestApp({
+        slots: [{
+          slotId: 'org.openedx.frontend.slot.authoring.courseAppSettings.v1',
+          id: 'org.example.widget.myCourseAppSettings',
+          role: 'org.openedx.frontend.role.authoring.courseAppSettings.my_course_app',
+          op: WidgetOperationTypes.APPEND,
+          component: Settings,
+        }],
+      });
+      const user = userEvent.setup();
+      await renderSettingsRoute('my_course_app/settings');
+
+      await user.click(await screen.findByRole('button', { name: 'Close my settings' }));
+
+      expect(Settings.mock.calls[0][0]).toEqual({
+        courseAppId: 'my_course_app',
+        courseId,
+        onClose: expect.any(Function),
+      });
+      await waitFor(() => expect(screen.getByLabelText('Current location').textContent).toBe(listingPath));
     });
   });
 });

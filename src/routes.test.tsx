@@ -34,8 +34,14 @@ import { useCourseUserPermissions } from './authz/hooks';
 import app from './app';
 import * as constants from './constants';
 import routes from './routes';
+import { mockWaffleFlags } from './data/apiHooks.mock';
 import { getStudioHomeApiUrl } from './studio-home/data/api';
-import { initializeMocks, makeTestUser, renderRoutes } from './testUtils';
+import {
+  initializeMocks,
+  makeTestUser,
+  renderRoutes,
+  userEvent,
+} from './testUtils';
 import { CoursesTab, LibrariesTab, TaxonomiesTab } from './widgets/StudioHeader/StudioTabs';
 
 // Every page is mocked: these tests are about the tree, not the pages.
@@ -63,11 +69,20 @@ jest.mock('./pages-and-resources/PagesAndResources', () => {
     );
   return { __esModule: true, default: PagesAndResources };
 });
-jest.mock('./pages-and-resources/discussions', () => ({ __esModule: true, default: () => 'Discussions settings' }));
-jest.mock('./pages-and-resources/SettingsComponent', () => ({
-  __esModule: true,
-  default: ({ url }: { url: string; }) => `App settings, closing to ${url}`,
-}));
+jest.mock('./slots/CourseAppSettingsSlot', () => {
+  const { createElement, Fragment } = jest.requireActual('react');
+  return {
+    ...jest.requireActual('./slots/CourseAppSettingsSlot'),
+    __esModule: true,
+    default: ({ courseAppId, courseId, onClose }: { courseAppId: string; courseId: string; onClose: () => void; }) =>
+      createElement(
+        Fragment,
+        null,
+        `Settings of ${courseAppId} in ${courseId}`,
+        createElement('button', { type: 'button', onClick: onClose }, 'Close settings'),
+      ),
+  };
+});
 jest.mock('./custom-pages', () => ({ __esModule: true, default: () => 'Custom pages' }));
 jest.mock('./textbooks', () => ({ Textbooks: () => 'Textbooks' }));
 jest.mock('./editors/EditorContainer', () => ({
@@ -235,9 +250,6 @@ describe('the route tree', () => {
       '/authoring/course/:courseId/libraries',
       '/authoring/course/:courseId/assets',
       '/authoring/course/:courseId/videos',
-      '/authoring/course/:courseId/pages-and-resources/discussion/configure/:appId',
-      '/authoring/course/:courseId/pages-and-resources/discussion',
-      '/authoring/course/:courseId/pages-and-resources/discussion/settings',
       '/authoring/course/:courseId/pages-and-resources/:appId/settings',
       '/authoring/course/:courseId/custom-pages/*',
       '/authoring/course/:courseId/textbooks',
@@ -275,7 +287,7 @@ describe('the route tree', () => {
   });
 
   it('puts the Pages & Resources settings panels under the guard that sends read-only users back', () => {
-    ['discussionConfigure', 'discussion', 'discussionSettings', 'appSettings'].forEach((name) => {
+    ['discussion', 'discussionConfigure', 'appSettings'].forEach((name) => {
       expect(byId(`course.pagesAndResources.${name}`).ids).toContain(
         'org.openedx.frontend.route.authoring.course.pagesAndResources.editable',
       );
@@ -334,10 +346,7 @@ describe('role resolution', () => {
   // The roles of other apps that Authoring links to.
   const otherAppsRoles = [
     'adminConsoleRole',
-    'instructorDashboardRole',
-    'learningRole',
     'learningCourseRole',
-    'logoutRole',
   ];
   const expectedPaths: Record<string, string> = {
     authoringRole: '/authoring',
@@ -455,12 +464,16 @@ describe('rendering the tree', () => {
   });
 
   it('renders a course app settings panel over Pages & Resources, closing back to it', async () => {
-    renderPath(`/authoring/course/${courseId}/pages-and-resources/calculator/settings`);
-    expect(
-      await screen.findByText(`App settings, closing to /authoring/course/${courseId}/pages-and-resources`, {
-        exact: false,
-      }),
-    ).toBeInTheDocument();
+    const router = renderPath(`/authoring/course/${courseId}/pages-and-resources/calculator/settings`);
+    expect(await screen.findByText(`Settings of calculator in ${courseId}`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('Pages and resources', { exact: false })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close settings' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/authoring/course/${courseId}/pages-and-resources`);
+    });
+    expect(screen.queryByText(`Settings of calculator in ${courseId}`, { exact: false })).not.toBeInTheDocument();
   });
 
   it('sends a read-only user from a settings panel back to Pages & Resources', async () => {
@@ -468,7 +481,7 @@ describe('rendering the tree', () => {
     const router = renderPath(`/authoring/course/${courseId}/pages-and-resources/discussion`);
     expect(await screen.findByText('Pages and resources')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/authoring/course/${courseId}/pages-and-resources`);
-    expect(screen.queryByText('Discussions settings', { exact: false })).not.toBeInTheDocument();
+    expect(screen.queryByText('Settings of discussion', { exact: false })).not.toBeInTheDocument();
   });
 
   it('renders Pages & Resources alone at any other path under it', async () => {
@@ -497,6 +510,17 @@ describe('rendering the tree', () => {
     expect(await screen.findByText('Pages and resources')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/authoring/course/${courseId}/pages-and-resources`);
     // If the redirect were pushed, Back would return to it.
+    expect(router.state.historyAction).toBe(NavigationType.Replace);
+  });
+
+  it.each([
+    ['discussion', 'discussion/settings'],
+    ['discussion/configure/piazza', 'discussion/settings?provider=piazza'],
+  ])('sends the discussions settings\' old address %s to %s, in place of it in the history', async (from, to) => {
+    const router = renderPath(`/authoring/course/${courseId}/pages-and-resources/${from}`);
+    expect(await screen.findByText(`Settings of discussion in ${courseId}`, { exact: false })).toBeInTheDocument();
+    const { pathname, search } = router.state.location;
+    expect(`${pathname}${search}`).toBe(`/authoring/course/${courseId}/pages-and-resources/${to}`);
     expect(router.state.historyAction).toBe(NavigationType.Replace);
   });
 
@@ -597,10 +621,74 @@ describe('rendering the tree', () => {
   });
 });
 
+describe('Pages & Resources access guard, with the real permission check', () => {
+  const guardedPages = [
+    ['pages-and-resources', 'Pages and resources'],
+    ['pages-and-resources/calculator/settings', 'Pages and resources'],
+    ['custom-pages', 'Custom pages'],
+    ['textbooks', 'Textbooks'],
+  ];
+  const deniedText = /You are not authorized to view this page/;
+  let validateUserPermissionsMock: ReturnType<typeof initializeMocks>['validateUserPermissionsMock'];
+
+  beforeEach(() => {
+    ({ validateUserPermissionsMock } = initializeMocks());
+    // The real tree, mounted at `/authoring`, and the real hook: only the authz API is mocked.
+    useRealApp();
+    jest.mocked(useCourseUserPermissions).mockImplementation(
+      jest.requireActual('./authz/hooks').useCourseUserPermissions,
+    );
+    mockEditable = true;
+  });
+
+  const renderPage = (page: string) => renderRoutes(routes, `/authoring/course/${courseId}/${page}`);
+
+  describe('with AuthZ on', () => {
+    beforeEach(() => {
+      mockWaffleFlags({ enableAuthzCourseAuthoring: true });
+    });
+
+    it.each(guardedPages)('fails closed on %s when permission validation fails', async (page, text) => {
+      validateUserPermissionsMock.mockRejectedValue(new Error('Permission validation failed'));
+      renderPage(page);
+
+      expect(await screen.findByText(deniedText)).toBeInTheDocument();
+      expect(screen.queryByText(text, { exact: false })).not.toBeInTheDocument();
+    });
+
+    it.each(guardedPages)('fails closed on %s when permissions are missing', async (page, text) => {
+      validateUserPermissionsMock.mockResolvedValue({});
+      renderPage(page);
+
+      expect(await screen.findByText(deniedText)).toBeInTheDocument();
+      expect(screen.queryByText(text, { exact: false })).not.toBeInTheDocument();
+    });
+
+    it.each(guardedPages)('renders %s for managers', async (page, text) => {
+      validateUserPermissionsMock.mockResolvedValue({
+        canViewPagesAndResources: true,
+        canManagePagesAndResources: true,
+      });
+      renderPage(page);
+
+      expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
+      expect(screen.queryByText(deniedText)).not.toBeInTheDocument();
+    });
+  });
+
+  it.each(guardedPages)('keeps the access to %s it had with AuthZ off, without asking the API', async (page, text) => {
+    mockWaffleFlags({ enableAuthzCourseAuthoring: false });
+    renderPage(page);
+
+    expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
+    expect(validateUserPermissionsMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('the Studio tab current on each page', () => {
   /**
-   * The header's Courses, Libraries and Taxonomies tabs, over the page. It publishes the matched routes' roles, as the
-   * shell does on every page: the tabs go by them.
+   * The header's Courses, Libraries and Taxonomies tabs, above the page. Like the shell, it publishes the matched
+   * routes' roles on every page, and the tabs decide which one is current from those roles.
    */
   const TabsLayout = () => {
     const matches = useMatches();

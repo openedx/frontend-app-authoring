@@ -1,11 +1,15 @@
-// Every slot Authoring offers: the type of the props its widgets receive, and, where a slot shows one widget for a key
-// (a block type, a course app ID), the helper that builds the key's role, and the type of the widgets' options where
-// they have some. Neither the slot components nor their IDs are exported: a site names a slot by its ID, written as a
-// string in a slot operation, as the slot's README shows. A widget's own slots (the course and library bars' menus)
-// are exported by the widget, from the widgets subpath.
+// Every slot Authoring offers. For each slot this exports the type of the props its widgets receive. Where a slot shows
+// one widget per key (a block type, a course app ID), it also exports the helper that builds the key's role, and the
+// type of the widgets' options if they have any. The slot components and their IDs are not exported. A site names a
+// slot by its ID, written as a string in a slot operation, as the slot's README shows. A widget's own slots (the course
+// and library bars' menus) are exported by that widget, from the widgets subpath.
 
 export type { AdditionalCoursePluginSlotProps } from './AdditionalCoursePluginSlot';
 export type { AdditionalTranslationsComponentSlotProps } from './AdditionalTranslationsComponentSlot';
+// From modules that import none of the slot's code, so importing them stays cheap. The slot's component would also
+// load the page's error alert.
+export { courseAppSettingsRole } from './CourseAppSettingsSlot/slotId';
+export type { CourseAppSettingsSlotProps } from './CourseAppSettingsSlot/types';
 export type { CourseAuthoringOutlineSidebarSlotProps } from './CourseAuthoringOutlineSidebarSlot';
 export type { CourseAuthoringUnitSidebarSlotProps } from './CourseAuthoringUnitSidebarSlot';
 export type { CourseFilesSlotProps } from './CourseFilesSlot';
