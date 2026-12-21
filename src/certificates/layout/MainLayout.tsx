@@ -32,7 +32,7 @@ const MainLayout = ({ showHeaderButtons = false, children }: MainLayoutProps) =>
 
   return (
     <>
-      <Container size="xl" className="certificates px-4">
+      <Container as="main" size="xl" className="certificates px-4">
         <div className="mt-5" />
         <SubHeader
           hideBorder
@@ -52,7 +52,7 @@ const MainLayout = ({ showHeaderButtons = false, children }: MainLayoutProps) =>
             xl={[{ span: 9 }, { span: 3 }]}
           >
             <Layout.Element>
-              <article role="main">
+              <article>
                 {children}
               </article>
             </Layout.Element>

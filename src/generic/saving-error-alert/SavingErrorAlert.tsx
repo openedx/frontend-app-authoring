@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Warning as WarningIcon } from '@openedx/paragon/icons';
 import { useIntl } from '@openedx/frontend-base';
 
-import AlertMessage from '../alert-message';
+import AlertMessage from '@src/generic/alert-message';
 import messages from './messages';
 
 export interface SavingErrorAlertProps {

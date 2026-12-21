@@ -1,14 +1,16 @@
+import { getSiteConfig } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 import type MockAdapter from 'axios-mock-adapter';
 import { QueryClient } from '@tanstack/react-query';
 
 import { act } from 'react';
+import { Helmet } from 'react-helmet';
 import {
   initializeMocks,
   fireEvent,
   screen,
   waitFor,
-} from '../../testUtils';
+} from '@src/testUtils';
 import {
   getLibraryContainerApiUrl,
   getLibraryContainerChildrenApiUrl,
@@ -21,12 +23,12 @@ import {
   mockGetContainerChildren,
   mockLibraryBlockMetadata,
 } from '../data/api.mocks';
-import { mockContentSearchConfig, mockGetBlockTypes, mockSearchResult } from '../../search-manager/data/api.mock';
-import { mockClipboardEmpty } from '../../generic/data/api.mock';
+import { mockContentSearchConfig, mockGetBlockTypes, mockSearchResult } from '@src/search-manager/data/api.mock';
+import { mockClipboardEmpty } from '@src/generic/data/api.mock';
 import { renderLibraryRoutes } from '../testUtils';
-import { ToastActionData } from '../../generic/toast-context';
+import { ToastActionData } from '@src/generic/toast-context';
 import mockResult from '../__mocks__/subsection-single.json';
-import { ContainerType } from '../../generic/key-utils';
+import { ContainerType } from '@src/generic/key-utils';
 
 const libraryTitle = mockContentLibrary.libraryData.title;
 
@@ -57,8 +59,8 @@ const searchFilterfn = (requestData: any) => {
 mockSearchResult(mockResult, searchFilterfn);
 
 const mockVerticalSortableListCollisionDetection = jest.fn();
-jest.mock('../../generic/DraggableList/verticalSortableList', () => ({
-  ...jest.requireActual('../../generic/DraggableList/verticalSortableList'),
+jest.mock('@src/generic/DraggableList/verticalSortableList', () => ({
+  ...jest.requireActual('@src/generic/DraggableList/verticalSortableList'),
   // Since jsdom (used by jest) does not support getBoundingClientRect function
   // which is required for drag-n-drop calculations, we mock closestCorners fn
   // from dnd-kit to return collided elements as per the test. This allows us to
@@ -113,6 +115,8 @@ describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
       renderLibrarySectionPage(cId, undefined, cType);
       const spinner = screen.getByRole('status');
       expect(spinner.textContent).toEqual('Loading...');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(spinner);
     });
 
     it(`shows an error component if no ${cType} returned`, async () => {
@@ -122,7 +126,23 @@ describe('<LibrarySectionPage / LibrarySubsectionPage />', () => {
         : mockGetContainerMetadata.subsectionIdError;
       renderLibrarySectionPage(cId, undefined, cType);
       const errorMessage = 'Not found';
-      expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage);
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(errorMessage);
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
+
+    it(`sets the ${cType} page title and renders the page, sidebar included, as its one main landmark`, async () => {
+      renderLibrarySectionPage(undefined, undefined, cType);
+      const infoButton = await screen.findByRole('button', { name: new RegExp(`${cType} Info`, 'i') });
+      await waitFor(() => {
+        const containerName = cType === ContainerType.Section ? 'Test section' : 'Test Subsection';
+        expect(Helmet.peek().title).toEqual(`${libraryTitle} | ${containerName} | ${getSiteConfig().siteName}`);
+      });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(infoButton);
+      expect(main).toContainElement(await screen.findByTestId('library-sidebar'));
     });
 
     it(`shows ${cType} data`, async () => {

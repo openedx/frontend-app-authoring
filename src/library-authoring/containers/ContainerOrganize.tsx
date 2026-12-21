@@ -12,7 +12,7 @@ import {
   ExpandMore,
   Tag,
 } from '@openedx/paragon/icons';
-import { ContentTagsDrawer, useContentTaxonomyTagsData } from '../../content-tags-drawer';
+import { ContentTagsDrawer, useContentTaxonomyTagsData } from '@src/content-tags-drawer';
 
 import { ManageCollections } from '../generic/manage-collections';
 import { useContainer, useUpdateContainerCollections } from '../data/apiHooks';

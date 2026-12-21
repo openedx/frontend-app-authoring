@@ -29,9 +29,21 @@ import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 
 import AlertMessage from '@src/generic/alert-message';
 import AlertProctoringError from '@src/generic/AlertProctoringError';
-import { getAuthoringConfig } from '@src/config';
-import { getAuthoringPath } from '@src/paths';
+import { getAuthoringPath, getUnitPagePath } from '@src/paths';
 import messages from './messages';
+
+/**
+ * Props for a `Hyperlink` to a deprecated block's parent. The backend gives the parent as a legacy Studio path,
+ * `/container/<usage key>`. That is the unit page, which lives in this app, so it becomes a router link. Any other URL
+ * is linked as given.
+ */
+const getDeprecatedBlockParentLinkProps = (courseId, parentUrl) => {
+  const unitPagePath = getUnitPagePath(courseId, parentUrl);
+  if (unitPagePath) {
+    return { as: Link, to: unitPagePath };
+  }
+  return { destination: parentUrl };
+};
 
 const PageAlerts = ({
   courseId,
@@ -42,13 +54,13 @@ const PageAlerts = ({
   deprecatedBlocksInfo,
   proctoringErrors,
   mfeProctoredExamSettingsUrl,
-  advanceSettingsUrl,
   savingStatus,
   errors,
   dismissError,
 }) => {
   const intl = useIntl();
-  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
+  const advancedSettingsPath = getAuthoringPath(`/course/${courseId}/settings/advanced`);
+  const filesPath = getAuthoringPath(`/course/${courseId}/assets/`);
   const discussionAlertDismissKey = `discussionAlertDismissed-${courseId}`;
   const [showConfigAlert, setShowConfigAlert] = useState(true);
   const [showDiscussionAlert, setShowDiscussionAlert] = useState(
@@ -61,13 +73,6 @@ const PageAlerts = ({
     ...getPagesAndResourcesPermissions(courseId),
     ...getAdvancedSettingsPermissions(courseId),
   });
-
-  const getAssetsUrl = () => {
-    if (getAuthoringConfig().ENABLE_ASSETS_PAGE) {
-      return getAuthoringPath(`/course/${courseId}/assets/`);
-    }
-    return `${getSiteConfig().cmsBaseUrl}/assets/${courseId}`;
-  };
 
   const configurationErrors = () => {
     if (!notificationDismissUrl) {
@@ -152,9 +157,7 @@ const PageAlerts = ({
               <ul>
                 {blocks.map(([parentUrl, name]) => (
                   <li key={parentUrl}>
-                    <Hyperlink
-                      destination={parentUrl}
-                    >
+                    <Hyperlink {...getDeprecatedBlockParentLinkProps(courseId, parentUrl)}>
                       {name || intl.formatMessage(messages.deprecatedComponentName)}
                     </Hyperlink>
                   </li>
@@ -171,7 +174,8 @@ const PageAlerts = ({
                     platformName: getSiteConfig().siteName,
                     hyperlink: (
                       <Hyperlink
-                        destination={`${studioBaseUrl}${deprecatedBlocksInfo.advanceSettingsUrl}`}
+                        as={Link}
+                        to={advancedSettingsPath}
                         target="_blank"
                         showLaunchIcon={false}
                       >
@@ -239,7 +243,8 @@ const PageAlerts = ({
                   values={{
                     hyperlink: (
                       <Hyperlink
-                        destination={`${studioBaseUrl}${advanceSettingsUrl}`}
+                        as={Link}
+                        to={advancedSettingsPath}
                         target="_blank"
                         showLaunchIcon={false}
                       >
@@ -280,7 +285,7 @@ const PageAlerts = ({
             <Button
               key="view-files"
               as={Link}
-              to={getAssetsUrl()}
+              to={filesPath}
             >
               {intl.formatMessage(messages.newFileAlertAction)}
             </Button>,
@@ -346,7 +351,7 @@ const PageAlerts = ({
             <Button
               key="view-files"
               as={Link}
-              to={getAssetsUrl()}
+              to={filesPath}
             >
               {intl.formatMessage(messages.newFileAlertAction)}
             </Button>,
@@ -481,7 +486,6 @@ PageAlerts.defaultProps = {
   deprecatedBlocksInfo: {},
   proctoringErrors: [],
   mfeProctoredExamSettingsUrl: '',
-  advanceSettingsUrl: '',
   savingStatus: '',
   errors: {},
   dismissError: () => {},
@@ -512,7 +516,6 @@ PageAlerts.propTypes = {
     value: PropTypes.string,
   })),
   mfeProctoredExamSettingsUrl: PropTypes.string,
-  advanceSettingsUrl: PropTypes.string,
   savingStatus: PropTypes.string,
   dismissError: PropTypes.func,
   errors: PropTypes.shape({

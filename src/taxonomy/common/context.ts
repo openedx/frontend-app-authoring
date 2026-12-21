@@ -1,5 +1,5 @@
 import React from 'react';
-import type { AlertErrorProps } from '../../generic/alert-error';
+import type { AlertErrorProps } from '@src/generic/alert-error';
 
 // TODO: We shoud change the `toastMessage` and the `setToastMessage` to use the ToastContext
 export interface TaxonomyContextData {

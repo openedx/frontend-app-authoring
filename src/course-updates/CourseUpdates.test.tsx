@@ -1,4 +1,8 @@
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
+
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { getCourseDetailsUrl } from '@src/data/api';
 import {
   initializeMocks,
   render,
@@ -65,7 +69,7 @@ jest.mock('@tinymce/tinymce-react', () => {
   };
 });
 
-jest.mock('../editors/sharedComponents/TinyMceWidget', () => {
+jest.mock('@src/editors/sharedComponents/TinyMceWidget', () => {
   const { useEffect } = require('react');
   const MockTinyMceWidget = ({ onChange, textValue }: {
     onChange: (value: string, editor: object) => void;
@@ -127,6 +131,23 @@ describe('<CourseUpdates />', () => {
       expect(screen.getByRole('button', { name: messages.newUpdateButton.defaultMessage })).toBeInTheDocument();
       expect(await screen.findAllByTestId('course-update')).toHaveLength(3);
       expect(screen.getByTestId('course-handouts')).toBeInTheDocument();
+    });
+
+    it('sets the page title and renders the whole page as its one main landmark', async () => {
+      axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, { name: 'Demonstration Course' });
+      render(<RootWrapper />);
+
+      expect(await screen.findAllByTestId('course-update')).toHaveLength(3);
+      await waitFor(() => {
+        expect(Helmet.peek().title).toEqual(
+          `${messages.headingTitle.defaultMessage} | Demonstration Course | ${getSiteConfig().siteName}`,
+        );
+      });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(screen.getByText(messages.headingTitle.defaultMessage));
+      expect(main).toContainElement(screen.getByTestId('course-handouts'));
+      screen.getAllByTestId('course-update').forEach((update) => expect(main).toContainElement(update));
     });
 
     it('should create course update', async () => {
@@ -285,6 +306,8 @@ describe('<CourseUpdates />', () => {
       render(<RootWrapper />);
 
       expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(screen.getByRole('alert'));
     });
   });
 
@@ -573,6 +596,8 @@ describe('<CourseUpdates />', () => {
         render(<RootWrapper />);
 
         expect(screen.getByRole('status')).toBeInTheDocument();
+        expect(screen.getAllByRole('main')).toHaveLength(1);
+        expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
         expect(screen.queryByText(messages.headingTitle.defaultMessage)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: messages.newUpdateButton.defaultMessage })).not.toBeInTheDocument();
       });
@@ -601,6 +626,8 @@ describe('<CourseUpdates />', () => {
         render(<RootWrapper />);
 
         expect(await screen.findByText(/You are not authorized to view this page/)).toBeInTheDocument();
+        expect(screen.getAllByRole('main')).toHaveLength(1);
+        expect(screen.getByRole('main')).toContainElement(screen.getByTestId('permissionDeniedAlert'));
         expect(screen.queryByText(messages.headingTitle.defaultMessage)).not.toBeInTheDocument();
         expect(screen.queryByText(messages.headingSubtitle.defaultMessage)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {

@@ -8,7 +8,7 @@ import { Formik } from 'formik';
 import * as Yup from 'yup';
 
 import messages from './messages';
-import FormikControl from '../../generic/FormikControl';
+import FormikControl from '@src/generic/FormikControl';
 import { EXAMPLE_USER_EMAIL } from './constants';
 
 const AddLibraryTeamMember = ({ onSubmit, onCancel }: {

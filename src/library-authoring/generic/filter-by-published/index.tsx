@@ -1,6 +1,6 @@
 import React from 'react';
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
-import { FilterByPublished, PublishStatus } from '../../../search-manager';
+import { FilterByPublished, PublishStatus } from '@src/search-manager';
 
 /**
  * When browsing library content for insertion into a course, we only show published

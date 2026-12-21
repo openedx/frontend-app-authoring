@@ -10,7 +10,7 @@ import {
 } from '@openedx/paragon/icons';
 
 import CertificateSection from '../certificate-section/CertificateSection';
-import ModalNotification from '../../generic/modal-notification';
+import ModalNotification from '@src/generic/modal-notification';
 import commonMessages from '../messages';
 import messages from './messages';
 import useCertificateDetails from './hooks/useCertificateDetails';

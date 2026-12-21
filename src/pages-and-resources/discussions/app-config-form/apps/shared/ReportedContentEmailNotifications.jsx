@@ -1,7 +1,7 @@
 import React from 'react';
 import { useFormikContext } from 'formik';
 import { useIntl } from '@openedx/frontend-base';
-import FormSwitchGroup from '../../../../../generic/FormSwitchGroup';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
 import AppConfigFormDivider from './AppConfigFormDivider';
 import messages from '../../messages';
 

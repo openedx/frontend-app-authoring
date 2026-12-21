@@ -6,11 +6,11 @@ import { Icon, IconButton } from '@openedx/paragon';
 import { ArrowForward, Settings } from '@openedx/paragon/icons';
 import { useNavigate, Link } from 'react-router-dom';
 
-import { useCourseUserPermissions } from '../../authz/hooks';
-import { getAdvancedSettingsPermissions } from '../../authz/permissionHelpers';
+import { useCourseUserPermissions } from '@src/authz/hooks';
+import { getAdvancedSettingsPermissions } from '@src/authz/permissionHelpers';
 import { getAuthoringPath } from '@src/paths';
-import messages from '../messages';
-import { PagesAndResourcesContext } from '../PagesAndResourcesProvider';
+import messages from '@src/pages-and-resources/messages';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 const PageSettingButton = ({
   id,

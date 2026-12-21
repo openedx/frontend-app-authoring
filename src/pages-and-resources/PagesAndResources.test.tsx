@@ -15,15 +15,16 @@ import {
   renderRoutes,
   userEvent,
   addSlotOperations,
+  addTestApp,
+  defaultUser,
 } from '@src/testUtils';
 
-import { getSiteConfig, mergeAppConfig, WidgetOperationTypes } from '@openedx/frontend-base';
+import { getSiteConfig, mergeSiteConfig, WidgetOperationTypes } from '@openedx/frontend-base';
 
-import { appId } from '@src/constants';
+import { learningCourseRole } from '@src/constants';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { additionalCoursePluginSlotId } from '@src/slots/AdditionalCoursePluginSlot';
-import { additionalCourseContentPluginSlotId } from '@src/slots/AdditionalCourseContentPluginSlot';
 import { getCourseAdvancedSettingsApiUrl, getCourseAppsApiUrl, getCourseDetailsUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { useCourseUserPermissions } from '@src/authz/hooks';
@@ -65,10 +66,7 @@ describe('PagesAndResources', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    addSlotOperations([
-      mockPlugin(additionalCoursePluginSlotId, 'additional_course_plugin'),
-      mockPlugin(additionalCourseContentPluginSlotId, 'additional_course_content_plugin'),
-    ]);
+    addSlotOperations([mockPlugin(additionalCoursePluginSlotId, 'additional_course_plugin')]);
 
     // Set up waffle flags to disable authz by default
     mockWaffleFlags({ enableAuthzCourseAuthoring: false });
@@ -98,25 +96,45 @@ describe('PagesAndResources', () => {
   };
 
   it('sets the page title through Helmet', async () => {
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demo course' });
+
     renderComponent();
 
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${messages.heading.defaultMessage} | ${getSiteConfig().siteName}`);
+      expect(Helmet.peek().title).toEqual(
+        `${messages.heading.defaultMessage} | Demo course | ${getSiteConfig().siteName}`,
+      );
     });
   });
 
-  it('links to the course in Learning', async () => {
-    // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
-    mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+  it('has one main landmark', async () => {
     renderComponent();
 
-    expect(await screen.findByRole('link', { name: messages.viewLiveButton.defaultMessage })).toHaveAttribute(
-      'href',
-      `http://localhost:2000/course/${courseId}`,
-    );
+    const heading = await screen.findByRole('heading', { name: messages.heading.defaultMessage });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(heading);
   });
 
-  it('has no "View live" button when it does not know where Learning is', async () => {
+  it('links to the course in Learning, when Learning is an app of the site', async () => {
+    addTestApp({ routes: [{ path: '/learning/course/:courseId', handle: { roles: [learningCourseRole] } }] });
+    renderComponent();
+
+    const viewLive = await screen.findByRole('link', { name: messages.viewLiveButton.defaultMessage });
+    expect(viewLive).toHaveAttribute('href', `/learning/course/${courseId}`);
+    expect(viewLive).toHaveAttribute('target', '_blank');
+  });
+
+  it('has no "View live" button when Learning is not an app of the site', async () => {
+    renderComponent();
+
+    expect(await screen.findByRole('heading', { name: messages.heading.defaultMessage })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: messages.viewLiveButton.defaultMessage })).not.toBeInTheDocument();
+  });
+
+  it('has no "View live" button when Learning is only an external route, which would not know the course', async () => {
+    mergeSiteConfig({ externalRoutes: [{ role: learningCourseRole, url: 'http://learning.example.com/' }] });
     renderComponent();
 
     expect(await screen.findByRole('heading', { name: messages.heading.defaultMessage })).toBeInTheDocument();
@@ -128,7 +146,6 @@ describe('PagesAndResources', () => {
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Content permissions' })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByTestId('additional_course_plugin')).toBeInTheDocument());
-    await waitFor(() => expect(screen.queryByTestId('additional_course_content_plugin')).not.toBeInTheDocument());
   });
 
   it('show content permissions section if Learning Assistant app is enabled', async () => {
@@ -150,8 +167,8 @@ describe('PagesAndResources', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Content permissions' })).toBeInTheDocument());
     await waitFor(() => expect(screen.getByText('Learning Assistant')).toBeInTheDocument());
-    await waitFor(() => expect(screen.queryByTestId('additional_course_plugin')).toBeInTheDocument());
-    await waitFor(() => expect(screen.queryByTestId('additional_course_content_plugin')).toBeInTheDocument());
+    // The only slot for extra cards is at the end of the main grid, not in this section.
+    expect(screen.getAllByTestId('additional_course_plugin')).toHaveLength(1);
   });
 
   it('show content permissions section if Xpert learning summaries app is enabled', async () => {
@@ -175,8 +192,8 @@ describe('PagesAndResources', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Content permissions' })).toBeInTheDocument());
     await waitFor(() => expect(screen.getByText('Xpert unit summaries')).toBeInTheDocument());
-    await waitFor(() => expect(screen.queryByTestId('additional_course_plugin')).toBeInTheDocument());
-    await waitFor(() => expect(screen.queryByTestId('additional_course_content_plugin')).toBeInTheDocument());
+    // The only slot for extra cards is at the end of the main grid, not in this section.
+    expect(screen.getAllByTestId('additional_course_plugin')).toHaveLength(1);
   });
 
   describe('permission integration', () => {

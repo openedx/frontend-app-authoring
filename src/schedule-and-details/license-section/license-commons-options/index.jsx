@@ -9,7 +9,7 @@ import {
   CheckboxControl,
 } from '@openedx/paragon';
 
-import { LICENSE_COMMONS_OPTIONS } from '../constants';
+import { LICENSE_COMMONS_OPTIONS } from '@src/schedule-and-details/license-section/constants';
 import messages from './messages';
 
 const LicenseCommonsOptions = ({ licenseDetails, isEditable = true, onToggleCheckbox }) => {

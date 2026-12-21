@@ -1,4 +1,4 @@
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Breadcrumb,
   Button,
@@ -50,9 +50,10 @@ const Textbooks = () => {
     handleTextbookDeleteSubmit,
   } = useTextbooksFeatures();
 
+  // The page has one `<main>` in every state.
   if (isLoadingFailed) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
@@ -60,9 +61,11 @@ const Textbooks = () => {
 
   if (isLoading || isLoadingUserPermissions) {
     return (
-      <Row className="m-0 mt-4 justify-content-center">
-        <LoadingSpinner />
-      </Row>
+      <main>
+        <Row className="m-0 mt-4 justify-content-center">
+          <LoadingSpinner />
+        </Row>
+      </main>
     );
   }
 
@@ -70,10 +73,14 @@ const Textbooks = () => {
     <>
       <Helmet>
         <title>
-          {`${courseDetails?.name} | ${intl.formatMessage(messages.headingTitle)}`}
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
         </title>
       </Helmet>
-      <Container size="xl" className="px-4">
+      <Container as="main" size="xl" className="px-4">
         <section className="mb-4 mt-5">
           <SubHeader
             title={intl.formatMessage(messages.headingTitle)}

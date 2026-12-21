@@ -4,11 +4,14 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useNavigate } from 'react-router-dom';
 
-import { REGEX_RULES } from '../../constants';
+import { REGEX_RULES } from '@src/constants';
 import { getAuthoringPath } from '@src/paths';
-import { MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '../../data/constants';
-import { useStudioHomeData } from '../../studio-home/data/apiHooks';
-import { useCreateOrRerunCourse as useCreateOrRerunCourseMutation, useOrganizationListData } from '../data/apiHooks';
+import { MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '@src/data/constants';
+import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
+import {
+  useCreateOrRerunCourse as useCreateOrRerunCourseMutation,
+  useOrganizationListData,
+} from '@src/generic/data/apiHooks';
 import messages from './messages';
 
 const useCreateOrRerunCourse = (initialValues) => {

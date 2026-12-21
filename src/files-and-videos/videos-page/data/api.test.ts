@@ -1,6 +1,12 @@
 import 'file-saver';
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp, getAuthenticatedHttpClient, getHttpClient } from '@openedx/frontend-base';
+import {
+  initializeMockApp,
+  getAuthenticatedHttpClient,
+  getHttpClient,
+  getSiteConfig,
+  mergeSiteConfig,
+} from '@openedx/frontend-base';
 
 import { makeTestUser } from '@src/testUtils';
 
@@ -9,6 +15,7 @@ import {
   getVideosUrl,
   getVideoUsagePaths,
   getCourseVideosApiUrl,
+  getApiBaseUrl,
   uploadVideo,
   sendVideoUploadStatus,
 } from './api';
@@ -23,6 +30,27 @@ describe('api.js', () => {
     initializeMockApp({ authenticatedUser: makeTestUser({ administrator: true }) });
     axiosMock = new MockAdapter(getAuthenticatedHttpClient());
     axiosUnauthenticatedMock = new MockAdapter(getHttpClient());
+  });
+
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+    const courseId = 'course-v1:a+b+c';
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(getApiBaseUrl()).toBe(expected);
+      expect(getVideosUrl(courseId)).toBe(`${expected}/api/contentstore/v1/videos/${courseId}`);
+      expect(getCourseVideosApiUrl(courseId)).toBe(`${expected}/videos/${courseId}`);
+    });
   });
   describe('getDownload', () => {
     describe('selectedRows length is undefined or less than zero', () => {

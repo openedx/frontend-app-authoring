@@ -1,10 +1,13 @@
 import fetchMock from 'fetch-mock-jest';
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter/types';
 import { QueryClient } from '@tanstack/react-query';
 import {
   act,
+  defaultUser,
   initializeMocks,
   render,
   screen,
@@ -18,7 +21,9 @@ import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { validateUserPermissions } from '@src/authz/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { authoringKey } from '@src/queryClient';
+import { getCourseDetailsUrl } from '@src/data/api';
 import { CourseLibraries } from './CourseLibraries';
+import messages from './messages';
 import {
   mockGetEntityLinks,
   mockGetEntityLinksSummaryByDownstreamContext,
@@ -38,12 +43,13 @@ let axiosMock: MockAdapter;
 let mockShowToast: (message: string, action?: ToastActionData) => void;
 let queryClient: QueryClient;
 let validateUserPermissionsMock: jest.SpiedFunction<typeof validateUserPermissions>;
+let mockLibrariesV2Enabled = true;
 
-jest.mock('../studio-home/hooks', () => ({
+jest.mock('@src/studio-home/hooks', () => ({
   useStudioHome: () => ({
     isLoadingPage: false,
     isFailedLoadingPage: false,
-    librariesV2Enabled: true,
+    librariesV2Enabled: mockLibrariesV2Enabled,
   }),
 }));
 
@@ -65,9 +71,14 @@ const mockPermissions = (overrides = {}) =>
     ...overrides,
   });
 
+beforeEach(() => {
+  mockLibrariesV2Enabled = true;
+});
+
 describe('<CourseLibraries />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
+    axiosMock = mocks.axiosMock;
     validateUserPermissionsMock = mocks.validateUserPermissionsMock;
     fetchMock.mockReset();
     mockFetchIndexDocuments.applyMock();
@@ -91,6 +102,53 @@ describe('<CourseLibraries />', () => {
     await renderCourseLibrariesPage(mockGetEntityLinksSummaryByDownstreamContext.courseKeyLoading);
     const spinner = await screen.findByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
+  });
+
+  it('sets the page title', async () => {
+    const courseId = mockGetEntityLinks.courseKey;
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demo course' });
+    await renderCourseLibrariesPage(courseId);
+
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(
+        `${messages.headingTitle.defaultMessage} | Demo course | ${getSiteConfig().siteName}`,
+      );
+    });
+  });
+
+  describe('has one main landmark', () => {
+    it('when loaded', async () => {
+      await renderCourseLibrariesPage();
+      const tabs = await screen.findByRole('tablist');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(tabs);
+    });
+
+    it('while permissions are loading', async () => {
+      validateUserPermissionsMock.mockReturnValue(new Promise(() => {}));
+      await renderCourseLibrariesPage();
+      const spinner = await screen.findByRole('status');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(spinner);
+    });
+
+    it('when the user may not view library updates', async () => {
+      mockPermissions({ canViewLibraryUpdates: false });
+      await renderCourseLibrariesPage();
+      const alert = await screen.findByTestId('permissionDeniedAlert');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
+
+    it('when libraries v2 are disabled', async () => {
+      mockLibrariesV2Enabled = false;
+      await renderCourseLibrariesPage();
+      const alert = await screen.findByText(messages.librariesV2DisabledError.defaultMessage);
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
   });
 
   it('shows empty state when no links are present', async () => {
@@ -328,6 +386,30 @@ describe('<CourseLibraries ReviewTab />', () => {
     await renderCourseLibrariesReviewPage(mockGetEntityLinksSummaryByDownstreamContext.courseKeyUpToDate);
     const emptyMsg = await screen.findByText('All components are up to date');
     expect(emptyMsg).toBeInTheDocument();
+  });
+
+  it('links each item to where the course uses it, in a new tab under the router basename', async () => {
+    const courseId = mockGetEntityLinks.courseKey;
+    render(
+      <CourseAuthoringProvider courseId={courseId}>
+        <CourseLibraries />
+      </CourseAuthoringProvider>,
+      { routerProps: { basename: '/site', initialEntries: ['/site'] } },
+    );
+
+    // A section links to itself in the outline.
+    const sectionLink = await screen.findByRole('link', { name: /View Section in Course/ });
+    const sectionKey = 'block-v1:OpenEdx+DemoX+CourseX+type@chapter+block@20f2c12b8b7e4b4cab7a900576c78cv5';
+    expect(sectionLink).toHaveAttribute('href', `/site/course/${courseId}?show=${encodeURIComponent(sectionKey)}`);
+    expect(sectionLink).toHaveAttribute('target', '_blank');
+
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    // A component links to the unit page of the unit it is in.
+    const unitKey = 'block-v1:OpenEdx+DemoX+CourseX+type@vertical+block@43eb5cbc0ea2491aa93f968f5e705ebd';
+    expect(hrefs).toContain(`/site/course/${courseId}/container/${unitKey}`);
+    // A unit links to the subsection it is in, in the outline.
+    const subsectionKey = 'block-v1:OpenEdx+DemoX+CourseX+type@sequential+block@46032ed27e6c47e887782fed91703240';
+    expect(hrefs).toContain(`/site/course/${courseId}?show=${encodeURIComponent(subsectionKey)}`);
   });
 
   it('shows all readyToSync links', async () => {

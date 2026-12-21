@@ -9,11 +9,11 @@ import {
 import { useParams } from 'react-router-dom';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
 import { CONTENT_LIBRARY_PERMISSIONS } from '@src/authz/constants';
-import { ContainerType } from '../../../generic/key-utils';
+import { ContainerType } from '@src/generic/key-utils';
 
-import type { ComponentPicker } from '../../component-picker';
-import type { ContentLibrary, BlockTypeMetadata } from '../../data/api';
-import { useContentLibrary } from '../../data/apiHooks';
+import type { ComponentPicker } from '@src/library-authoring/component-picker';
+import type { ContentLibrary, BlockTypeMetadata } from '@src/library-authoring/data/api';
+import { useContentLibrary } from '@src/library-authoring/data/apiHooks';
 import { useComponentPickerContext } from './ComponentPickerContext';
 
 export interface ComponentEditorInfo {

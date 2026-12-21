@@ -1,5 +1,5 @@
 import { useIntl } from '@openedx/frontend-base';
-import BaseCard from '../components/BaseCard';
+import BaseCard from '@src/library-authoring/components/BaseCard';
 import messages from './messages';
 
 interface PlaceHolderCardProps {

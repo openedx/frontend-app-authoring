@@ -10,9 +10,9 @@ import {
   waitFor,
   within,
   fireEvent,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { LibraryProvider } from '../common/context/LibraryContext';
-import { type CollectionHit } from '../../search-manager';
+import { type CollectionHit } from '@src/search-manager';
 import CollectionCard from './CollectionCard';
 import messages from './messages';
 import { getLibraryCollectionApiUrl, getLibraryCollectionRestoreApiUrl } from '../data/api';

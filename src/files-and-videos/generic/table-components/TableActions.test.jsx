@@ -2,9 +2,9 @@ import React from 'react';
 import { screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DataTableContext } from '@openedx/paragon';
-import { initializeMocks, render } from '../../../testUtils';
+import { initializeMocks, render } from '@src/testUtils';
 import TableActions from './TableActions';
-import messages from '../messages';
+import messages from '@src/files-and-videos/generic/messages';
 
 const defaultProps = {
   selectedFlatRows: [],

@@ -6,8 +6,8 @@ import TagsSidebarHeader from './TagsSidebarHeader';
 
 const mockGetTagsCount = jest.fn();
 
-jest.mock('../../generic/data/api', () => ({
-  ...jest.requireActual('../../generic/data/api'),
+jest.mock('@src/generic/data/api', () => ({
+  ...jest.requireActual('@src/generic/data/api'),
   getTagsCount: () => mockGetTagsCount(),
 }));
 

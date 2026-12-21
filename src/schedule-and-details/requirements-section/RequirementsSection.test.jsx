@@ -4,9 +4,10 @@ import {
   fireEvent,
   act,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { IntlProvider } from '@openedx/frontend-base';
 
-import { courseDetailsMock, courseSettingsMock } from '../__mocks__';
+import { courseDetailsMock, courseSettingsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import entranceExamMessages from './entrance-exam/messages';
 import RequirementsSection from '.';
@@ -23,7 +24,9 @@ jest.mock('react-router-dom', () => ({
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <RequirementsSection {...props} />
+    <MemoryRouter>
+      <RequirementsSection {...props} />
+    </MemoryRouter>
   </IntlProvider>
 );
 const {

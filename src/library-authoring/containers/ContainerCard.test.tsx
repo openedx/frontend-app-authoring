@@ -12,7 +12,7 @@ import {
 import { PublishedFilterContextProvider } from '@src/library-authoring/common/context/PublishedFilterContext';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { mockContentLibrary, mockGetContainerMetadata } from '../data/api.mocks';
-import { type ContainerHit, PublishStatus } from '../../search-manager';
+import { type ContainerHit, PublishStatus } from '@src/search-manager';
 import ContainerCard from './ContainerCard';
 import {
   getLibraryContainerApiUrl,
@@ -20,7 +20,7 @@ import {
   getLibraryContainerChildrenApiUrl,
   getLibraryContainerCopyApiUrl,
 } from '../data/api';
-import { ContainerType } from '../../generic/key-utils';
+import { ContainerType } from '@src/generic/key-utils';
 
 let axiosMock: MockAdapter;
 let mockShowToast;

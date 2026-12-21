@@ -1,4 +1,6 @@
-import { getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
+
+import { getCmsBaseUrl } from '@src/urls';
 
 export interface CourseUpdate {
   id: number;
@@ -13,14 +15,13 @@ export interface CourseHandouts {
 
 export type CourseUpdateInput = Omit<CourseUpdate, 'id'> & { id?: number; };
 
-const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
-export const getCourseUpdatesApiUrl = (courseId: string) => `${getApiBaseUrl()}/course_info_update/${courseId}/`;
+export const getCourseUpdatesApiUrl = (courseId: string) => `${getCmsBaseUrl()}/course_info_update/${courseId}/`;
 export const updateCourseUpdatesApiUrl = (courseId: string, updateId: number) =>
   `${getCourseUpdatesApiUrl(courseId)}${updateId}`;
 export const getCourseHandoutApiUrl = (courseId: string) => {
   // Handouts are served by the block-v1 XBlock endpoint, so transform the course-v1 ID.
   const formattedCourseId = courseId.split('course-v1:')[1];
-  return `${getApiBaseUrl()}/xblock/block-v1:${formattedCourseId}+type@course_info+block@handouts`;
+  return `${getCmsBaseUrl()}/xblock/block-v1:${formattedCourseId}+type@course_info+block@handouts`;
 };
 
 export async function getCourseUpdates(courseId: string): Promise<CourseUpdate[]> {

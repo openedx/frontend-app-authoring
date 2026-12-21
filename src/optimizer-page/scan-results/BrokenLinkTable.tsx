@@ -22,7 +22,7 @@ import {
   BROKEN,
   LOCKED,
   MANUAL,
-} from '../../constants';
+} from '@src/constants';
 import { buildBlockContainerUrl } from '../utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { getAuthoringPath } from '@src/paths';

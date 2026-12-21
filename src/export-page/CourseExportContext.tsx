@@ -7,10 +7,10 @@ import {
 } from 'react';
 import moment from 'moment';
 import Cookies from 'universal-cookie';
-import { useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-
+import { getCmsUrl } from '@src/urls';
 import { useExportStatus, useInvalidateExportStatus, useStartCourseExporting } from './data/apiHooks';
 import { EXPORT_STAGES, LAST_EXPORT_COOKIE_NAME } from './data/constants';
 import messages from './messages';
@@ -45,6 +45,9 @@ export const CourseExportProvider = ({ children }: CourseExportProviderProps) =>
   const intl = useIntl();
   const { courseId } = useCourseAuthoringContext();
   const cookies = new Cookies();
+  // The cookie is scoped to the browser path this page opened at (including the site's basename), where it is read
+  // back. Capture the path now, because Studio may accept the export after the user has moved to another page.
+  const [cookiePath] = useState(() => window.location.pathname);
 
   const [isStopFetching, setStopFetching] = useState(false);
   const [exportTriggered, setExportTriggered] = useState(false);
@@ -81,13 +84,8 @@ export const CourseExportProvider = ({ children }: CourseExportProviderProps) =>
     errorUnitUrl = exportStatus.exportError.editUnitUrl;
   }
 
-  let downloadPath;
-  if (exportStatus?.exportOutput) {
-    downloadPath = exportStatus.exportOutput;
-    if (downloadPath.startsWith('/')) {
-      downloadPath = `${getSiteConfig().cmsBaseUrl}${downloadPath}`;
-    }
-  }
+  // The download is a URL on the CMS, outside the site.
+  const downloadPath = exportStatus?.exportOutput ? getCmsUrl(exportStatus.exportOutput) : undefined;
 
   // On mount, restore export state from the cookie set by a previous session,
   // so the stepper remains visible if the user navigates away and comes back.
@@ -113,7 +111,7 @@ export const CourseExportProvider = ({ children }: CourseExportProviderProps) =>
     setExportTriggered(true);
     await exportMutation.mutateAsync();
     const momentDate = moment().valueOf();
-    setExportCookie(momentDate);
+    setExportCookie(momentDate, cookiePath);
     setSuccessDate(momentDate);
   };
 

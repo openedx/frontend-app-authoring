@@ -1,9 +1,10 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { IntlProvider } from '@openedx/frontend-base';
+import { IntlProvider, mergeAppConfig } from '@openedx/frontend-base';
 
 import messages from './messages';
 import { getAuthoringConfig } from '@src/config';
+import { appId } from '@src/constants';
 import CoursePromotionCard from './CoursePromotionCard';
 
 describe('<CoursePromotionCard />', () => {
@@ -40,6 +41,17 @@ describe('<CoursePromotionCard />', () => {
     });
     expect(decodeURIComponent(inviteLink.href)).toEqual(
       `mailto:${getAuthoringConfig().INVITE_STUDENTS_EMAIL_TO}?body=The course ${props.courseDisplayName}, provided by ${props.platformName}, is open for enrollment. Please navigate to this course at ${props.lmsLinkForAboutPage} to enroll.&subject=Enroll in ${props.courseDisplayName}.`,
+    );
+  });
+
+  it('leaves the recipient out of the invite mailto link when INVITE_STUDENTS_EMAIL_TO is not set', () => {
+    mergeAppConfig(appId, { INVITE_STUDENTS_EMAIL_TO: null });
+    const { getByRole } = render(<RootWrapper {...props} />);
+    const inviteLink = getByRole('link', {
+      name: messages.basicPromotionButton.defaultMessage,
+    });
+    expect(decodeURIComponent(inviteLink.href)).toEqual(
+      `mailto:?body=The course ${props.courseDisplayName}, provided by ${props.platformName}, is open for enrollment. Please navigate to this course at ${props.lmsLinkForAboutPage} to enroll.&subject=Enroll in ${props.courseDisplayName}.`,
     );
   });
 

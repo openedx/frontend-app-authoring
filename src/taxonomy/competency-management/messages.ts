@@ -1,10 +1,10 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
-  headerTitle: {
-    id: 'course-authoring.competency-management.header.title',
-    defaultMessage: 'Competencies',
-    description: 'Document title suffix for the Competency Management page.',
+  pageTitle: {
+    id: 'course-authoring.competency-management.page.title',
+    defaultMessage: '{taxonomyName} | Competencies | {siteName}',
+    description: 'Document title of the competency management page: the taxonomy name, the page name and the site name.',
   },
   expandAll: {
     id: 'course-authoring.competency-management.expand-all',

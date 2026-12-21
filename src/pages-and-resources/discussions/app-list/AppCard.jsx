@@ -9,7 +9,7 @@ import {
 } from '@openedx/paragon';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useContext } from 'react';
-import { PagesAndResourcesContext } from '../../PagesAndResourcesProvider';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 import messages from './messages';
 import appMessages from '../app-config-form/messages';
 import FeaturesList from './FeaturesList';

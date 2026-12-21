@@ -1,10 +1,10 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { getCmsBaseUrl } from '@src/urls';
 import { convertObjectToSnakeCase } from '@src/utils';
 
-const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
 export const getCourseDetailsApiUrl = (courseId) =>
-  `${getApiBaseUrl()}/api/contentstore/v3/course_details/${courseId}/`;
-export const getUploadAssetsUrl = (courseId) => `${getApiBaseUrl()}/assets/${courseId}/`;
+  `${getCmsBaseUrl()}/api/contentstore/v3/course_details/${courseId}/`;
+export const getUploadAssetsUrl = (courseId) => `${getCmsBaseUrl()}/assets/${courseId}/`;
 
 // TODO: This interface has only basic data, all the rest needs to be added.
 export interface CourseDetails {

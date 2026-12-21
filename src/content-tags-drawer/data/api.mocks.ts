@@ -1,5 +1,5 @@
 import * as api from './api';
-import * as taxonomyApi from '../../taxonomy/data/api';
+import * as taxonomyApi from '@src/taxonomy/data/api';
 import { languageExportId } from '../utils';
 
 /**

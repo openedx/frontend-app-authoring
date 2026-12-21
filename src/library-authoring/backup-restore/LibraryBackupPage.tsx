@@ -39,6 +39,7 @@ export const LibraryBackupPage = () => {
     }
   }, []);
 
+  // The backend gives the archive's full URL (on the CMS or on its file storage), so the download leaves the site.
   const handleDownload = useCallback((url: string) => {
     try {
       // Create a temporary anchor element for better download handling
@@ -108,7 +109,11 @@ export const LibraryBackupPage = () => {
   const mutationError = mutation.error as Error | null;
 
   if (!libraryData) {
-    return <NotFoundAlert />;
+    return (
+      <main>
+        <NotFoundAlert />
+      </main>
+    );
   }
 
   const getButtonText = () => {
@@ -134,10 +139,15 @@ export const LibraryBackupPage = () => {
   };
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
+          <title>
+            {intl.formatMessage(messages.documentTitle, {
+              libraryTitle: libraryData.title,
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
         </Helmet>
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
@@ -193,6 +203,6 @@ export const LibraryBackupPage = () => {
           </Container>
         </Container>
       </div>
-    </div>
+    </main>
   );
 };

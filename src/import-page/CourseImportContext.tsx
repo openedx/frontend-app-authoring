@@ -57,6 +57,9 @@ export const CourseImportProvider = ({ children }: CourseImportProviderProps) =>
   const importMutation = useStartCourseImporting(courseId);
   const [progress, updateProgress] = useState<number>(0);
   const [successDate, setSuccessDate] = useState<number>();
+  // The cookie is scoped to the browser path this page opened at (including the site's basename), where it is read
+  // back. Capture the path now, because an upload can finish after the user has moved to another page.
+  const [cookiePath] = useState(() => window.location.pathname);
 
   const cookies = new Cookies();
 
@@ -93,7 +96,7 @@ export const CourseImportProvider = ({ children }: CourseImportProviderProps) =>
       updateProgress,
     }).then(() => {
       const momentData = moment().valueOf();
-      setImportCookie(momentData, file.name);
+      setImportCookie(momentData, file.name, cookiePath);
       setSuccessDate(momentData);
     }).catch((error) => {
       handleError(error);

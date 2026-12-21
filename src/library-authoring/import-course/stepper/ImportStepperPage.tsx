@@ -98,14 +98,23 @@ export const ImportStepperPage = () => {
   };
 
   if (!libraryData) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   return (
-    <div className="import-course-stepper d-flex">
+    <main className="import-course-stepper d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {getSiteConfig().siteName}</title>
+          <title>
+            {intl.formatMessage(messages.documentTitle, {
+              libraryTitle: libraryData.title,
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
         </Helmet>
         <Container className="mt-4">
           <div className="px-4 bg-light-200 border-bottom">
@@ -195,6 +204,6 @@ export const ImportStepperPage = () => {
           </Layout>
         </Container>
       </div>
-    </div>
+    </main>
   );
 };

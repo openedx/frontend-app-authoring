@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 import { useFormikContext } from 'formik';
-import FormSwitchGroup from '../../../../../generic/FormSwitchGroup';
+import ConfirmationPopup from '@src/generic/ConfirmationPopup';
+import FormSwitchGroup from '@src/generic/FormSwitchGroup';
 import messages from '../../messages';
 import AppConfigFormDivider from './AppConfigFormDivider';
-import ConfirmationPopup from '../../../../../generic/ConfirmationPopup';
 
 const InContextDiscussionFields = ({
   onBlur,

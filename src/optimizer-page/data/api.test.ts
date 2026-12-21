@@ -1,3 +1,5 @@
+import { mergeSiteConfig } from '@openedx/frontend-base';
+
 import { mockApiResponse } from '../mocks/mockApiResponse';
 import { initializeMocks } from '@src/testUtils';
 import * as api from './api';
@@ -274,5 +276,25 @@ describe('Course Optimizer API', () => {
         /\/api\/contentstore\/v0\/rerun_link_update_status\/test-course-123$/,
       );
     });
+  });
+});
+
+describe('Course Optimizer API URLs', () => {
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com/api/contentstore/v0/'],
+    ['https://studio.example.com/', 'https://studio.example.com/api/contentstore/v0/'],
+    ['https://example.com/studio', 'https://example.com/studio/api/contentstore/v0/'],
+  ])('builds the endpoints from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(api.postLinkCheckCourseApiUrl('course-v1:a+b+c')).toBe(`${expected}link_check/course-v1:a+b+c`);
+    expect(api.getLinkCheckStatusApiUrl('course-v1:a+b+c')).toBe(`${expected}link_check_status/course-v1:a+b+c`);
+    expect(api.postRerunLinkUpdateApiUrl('course-v1:a+b+c')).toBe(`${expected}rerun_link_update/course-v1:a+b+c`);
+    expect(api.getRerunLinkUpdateStatusApiUrl('course-v1:a+b+c')).toBe(
+      `${expected}rerun_link_update_status/course-v1:a+b+c`,
+    );
   });
 });

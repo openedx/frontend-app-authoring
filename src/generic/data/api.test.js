@@ -1,11 +1,13 @@
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { initializeMockApp, getAuthenticatedHttpClient, mergeSiteConfig } from '@openedx/frontend-base';
 
-import { contentTagsCountMock } from '../__mocks__';
+import { contentTagsCountMock } from '@src/generic/__mocks__';
 import {
   createOrRerunCourse,
   getApiBaseUrl,
+  getClipboardUrl,
   getOrganizations,
+  getOrganizationsUrl,
   getCreateOrRerunCourseUrl,
   getCourseRerunUrl,
   getCourseRerun,
@@ -89,5 +91,24 @@ describe('generic api calls', () => {
     const pattern = undefined;
     await expect(getTagsCount(pattern)).rejects.toThrow('contentPattern is required');
     expect(axiosMock.history.get.length).toEqual(0);
+  });
+});
+
+describe('generic api URLs', () => {
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com'],
+    ['https://studio.example.com/', 'https://studio.example.com'],
+    ['https://example.com/studio', 'https://example.com/studio'],
+    ['https://example.com/studio/', 'https://example.com/studio'],
+  ])('builds the CMS URLs from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(getApiBaseUrl()).toBe(expected);
+    expect(getCreateOrRerunCourseUrl()).toBe(`${expected}/course/`);
+    expect(getCourseRerunUrl('course-v1:a+b+c')).toBe(`${expected}/api/contentstore/v1/course_rerun/course-v1:a+b+c`);
+    expect(getOrganizationsUrl()).toBe(`${expected}/organizations`);
+    expect(getClipboardUrl()).toBe(`${expected}/api/content-staging/v1/clipboard/`);
+    expect(getTagsCountApiUrl('block-v1:a+b+c*')).toBe(
+      `${expected}/api/content_tagging/v1/object_tag_counts/block-v1:a+b+c*/?count_implicit`,
+    );
   });
 });

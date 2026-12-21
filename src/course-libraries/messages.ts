@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.course-libraries.page.title',
+    defaultMessage: '{headingTitle} | {courseName} | {siteName}',
+    description: 'Document title of the Libraries page of a course: the page name, the course name and the site name.',
+  },
   headingTitle: {
     id: 'course-authoring.course-libraries.header.title',
     defaultMessage: 'Libraries',

@@ -1,6 +1,7 @@
 import { getSiteConfig, getUrlByRouteRole, SiteConfig } from '@openedx/frontend-base';
 
 import { authoringRole } from './constants';
+import { isFullUrl } from './urls';
 
 /** Where `src/routes.tsx` mounts Authoring's root route. */
 const defaultRootPath = '/authoring';
@@ -28,9 +29,6 @@ export const getAuthoringRootPath = (): string => {
   }
   return cachedRootPath.rootPath;
 };
-
-/** A URL with a scheme (`https:`, `mailto:`) or a protocol-relative one (`//host/...`): not a router path. */
-const isFullUrl = (path: string) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(path);
 
 /**
  * The router path of an Authoring page, for `navigate()`, `<Link to>` and loader redirects. For example,
@@ -72,4 +70,21 @@ export const getAuthoringBrowserPath = (path: string): string => {
   }
   const basename = (getSiteConfig().basename ?? '').replace(/\/+$/, '');
   return `${basename}${getAuthoringPath(path)}`;
+};
+
+/**
+ * The router path of a course's unit page, for a legacy Studio unit path the backend gives:
+ * `/container/<unit usage key>`, optionally with a trailing slash and a `#<block usage key>` hash, which is kept.
+ * Legacy Studio only redirects such a path to this app's unit page, so linking to the unit page directly stays in the
+ * app.
+ *
+ * Returns `undefined` when `legacyUrl` has any other shape or there is no `courseId`. The caller then links it some
+ * other way.
+ */
+export const getUnitPagePath = (courseId: string | undefined, legacyUrl: string): string | undefined => {
+  const [, unitKey, hash = ''] = legacyUrl.match(/^\/container\/([^/?#]+)\/?(#.*)?$/) ?? [];
+  if (!courseId || !unitKey) {
+    return undefined;
+  }
+  return getAuthoringPath(`/course/${courseId}/container/${unitKey}${hash}`);
 };

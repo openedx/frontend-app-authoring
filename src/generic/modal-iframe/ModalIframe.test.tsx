@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 
-import { IFRAME_FEATURE_POLICY } from '../../constants';
+import { IFRAME_FEATURE_POLICY } from '@src/constants';
 import ModalIframe, { SANDBOX_OPTIONS } from '.';
 
 describe('ModalIframe Component', () => {

@@ -1,6 +1,8 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
-export const getHelpUrlsApiUrl = () => `${getSiteConfig().cmsBaseUrl}/api/contentstore/v1/help_urls`;
+import { getCmsBaseUrl } from '@src/urls';
+
+export const getHelpUrlsApiUrl = () => `${getCmsBaseUrl()}/api/contentstore/v1/help_urls`;
 
 export interface HelpUrls {
   advanced: string;

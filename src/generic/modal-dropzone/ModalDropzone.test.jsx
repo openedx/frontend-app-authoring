@@ -4,6 +4,7 @@ import {
   IntlProvider,
   getAuthenticatedHttpClient,
   getSiteConfig,
+  mergeSiteConfig,
 } from '@openedx/frontend-base';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -158,5 +159,17 @@ describe('<ModalDropzone />', () => {
     await waitFor(() => {
       expect(getByText(expectedErrorMessage)).toBeInTheDocument();
     });
+  });
+});
+
+describe('getUploadAssetsUrl', () => {
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com/assets/course-v1:a+b+c/'],
+    ['https://studio.example.com/', 'https://studio.example.com/assets/course-v1:a+b+c/'],
+    ['https://example.com/studio', 'https://example.com/studio/assets/course-v1:a+b+c/'],
+    ['https://example.com/studio/', 'https://example.com/studio/assets/course-v1:a+b+c/'],
+  ])('builds the upload endpoint from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(getUploadAssetsUrl('course-v1:a+b+c').href).toBe(expected);
   });
 });

@@ -14,6 +14,7 @@ describe('<BasicSection />', () => {
 
   const props = {
     intl: {},
+    courseId: 'course-v1:foo+bar+run',
     org: 'foo org',
     courseNumber: 'bar number',
     run: 'foo run',

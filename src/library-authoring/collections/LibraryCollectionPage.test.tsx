@@ -1,14 +1,17 @@
 import fetchMock from 'fetch-mock-jest';
 import { cloneDeep } from 'lodash';
 import MockAdapter from 'axios-mock-adapter/types';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
 
 import {
   fireEvent,
   initializeMocks,
+  render,
   screen,
   waitFor,
   within,
-} from '../../testUtils';
+} from '@src/testUtils';
 import mockResult from '../__mocks__/collection-search.json';
 import {
   mockContentLibrary,
@@ -16,10 +19,13 @@ import {
   mockGetCollectionMetadata,
   mockGetContainerMetadata,
 } from '../data/api.mocks';
-import { mockContentSearchConfig, mockGetBlockTypes } from '../../search-manager/data/api.mock';
-import { mockClipboardEmpty } from '../../generic/data/api.mock';
+import { mockContentSearchConfig, mockGetBlockTypes } from '@src/search-manager/data/api.mock';
+import { mockClipboardEmpty } from '@src/generic/data/api.mock';
+import { LibraryProvider } from '../common/context/LibraryContext';
+import { ComponentPicker } from '../component-picker';
+import { allLibraryPageTabs } from '../routes';
 import { renderLibraryRoutes } from '../testUtils';
-import { ContentTagsDrawer } from '../../content-tags-drawer';
+import { ContentTagsDrawer } from '@src/content-tags-drawer';
 import {
   getLibraryCollectionItemsApiUrl,
   getLibraryContainersApiUrl,
@@ -46,7 +52,7 @@ const mockCollection = {
 };
 
 const { title } = mockGetCollectionMetadata.collectionData;
-jest.mock('../../content-tags-drawer/ContentTagsDrawer', () => jest.fn(() => <div>Mocked ContentTagsDrawer</div>));
+jest.mock('@src/content-tags-drawer/ContentTagsDrawer', () => jest.fn(() => <div>Mocked ContentTagsDrawer</div>));
 
 describe('<LibraryCollectionPage />', () => {
   beforeEach(() => {
@@ -106,6 +112,7 @@ describe('<LibraryCollectionPage />', () => {
     await renderLibraryCollectionPage(mockCollection.collectionNeverLoads);
     const spinner = screen.getByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('shows an error component if no collection returned', async () => {
@@ -113,6 +120,7 @@ describe('<LibraryCollectionPage />', () => {
     await renderLibraryCollectionPage(mockCollection.collectionEmpty);
     const errorMessage = 'Mocked request failed with status code 404{ "detail": "Not found." }';
     expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('shows collection data', async () => {
@@ -120,6 +128,8 @@ describe('<LibraryCollectionPage />', () => {
     expect(await screen.findByText('All Collections')).toBeInTheDocument();
     expect((await screen.findAllByText(libraryTitle))[0]).toBeInTheDocument();
     expect((await screen.findAllByText(title))[0]).toBeInTheDocument();
+    expect(Helmet.peek().title).toEqual(`${libraryTitle} | ${getSiteConfig().siteName}`);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
 
     // "Recently Modified" sort shown
     expect(screen.getAllByText('Recently Modified').length).toEqual(1);
@@ -127,6 +137,31 @@ describe('<LibraryCollectionPage />', () => {
     expect((await screen.findAllByText('Introduction to Testing'))[0]).toBeInTheDocument();
     // Content header with count
     expect(await screen.findByText('Content (5)')).toBeInTheDocument();
+  });
+
+  it('leaves the title and the main landmark to the page that shows it in the component picker', async () => {
+    const PageWithPicker = () => (
+      <>
+        <Helmet>
+          <title>Page with a picker</title>
+        </Helmet>
+        <main>
+          <LibraryProvider libraryId={mockContentLibrary.libraryId}>
+            <ComponentPicker libraryId={mockContentLibrary.libraryId} visibleTabs={allLibraryPageTabs} />
+          </LibraryProvider>
+        </main>
+      </>
+    );
+    // The library provider takes the collection from the address, as it does on the library's pages.
+    render(<PageWithPicker />, {
+      path: '/library/:libraryId/collection/:collectionId',
+      params: { libraryId: mockContentLibrary.libraryId, collectionId: mockCollection.collectionId },
+    });
+
+    expect((await screen.findAllByText(title))[0]).toBeInTheDocument();
+    expect(await screen.findByText('Back to Library')).toBeInTheDocument();
+    expect(Helmet.peek().title).toEqual('Page with a picker');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('shows a collection without associated components', async () => {

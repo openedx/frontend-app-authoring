@@ -44,7 +44,10 @@ describe('<CourseImportHomePage>', () => {
 
   it('should render the library course import home page', async () => {
     render(mockGetCourseImports.libraryId);
+    // Loading, then loaded: one main landmark in both.
+    expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(await screen.findByRole('heading', { name: /Tools.*Import/ })).toBeInTheDocument(); // Header
+    expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Previous Imports' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /DemoX 2025 T[0-5]/ })).toHaveLength(4);
   });

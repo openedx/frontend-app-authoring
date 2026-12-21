@@ -4,7 +4,7 @@ import {
 } from '@testing-library/react';
 import { IntlProvider } from '@openedx/frontend-base';
 
-import { LICENSE_TYPE } from '../constants';
+import { LICENSE_TYPE } from '@src/schedule-and-details/license-section/constants';
 import messages from './messages';
 import LicenseDisplay from '.';
 

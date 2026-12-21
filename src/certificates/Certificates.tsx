@@ -1,8 +1,8 @@
 import { Helmet } from 'react-helmet';
 
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
-import Placeholder from '../editors/Placeholder';
-import Loading from '../generic/Loading';
+import Placeholder from '@src/editors/Placeholder';
+import Loading from '@src/generic/Loading';
 import { useCertificatesData } from './hooks/useCertificates';
 import CertificateWithoutModes from './certificate-without-modes/CertificateWithoutModes';
 import EmptyCertificatesWithModes from './empty-certificates-with-modes/EmptyCertificatesWithModes';
@@ -33,19 +33,28 @@ const Certificates = () => {
 
   const { canViewCertificates } = useCertificatesContext();
 
+  // The page has one `<main>` in every state. When loaded, it is the layout's container.
   if (!canViewCertificates) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (isLoading) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (isDenied) {
     return (
-      <div className="row justify-content-center m-6" data-testid="request-denied-placeholder">
+      <main className="row justify-content-center m-6" data-testid="request-denied-placeholder">
         <Placeholder />
-      </div>
+      </main>
     );
   }
 

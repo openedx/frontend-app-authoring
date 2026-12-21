@@ -6,6 +6,7 @@ import {
   screen,
 } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
+import { mergeSiteConfig } from '@openedx/frontend-base';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { textbooksMock } from '../__mocks__';
@@ -54,6 +55,21 @@ describe('<TextbookCard />', () => {
       expect(screen.getByText(title)).toBeInTheDocument();
       expect(screen.getByText(url)).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['https://lms.example.com', 'https://lms.example.com'],
+    ['https://lms.example.com/', 'https://lms.example.com'],
+    ['https://example.com/lms', 'https://example.com/lms'],
+  ])('opens the textbook in the LMS at %s in a new window', async (lmsBaseUrl, expected) => {
+    mergeSiteConfig({ lmsBaseUrl });
+    const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    renderComponent();
+
+    await user.click(screen.getByTestId('textbook-view-button'));
+
+    expect(open).toHaveBeenCalledWith(`${expected}/courses/${courseId}/pdfbook/1/`, '_blank');
+    open.mockRestore();
   });
 
   it('renders edit TextbookForm after clicking on edit button', async () => {

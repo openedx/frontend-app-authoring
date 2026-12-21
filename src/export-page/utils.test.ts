@@ -4,18 +4,11 @@ import moment from 'moment';
 import { LAST_EXPORT_COOKIE_NAME } from './data/constants';
 import { setExportCookie, getFormattedSuccessDate } from './utils';
 
-global.window = Object.create(window);
-Object.defineProperty(window, 'location', {
-  value: {
-    pathname: '/some-path',
-  },
-});
-
 describe('setExportCookie', () => {
-  it('should set the export cookie with the provided date and completed status', () => {
+  it('should set the export cookie with the provided date, on the given path', () => {
     const cookiesSetMock = jest.spyOn(Cookies.prototype, 'set');
     const date = moment('2023-07-24').valueOf();
-    setExportCookie(date);
+    setExportCookie(date, '/some-path');
 
     expect(cookiesSetMock).toHaveBeenCalledWith(
       LAST_EXPORT_COOKIE_NAME,

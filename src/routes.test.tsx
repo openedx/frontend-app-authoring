@@ -85,7 +85,7 @@ jest.mock('./pages/ComponentPickerPage', () => ({
   ComponentPickerPage: () => 'Component picker',
   MultipleComponentPickerPage: () => 'Multiple component picker',
 }));
-jest.mock('./content-tags-drawer/ContentTagsDrawer', () => ({ __esModule: true, default: () => 'Tags drawer' }));
+jest.mock('./pages/ContentTagsDrawerPage', () => ({ ContentTagsDrawerPage: () => 'Tags drawer' }));
 jest.mock('./taxonomy/TaxonomyLayout', () => {
   const { createElement, Fragment } = jest.requireActual('react');
   const { Outlet } = jest.requireActual('react-router-dom');
@@ -297,7 +297,13 @@ const useRealApp = () => {
 
 describe('role resolution', () => {
   // The roles of other apps that Authoring links to.
-  const otherAppsRoles = ['adminConsoleRole', 'learningRole', 'learningCourseRole', 'logoutRole'];
+  const otherAppsRoles = [
+    'adminConsoleRole',
+    'instructorDashboardRole',
+    'learningRole',
+    'learningCourseRole',
+    'logoutRole',
+  ];
   const expectedPaths: Record<string, string> = {
     authoringRole: '/authoring',
     studioHomeRole: '/authoring/home',

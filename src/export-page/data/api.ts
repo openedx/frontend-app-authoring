@@ -1,8 +1,9 @@
-import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
-const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
-export const postExportCourseApiUrl = (courseId: string) => new URL(`export/${courseId}`, getApiBaseUrl()).href;
-export const getExportStatusApiUrl = (courseId: string) => new URL(`export_status/${courseId}`, getApiBaseUrl()).href;
+import { getCmsBaseUrl } from '@src/urls';
+
+export const postExportCourseApiUrl = (courseId: string) => `${getCmsBaseUrl()}/export/${courseId}`;
+export const getExportStatusApiUrl = (courseId: string) => `${getCmsBaseUrl()}/export_status/${courseId}`;
 
 export interface ExportStatusData {
   exportStatus: number;

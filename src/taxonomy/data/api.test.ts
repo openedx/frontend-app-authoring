@@ -1,4 +1,5 @@
-import { initializeMocks } from '../../testUtils';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
+import { initializeMocks } from '@src/testUtils';
 import { taxonomyListMock } from '../__mocks__';
 
 import {
@@ -11,6 +12,27 @@ import {
 } from './api';
 
 describe('taxonomy api calls', () => {
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      const taxonomies = `${expected}/api/content_tagging/v1/taxonomies`;
+      expect(apiUrls.taxonomyList()).toBe(`${taxonomies}/?enabled=true`);
+      expect(apiUrls.taxonomy(1)).toBe(`${taxonomies}/1/`);
+      expect(apiUrls.taxonomyTemplate('csv')).toBe(`${taxonomies}/import/template.csv`);
+    });
+  });
+
   it.each([
     undefined,
     'All taxonomies',

@@ -4,9 +4,11 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { IntlProvider } from '@openedx/frontend-base';
 
-import { courseDetailsMock } from '../../__mocks__';
+import { getAuthoringPath } from '@src/paths';
+import { courseDetailsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import EntranceExam from '.';
 
@@ -22,7 +24,9 @@ jest.mock('react-router-dom', () => ({
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <EntranceExam {...props} />
+    <MemoryRouter>
+      <EntranceExam {...props} />
+    </MemoryRouter>
   </IntlProvider>
 );
 
@@ -40,6 +44,13 @@ describe('<EntranceExam />', () => {
     expect(getByText(messages.requirementsEntrance.defaultMessage)).toBeInTheDocument();
     expect(checkboxList.length).toBe(1);
     expect(checkboxList[0].checked).toBeTruthy();
+  });
+
+  it('links to the course outline of this app', () => {
+    render(<RootWrapper {...props} />);
+    const link = screen.getByRole('link', { name: messages.requirementsEntranceCollapseHyperlink.defaultMessage });
+    expect(link).toHaveAttribute('href', getAuthoringPath(`/course/${courseIdMock}`));
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   it('should toggle grade requirements after checkbox click', async () => {

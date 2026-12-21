@@ -1,4 +1,4 @@
-import { convertObjectToSnakeCase } from '../utils';
+import { convertObjectToSnakeCase } from '@src/utils';
 
 export const prepareCertificatePayload = (data) =>
   convertObjectToSnakeCase({

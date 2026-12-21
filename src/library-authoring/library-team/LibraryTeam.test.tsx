@@ -7,7 +7,7 @@ import {
   render,
   screen,
   waitFor,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { mockContentLibrary, mockGetLibraryTeam } from '../data/api.mocks';
 import {
   getContentLibraryApiUrl,
@@ -15,8 +15,10 @@ import {
   getLibraryTeamMemberApiUrl,
 } from '../data/api';
 import { LibraryProvider } from '../common/context/LibraryContext';
-import { ToastProvider } from '../../generic/toast-context';
+import { SidebarProvider } from '../common/context/SidebarContext';
+import { ToastProvider } from '@src/generic/toast-context';
 import LibraryTeam from './LibraryTeam';
+import LibraryTeamModal from './LibraryTeamModal';
 
 mockContentLibrary.applyMock();
 mockGetLibraryTeam.applyMock();
@@ -293,5 +295,38 @@ describe('<LibraryTeam />', () => {
     await waitFor(() => {
       expect(axiosMock.history.delete.length).toEqual(1);
     });
+  });
+});
+
+describe('<LibraryTeamModal />', () => {
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  const { libraryId } = mockContentLibrary;
+  const renderModal = (path: string) =>
+    render(
+      <ToastProvider>
+        <LibraryProvider libraryId={libraryId}>
+          <SidebarProvider>
+            <LibraryTeamModal />
+          </SidebarProvider>
+        </LibraryProvider>
+      </ToastProvider>,
+      { path: '/library/:libraryId/*', routerProps: { initialEntries: [path] } },
+    );
+
+  // The library bar's "Library Team" item links to the page the user is on, with this parameter.
+  it('opens on a library page whose address asks for it', async () => {
+    renderModal(`/library/${libraryId}/components?sa=manage-team`);
+
+    expect(await screen.findByRole('dialog', { name: 'Library Team' })).toBeInTheDocument();
+    expect(await screen.findByText(mockGetLibraryTeam.adminMember.username)).toBeInTheDocument();
+  });
+
+  it('stays closed otherwise', () => {
+    renderModal(`/library/${libraryId}/components`);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -19,7 +19,7 @@ import {
   Widgets,
   WidthWide,
 } from '@openedx/paragon/icons';
-import NewsstandIcon from '../NewsstandIcon';
+import NewsstandIcon from '@src/generic/NewsstandIcon';
 
 export const COMPONENT_TYPES = {
   advanced: 'advanced',

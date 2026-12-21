@@ -8,7 +8,7 @@ import {
   useContentTaxonomyTagsUpdater,
 } from './apiHooks';
 
-import { updateContentTaxonomyTags } from './api';
+import { getContentTaxonomyTagsCount, getContentTaxonomyTagsData, updateContentTaxonomyTags } from './api';
 
 jest.mock('@tanstack/react-query', () => ({
   useQuery: jest.fn(),
@@ -21,6 +21,8 @@ jest.mock('@tanstack/react-query', () => ({
 
 jest.mock('./api', () => ({
   updateContentTaxonomyTags: jest.fn(),
+  getContentTaxonomyTagsData: jest.fn(),
+  getContentTaxonomyTagsCount: jest.fn(),
 }));
 
 describe('useTaxonomyTagsData', () => {
@@ -177,6 +179,69 @@ describe('useContentTaxonomyTagsUpdater', () => {
     await act(async () => {
       await mutationFn({ tagsData });
       expect(updateContentTaxonomyTags).toBeCalledWith(contentId, tagsData);
+    });
+  });
+
+  describe('on success, the messages to legacy Studio', () => {
+    const contentId = 'block-v1:org+course+run+type@html+block@abc';
+    const cmsOrigin = 'http://localhost:18010';
+    const tagsMessage = {
+      type: 'authoring.events.tags.updated',
+      data: { contentId, taxonomies: [] },
+    };
+    const countMessage = {
+      type: 'authoring.events.tags.count.updated',
+      data: { contentId, count: 3 },
+    };
+
+    /** Renders the hook and runs its `onSuccess`, as a successful save does. */
+    const runOnSuccess = async () => {
+      useMutation.mockClear();
+      renderHook(() => useContentTaxonomyTagsUpdater(contentId));
+      const [config] = useMutation.mock.calls[0];
+      await act(async () => {
+        config.onSuccess();
+      });
+    };
+
+    beforeEach(() => {
+      getContentTaxonomyTagsData.mockClear().mockResolvedValue({ taxonomies: [] });
+      getContentTaxonomyTagsCount.mockClear().mockResolvedValue(3);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      delete window['xblock-iframe'];
+    });
+
+    it('go to the unit iframe, at the CMS origin', async () => {
+      const unitIframe = { postMessage: jest.fn() };
+      window['xblock-iframe'] = unitIframe;
+
+      await runOnSuccess();
+
+      expect(unitIframe.postMessage).toHaveBeenCalledWith(tagsMessage, cmsOrigin);
+      expect(unitIframe.postMessage).toHaveBeenCalledWith(countMessage, cmsOrigin);
+    });
+
+    it('go to the top window, at the CMS origin, when the drawer is framed', async () => {
+      const top = { postMessage: jest.fn() };
+      jest.spyOn(window, 'top', 'get').mockReturnValue(top);
+
+      await runOnSuccess();
+
+      expect(top.postMessage).toHaveBeenCalledWith(tagsMessage, cmsOrigin);
+      expect(top.postMessage).toHaveBeenCalledWith(countMessage, cmsOrigin);
+    });
+
+    it('are not sent, nor their data fetched, when the drawer is not framed and there is no unit iframe', async () => {
+      const postMessageSpy = jest.spyOn(window, 'postMessage');
+
+      await runOnSuccess();
+
+      expect(getContentTaxonomyTagsData).not.toHaveBeenCalled();
+      expect(getContentTaxonomyTagsCount).not.toHaveBeenCalled();
+      expect(postMessageSpy).not.toHaveBeenCalled();
     });
   });
 });

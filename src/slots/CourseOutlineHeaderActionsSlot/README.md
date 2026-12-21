@@ -16,7 +16,7 @@
 
 ## Description
 
-This slot renders in the sub-header of the Course Outline page, on the right of the course name, and is meant for action buttons. Its default content is the outline's header actions: the "New section", "Reindex" and "View live" buttons.
+This slot renders in the sub-header of the Course Outline page, on the right of the course name, and is meant for action buttons. Its default content is the outline's header actions: the "Course info", "Reindex", "Add" and "View live" buttons.
 
 ## Examples
 

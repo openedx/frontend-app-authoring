@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 
-import { useEventListener } from '../useEventListener';
+import { useEventListener } from '@src/generic/hooks/useEventListener';
 
 describe('useEventListener', () => {
   let addEventListenerSpy: jest.SpyInstance;

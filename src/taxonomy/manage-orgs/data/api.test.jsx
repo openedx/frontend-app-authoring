@@ -1,4 +1,9 @@
-import { initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import {
+  getAuthenticatedHttpClient,
+  getSiteConfig,
+  initializeMockApp,
+  mergeSiteConfig,
+} from '@openedx/frontend-base';
 import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -41,6 +46,24 @@ describe('import taxonomy api calls', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(getManageOrgsApiUrl(1)).toBe(`${expected}/api/content_tagging/v1/taxonomies/1/orgs/`);
+    });
   });
 
   it('should call update taxonomy orgs', async () => {

@@ -13,6 +13,7 @@ jest.mock(
 describe('CourseUnitHeaderActionsSlot', () => {
   const props = {
     courseId: 'course-v1:edX+DemoX+Demo_Course',
+    blockId: 'block-v1:edX+DemoX+Demo_Course+type@vertical+block@unit1',
     headerNavigationsActions: {
       handleViewLive: jest.fn(),
       handlePreview: jest.fn(),

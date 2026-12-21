@@ -261,10 +261,17 @@ const OutlineNode = ({
     );
 
   const extraActionsComponent = depth === 1 && parentSection ?
-    <CourseOutlineSubsectionCardExtraActionsSlot subsection={liveBlock as any} section={parentSection as any} /> :
+    (
+      <CourseOutlineSubsectionCardExtraActionsSlot
+        courseId={courseId}
+        subsection={liveBlock as any}
+        section={parentSection as any}
+      />
+    ) :
     depth === 2 && parentSection && parentSubsection ?
     (
       <CourseOutlineUnitCardExtraActionsSlot
+        courseId={courseId}
         unit={liveBlock as any}
         subsection={parentSubsection as any}
         section={parentSection as any}

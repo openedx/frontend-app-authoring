@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useToggle } from '@openedx/paragon';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import { USER_ROLES } from '../constants';
+import { USER_ROLES } from '@src/constants';
 import messages from './messages';
 import { MODAL_TYPES, type ModalType } from './constants';
 import {

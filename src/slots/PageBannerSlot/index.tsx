@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 export const pageBannerSlotId = 'org.openedx.frontend.slot.authoring.scheduleAndDetailsPageBanner.v1';
 
 export interface PageBannerSlotProps {
+  courseId: string;
   show: boolean;
   onDismiss: () => void;
   lmsLinkForAboutPage?: string;
@@ -15,6 +16,7 @@ export interface PageBannerSlotProps {
 
 /** The banner's message comes from the caller, as `children`, and is rendered inside the default `PageBanner`. */
 const PageBannerSlot = ({
+  courseId,
   show,
   onDismiss,
   children,
@@ -25,6 +27,7 @@ const PageBannerSlot = ({
 }: PageBannerSlotProps & { children: ReactNode; }) => (
   <Slot
     id={pageBannerSlotId}
+    courseId={courseId}
     show={show}
     onDismiss={onDismiss}
     lmsLinkForAboutPage={lmsLinkForAboutPage}

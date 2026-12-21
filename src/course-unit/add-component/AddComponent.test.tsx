@@ -20,7 +20,10 @@ import AddComponent, { AddComponentProps } from './AddComponent';
 import AddComponentButton from './add-component-btn';
 import messages from './messages';
 import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
+import { getCmsOrigin } from '../../generic/hooks/origins';
 import { messageTypes } from '../constants';
+// AddComponent loads the picker lazily: load it here, so the first test to show it does not wait for it.
+import '../../library-authoring/component-picker/ComponentPicker';
 
 let queryClient;
 let axiosMock;
@@ -29,7 +32,7 @@ const handleCreateNewCourseXBlockMock = jest.fn();
 const usageKey = 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fddest-usage-key';
 
 // Mock LibraryAndComponentPicker to call onComponentSelected on click
-jest.mock('../../library-authoring/component-picker', () => ({
+jest.mock('../../library-authoring/component-picker/ComponentPicker', () => ({
   LibraryAndComponentPicker: (props) => {
     const onClick = () => {
       if (props.componentPickerMode === 'single') {
@@ -534,6 +537,40 @@ describe('<AddComponent />', () => {
     expect(screen.queryByRole('button', { name: 'Dummy button' })).not.toBeInTheDocument();
   });
 
+  it('ignores a component picker message from another origin than the CMS\'s', async () => {
+    renderComponent();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: messageTypes.showMultipleComponentPicker },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            type: messageTypes.showSingleComponentPicker,
+            payload: { usageId: 'block-v1:test+type@vertical+block@abc' },
+          },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+    });
+
+    expect(screen.queryByRole('button', { name: 'Dummy button' })).not.toBeInTheDocument();
+
+    // The same message from the CMS does open it
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: messageTypes.showMultipleComponentPicker },
+          origin: getCmsOrigin(),
+        }),
+      );
+    });
+    expect(await screen.findByRole('button', { name: 'Dummy button' })).toBeInTheDocument();
+  });
+
   it('shows component picker on window message', async () => {
     const user = userEvent.setup();
     renderComponent();
@@ -541,6 +578,7 @@ describe('<AddComponent />', () => {
       data: {
         type: messageTypes.showMultipleComponentPicker,
       },
+      origin: getCmsOrigin(),
     };
     // Dispatch showMultipleComponentPicker message event to open the picker modal.
     act(() => {
@@ -713,6 +751,7 @@ describe('<AddComponent />', () => {
             type: messageTypes.showSingleComponentPicker,
             payload: { usageId: 'block-v1:test+type@vertical+block@abc' },
           },
+          origin: getCmsOrigin(),
         }),
       );
     });

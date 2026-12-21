@@ -3,8 +3,8 @@ import PropTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 import { Form, Dropdown } from '@openedx/paragon';
 
-import { TIME_FORMAT } from '../../constants';
-import SectionSubHeader from '../../generic/section-sub-header';
+import { TIME_FORMAT } from '@src/constants';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import EntranceExam from './entrance-exam';
 import messages from './messages';
 

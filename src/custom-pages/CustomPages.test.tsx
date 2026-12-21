@@ -13,6 +13,7 @@ import {
   screen,
   waitFor,
   render,
+  addTestApp,
   act,
   userEvent,
 } from '@src/testUtils';
@@ -23,8 +24,8 @@ import { verticalSortableListCollisionDetection } from '@src/generic/DraggableLi
 import CustomPages from './CustomPages';
 import { getApiBaseUrl, getTabHandlerUrl } from './data/api';
 import { customPagesQueryKeys } from './data/apiHooks';
-import { getSiteConfig, mergeAppConfig } from '@openedx/frontend-base';
-import { appId } from '@src/constants';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
+import { learningCourseRole } from '@src/constants';
 import messages from './messages';
 
 jest.mock('@src/generic/DraggableList/verticalSortableList', () => ({
@@ -108,19 +109,45 @@ describe('CustomPages', () => {
     });
   });
 
-  it('links to the course in Learning', async () => {
-    // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
-    mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+  it('renders the whole page as its one main landmark', async () => {
     axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
     renderComponent();
 
-    expect(await screen.findByTestId('header-view-live-button')).toHaveAttribute(
-      'href',
-      `http://localhost:2000/course/${courseId}`,
-    );
+    const addButton = await screen.findByTestId('body-add-button');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(addButton);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('header-add-button'));
   });
 
-  it('has no "View live" button when it does not know where Learning is', async () => {
+  it('keeps the main landmark while loading', () => {
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(() => new Promise(() => {}));
+    renderComponent();
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.queryByTestId('body-add-button')).not.toBeInTheDocument();
+  });
+
+  it('links to the course in Learning, in a new window', async () => {
+    addTestApp({ routes: [{ path: '/learning/course/:courseId', handle: { roles: [learningCourseRole] } }] });
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
+    renderComponent();
+
+    const viewLive = await screen.findByRole('link', { name: messages.viewLiveLabel.defaultMessage });
+    expect(viewLive).toHaveAttribute('href', `/learning/course/${courseId}`);
+    expect(viewLive).toHaveAttribute('target', '_blank');
+    expect(viewLive).toHaveAttribute('data-testid', 'header-view-live-button');
+  });
+
+  it('has no "View live" button when Learning is not an app of the site', async () => {
+    axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
+    renderComponent();
+
+    expect(await screen.findByTestId('body-add-button')).toBeVisible();
+    expect(screen.queryByTestId('header-view-live-button')).not.toBeInTheDocument();
+  });
+
+  it('has no "View live" button when Learning is only an external route, which would not know the course', async () => {
+    mergeSiteConfig({ externalRoutes: [{ role: learningCourseRole, url: 'http://learning.example.com/' }] });
     axiosMock.onGet(getTabHandlerUrl(courseId)).reply(200, generateFetchPageApiResponse());
     renderComponent();
 
@@ -132,6 +159,8 @@ describe('CustomPages', () => {
     axiosMock.onGet(getTabHandlerUrl(courseId)).reply(403);
     renderComponent();
     expect(await screen.findByTestId('under-construction-placeholder')).toBeVisible();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('under-construction-placeholder'));
   });
 
   it('should render placeholder on 403 even with cached pages', async () => {
@@ -344,8 +373,7 @@ describe('CustomPages', () => {
 
     it('shows view-only users the read-only alert instead of management actions', async () => {
       mockPermissions(false);
-      // FB-TODO(custom-pages): resolve a Learning course route role instead of LEARNING_BASE_URL
-      mergeAppConfig(appId, { LEARNING_BASE_URL: 'http://localhost:2000' });
+      addTestApp({ routes: [{ path: '/learning/course/:courseId', handle: { roles: [learningCourseRole] } }] });
       const user = userEvent.setup();
       renderRoute('');
 

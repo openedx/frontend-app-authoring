@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   initializeMocks,
   render,
@@ -54,7 +55,7 @@ jest.mock('@tinymce/tinymce-react', () => {
   };
 });
 
-jest.mock('../editors/sharedComponents/TinyMceWidget', () => ({
+jest.mock('@src/editors/sharedComponents/TinyMceWidget', () => ({
   __esModule: true, // Required to mock a default export
   default: () => <div>Widget</div>,
   useEditorRef: jest.fn(() => ({
@@ -97,6 +98,15 @@ describe('<ScheduleAndDetails />', () => {
       await screen.findByText(pacingMessages.pacingTitle.defaultMessage),
     ).toBeInTheDocument();
     expect(Helmet.peek().title).toContain(`${messages.headingTitle.defaultMessage} | `);
+    expect(Helmet.peek().title).toMatch(new RegExp(` \\| ${getSiteConfig().siteName}$`));
+  });
+
+  it('renders one main landmark', async () => {
+    renderComponent();
+    expect(
+      await screen.findByText(pacingMessages.pacingTitle.defaultMessage),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('should render without errors', async () => {

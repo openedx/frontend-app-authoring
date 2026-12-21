@@ -6,7 +6,7 @@ import {
 
 import { authoringKey } from '@src/queryClient';
 import { createLibraryV2, createLibraryRestore, getLibraryRestoreStatus } from './api';
-import { libraryAuthoringQueryKeys } from '../../data/apiHooks';
+import { libraryAuthoringQueryKeys } from '@src/library-authoring/data/apiHooks';
 import {
   CreateLibraryRestoreResponse,
   GetLibraryRestoreStatusResponse,

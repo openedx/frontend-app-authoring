@@ -1,4 +1,6 @@
 import type MockAdapter from 'axios-mock-adapter';
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import {
   act,
@@ -9,8 +11,9 @@ import {
   initializeMocks,
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { getCourseDetailsUrl } from '@src/data/api';
 import messages from './messages';
-import generalMessages from '../messages';
+import generalMessages from '@src/messages';
 import scanResultsMessages from './scan-results/messages';
 import CourseOptimizerPage from './CourseOptimizerPage';
 import {
@@ -135,6 +138,24 @@ describe('CourseOptimizerPage', () => {
       expect(await screen.findByRole('status')).toBeInTheDocument();
       expect(screen.queryByTestId('permissionDeniedAlert')).not.toBeInTheDocument();
       expect(screen.queryByText(messages.headingTitle.defaultMessage)).not.toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
+    });
+
+    it('sets the page title and renders the whole page as its one main landmark', async () => {
+      axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, { name: 'Demonstration Course' });
+      render(<OptimizerPage />);
+
+      expect(await screen.findByText('Introduction to Programming')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(Helmet.peek().title).toEqual(
+          `${messages.headingTitle.defaultMessage} | Demonstration Course | ${getSiteConfig().siteName}`,
+        );
+      });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(screen.getByText(messages.headingTitle.defaultMessage));
+      expect(main).toContainElement(screen.getByText('Introduction to Programming'));
     });
 
     it('does not fetch optimizer statuses when user lacks edit course content permission', async () => {
@@ -142,6 +163,8 @@ describe('CourseOptimizerPage', () => {
       render(<OptimizerPage />);
       expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
       expect(screen.queryByText(messages.headingTitle.defaultMessage)).not.toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(screen.getByTestId('permissionDeniedAlert'));
       const optimizerStatusRequests = axiosMock.history.get.filter(
         ({ url }) =>
           [
@@ -247,6 +270,8 @@ describe('CourseOptimizerPage', () => {
       render(<OptimizerPage />);
 
       expect(await screen.findByTestId('connectionErrorAlert')).toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(screen.getByTestId('connectionErrorAlert'));
     });
 
     it('should show no broken links found message', async () => {

@@ -11,11 +11,11 @@ import {
   TransitionReplace,
 } from '@openedx/paragon';
 import { Info as InfoIcon } from '@openedx/paragon/icons';
-import TypeaheadDropdown from '../../editors/sharedComponents/TypeaheadDropdown';
+import TypeaheadDropdown from '@src/editors/sharedComponents/TypeaheadDropdown';
 
-import AlertMessage from '../alert-message';
-import { STATEFUL_BUTTON_STATES } from '../../constants';
-import { TOTAL_LENGTH_KEY } from '../../data/constants';
+import AlertMessage from '@src/generic/alert-message';
+import { STATEFUL_BUTTON_STATES } from '@src/constants';
+import { TOTAL_LENGTH_KEY } from '@src/data/constants';
 import { useCreateOrRerunCourse } from './hooks';
 import messages from './messages';
 

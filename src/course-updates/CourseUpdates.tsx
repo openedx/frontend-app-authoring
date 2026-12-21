@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet';
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -20,8 +20,7 @@ import UpdateForm from './update-form/UpdateForm';
 import { REQUEST_TYPES } from './constants';
 import messages from './messages';
 import { useCourseUpdates } from './hooks';
-import getPageHeadTitle from '../generic/utils';
-import AlertMessage from '../generic/alert-message';
+import AlertMessage from '@src/generic/alert-message';
 import { getCourseUpdatesPermissions } from '@src/authz/permissionHelpers';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import Loading from '@src/generic/Loading';
@@ -58,28 +57,41 @@ const CourseUpdates = () => {
     canManageCourseUpdates,
   } = useCourseUserPermissions(courseId, getCourseUpdatesPermissions(courseId));
 
+  // The page has one `<main>` in every state.
   if (!isLoadingPermissions && !canManageCourseUpdates && !canViewCourseUpdates) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
   if (anyStatusDenied) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
   }
   if (isLoadingPermissions) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   return (
     <>
       <Helmet>
         <title>
-          {getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.headingTitle))}
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
         </title>
       </Helmet>
-      <Container size="xl" className="px-4 pt-4">
+      <Container as="main" size="xl" className="px-4 pt-4">
         <section className="setting-items mb-4">
           {errors.loadingUpdates && (
             <AlertMessage

@@ -3,8 +3,8 @@ import { v4 as uuid } from 'uuid';
 import { Hyperlink } from '@openedx/paragon';
 import { FormattedDate, useIntl } from '@openedx/frontend-base';
 
-import { useHelpUrls } from '../../help-urls/hooks';
-import { HelpSidebar } from '../../generic/help-sidebar';
+import { useHelpUrls } from '@src/help-urls/hooks';
+import { HelpSidebar } from '@src/generic/help-sidebar';
 import messages from './messages';
 
 const CourseRerunSideBar = () => {

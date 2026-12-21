@@ -1,13 +1,17 @@
 import { Outlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 
-import { useIntl } from '@openedx/frontend-base';
-import { Button, Hyperlink } from '@openedx/paragon';
+import {
+  getLinkProps,
+  getSiteConfig,
+  resolveRouteByRole,
+  useIntl,
+} from '@openedx/frontend-base';
+import { Button } from '@openedx/paragon';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
-import getPageHeadTitle from '@src/generic/utils';
 import AdditionalCoursePluginSlot from '@src/slots/AdditionalCoursePluginSlot';
-import AdditionalCourseContentPluginSlot from '@src/slots/AdditionalCourseContentPluginSlot';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { learningCourseRole } from '@src/constants';
 import { useSortedCourseApps } from '@src/data/apiHooks';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
@@ -16,7 +20,6 @@ import messages from './messages';
 
 import PageGrid from './pages/PageGrid';
 import PagesAndResourcesProvider from './PagesAndResourcesProvider';
-import { getAuthoringConfig } from '@src/config';
 
 /** What the page passes to its child routes, the settings panels it shows over its grid. */
 export interface PagesAndResourcesOutletContext {
@@ -25,6 +28,15 @@ export interface PagesAndResourcesOutletContext {
   /** This page's URL, where a panel goes when it closes. */
   redirectUrl: string;
 }
+
+/**
+ * The course's URL in Learning, or `null` when Learning is not an app of this site. An external route for the role is
+ * not used, because its URL is fixed and cannot carry the course ID.
+ */
+const getLearningCourseUrl = (courseId: string): string | null => {
+  const learningCourse = resolveRouteByRole(learningCourseRole, { courseId });
+  return learningCourse?.isInternal ? learningCourse.url : null;
+};
 
 const PagesAndResources = () => {
   const intl = useIntl();
@@ -37,10 +49,8 @@ const PagesAndResources = () => {
     canManagePagesAndResources,
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
 
-  // FB-TODO(pages-and-resources): resolve a Learning course route role instead of LEARNING_BASE_URL
-  const learningBaseUrl = getAuthoringConfig().LEARNING_BASE_URL;
   // No "View live" button without it.
-  const learningCourseURL = learningBaseUrl ? `${learningBaseUrl}/course/${courseId}` : null;
+  const learningCourseUrl = getLearningCourseUrl(courseId);
   const redirectUrl = getAuthoringPath(`/course/${courseId}/pages-and-resources`);
 
   // We want the Xpert learning assistant and unit summaries to appear in the "Content Permissions" section instead,
@@ -51,14 +61,18 @@ const PagesAndResources = () => {
   const contentPermissionsPages = courseApps.filter(app => separateAppIds.includes(app.id));
   const regularPages = courseApps.filter(app => !separateAppIds.includes(app.id));
 
+  // The page has one `<main>` in every state.
   if (courseAppsStatus === 'pending' || isLoadingUserPermissions) {
-    // eslint-disable-next-line react/jsx-no-useless-fragment
-    return <></>;
+    return <main />;
   }
 
   // Granular read access is guarded by the router; retain the legacy backend denial here.
   if (!isAuthzEnabled && courseAppsError?.response?.status === 403) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   // When authz is disabled every authenticated user has full edit access.
@@ -68,20 +82,27 @@ const PagesAndResources = () => {
   return (
     <PagesAndResourcesProvider courseId={courseId} isEditable={isEditable}>
       <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.heading),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
       <main className="container container-mw-md px-3">
         <div className="d-flex justify-content-between my-4 my-md-5 align-items-center">
           <h3 className="m-0">{intl.formatMessage(messages.heading)}</h3>
-          {learningCourseURL && (
-            <Hyperlink
-              destination={learningCourseURL}
+          {learningCourseUrl && (
+            <Button
+              {...getLinkProps(learningCourseUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              showLaunchIcon={false}
+              variant="outline-primary"
+              className="p-2"
             >
-              <Button variant="outline-primary" className="p-2">{intl.formatMessage(messages.viewLiveButton)}</Button>
-            </Hyperlink>
+              {intl.formatMessage(messages.viewLiveButton)}
+            </Button>
           )}
         </div>
         {/* The settings panels, from the route tree (`src/routes.tsx`). */}
@@ -98,10 +119,7 @@ const PagesAndResources = () => {
               <div className="d-flex justify-content-between my-4 my-md-5 align-items-center">
                 <h3 className="m-0">{intl.formatMessage(messages.contentPermissions)}</h3>
               </div>
-              <PageGrid
-                pages={contentPermissionsPages}
-                pluginSlotComponent={<AdditionalCourseContentPluginSlot courseId={courseId} />}
-              />
+              <PageGrid pages={contentPermissionsPages} />
             </>
           )}
       </main>

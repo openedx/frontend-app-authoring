@@ -12,7 +12,7 @@ import {
 } from '@openedx/paragon';
 import { ContentCopy, InfoOutline } from '@openedx/paragon/icons';
 
-import { getFileSizeToClosestByte } from '../../utils';
+import { getFileSizeToClosestByte } from '@src/utils';
 import messages from './messages';
 import './FileInfoModalSidebar.scss';
 

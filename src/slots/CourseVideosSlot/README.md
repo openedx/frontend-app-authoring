@@ -56,14 +56,29 @@ To keep the default content but wrap it in extra markup, replace the slot's layo
 
 ### Replaced with a custom component
 
-To replace the videos table, replace the default content with a component that reads the slot's props:
+To replace the videos table, replace the default content with a component that reads the slot's props. The diff below is against a site config that already includes `authoringApp`.
 
 ```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
+
 -import { authoringApp } from '@openedx/frontend-app-authoring';
 +import { authoringApp, type CourseVideosSlotProps } from '@openedx/frontend-app-authoring';
 
 +const MyVideos = ({ courseId }: CourseVideosSlotProps) => <p>Videos for {courseId} are managed elsewhere.</p>;
 +
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.myPlugin',
++      slots: [
 +        {
 +          slotId: 'org.openedx.frontend.slot.authoring.videosPageTable.v1',
 +          id: 'org.example.widget.myVideos',
@@ -71,4 +86,10 @@ To replace the videos table, replace the default content with a component that r
 +          relatedId: 'defaultContent',
 +          component: MyVideos,
 +        },
++      ],
++    },
+   ],
+ };
 ```
+
+The replacement takes the place of the whole table: the upload area, the transcript settings and the upload progress dialog included. The alerts above the heading stay, since they are not part of the slot.

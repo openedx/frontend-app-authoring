@@ -10,7 +10,7 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
-import { ContainerType, getBlockType } from '../generic/key-utils';
+import { ContainerType, getBlockType } from '@src/generic/key-utils';
 import { getAuthoringPath } from '@src/paths';
 import { SidebarActions } from './common/context/SidebarContext';
 

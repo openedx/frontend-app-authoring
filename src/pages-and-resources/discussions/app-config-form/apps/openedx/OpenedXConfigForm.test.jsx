@@ -1,7 +1,9 @@
 import React, { createRef } from 'react';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import {
   act,
+  addTestApp,
   fireEvent,
   initializeMocks,
   queryAllByText,
@@ -16,6 +18,7 @@ import {
   waitForElementToBeRemoved,
 } from '@src/testUtils';
 
+import { instructorDashboardRole } from '@src/constants';
 import { DivisionSchemes } from '@src/data/constants';
 import { getDiscussionsProvidersUrl, getDiscussionsSettingsUrl } from '@src/pages-and-resources/discussions/data/api';
 import { useDiscussionsSettings } from '@src/pages-and-resources/discussions/data/apiHooks';
@@ -173,6 +176,28 @@ describe('OpenedXConfigForm', () => {
 
     // Discussion Restriction Field
     expect(queryByText(container, messages.discussionRestrictionLabel.defaultMessage)).toBeInTheDocument();
+  });
+
+  test('links to the LMS instructor dashboard to enable cohorts', async () => {
+    mockApi(legacyApiResponse);
+    await createComponent();
+
+    expect(screen.getByRole('link', { name: /instructor dashboard/ })).toHaveAttribute(
+      'href',
+      `${getSiteConfig().lmsBaseUrl}/courses/${courseId}/instructor`,
+    );
+  });
+
+  test('links to the instructor dashboard of the site when an app provides it', async () => {
+    addTestApp({
+      routes: [{ path: '/instructor-dashboard/:courseId', handle: { roles: [instructorDashboardRole] } }],
+    });
+    mockApi(legacyApiResponse);
+    await createComponent();
+
+    const link = screen.getByRole('link', { name: /instructor dashboard/ });
+    expect(link).toHaveAttribute('href', `/instructor-dashboard/${courseId}`);
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   test('folded sub-fields are in the DOM when parents are enabled', async () => {

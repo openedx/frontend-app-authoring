@@ -8,7 +8,7 @@ import {
   TransitionReplace,
 } from '@openedx/paragon';
 import { CheckCircle, Info, Warning } from '@openedx/paragon/icons';
-import { FormattedMessage, useIntl } from '@openedx/frontend-base';
+import { FormattedMessage, getSiteConfig, useIntl } from '@openedx/frontend-base';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getAdvancedSettingsPermissions } from '@src/authz/permissionHelpers';
@@ -22,7 +22,6 @@ import { RequestStatus } from '@src/data/constants';
 import { useCourseAdvancedSettings, useUpdateCourseAdvancedSettings } from '@src/data/apiHooks';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import AlertMessage from '@src/generic/alert-message';
-import getPageHeadTitle from '@src/generic/utils';
 import Placeholder from '@src/editors/Placeholder';
 
 import SettingCard from './setting-card/SettingCard';
@@ -107,21 +106,25 @@ const AdvancedSettings = () => {
 
   if (isLoading) {
     return (
-      <div className="row justify-content-center m-6">
+      <main className="row justify-content-center m-6">
         <LoadingSpinner />
-      </div>
+      </main>
     );
   }
 
   if (!canViewAdvancedSettings) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (settingsStatusError?.response?.status === 403) {
     return (
-      <div className="row justify-content-center m-6">
+      <main className="row justify-content-center m-6">
         <Placeholder />
-      </div>
+      </main>
     );
   }
 
@@ -163,10 +166,14 @@ const AdvancedSettings = () => {
     <>
       <Helmet>
         <title>
-          {getPageHeadTitle(courseDetails?.name ?? '', intl.formatMessage(messages.headingTitle))}
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
         </title>
       </Helmet>
-      <Container size="xl" className="advanced-settings px-4">
+      <Container as="main" size="xl" className="advanced-settings px-4">
         <div className="setting-header mt-5">
           {(proctoringErrors && proctoringErrors.length > 0) && (
             <AlertProctoringError

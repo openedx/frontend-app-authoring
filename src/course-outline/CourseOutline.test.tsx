@@ -15,15 +15,20 @@ import {
   fireEvent,
   initializeMocks,
   render,
+  renderRoutes,
   screen,
   waitFor,
   within,
 } from '@src/testUtils';
+import { Helmet } from 'react-helmet';
 import { XBlock } from '@src/data/types';
 import { userEvent } from '@testing-library/user-event';
 import { CourseOutlineProvider } from './CourseOutlineContext';
 import { OutlineSidebarProvider } from './outline-sidebar/OutlineSidebarContext';
 import { OutlineSidebarPagesProvider } from './outline-sidebar/OutlineSidebarPagesContext';
+// The library picker the add sidebar shows is lazy. Loading it here keeps the cost of the import out of the first
+// test's time limit.
+import '@src/library-authoring/component-picker/ComponentPicker';
 import {
   getCourseBestPracticesApiUrl,
   getCourseLaunchApiUrl,
@@ -3247,6 +3252,54 @@ describe('<CourseOutline />', () => {
     await screen.findByText('An error has occurred creating the file');
   });
 
+  it('drops the export hash in place, through the router, once the export starts', async () => {
+    useTestOutline();
+    // Fail the export. The test only needs it to start, and a real download would make jsdom complain.
+    axiosMock.onGet(exportTags(courseId)).reply(404);
+    jest.mocked(useLocation).mockReturnValue({
+      pathname: '/foo-bar',
+      hash: '#export-tags',
+      state: undefined,
+      key: '',
+      search: '?show=abc',
+    });
+
+    const { router } = renderRoutes([{
+      path: '*',
+      element: (
+        <CourseAuthoringProvider courseId={courseId}>
+          <CourseOutlineProvider>
+            <OutlineSidebarPagesProvider>
+              <OutlineSidebarProvider>
+                <CourseOutline />
+              </OutlineSidebarProvider>
+            </OutlineSidebarPagesProvider>
+          </CourseOutlineProvider>
+        </CourseAuthoringProvider>
+      ),
+    }], '/foo-bar?show=abc#export-tags');
+
+    await screen.findByText('An error has occurred creating the file');
+    expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(1);
+    expect(router.state.location).toMatchObject({ pathname: '/foo-bar', search: '?show=abc', hash: '' });
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('sets the page title and renders the whole page, title included, as its one main landmark', async () => {
+    useTestOutline({ overrides: { courseStructure: { displayName: 'Demonstration Course' } } });
+    renderComponent();
+
+    const sectionCards = await screen.findAllByTestId('section-card');
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(`Course outline | Demonstration Course | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByRole('heading', { name: /Demonstration Course/ }));
+    sectionCards.forEach((card) => expect(main).toContainElement(card));
+    expect(main).toContainElement(document.querySelector<HTMLElement>('.sidebar-layout__aside'));
+  });
+
   it('sets status to DENIED when API responds with 403', async () => {
     ({ axiosMock } = initializeMocks());
     axiosMock
@@ -3272,9 +3325,12 @@ describe('<CourseOutline />', () => {
 
     // Wait for the outline request to fail: the spinner shows until it does
     expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
     // Section cards should not render when access is denied
     expect(screen.queryByTestId('section-card')).not.toBeInTheDocument();
+    // With access denied, the alerts are the page's main content.
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('can unlink library block', async () => {

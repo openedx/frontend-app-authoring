@@ -5,7 +5,7 @@ import React, {
   useState,
 } from 'react';
 import { Helmet } from 'react-helmet';
-import { FormattedMessage, useIntl } from '@openedx/frontend-base';
+import { FormattedMessage, getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Alert,
   ActionRow,
@@ -33,7 +33,6 @@ import { useCourseUserPermissions, useLibraryViewPermissions } from '@src/authz/
 import { getLibraryUpdatesPermissions } from '@src/authz/permissionHelpers';
 import { useStudioHome } from '@src/studio-home/hooks';
 import NewsstandIcon from '@src/generic/NewsstandIcon';
-import getPageHeadTitle from '@src/generic/utils';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import Loading from '@src/generic/Loading';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
@@ -207,18 +206,28 @@ export const CourseLibraries = () => {
   }, [canManageLibraryUpdates, outOfSyncCount, isLoading, tabKey]);
 
   if (isLoadingUserPermissions) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!canViewLibraryUpdates) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (!isLoadingStudioHome && (!librariesV2Enabled || isFailedLoadingStudioHome)) {
     return (
-      <Alert variant="danger">
-        <FormattedMessage {...messages.librariesV2DisabledError} />
-      </Alert>
+      <main>
+        <Alert variant="danger">
+          <FormattedMessage {...messages.librariesV2DisabledError} />
+        </Alert>
+      </main>
     );
   }
 
@@ -226,10 +235,14 @@ export const CourseLibraries = () => {
     <>
       <Helmet>
         <title>
-          {getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.headingTitle))}
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
         </title>
       </Helmet>
-      <Container size="xl" className="px-4 pt-4 mt-3">
+      <Container as="main" size="xl" className="px-4 pt-4 mt-3">
         <OutOfSyncAlert
           courseId={courseId}
           onReview={onAlertReview}

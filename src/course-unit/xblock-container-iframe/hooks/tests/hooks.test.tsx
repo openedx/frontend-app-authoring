@@ -111,6 +111,26 @@ describe('useMessageHandlers', () => {
       expect(handlers.handleEditXBlock).not.toHaveBeenCalled();
     });
 
+    it('opens the built-in editor Studio asks for by type, as it is told', () => {
+      // Studio knows which types it sends here; this app does not second-guess it.
+      act(() => {
+        result.current[messageTypes.newXBlockEditor]({
+          blockType: 'drag-and-drop-v2',
+          usageId: usageId('drag-and-drop-v2'),
+        });
+      });
+      expect(handlers.handleEditXBlock).toHaveBeenCalledWith('drag-and-drop-v2', usageId('drag-and-drop-v2'));
+      expect(handlers.handleShowLegacyEditXBlockModal).not.toHaveBeenCalled();
+    });
+
+    it('opens the built-in editor when Studio redirects to the edit page', () => {
+      act(() => {
+        result.current[messageTypes.handleRedirectToXBlockEditPage]({ type: 'html', locator: usageId('html') });
+      });
+      expect(handlers.handleEditXBlock).toHaveBeenCalledWith('html', usageId('html'));
+      expect(handlers.handleShowLegacyEditXBlockModal).not.toHaveBeenCalled();
+    });
+
     it('opens the legacy modal when the operator has opted out of a built-in editor', () => {
       mockWaffleFlags({ useNewPdfEditor: false });
       ({ result } = renderHook(() => useMessageHandlers(handlers), { wrapper }));

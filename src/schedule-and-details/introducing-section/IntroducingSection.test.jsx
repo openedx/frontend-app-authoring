@@ -1,7 +1,7 @@
 import { initializeMocks, render } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 
-import { courseSettingsMock, courseDetailsMock } from '../__mocks__';
+import { courseSettingsMock, courseDetailsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import IntroducingSection from '.';
 
@@ -16,7 +16,7 @@ jest.mock('@tinymce/tinymce-react', () => {
 });
 
 // Mock the TinyMceWidget
-jest.mock('../../editors/sharedComponents/TinyMceWidget', () => ({
+jest.mock('@src/editors/sharedComponents/TinyMceWidget', () => ({
   __esModule: true, // Required to mock a default export
   default: () => <div>Widget</div>,
   useEditorRef: jest.fn(() => ({

@@ -3,9 +3,9 @@ import PropTypes from 'prop-types';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
 
-import ErrorAlert from '../editors/sharedComponents/ErrorAlerts/ErrorAlert';
+import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import { getAuthoringPath } from '@src/paths';
-import { loadCourseAppSettings } from '../widgets/course-apps';
+import { loadCourseAppSettings } from '@src/widgets/course-apps';
 import messages from './messages';
 
 const PluginLoadFailedError = () => {

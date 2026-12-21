@@ -17,8 +17,8 @@ import {
   useSidebarContext,
 } from '../common/context/SidebarContext';
 import { useLibraryRoutes } from '../routes';
-import { ContentTagsDrawer } from '../../content-tags-drawer';
-import { buildCollectionUsageKey } from '../../generic/key-utils';
+import { ContentTagsDrawer } from '@src/content-tags-drawer';
+import { buildCollectionUsageKey } from '@src/generic/key-utils';
 import CollectionDetails from './CollectionDetails';
 import messages from './messages';
 

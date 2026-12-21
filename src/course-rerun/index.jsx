@@ -1,4 +1,6 @@
 import React from 'react';
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   Container,
   Layout,
@@ -9,8 +11,8 @@ import {
 
 import { useNavigate, useParams } from 'react-router-dom';
 
-import Loading from '../generic/Loading';
-import InternetConnectionAlert from '../generic/internet-connection-alert';
+import Loading from '@src/generic/Loading';
+import InternetConnectionAlert from '@src/generic/internet-connection-alert';
 import CourseRerunForm from './course-rerun-form';
 import CourseRerunSideBar from './course-rerun-sidebar';
 import messages from './messages';
@@ -31,7 +33,11 @@ const CourseRerun = () => {
   } = useCourseRerun(courseId);
 
   if (isLoadingOrganizations) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   const handleRerunCourseCancel = () => {
@@ -40,7 +46,16 @@ const CourseRerun = () => {
 
   return (
     <>
-      <Container size="xl" className="small p-4 mt-3">
+      <Helmet>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            // The course ID stands in for its name until the course's data is in.
+            courseName: displayName || courseId,
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
+      </Helmet>
+      <Container as="main" size="xl" className="small p-4 mt-3">
         <section className="mb-4">
           <article>
             <section>

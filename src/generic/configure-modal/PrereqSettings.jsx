@@ -4,7 +4,7 @@ import { Form } from '@openedx/paragon';
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import messages from './messages';
 
-import FormikControl from '../FormikControl';
+import FormikControl from '@src/generic/FormikControl';
 
 const PrereqSettings = ({
   values,

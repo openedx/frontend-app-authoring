@@ -43,7 +43,7 @@ import {
   useUpdateAllPreviousRunLinks,
   useUpdateSinglePreviousRunLink,
 } from '../data/apiHooks';
-import { STATEFUL_BUTTON_STATES } from '../../constants';
+import { STATEFUL_BUTTON_STATES } from '@src/constants';
 import {
   RERUN_LINK_UPDATE_IN_PROGRESS_STATUSES,
   RERUN_LINK_UPDATE_STATUSES,

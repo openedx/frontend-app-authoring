@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import last from 'lodash/last';
-import { useParams } from 'react-router-dom';
+import { useHref, useParams } from 'react-router-dom';
 import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { FileUpload as FileUploadIcon } from '@openedx/paragon/icons';
 import {
@@ -13,6 +13,8 @@ import {
   Icon,
   IconButton,
 } from '@openedx/paragon';
+
+import { getAuthoringPath } from '@src/paths';
 
 import { uploadAssets } from './data/api';
 import messages from './messages';
@@ -31,8 +33,10 @@ const CourseUploadImage = ({
 }) => {
   const { courseId } = useParams();
   const intl = useIntl();
+  // The backend returns the image as a path on the LMS, or as a full URL from a CDN. `new URL()` resolves both.
   const imageAbsolutePath = () => new URL(assetImagePath, getSiteConfig().lmsBaseUrl);
-  const assetsUrl = () => new URL(`/assets/${courseId}`, getSiteConfig().cmsBaseUrl);
+  // The course's Files page opens in a new tab through a plain anchor, so its URL needs the router's basename.
+  const filesPageHref = useHref(getAuthoringPath(`/course/${courseId}/assets`));
 
   const handleChangeImageAsset = (path) => {
     const assetPath = last(path.split('/'));
@@ -91,7 +95,7 @@ const CourseUploadImage = ({
           values={{
             hyperlink: (
               <Hyperlink
-                destination={assetsUrl().href}
+                destination={filesPageHref}
                 target="_blank"
                 showLaunchIcon={false}
               >

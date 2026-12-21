@@ -4,7 +4,7 @@ import { Button, ButtonGroup } from '@openedx/paragon';
 import classNames from 'classnames';
 
 import { useFormikContext } from 'formik';
-import ConfirmationPopup from '../../../../../generic/ConfirmationPopup';
+import ConfirmationPopup from '@src/generic/ConfirmationPopup';
 
 import messages from '../../messages';
 import { discussionRestrictionOptions, discussionRestriction } from '../../../data/constants';

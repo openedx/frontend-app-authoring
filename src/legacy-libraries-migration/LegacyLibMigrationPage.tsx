@@ -7,7 +7,7 @@ import {
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 
-import { FormattedMessage, useIntl } from '@openedx/frontend-base';
+import { FormattedMessage, getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -169,10 +169,13 @@ export const LegacyLibMigrationPage = () => {
     <>
       <Helmet>
         <title>
-          {intl.formatMessage(messages.siteTitle)}
+          {intl.formatMessage(messages.documentTitle, {
+            headingTitle: intl.formatMessage(messages.siteTitle),
+            siteName: getSiteConfig().siteName,
+          })}
         </title>
       </Helmet>
-      <div className="legacy-library-migration-page">
+      <main className="legacy-library-migration-page">
         <Layout
           xs={[{ span: 9 }, { span: 3 }]}
         >
@@ -253,7 +256,7 @@ export const LegacyLibMigrationPage = () => {
             <LegacyMigrationHelpSidebar />
           </Layout.Element>
         </Layout>
-      </div>
+      </main>
       <ExitModal
         isExitModalOpen={isExitModalOpen}
         closeExitModal={closeExitModal}

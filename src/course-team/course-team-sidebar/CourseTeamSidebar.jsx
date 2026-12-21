@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 import { Icon, MailtoLink } from '@openedx/paragon';
 import { InfoOutline } from '@openedx/paragon/icons';
-import { HelpSidebar } from '../../generic/help-sidebar';
+import { HelpSidebar } from '@src/generic/help-sidebar';
 import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 

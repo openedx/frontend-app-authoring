@@ -7,11 +7,13 @@
 - `setIsAiTranslations: (value: boolean) => void` - a React state setter: tells the drawer whether AI translations are selected.
 - `closeTranscriptSettings: () => void` - closes the transcript settings drawer.
 - `courseId: string` - the ID of the current course.
-- `additionalProps: { transcriptType: string; isAiTranslationsEnabled: boolean }` - the transcript provider currently selected, and whether AI translations are enabled.
+- `additionalProps: { transcriptType: string | null; isAiTranslationsEnabled: boolean }` - the transcript provider currently selected (`null` until one is), and whether AI translations are enabled for the course.
+
+`transcriptType` and `isAiTranslationsEnabled` come grouped under `additionalProps`, as they did with the legacy plugin slot, so a widget written for it reads them the same way.
 
 ## Description
 
-This slot renders at the bottom of the Transcript settings drawer of the Videos page, below the transcript provider options. It has no default content: it renders nothing until a site adds a widget.
+This slot renders at the bottom of the Transcript settings drawer of the Videos page, below the transcript provider options. It has no default content: it renders nothing until a site adds a widget. While `setIsAiTranslations(true)` is in effect, the drawer hides its own title and provider options, leaving the widget the whole drawer.
 
 ## Examples
 

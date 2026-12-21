@@ -103,16 +103,29 @@ const CourseOptimizerPage = () => {
     return () => clearTimeout(timeout);
   }, [stepperVisibleCondition]);
 
+  // The page has one `<main>` in every state.
   if (isLoadingUserPermissions) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!canEditCourseContent) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (hasConnectionError) {
-    return <ConnectionErrorAlert />;
+    return (
+      <main>
+        <ConnectionErrorAlert />
+      </main>
+    );
   }
 
   return (
@@ -121,12 +134,12 @@ const CourseOptimizerPage = () => {
         <title>
           {intl.formatMessage(messages.pageTitle, {
             headingTitle: intl.formatMessage(messages.headingTitle),
-            courseName: courseDetails?.name,
+            courseName: courseDetails?.name ?? '',
             siteName: getSiteConfig().siteName,
           })}
         </title>
       </Helmet>
-      <Container size="xl" className="mt-4 px-4 export">
+      <Container as="main" size="xl" className="mt-4 px-4 export">
         <section className="setting-items mb-4">
           <Layout>
             <Layout.Element>

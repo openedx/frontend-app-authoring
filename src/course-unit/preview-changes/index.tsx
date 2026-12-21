@@ -24,7 +24,7 @@ import AlertMessage from '@src/generic/alert-message';
 import LoadingButton from '@src/generic/loading-button';
 import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 import { useIframe } from '@src/generic/hooks/context/hooks';
-import { useEventListener } from '@src/generic/hooks';
+import { useCmsMessageListener } from '@src/generic/hooks';
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { CompareContainersWidget } from '@src/container-comparison/CompareContainersWidget';
 import { getCourseKey } from '@src/generic/key-utils';
@@ -402,7 +402,7 @@ const IframePreviewLibraryXBlockChanges = () => {
     }
   }, [openModal]);
 
-  useEventListener('message', receiveMessage);
+  useCmsMessageListener(receiveMessage);
 
   if (!blockData) {
     return null;

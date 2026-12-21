@@ -1,7 +1,12 @@
-import { getSiteConfig } from '@openedx/frontend-base';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
 
 import { initializeMocks } from '@src/testUtils';
-import { getImportStatus, postImportCourseApiUrl, startCourseImporting } from './api';
+import {
+  getImportStatus,
+  getImportStatusApiUrl,
+  postImportCourseApiUrl,
+  startCourseImporting,
+} from './api';
 
 let axiosMock;
 const courseId = 'course-123';
@@ -36,5 +41,18 @@ describe('API Functions', () => {
 
     expect(axiosMock.history.get[0].url).toEqual(queryUrl);
     expect(result).toEqual(data);
+  });
+
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com'],
+    ['https://studio.example.com/', 'https://studio.example.com'],
+    ['https://example.com/studio', 'https://example.com/studio'],
+    ['https://example.com/studio/', 'https://example.com/studio'],
+  ])('builds the endpoints from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(postImportCourseApiUrl('course-v1:a+b+c')).toBe(`${expected}/import/course-v1:a+b+c`);
+    expect(getImportStatusApiUrl('course-v1:a+b+c', 'f.tar.gz')).toBe(
+      `${expected}/import_status/course-v1:a+b+c/f.tar.gz`,
+    );
   });
 });

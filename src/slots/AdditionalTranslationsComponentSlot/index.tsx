@@ -9,17 +9,17 @@ export interface AdditionalTranslationsComponentSlotProps {
   closeTranscriptSettings: () => void;
   courseId: string;
   additionalProps: {
-    transcriptType: string;
+    /** The transcript provider picked in the drawer, `null` until one is. */
+    transcriptType: string | null;
     isAiTranslationsEnabled: boolean;
   };
 }
 
 // The component takes `transcriptType` and `isAiTranslationsEnabled` flat, and hands them to widgets grouped under
 // `additionalProps`, as the legacy slot did.
-interface ComponentProps extends Omit<AdditionalTranslationsComponentSlotProps, 'additionalProps'> {
-  transcriptType: string;
-  isAiTranslationsEnabled: boolean;
-}
+type ComponentProps =
+  & Omit<AdditionalTranslationsComponentSlotProps, 'additionalProps'>
+  & AdditionalTranslationsComponentSlotProps['additionalProps'];
 
 const AdditionalTranslationsComponentSlot = ({
   setIsAiTranslations,

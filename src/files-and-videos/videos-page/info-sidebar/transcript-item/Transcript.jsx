@@ -16,7 +16,7 @@ import LanguageSelect from './LanguageSelect';
 import TranscriptMenu from './TranscriptMenu';
 import messages from './messages';
 import sidebarMessages from '../messages';
-import { FileInput, useFileInput } from '../../../generic';
+import { FileInput, useFileInput } from '@src/files-and-videos/generic';
 import TranscriptEditor from '../../transcript-editor';
 import { isValidSrt } from '../../transcript-editor/srtUtils';
 

@@ -1,4 +1,5 @@
 import type { ComponentProps, ContextType } from 'react';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import {
   initializeMocks,
   render,
@@ -45,8 +46,8 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-jest.mock('../library-authoring/common/context/SidebarContext', () => ({
-  ...jest.requireActual('../library-authoring/common/context/SidebarContext'),
+jest.mock('@src/library-authoring/common/context/SidebarContext', () => ({
+  ...jest.requireActual('@src/library-authoring/common/context/SidebarContext'),
   useSidebarContext: () => ({ sidebarAction: mockSidebarAction() }),
 }));
 
@@ -577,9 +578,27 @@ describe('<ContentTagsDrawer />', () => {
 
     await user.keyboard('{Escape}');
 
-    expect(postMessageSpy).toHaveBeenCalledWith('closeManageTagsDrawer', '*');
+    // To legacy Studio's origin only, not to any origin.
+    expect(postMessageSpy).toHaveBeenCalledWith('closeManageTagsDrawer', 'http://localhost:18010');
 
     postMessageSpy.mockRestore();
+  });
+
+  it('sends closeManageTagsDrawer to the origin of a cmsBaseUrl that has a path', async () => {
+    const { cmsBaseUrl } = getSiteConfig();
+    mergeSiteConfig({ cmsBaseUrl: 'https://studio.example.com/some/path/' });
+    const user = userEvent.setup();
+    const postMessageSpy = jest.spyOn(window.parent, 'postMessage');
+
+    try {
+      renderDrawer(stagedTagsId);
+      await user.click(await screen.findByRole('button', { name: /close/i }));
+
+      expect(postMessageSpy).toHaveBeenCalledWith('closeManageTagsDrawer', 'https://studio.example.com');
+    } finally {
+      postMessageSpy.mockRestore();
+      mergeSiteConfig({ cmsBaseUrl });
+    }
   });
 
   it('should call `onClose` when Escape key is pressed and no selectable box is active', async () => {

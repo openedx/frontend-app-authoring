@@ -9,8 +9,8 @@ import {
 } from '@openedx/paragon';
 import { InfoOutline } from '@openedx/paragon/icons';
 
-import { getLabelById } from '../../../utils';
-import { DatepickerControl, DATEPICKER_TYPES } from '../../../generic/datepicker-control';
+import { getLabelById } from '@src/utils';
+import { DatepickerControl, DATEPICKER_TYPES } from '@src/generic/datepicker-control';
 import messages from './messages';
 
 export const CERTIFICATE_DISPLAY_BEHAVIOR = {

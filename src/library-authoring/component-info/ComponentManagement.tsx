@@ -10,7 +10,7 @@ import {
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 
 import { SidebarActions, useSidebarContext } from '../common/context/SidebarContext';
-import { ContentTagsDrawer, useContentTaxonomyTagsData } from '../../content-tags-drawer';
+import { ContentTagsDrawer, useContentTaxonomyTagsData } from '@src/content-tags-drawer';
 import { useLibraryBlockMetadata, useUpdateComponentCollections } from '../data/apiHooks';
 import StatusWidget from '../generic/status-widget';
 import { ManageCollections } from '../generic/manage-collections';

@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet';
 import {
   fireEvent,
   initializeMocks,
+  render,
   screen,
   waitFor,
   within,
@@ -23,6 +24,9 @@ import {
   mockXBlockFields,
 } from './data/api.mocks';
 import { getLibraryCollectionsApiUrl, getLibraryContainersApiUrl } from './data/api';
+import { LibraryProvider } from './common/context/LibraryContext';
+import { ComponentPicker } from './component-picker';
+import { allLibraryPageTabs } from './routes';
 import { renderLibraryRoutes } from './testUtils';
 
 let axiosMock;
@@ -107,6 +111,7 @@ describe('<LibraryAuthoringPage />', () => {
     renderLibraryRoutes(`/library/${libraryId}`);
     const spinner = screen.getByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('shows an error component if no library returned', async () => {
@@ -114,6 +119,7 @@ describe('<LibraryAuthoringPage />', () => {
     const libraryId = mockContentLibrary.library404;
     renderLibraryRoutes(`/library/${libraryId}`);
     expect(await screen.findByTestId('notFoundAlert')).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('shows library data', async () => {
@@ -122,9 +128,9 @@ describe('<LibraryAuthoringPage />', () => {
     expect(await screen.findByText('Content library')).toBeInTheDocument();
     expect((await screen.findAllByText(libraryTitle))[0]).toBeInTheDocument();
 
-    const browserTabTitle = Helmet.peek().title.join('');
     const siteName = getSiteConfig().siteName;
-    expect(browserTabTitle).toEqual(`${libraryTitle} | ${siteName}`);
+    expect(Helmet.peek().title).toEqual(`${libraryTitle} | ${siteName}`);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
 
     expect(screen.queryByText('You have not added any content to this library yet.')).not.toBeInTheDocument();
 
@@ -151,6 +157,26 @@ describe('<LibraryAuthoringPage />', () => {
     // This step is necessary to avoid the url change leak to other tests
     fireEvent.click(screen.getByRole('tab', { name: 'All Content' }));
     expect(screen.getAllByText('Recently Modified').length).toEqual(1);
+  });
+
+  it('leaves the title and the main landmark to the page that shows it in the component picker', async () => {
+    const PageWithPicker = () => (
+      <>
+        <Helmet>
+          <title>Page with a picker</title>
+        </Helmet>
+        <main>
+          <LibraryProvider libraryId={mockContentLibrary.libraryId} skipUrlUpdate>
+            <ComponentPicker libraryId={mockContentLibrary.libraryId} visibleTabs={allLibraryPageTabs} />
+          </LibraryProvider>
+        </main>
+      </>
+    );
+    render(<PageWithPicker />);
+
+    expect((await screen.findAllByText(libraryTitle))[0]).toBeInTheDocument();
+    expect(Helmet.peek().title).toEqual('Page with a picker');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('shows a library without components and collections', async () => {

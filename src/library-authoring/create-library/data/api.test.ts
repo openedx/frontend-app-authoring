@@ -1,6 +1,12 @@
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks } from '@src/testUtils';
 import type MockAdapter from 'axios-mock-adapter';
-import { createLibraryRestore, createLibraryV2, getLibraryRestoreStatus } from './api';
+import {
+  createLibraryRestore,
+  createLibraryV2,
+  getContentLibraryV2CreateApiUrl,
+  getLibraryRestoreStatus,
+} from './api';
 
 let axiosMock: MockAdapter;
 
@@ -12,6 +18,24 @@ describe('create library api', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(getContentLibraryV2CreateApiUrl()).toBe(`${expected}/api/libraries/v2/`);
+    });
   });
 
   it('should create library', async () => {

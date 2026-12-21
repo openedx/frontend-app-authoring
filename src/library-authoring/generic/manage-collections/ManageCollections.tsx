@@ -17,11 +17,11 @@ import {
   SearchKeywordsField,
   SearchSortWidget,
   useSearchContext,
-} from '../../../search-manager';
-import { ToastContext } from '../../../generic/toast-context';
-import { CollectionMetadata } from '../../data/api';
-import { useOptionalLibraryContext } from '../../common/context/LibraryContext';
-import { SidebarActions, useSidebarContext } from '../../common/context/SidebarContext';
+} from '@src/search-manager';
+import { ToastContext } from '@src/generic/toast-context';
+import { CollectionMetadata } from '@src/library-authoring/data/api';
+import { useOptionalLibraryContext } from '@src/library-authoring/common/context/LibraryContext';
+import { SidebarActions, useSidebarContext } from '@src/library-authoring/common/context/SidebarContext';
 import genericMessages from '../messages';
 import messages from './messages';
 

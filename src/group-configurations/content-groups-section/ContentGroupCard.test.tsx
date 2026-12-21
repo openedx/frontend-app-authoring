@@ -1,3 +1,5 @@
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+import app from '@src/app';
 import {
   initializeMocks,
   render,
@@ -74,6 +76,49 @@ describe('<ContentGroupCard />', () => {
 
     await user.click(cardTitle);
     expect(screen.getByText(rootMessages.notInUse.defaultMessage)).toBeInTheDocument();
+  });
+
+  describe('in a site that serves Authoring at /authoring, under /site', () => {
+    const renderInSite = (props = {}) => {
+      setSiteConfig({ ...getSiteConfig(), apps: [app] });
+      return render(
+        <ContentGroupCard
+          group={contentGroup}
+          parentGroupId={contentGroupsMock.id}
+          contentGroupActions={contentGroupActions}
+          handleEditGroup={handleEditGroupMock}
+          {...props}
+        />,
+        {
+          path: '/authoring/course/:courseId/group_configurations',
+          routerProps: {
+            basename: '/site',
+            initialEntries: [`/site/authoring/course/${courseId}/group_configurations`],
+          },
+        },
+      );
+    };
+
+    it('links to the course outline through the router', async () => {
+      const user = userEvent.setup();
+      renderInSite();
+
+      await user.click(getCardTitle(contentGroup));
+      expect(screen.getByRole('link', { name: messages.courseOutline.defaultMessage }))
+        .toHaveAttribute('href', `/site/authoring/course/${courseId}`);
+    });
+
+    it('links each usage to its unit page through the router', async () => {
+      const user = userEvent.setup();
+      renderInSite({ group: contentGroupWithUsages });
+
+      await user.click(getCardTitle(contentGroupWithUsages));
+      contentGroupWithUsages.usage?.forEach(({ label, url }) => {
+        const usageKey = url.replace('/container/', '');
+        expect(screen.getByRole('link', { name: label }))
+          .toHaveAttribute('href', `/site/authoring/course/${courseId}/container/${usageKey}`);
+      });
+    });
   });
 
   it('renders content group badge with used only one location', () => {

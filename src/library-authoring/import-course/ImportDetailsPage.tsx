@@ -33,11 +33,28 @@ import { HelpSidebar } from './HelpSidebar';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useMigrationBlocksInfo } from '../data/apiHooks';
 
+/** The document title of a finished import: the page's own, with how the import ended. */
+const ImportStatusTitle = ({ importStatus }: { importStatus: string; }) => {
+  const intl = useIntl();
+  const { libraryData } = useLibraryContext();
+  return (
+    <Helmet>
+      <title>
+        {intl.formatMessage(messages.importStatusDocumentTitle, {
+          libraryTitle: libraryData?.title || '',
+          importStatus,
+          siteName: getSiteConfig().siteName,
+        })}
+      </title>
+    </Helmet>
+  );
+};
+
 const ImportDetailsContent = () => {
   const intl = useIntl();
   const navigate = useNavigate();
   const [enableRefeshState, setEnableRefreshState] = useState(true);
-  const { libraryId, libraryData } = useLibraryContext();
+  const { libraryId } = useLibraryContext();
   const { courseId, migrationTaskId } = useParams();
   const { showToast } = useContext(ToastContext);
   const [disableReimport, setDisableReimport] = useState(false);
@@ -231,12 +248,7 @@ const ImportDetailsContent = () => {
   if (migrationStatus === 'Succeeded') {
     return (
       <Stack gap={3}>
-        <Helmet>
-          <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importSuccessfulAlertTitle)} |{' '}
-            {getSiteConfig().siteName}
-          </title>
-        </Helmet>
+        <ImportStatusTitle importStatus={intl.formatMessage(messages.importSuccessfulAlertTitle)} />
         <Alert
           variant="success"
           icon={CheckCircle}
@@ -291,12 +303,7 @@ const ImportDetailsContent = () => {
   if (migrationStatus === 'Failed') {
     return (
       <Stack gap={3}>
-        <Helmet>
-          <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importFailedAlertTitle)} |{' '}
-            {getSiteConfig().siteName}
-          </title>
-        </Helmet>
+        <ImportStatusTitle importStatus={intl.formatMessage(messages.importFailedAlertTitle)} />
         <Alert
           variant="danger"
           icon={Info}
@@ -337,12 +344,7 @@ const ImportDetailsContent = () => {
   if (migrationStatus === 'Partial Succeeded') {
     return (
       <Stack gap={3}>
-        <Helmet>
-          <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importPartialAlertTitle)} |{' '}
-            {getSiteConfig().siteName}
-          </title>
-        </Helmet>
+        <ImportStatusTitle importStatus={intl.formatMessage(messages.importPartialAlertTitle)} />
         <Alert
           variant="warning"
           icon={WarningFilled}
@@ -471,9 +473,14 @@ export const ImportDetailsPage = () => {
   const { libraryData } = useLibraryContext();
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <Helmet>
-        <title>{libraryData?.title || ''} | {getSiteConfig().siteName}</title>
+        <title>
+          {intl.formatMessage(messages.documentTitle, {
+            libraryTitle: libraryData?.title || '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
       <div className="flex-grow-1">
         <Container className="mt-4 mb-5">
@@ -495,6 +502,6 @@ export const ImportDetailsPage = () => {
           </Layout>
         </Container>
       </div>
-    </div>
+    </main>
   );
 };

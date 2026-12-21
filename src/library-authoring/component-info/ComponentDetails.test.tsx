@@ -1,4 +1,5 @@
-import { getSiteConfig } from '@openedx/frontend-base';
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+import app from '@src/app';
 import {
   initializeMocks,
   render as baseRender,
@@ -39,10 +40,13 @@ const {
   libraryId,
 } = mockContentLibrary;
 
-const render = (usageKey: string) =>
+const render = (usageKey: string, { rootPath = '', basename = '' } = {}) =>
   baseRender(<ComponentDetails />, {
-    path: `/library/${libraryId}/components/${usageKey}`,
+    path: `${rootPath}/library/${libraryId}/components/${usageKey}`,
     params: { libraryId, selectedItemId: usageKey },
+    routerProps: basename
+      ? { basename, initialEntries: [`${basename}${rootPath}/library/${libraryId}/components/${usageKey}`] }
+      : {},
     extraWrapper: ({ children }) => (
       <LibraryProvider libraryId={libraryId}>
         <SidebarProvider
@@ -91,17 +95,29 @@ describe('<ComponentDetails />', () => {
     expect(links[0]).toHaveTextContent('Unit 1');
     expect(links[0]).toHaveAttribute(
       'href',
-      `${getSiteConfig().cmsBaseUrl}/container/block-v1:org+course1+run+type@vertical+block@verticalId1`,
+      '/course/course-v1:org+course1+run/container/block-v1:org+course1+run+type@vertical+block@verticalId1',
     );
     expect(links[1]).toHaveTextContent('Unit 2');
     expect(links[1]).toHaveAttribute(
       'href',
-      `${getSiteConfig().cmsBaseUrl}/container/block-v1:org+course1+run+type@vertical+block@verticalId2`,
+      '/course/course-v1:org+course1+run/container/block-v1:org+course1+run+type@vertical+block@verticalId2',
     );
     expect(links[2]).toHaveTextContent('Problem Bank 3');
     expect(links[2]).toHaveAttribute(
       'href',
-      `${getSiteConfig().cmsBaseUrl}/container/block-v1:org+course2+run+type@itembank+block@itembankId3`,
+      '/course/course-v1:org+course2+run/container/block-v1:org+course2+run+type@itembank+block@itembankId3',
+    );
+    links.forEach((link) => expect(link).toHaveAttribute('target', '_blank'));
+  });
+
+  it('links the component usage to the unit pages through the router, in a site that serves Authoring at /authoring, under /site', async () => {
+    setSiteConfig({ ...getSiteConfig(), apps: [app] });
+    render(mockLibraryBlockMetadata.usageKeyPublished, { rootPath: '/authoring', basename: '/site' });
+    fireEvent.click(await screen.findByText('Course 1'));
+
+    expect(screen.getByRole('link', { name: /Unit 1/ })).toHaveAttribute(
+      'href',
+      '/site/authoring/course/course-v1:org+course1+run/container/block-v1:org+course1+run+type@vertical+block@verticalId1',
     );
   });
 

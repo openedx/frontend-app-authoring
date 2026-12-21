@@ -10,6 +10,8 @@
 
 This slot renders at the end of the grid of course app cards on the Pages & Resources page, as one more card in the grid. It has no default content: it renders nothing until a site adds a widget.
 
+It is the page's only slot for extra cards. The "Content permissions" section further down, which shows the Xpert unit summaries and Learning Assistant apps when the course has them, has none of its own.
+
 ## Examples
 
 ### Added custom card

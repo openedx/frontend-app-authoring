@@ -3,7 +3,7 @@ import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
 import { getAuthoringConfig } from '@src/config';
 
-import messages from '../messages';
+import messages from '@src/messages';
 
 const ConnectionErrorAlert = () => {
   const intl = useIntl();

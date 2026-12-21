@@ -101,7 +101,7 @@ const libraryTabRoutes: RoleRouteObject[] = [
   lazy: lazyLibraryAuthoringPage,
 }));
 
-const libraryRoutes: RoleRouteObject[] = [
+export const libraryRoutes: RoleRouteObject[] = [
   {
     id: 'org.openedx.frontend.route.authoring.libraryMigration',
     path: 'libraries-v1/migrate',
@@ -245,8 +245,8 @@ const embedRoutes: RoleRouteObject[] = [
     handle: { roles: [authoringEmbedRole] },
     ...requireFlag('ENABLE_TAGGING_TAXONOMY_PAGES'),
     async lazy() {
-      const module = await import(/* webpackChunkName: "authoring-embed" */ './content-tags-drawer/ContentTagsDrawer');
-      return { Component: module.default };
+      const module = await import(/* webpackChunkName: "authoring-embed" */ './pages/ContentTagsDrawerPage');
+      return { Component: module.ContentTagsDrawerPage };
     },
   },
 ];

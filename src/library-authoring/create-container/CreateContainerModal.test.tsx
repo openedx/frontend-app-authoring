@@ -4,7 +4,7 @@ import {
   screen,
   waitFor,
   initializeMocks,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import CreateContainerModal from './CreateContainerModal';
 import AddContent from '../add-content/AddContent';

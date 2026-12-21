@@ -4,7 +4,6 @@ import { Container } from '@openedx/paragon';
 
 import messages from './messages';
 import AccessibilityBody from './AccessibilityBody';
-import AccessibilityForm from './AccessibilityForm';
 
 import { COMMUNITY_ACCESSIBILITY_LINK, ACCESSIBILITY_EMAIL } from './constants';
 
@@ -19,14 +18,13 @@ const AccessibilityPage = () => {
           })}
         </title>
       </Helmet>
-      <Container size="xl" className="px-4">
+      <Container as="main" size="xl" className="px-4">
         <AccessibilityBody
           {...{
             email: ACCESSIBILITY_EMAIL,
             communityAccessibilityLink: getExternalLinkUrl(COMMUNITY_ACCESSIBILITY_LINK),
           }}
         />
-        <AccessibilityForm accessibilityEmail={ACCESSIBILITY_EMAIL} />
       </Container>
     </>
   );

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { OverlayTrigger, Popover } from '@openedx/paragon';
 
 import { PopoverContent, PasteButton, WhatsInClipboard } from './components';
-import type { ClipboardStatus } from '../../data/api';
+import type { ClipboardStatus } from '@src/generic/data/api';
 
 interface PasteComponentProps {
   onClick: () => void;

@@ -11,11 +11,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import messages from './messages';
 import ContentTagsCollapsible from './ContentTagsCollapsible';
-import Loading from '../generic/Loading';
+import Loading from '@src/generic/Loading';
+import { getCmsOrigin } from '@src/generic/hooks';
 import { useCreateContentTagsDrawerContext } from './ContentTagsDrawerHelper';
 import { ContentTagsDrawerContext, ContentTagsDrawerSheetContext } from './common/context';
 import { getAuthoringPath } from '@src/paths';
-import { SidebarActions, useSidebarContext } from '../library-authoring/common/context/SidebarContext';
+import { SidebarActions, useSidebarContext } from '@src/library-authoring/common/context/SidebarContext';
 
 interface TaxonomyListProps {
   contentId: string;
@@ -274,8 +275,8 @@ const ContentTagsDrawer = ({
   if (variant === 'drawer') {
     if (onClose === undefined) {
       onCloseDrawer = () => {
-        // "*" allows communication with any origin
-        window.parent.postMessage('closeManageTagsDrawer', '*');
+        // Framed by legacy Studio: ask it to close the drawer. See `README.md`.
+        window.parent.postMessage('closeManageTagsDrawer', getCmsOrigin());
       };
     } else {
       onCloseDrawer = onClose;

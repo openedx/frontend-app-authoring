@@ -1,5 +1,7 @@
 import userEvent from '@testing-library/user-event';
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 
+import app from '@src/app';
 import {
   initializeMocks,
   render as testRender,
@@ -90,5 +92,55 @@ describe('<ImportedCourseCard>', () => {
 
     const courseLink = screen.getByRole('link', { name: inProgressImport.source.displayName });
     expect(courseLink).toHaveAttribute('href', `/course/${inProgressImport.source.key}`);
+  });
+
+  it('links to the import\'s details page', () => {
+    const { succeedImport } = mockGetCourseImports;
+    render(succeedImport);
+
+    expect(screen.getByRole('link', { name: 'Navigate to course' })).toHaveAttribute(
+      'href',
+      `/library/${libraryId}/import/${succeedImport.source.key}/${succeedImport.taskUuid}`,
+    );
+  });
+
+  describe('in a site that serves Authoring at /authoring, under /site', () => {
+    const renderInSite = (courseImport: CourseImport) => {
+      setSiteConfig({ ...getSiteConfig(), apps: [app] });
+      return testRender(
+        <ImportedCourseCard courseImport={courseImport} />,
+        {
+          extraWrapper: ({ children }: { children: React.ReactNode; }) => (
+            <LibraryProvider libraryId={libraryId}>
+              {children}
+            </LibraryProvider>
+          ),
+          path: '/authoring/library/:libraryId/import',
+          routerProps: {
+            basename: '/site',
+            initialEntries: [`/site/authoring/library/${libraryId}/import`],
+          },
+        },
+      );
+    };
+
+    it('links to the course, in a new tab, through the router', () => {
+      const { succeedImport } = mockGetCourseImports;
+      renderInSite(succeedImport);
+
+      const courseLink = screen.getByRole('link', { name: succeedImport.source.displayName });
+      expect(courseLink).toHaveAttribute('href', `/site/authoring/course/${succeedImport.source.key}`);
+      expect(courseLink).toHaveAttribute('target', '_blank');
+    });
+
+    it('links to the import\'s details page through the router', () => {
+      const { succeedImport } = mockGetCourseImports;
+      renderInSite(succeedImport);
+
+      expect(screen.getByRole('link', { name: 'Navigate to course' })).toHaveAttribute(
+        'href',
+        `/site/authoring/library/${libraryId}/import/${succeedImport.source.key}/${succeedImport.taskUuid}`,
+      );
+    });
   });
 });

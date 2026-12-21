@@ -3,7 +3,7 @@ import {
   type FromStringFn,
   type ToStringFn,
   useStateWithUrlSearchParam,
-} from '../hooks';
+} from '@src/hooks';
 
 /**
  * Typed hook that returns useState if skipUrlUpdate,

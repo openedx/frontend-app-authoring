@@ -1,4 +1,11 @@
-import { initializeMocks, render, userEvent } from '@src/testUtils';
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+import app from '@src/app';
+import {
+  initializeMocks,
+  render,
+  screen,
+  userEvent,
+} from '@src/testUtils';
 import { AvailableGroup } from '@src/group-configurations/types';
 import { experimentGroupConfigurationsMock } from '../__mocks__';
 import commonMessages from '../common/messages';
@@ -93,6 +100,42 @@ describe('<ExperimentCard />', () => {
     await user.click(getByTestId('configuration-card-header-button'));
     expect(getByTestId('experiment-configuration-card-usage-empty')).toBeInTheDocument();
     expect(getByRole('link', { name: messages.courseOutline.defaultMessage })).toBeInTheDocument();
+  });
+
+  it('links to the course outline and to a usage\'s unit page through the router', async () => {
+    const user = userEvent.setup();
+    // Authoring's routes at `/authoring`, in a site served under `/site`.
+    setSiteConfig({ ...getSiteConfig(), apps: [app] });
+    const usageKey = 'block-v1:2u+1+1+type@split_test+block@ccfae830ec9b406c835f8ce4520ae395';
+    const renderInSite = (configuration: AvailableGroup) =>
+      render(
+        <ExperimentCard
+          configuration={configuration}
+          experimentConfigurationActions={experimentConfigurationActions}
+          onCreate={onCreateMock}
+        />,
+        {
+          path: '/authoring/course/:courseId/group_configurations',
+          routerProps: {
+            basename: '/site',
+            initialEntries: [`/site/authoring/course/${courseId}/group_configurations`],
+          },
+        },
+      );
+
+    const { unmount } = renderInSite({ ...experimentConfiguration, usage: [] });
+    await user.click(screen.getByTestId('configuration-card-header-button'));
+    expect(screen.getByRole('link', { name: messages.courseOutline.defaultMessage }))
+      .toHaveAttribute('href', `/site/authoring/course/${courseId}`);
+    unmount();
+
+    renderInSite({
+      ...experimentConfiguration,
+      usage: [{ label: 'Unit1name / Content Experiment', url: `/container/${usageKey}` }],
+    });
+    await user.click(screen.getByTestId('configuration-card-header-button'));
+    expect(screen.getByRole('link', { name: 'Unit1name / Content Experiment' }))
+      .toHaveAttribute('href', `/site/authoring/course/${courseId}/container/${usageKey}`);
   });
 
   it('renders usage with validation error message', async () => {

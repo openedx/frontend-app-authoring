@@ -3,8 +3,8 @@ import {
   Terminal,
   AudioFile,
 } from '@openedx/paragon/icons';
-import { getSiteConfig } from '@openedx/frontend-base';
-import FILES_AND_UPLOAD_TYPE_FILTERS from '../../generic/constants';
+import FILES_AND_UPLOAD_TYPE_FILTERS from '@src/files-and-videos/generic/constants';
+import { getCmsUrl } from '@src/urls';
 
 export const updateFileValues = (files) => {
   const updatedFiles = [];
@@ -77,7 +77,7 @@ export const getSrc = ({
 }) => {
   if (thumbnail) {
     // `thumbnail` is a root-relative Studio path to a small generated JPEG.
-    return `${getSiteConfig().cmsBaseUrl}${thumbnail}`;
+    return getCmsUrl(thumbnail);
   }
   if (canShowFullImage({ wrapperType, contentType, externalUrl })) {
     // No thumbnail, so fall back to the full-size image.

@@ -25,7 +25,6 @@ const siteConfig: SiteConfig = {
     config: {
       BBB_LEARN_MORE_URL: '',
       COURSE_TEAM_SUPPORT_EMAIL: 'support@example.com',
-      ENABLE_ASSETS_PAGE: false,
       ENABLE_CERTIFICATE_PAGE: true,
       ENABLE_CHECKLIST_QUALITY: true,
       ENABLE_COURSE_IMPORT_IN_LIBRARY: true,

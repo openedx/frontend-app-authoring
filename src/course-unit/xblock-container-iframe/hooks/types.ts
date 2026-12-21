@@ -21,3 +21,10 @@ export type UseMessageHandlersTypes = {
 };
 
 export type MessageHandlersTypes = Record<string, (payload: any) => void>;
+
+/** A request from the iframe to edit a block. */
+export type XBlockEditorRequest =
+  /** Studio asks for this app's editor, naming the block's type. */
+  | { usageId: string; blockType: string; editor: 'authoring'; }
+  /** Studio asks for its legacy edit modal. */
+  | { usageId: string; blockType?: undefined; editor: 'legacy'; };

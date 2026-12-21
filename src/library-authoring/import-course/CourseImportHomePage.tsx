@@ -50,13 +50,22 @@ export const CourseImportHomePage = () => {
   const { data: courseImports } = useCourseImports(libraryId);
 
   if (!courseImports || !libraryData) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   return (
-    <div className="d-flex flex-column vh-100 course-import">
+    <main className="d-flex flex-column vh-100 course-import">
       <Helmet>
-        <title>{libraryData.title} | {getSiteConfig().siteName}</title>
+        <title>
+          {intl.formatMessage(messages.documentTitle, {
+            libraryTitle: libraryData.title,
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
       <Container className="mt-4 d-flex flex-column flex-grow-1">
         <div className="px-4 bg-light-200 border-bottom">
@@ -90,6 +99,6 @@ export const CourseImportHomePage = () => {
           </Layout.Element>
         </Layout>
       </Container>
-    </div>
+    </main>
   );
 };

@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Stack } from '@openedx/paragon';
 import { FormattedDate, FormattedMessage } from '@openedx/frontend-base';
-import { getFileSizeToClosestByte } from '../../../utils';
+import { getFileSizeToClosestByte } from '@src/utils';
 import { getFormattedDuration } from '../data/utils';
 import messages from './messages';
 

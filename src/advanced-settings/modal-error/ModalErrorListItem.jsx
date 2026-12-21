@@ -4,7 +4,7 @@ import { Alert, Icon } from '@openedx/paragon';
 import { Error } from '@openedx/paragon/icons';
 import { capitalize } from 'lodash';
 
-import { transformKeysToCamelCase } from '../../utils';
+import { transformKeysToCamelCase } from '@src/utils';
 
 const ModalErrorListItem = ({ settingName, settingsData }) => {
   const { displayName } = settingsData[transformKeysToCamelCase(settingName)];

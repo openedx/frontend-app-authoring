@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Hyperlink,
@@ -17,6 +17,7 @@ import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 import { ContentGroupFormValues, Group, GroupActions } from '@src/group-configurations/types';
 import TitleButton from '../common/TitleButton';
 import UsageList from '../common/UsageList';
+import { getOutlineLinkProps } from '../utils';
 import ContentGroupForm from './ContentGroupForm';
 import messages from './messages';
 
@@ -42,20 +43,15 @@ const ContentGroupCard = ({
   handleEditGroup,
 }: ContentGroupCardProps) => {
   const { formatMessage } = useIntl();
-  const { courseId } = useParams();
+  const { courseId = '' } = useParams();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isEditMode, switchOnEditMode, switchOffEditMode] = useToggle(false);
   const [isOpenDeleteModal, openDeleteModal, closeDeleteModal] = useToggle(false);
   const { id, name, usage } = group;
   const isUsedInLocation = !!usage?.length;
 
-  const { href: outlineUrl } = new URL(
-    `/course/${courseId}`,
-    getSiteConfig().cmsBaseUrl,
-  );
-
   const outlineComponentLink = (
-    <Hyperlink destination={outlineUrl}>
+    <Hyperlink {...getOutlineLinkProps(courseId)}>
       <FormattedMessage {...messages.courseOutline} />
     </Hyperlink>
   );
@@ -139,6 +135,7 @@ const ContentGroupCard = ({
                   (
                     <UsageList
                       className="mt-2.5"
+                      courseId={courseId}
                       itemList={usage}
                     />
                   ) :

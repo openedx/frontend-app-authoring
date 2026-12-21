@@ -21,6 +21,7 @@ import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import pasteComponentMessages from '@src/generic/clipboard/paste-component/messages';
 import { getClipboardUrl } from '@src/generic/data/api';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
+import { getCmsOrigin } from '@src/generic/hooks/origins';
 import { getDownstreamApiUrl } from '@src/generic/unlink-modal/data/api';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockContentData } from '@src/content-tags-drawer/data/api.mocks';
@@ -73,6 +74,9 @@ import unitInfoMessages from './unit-sidebar/unit-info/messages';
 import messages from './messages';
 
 import { getApiWaffleFlagsUrl } from '../data/api';
+// The library picker the add sidebar shows is lazy. Loading it here keeps the cost of the import out of the first
+// test's time limit.
+import '@src/library-authoring/component-picker/ComponentPicker';
 
 let axiosMock;
 let queryClient;
@@ -128,6 +132,7 @@ jest.mock('@src/studio-home/hooks', () => ({
 function simulatePostMessageEvent(type: string, payload?: object) {
   const messageEvent = new MessageEvent('message', {
     data: { type, payload },
+    origin: getCmsOrigin(),
   });
 
   window.dispatchEvent(messageEvent);
@@ -217,6 +222,24 @@ describe('<CourseUnit />', () => {
     });
   });
 
+  it('renders one main landmark, holding the title, the unit content and the sidebar', async () => {
+    render(<RootWrapper />);
+    const iframe = await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
+
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(iframe);
+    expect(main).toContainElement(screen.getByTestId('unit-header-title'));
+    expect(main).toContainElement(screen.getByTestId('course-unit-sidebar'));
+  });
+
+  it('renders the loading state inside the main landmark', () => {
+    axiosMock.onGet(getCourseSectionVerticalApiUrl(mockBlockId)).reply(() => new Promise(() => {}));
+    queryClient.clear();
+    render(<RootWrapper />);
+
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
+  });
+
   it('renders the course unit iframe with correct attributes', async () => {
     render(<RootWrapper />);
 
@@ -264,6 +287,51 @@ describe('<CourseUnit />', () => {
       xblockContainerIframeMessages.legacyEditModalIframeTitle.defaultMessage,
     );
     expect(legacyXBlockEditModalIframe).toBeInTheDocument();
+  });
+
+  it('ignores iframe messages from another origin than the CMS\'s', async () => {
+    render(<RootWrapper />);
+    await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
+
+    const fromAttacker = (type: string, payload: object) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type, payload },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+    fromAttacker(messageTypes.editXBlock, { id: mockBlockId });
+    fromAttacker(messageTypes.deleteXBlock, { usageId: mockBlockId });
+    fromAttacker(messageTypes.handleViewXBlockContent, { usageId: 'block-v1:attacker' });
+    // The same kind of message from the CMS does act. By the time its dialog shows, the ones above would have acted
+    // too, had they been accepted.
+    simulatePostMessageEvent(messageTypes.unlinkXBlock, { usageId: mockBlockId });
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    expect(screen.queryByTitle(xblockContainerIframeMessages.legacyEditModalIframeTitle.defaultMessage))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText('Delete this component?')).not.toBeInTheDocument();
+    expect(mockedUsedNavigate).not.toHaveBeenCalledWith(expect.stringContaining('block-v1:attacker'));
+  });
+
+  it('takes editXBlock, and only that, when the page sends it to itself', async () => {
+    render(<RootWrapper />);
+    await screen.findByTitle(xblockContainerIframeMessages.xblockIframeTitle.defaultMessage);
+
+    const fromSelf = (type: string, payload: object) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type, payload },
+          origin: window.location.origin,
+          source: window,
+        }),
+      );
+    fromSelf(messageTypes.deleteXBlock, { usageId: mockBlockId });
+    fromSelf(messageTypes.editXBlock, { id: mockBlockId });
+
+    expect(await screen.findByTitle(xblockContainerIframeMessages.legacyEditModalIframeTitle.defaultMessage))
+      .toBeInTheDocument();
+    expect(screen.queryByText('Delete this component?')).not.toBeInTheDocument();
   });
 
   it('renders the xBlocks iframe and opens the tags drawer on postMessage event', async () => {
@@ -708,11 +776,11 @@ describe('<CourseUnit />', () => {
       expect(postMessage).toHaveBeenCalledWith({
         type: messageTypes.completeXBlockDuplicating,
         payload: { courseKey: courseId, locator: 'copy-a' },
-      }, '*');
+      }, getCmsOrigin());
       expect(postMessage).toHaveBeenCalledWith({
         type: messageTypes.completeXBlockDuplicating,
         payload: { courseKey: courseId, locator: 'copy-b' },
-      }, '*');
+      }, getCmsOrigin());
     });
     expect(axiosMock.history.post).toHaveLength(2);
   });
@@ -950,6 +1018,7 @@ describe('<CourseUnit />', () => {
     expect(mockedUsedNavigate)
       .toHaveBeenCalledWith(`/course/${courseId}/container/${mockBlockId}/${updatedAncestorsChild.id}`, {
         replace: true,
+        preventScrollReset: true,
       });
   });
 
@@ -1716,6 +1785,7 @@ describe('<CourseUnit />', () => {
       expect(mockedUsedNavigate)
         .toHaveBeenCalledWith(`/course/${courseId}/container/${mockBlockId}/${updatedAncestorsChild.id}`, {
           replace: true,
+          preventScrollReset: true,
         });
     });
 
@@ -1830,6 +1900,12 @@ describe('<CourseUnit />', () => {
         within(newFilesAlert)
           .getByText(pasteNotificationsMessages.hasNewFilesButtonText.defaultMessage),
       ).toBeInTheDocument();
+      // The course's Files page, in Authoring
+      expect(
+        within(newFilesAlert).getByRole('link', {
+          name: pasteNotificationsMessages.hasNewFilesButtonText.defaultMessage,
+        }),
+      ).toHaveAttribute('href', `/course/${courseId}/assets`);
       clipboardMockResponse.staticFileNotices.newFiles.forEach((fileName) => {
         expect(within(newFilesAlert).getByText(fileName)).toBeInTheDocument();
       });
@@ -1877,6 +1953,11 @@ describe('<CourseUnit />', () => {
         within(conflictingErrorsAlert)
           .getByText(pasteNotificationsMessages.hasConflictingErrorsButtonText.defaultMessage),
       ).toBeInTheDocument();
+      expect(
+        within(conflictingErrorsAlert).getByRole('link', {
+          name: pasteNotificationsMessages.hasConflictingErrorsButtonText.defaultMessage,
+        }),
+      ).toHaveAttribute('href', `/course/${courseId}/assets`);
       clipboardMockResponse.staticFileNotices.conflictingFiles.forEach((fileName) => {
         expect(within(conflictingErrorsAlert).getByText(fileName)).toBeInTheDocument();
       });
@@ -1971,7 +2052,7 @@ describe('<CourseUnit />', () => {
           },
         },
       },
-      origin: '*',
+      origin: getCmsOrigin(),
     });
 
     /** Move the first component to another unit, using the "Move" modal. */
@@ -2159,7 +2240,7 @@ describe('<CourseUnit />', () => {
       expect(postMessage).toHaveBeenCalledWith({
         type: messageTypes.completeXBlockMoving,
         payload: { locator: requestData.sourceLocator },
-      }, '*');
+      }, getCmsOrigin());
       expect(screen.queryByText(
         moveModalMessages.moveModalTitle.defaultMessage.replace('{displayName}', requestData.title),
       )).not.toBeInTheDocument();
@@ -2820,11 +2901,12 @@ describe('<CourseUnit />', () => {
       });
     await loadCourseSectionVertical(queryClient, mockBlockId);
 
-    // The user can view the upstream library, so the alert links to it
+    // The user can view the upstream library, so the alert links to the unit in the library's units tab. That is
+    // the page `upstreamLink` points to, as a router path.
     const libraryLink = await screen.findByRole('link', {
       name: messages.alertLibraryUnitReadOnlyLinkText.defaultMessage,
     });
-    expect(libraryLink).toHaveAttribute('href', 'some-link');
+    expect(libraryLink).toHaveAttribute('href', '/library/lib:org:lib/units/lct:org:lib:unit:unit-1');
 
     // Edit button should be enabled even for library imported units
     const unitHeaderTitle = screen.getByTestId('unit-header-title');

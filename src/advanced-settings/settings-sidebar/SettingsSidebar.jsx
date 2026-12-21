@@ -3,7 +3,7 @@ import React from 'react';
 import { FormattedMessage } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
 
-import { HelpSidebar } from '../../generic/help-sidebar';
+import { HelpSidebar } from '@src/generic/help-sidebar';
 import messages from './messages';
 
 const SettingsSidebar = ({ courseId, proctoredExamSettingsUrl = '' }) => (

@@ -1,4 +1,5 @@
-table {
+// Scoped to the provider list's table. Once loaded, an unscoped rule would apply to every table in the site.
+.app-list-data-table table {
   font-size: 14px;
   color: black;
 }

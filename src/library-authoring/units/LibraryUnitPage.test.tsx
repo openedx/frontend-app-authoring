@@ -1,6 +1,8 @@
+import { getSiteConfig } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 import type MockAdapter from 'axios-mock-adapter';
 import { act } from 'react';
+import { Helmet } from 'react-helmet';
 
 import { ToastActionData } from '@src/generic/toast-context';
 import { mockClipboardEmpty } from '@src/generic/data/api.mock';
@@ -56,8 +58,8 @@ const searchFilterfn = (requestData: any) => {
 mockSearchResult(mockResult, searchFilterfn);
 
 const mockVerticalSortableListCollisionDetection = jest.fn();
-jest.mock('../../generic/DraggableList/verticalSortableList', () => ({
-  ...jest.requireActual('../../generic/DraggableList/verticalSortableList'),
+jest.mock('@src/generic/DraggableList/verticalSortableList', () => ({
+  ...jest.requireActual('@src/generic/DraggableList/verticalSortableList'),
   // Since jsdom (used by jest) does not support getBoundingClientRect function
   // which is required for drag-n-drop calculations, we mock closestCorners fn
   // from dnd-kit to return collided elements as per the test. This allows us to
@@ -86,13 +88,18 @@ describe('<LibraryUnitPage />', () => {
     renderLibraryUnitPage(mockGetContainerMetadata.unitIdLoading);
     const spinner = screen.getByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(spinner);
   });
 
   it('shows an error component if no unit returned', async () => {
     // This mock will simulate incorrect unit id
     renderLibraryUnitPage(mockGetContainerMetadata.unitIdError);
     const errorMessage = 'Not found';
-    expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(errorMessage);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(alert);
   });
 
   it('shows unit data', async () => {
@@ -111,6 +118,18 @@ describe('<LibraryUnitPage />', () => {
     expect((await screen.findAllByTestId('block-preview')).length).toEqual(3);
     // No Preview tab in sidebar
     expect(screen.queryByText('Preview')).not.toBeInTheDocument();
+  });
+
+  it('sets the page title and renders the page, sidebar included, as its one main landmark', async () => {
+    renderLibraryUnitPage();
+    expect(await screen.findByText('text block 0')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(`${libraryTitle} | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByRole('button', { name: 'Unit Info' }));
+    expect(main).toContainElement(screen.getByTestId('library-sidebar'));
   });
 
   it('shows empty unit', async () => {

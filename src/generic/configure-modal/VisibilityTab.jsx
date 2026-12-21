@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { Alert, Form } from '@openedx/paragon';
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import messages from './messages';
-import { COURSE_BLOCK_NAMES } from '../../constants';
+import { COURSE_BLOCK_NAMES } from '@src/constants';
 
 const VisibilityTab = ({
   values,

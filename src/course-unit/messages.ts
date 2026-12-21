@@ -1,6 +1,11 @@
 import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.course-unit.page.title',
+    defaultMessage: '{unitTitle} | {siteName}',
+    description: 'Document title of the unit page: the name of the unit (or other container) being edited, then the name of the site.',
+  },
   alertFailedGeneric: {
     id: 'course-authoring.course-unit.general.alert.error.description',
     defaultMessage: 'Unable to {actionName} {type}. Please try again.',

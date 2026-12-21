@@ -14,7 +14,7 @@ import { ContentTagsDrawerSheet } from '..';
 import messages from '../messages';
 import { useContentTaxonomyTagsData } from '../data/apiHooks';
 import type { ContentTaxonomyTagData, Tag } from '../data/types';
-import { LoadingSpinner } from '../../generic/Loading';
+import { LoadingSpinner } from '@src/generic/Loading';
 import TagsTree from '../TagsTree';
 import { TagTree } from '../ContentTagsCollapsible';
 

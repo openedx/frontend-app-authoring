@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Container, Stack } from '@openedx/paragon';
-import { LoadingSpinner } from '../../generic/Loading';
+import { LoadingSpinner } from '@src/generic/Loading';
 import { getCompletionCount, useChecklistState } from './hooks';
 import ChecklistItemBody from './ChecklistItemBody';
 import ChecklistItemComment from './ChecklistItemComment';
