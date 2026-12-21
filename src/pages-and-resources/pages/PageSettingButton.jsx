@@ -11,6 +11,7 @@ import { getAdvancedSettingsPermissions } from '@src/authz/permissionHelpers';
 import { getAuthoringPath } from '@src/paths';
 import messages from '@src/pages-and-resources/messages';
 import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
+import { useCourseAppSettings } from '@src/slots/CourseAppSettingsSlot/useCourseAppSettings';
 
 const PageSettingButton = ({
   id,
@@ -21,6 +22,7 @@ const PageSettingButton = ({
   const { formatMessage } = useIntl();
   const { path: pagesAndResourcesPath, isEditable } = useContext(PagesAndResourcesContext);
   const { canManageAdvancedSettings } = useCourseUserPermissions(courseId, getAdvancedSettingsPermissions(courseId));
+  const { hasSettings } = useCourseAppSettings();
   const navigate = useNavigate();
 
   const determineLinkDestination = useMemo(() => (
@@ -49,6 +51,11 @@ const PageSettingButton = ({
   }
 
   if (!canConfigureOrEnable) {
+    return null;
+  }
+
+  // The gear opens the course app's settings widget, so there is none without one.
+  if (!hasSettings(id)) {
     return null;
   }
 

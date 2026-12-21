@@ -292,20 +292,28 @@ export const pagesAndResourcesRoutes: RoleRouteObject[] = [
           return { Component: module.EditablePanels };
         },
         children: [
-          ...[
-            ['discussionConfigure', 'discussion/configure/:appId'],
-            ['discussion', 'discussion'],
-            ['discussionSettings', 'discussion/settings'],
-          ].map(([name, path]) => ({
-            id: `org.openedx.frontend.route.authoring.course.pagesAndResources.${name}`,
-            path,
-            async lazy() {
-              const module = await import(
-                /* webpackChunkName: "authoring-pages-resources" */ './pages/PagesAndResourcesPanels'
+          // The discussions settings' old addresses. The settings are the `discussion` course app's, on
+          // `discussion/settings` like any other's, with the provider being configured in the `provider` search param.
+          // `replace()`, not `redirect()`: on a direct load, `redirect()` pushes a history entry, and Back comes back here.
+          {
+            id: 'org.openedx.frontend.route.authoring.course.pagesAndResources.discussion',
+            path: 'discussion',
+            element: null,
+            loader: ({ params }: LoaderFunctionArgs) => (
+              replace(getAuthoringPath(`/course/${params.courseId}/pages-and-resources/discussion/settings`))
+            ),
+          },
+          {
+            id: 'org.openedx.frontend.route.authoring.course.pagesAndResources.discussionConfigure',
+            path: 'discussion/configure/:providerId',
+            element: null,
+            loader: ({ params }: LoaderFunctionArgs) => {
+              const search = new URLSearchParams({ provider: params.providerId ?? '' });
+              return replace(
+                getAuthoringPath(`/course/${params.courseId}/pages-and-resources/discussion/settings?${search}`),
               );
-              return { Component: module.DiscussionsSettingsPanel };
             },
-          })),
+          },
           {
             id: 'org.openedx.frontend.route.authoring.course.pagesAndResources.appSettings',
             path: ':appId/settings',

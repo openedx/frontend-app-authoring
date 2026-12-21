@@ -15,10 +15,7 @@ export const authoringEmbedRole = 'org.openedx.frontend.role.authoringEmbed';
 
 // Roles of other apps that Authoring links to.
 export const adminConsoleRole = 'org.openedx.frontend.role.adminConsole';
-export const instructorDashboardRole = 'org.openedx.frontend.role.instructorDashboard';
-export const learningRole = 'org.openedx.frontend.role.learning';
 export const learningCourseRole = 'org.openedx.frontend.role.learningCourse';
-export const logoutRole = 'org.openedx.frontend.role.logout';
 
 export const DATE_FORMAT = 'MM/dd/yyyy';
 export const TIME_FORMAT = 'HH:mm';

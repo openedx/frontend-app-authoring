@@ -6,6 +6,9 @@
 
 export type { AdditionalCoursePluginSlotProps } from './AdditionalCoursePluginSlot';
 export type { AdditionalTranslationsComponentSlotProps } from './AdditionalTranslationsComponentSlot';
+// From its light modules: the slot's component brings the page's error alert along.
+export { courseAppSettingsRole } from './CourseAppSettingsSlot/slotId';
+export type { CourseAppSettingsSlotProps } from './CourseAppSettingsSlot/types';
 export type { CourseAuthoringOutlineSidebarSlotProps } from './CourseAuthoringOutlineSidebarSlot';
 export type { CourseAuthoringUnitSidebarSlotProps } from './CourseAuthoringUnitSidebarSlot';
 export type { CourseFilesSlotProps } from './CourseFilesSlot';

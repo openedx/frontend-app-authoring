@@ -11,28 +11,24 @@ import ts from 'typescript';
  * - An `@src/...` import names something the package index exports: the same value or type, through any barrel or
  *   alias, not just the same name. A default import stands for the module's default export. So a widget imports no
  *   other widget.
- * - Nothing else in the package imports from `src/widgets`, but the lists of default apps (`src/slots.tsx`,
- *   `src/provides.ts`) and tests. Anything else would break Authoring when the widget is removed.
+ * - Nothing else in the package imports from `src/widgets`, but the lists of default apps (`src/slots.tsx`) and
+ *   tests. Anything else would break Authoring when the widget is removed.
  *
  * The names are matched with the TypeScript compiler's type checker, over the program the package build compiles
  * (tests and their helpers are not in it).
  */
 
 /** Directories of `src/widgets` that are not widgets yet. */
-const pending = [
-  'course-apps',
-];
+const pending: string[] = [];
 
 /**
  * Modules outside `src/widgets` that import from it, beyond the lists of default apps, with the reason each still
  * does. Relative to `src/`. Each is a reverse dependency: a widget that cannot be removed without breaking Authoring.
  */
-const reverseDependencies: Record<string, string> = {
-  'pages-and-resources/SettingsComponent.jsx': 'Loads the course apps\' settings pages, which are not widgets yet.',
-};
+const reverseDependencies: Record<string, string> = {};
 
 /** What may import from `src/widgets`, beyond tests: the lists of default apps. Relative to `src/`. */
-const defaultAppLists = ['slots.tsx', 'provides.ts'];
+const defaultAppLists = ['slots.tsx'];
 
 const srcDir = path.resolve(__dirname, '..');
 const rootDir = path.resolve(srcDir, '..');

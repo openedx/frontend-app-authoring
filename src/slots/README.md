@@ -43,6 +43,7 @@ All IDs share the prefix `org.openedx.frontend.slot.authoring.` and end in `.v1`
 | Slot                                                               | ID                                                              |
 | ------------------------------------------------------------------ | --------------------------------------------------------------- |
 | [Additional Course Plugin](./AdditionalCoursePluginSlot/README.md) | `org.openedx.frontend.slot.authoring.additionalCoursePlugin.v1` |
+| [Course App Settings](./CourseAppSettingsSlot/README.md)           | `org.openedx.frontend.slot.authoring.courseAppSettings.v1`      |
 
 ## Schedule & Details page
 

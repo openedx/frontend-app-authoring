@@ -34,6 +34,7 @@ export {
 } from './generic/context-bar';
 export { lazySidebarPage } from './generic/sidebar/lazySidebarPage';
 export { type SidebarPageDefinition, type SidebarPageOptions, sidebarPageOperations } from './generic/sidebar/pages';
+export { type CourseAppSettingsAppOptions, courseAppSettingsApp } from './pages-and-resources/courseAppSettingsApp';
 
 // What Authoring's own widgets take from the rest of the package.
 
@@ -190,6 +191,24 @@ export { useXBlockEditors } from './slots/XBlockEditorSlot/useXBlockEditors';
 
 // The content search, loaded on first render.
 export { default as LazySearchModal } from './search-modal/LazySearchModal';
+
+// What the course apps' settings are built with: the settings modal, the Pages & Resources page's context, the course's
+// advanced settings, the form parts, and the alerts for a failed load or save. (The course's context, `Loading` and the
+// config are above.)
+export { useUpdateCourseAdvancedSettings } from './data/apiHooks';
+export { default as CollapsableEditor } from './generic/CollapsableEditor';
+export { default as ConnectionErrorAlert } from './generic/ConnectionErrorAlert';
+export { default as FormikControl } from './generic/FormikControl';
+export { default as FormSwitchGroup } from './generic/FormSwitchGroup';
+export { default as PermissionDeniedAlert } from './generic/PermissionDeniedAlert';
+export { default as SaveFormConnectionErrorAlert } from './generic/SaveFormConnectionErrorAlert';
+export { default as AppConfigFormDivider } from './pages-and-resources/app-settings-modal/AppConfigFormDivider';
+export {
+  default as AppSettingsModal,
+  type AppSettingsModalProps,
+} from './pages-and-resources/app-settings-modal/AppSettingsModal';
+export { PagesAndResourcesContext } from './pages-and-resources/PagesAndResourcesProvider';
+export { convertObjectToSnakeCase, setupYupExtensions, useAppSetting, useIsMobile } from './utils';
 
 // What the block editors are built with: the editor toolkit. A site that imports only the app from here loads none
 // of it: the package says its modules have no side effects, so a bundler drops what nobody uses.
