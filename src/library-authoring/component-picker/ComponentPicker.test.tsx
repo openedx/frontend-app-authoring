@@ -1,4 +1,6 @@
 import userEvent from '@testing-library/user-event';
+import fetchMock from 'fetch-mock-jest';
+import { onlyPublishedFilter } from '../../search-manager';
 import { mockContentSearchConfig, mockSearchResult } from '../../search-manager/data/api.mock';
 import {
   initializeMocks,
@@ -389,6 +391,22 @@ describe('<LibraryAndComponentPicker />', () => {
 
     // Wait for the content library to load
     await screen.findByText(/Only published content is visible and available for reuse./i);
+  });
+
+  it('should only search published content when showOnlyPublished is true', async () => {
+    render(<LibraryAndComponentPicker />);
+
+    expect(await screen.findByText('Test Library 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByDisplayValue(/lib:sampletaxonomyorg1:tl1/i));
+    await screen.findByText(/Only published content is visible and available for reuse./i);
+
+    await waitFor(() => {
+      const filters = fetchMock.calls(mockContentSearchConfig.multisearchEndpointUrl)
+        .map(([, req]) => JSON.parse(req!.body as string).queries[0].filter);
+      expect(filters).toContainEqual(expect.arrayContaining([onlyPublishedFilter]));
+    });
+    const bodies = fetchMock.calls(mockContentSearchConfig.multisearchEndpointUrl).map(([, req]) => req!.body);
+    bodies.forEach((body) => expect(body).not.toContain('last_published IS NOT NULL'));
   });
 
   it('should display all tabs', async () => {

@@ -1,8 +1,59 @@
 import { initializeMocks } from '@src/testUtils';
 import { getContentSearchConfig, getContentSearchConfigUrl } from './api';
 
+const meilisearch = (indexName: string, apiKey = 'test-key') => ({
+  engine: 'meilisearch',
+  url: 'http://mock.meilisearch.local',
+  indexName,
+  apiKey,
+});
+
 describe('getContentSearchConfig', () => {
-  it('returns the separate course and library indexes', async () => {
+  it('reads the credential of each index', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(getContentSearchConfigUrl()).reply(200, {
+      course_index_name: 'studio_course',
+      library_index_name: 'studio_library',
+      course: {
+        engine: 'meilisearch',
+        url: 'http://mock.meilisearch.local',
+        index_name: 'studio_course',
+        api_key: 'course-key',
+      },
+      library: {
+        engine: 'meilisearch',
+        url: 'http://mock.meilisearch.local',
+        index_name: 'studio_library',
+        api_key: 'library-key',
+      },
+      // Deprecated: repeats the course credential.
+      url: 'http://mock.meilisearch.local',
+      index_name: 'studio_course',
+      api_key: 'course-key',
+    });
+
+    expect(await getContentSearchConfig()).toEqual({
+      course: meilisearch('studio_course', 'course-key'),
+      library: meilisearch('studio_library', 'library-key'),
+    });
+  });
+
+  it('refuses a credential for an unknown engine', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(getContentSearchConfigUrl()).reply(200, {
+      course: { engine: 'elasticsearch', url: 'http://es.local', index_name: 'studio_course', api_key: 'k' },
+      library: {
+        engine: 'meilisearch',
+        url: 'http://mock.meilisearch.local',
+        index_name: 'studio_library',
+        api_key: 'k',
+      },
+    });
+
+    await expect(getContentSearchConfig()).rejects.toThrow('Unsupported search engine: "elasticsearch"');
+  });
+
+  it('uses the top-level Meilisearch key for both indexes when the backend has no per-index credentials', async () => {
     const { axiosMock } = initializeMocks();
     axiosMock.onGet(getContentSearchConfigUrl()).reply(200, {
       url: 'http://mock.meilisearch.local',
@@ -13,10 +64,8 @@ describe('getContentSearchConfig', () => {
     });
 
     expect(await getContentSearchConfig()).toEqual({
-      url: 'http://mock.meilisearch.local',
-      courseIndexName: 'studio_course',
-      libraryIndexName: 'studio_library',
-      apiKey: 'test-key',
+      course: meilisearch('studio_course'),
+      library: meilisearch('studio_library'),
     });
   });
 
@@ -29,10 +78,8 @@ describe('getContentSearchConfig', () => {
     });
 
     expect(await getContentSearchConfig()).toEqual({
-      url: 'http://mock.meilisearch.local',
-      courseIndexName: 'studio_content',
-      libraryIndexName: 'studio_content',
-      apiKey: 'test-key',
+      course: meilisearch('studio_content'),
+      library: meilisearch('studio_content'),
     });
   });
 });

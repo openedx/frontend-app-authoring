@@ -23,6 +23,7 @@ import {
   ClearFiltersButton,
   FilterByBlockType,
   FilterByTags,
+  onlyPublishedFilter,
   SearchContextProvider,
   SearchKeywordsField,
   SearchSortWidget,
@@ -186,7 +187,7 @@ const LibraryCollectionPage = () => {
     extraFilter.splice(0, 0, `context_key = "${libraryId}"`);
   }
   if (showOnlyPublished) {
-    extraFilter.push('last_published IS NOT NULL');
+    extraFilter.push(onlyPublishedFilter);
   }
 
   if (contextExtraFilter) {
