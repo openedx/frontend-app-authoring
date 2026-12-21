@@ -1,0 +1,61 @@
+# Library Bar Tools Menu Slot
+
+### Slot ID: `org.openedx.frontend.slot.authoring.libraryBar.toolsMenu.v1`
+
+### Slot Props
+
+- `libraryId: string` - the ID of the current library.
+
+## Description
+
+The items of the "Tools" menu in the library bar, the row under the Studio header on library pages. Its default content is the built-in items: "Back up to local archive" and "Import".
+
+The slot's widgets are rendered inside the menu's dropdown. Render each item as the shell's `LinkMenuItem` with `variant="navDropdownItem"`, so it looks and behaves like the built-in ones: a path in the site is followed in the client, anything else is a plain link.
+
+The menu is not shown when it has nothing in it: no built-in item, and no widget added.
+
+## Examples
+
+### Added item
+
+Add the following to your site config to add an "Analytics" item at the end of the menu. The diff below is against a site config that already includes `authoringApp`.
+
+```diff
+-import { EnvironmentTypes, SiteConfig, footerApp, headerApp, shellApp } from '@openedx/frontend-base';
++import {
++  EnvironmentTypes, LinkMenuItem, SiteConfig, WidgetOperationTypes, footerApp, headerApp, shellApp,
++} from '@openedx/frontend-base';
+
+ import { authoringApp } from '@openedx/frontend-app-authoring';
+
++const AnalyticsItem = ({ libraryId }: { libraryId: string; }) => (
++  <LinkMenuItem
++    variant="navDropdownItem"
++    url={`https://analytics.example.com/${libraryId}`}
++    label="Analytics"
++  />
++);
++
+ const siteConfig: SiteConfig = {
+   // ...
+   apps: [
+     shellApp,
+     headerApp,
+     footerApp,
+     authoringApp,
++    {
++      appId: 'org.example.app.analytics',
++      slots: [
++        {
++          slotId: 'org.openedx.frontend.slot.authoring.libraryBar.toolsMenu.v1',
++          id: 'org.example.widget.analyticsItem',
++          op: WidgetOperationTypes.APPEND,
++          component: AnalyticsItem,
++        },
++      ],
++    },
+   ],
+ };
+```
+
+To replace the built-in items instead, use `op: WidgetOperationTypes.REPLACE` with `relatedId: 'defaultContent'`.

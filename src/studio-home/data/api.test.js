@@ -1,5 +1,10 @@
 import MockAdapter from 'axios-mock-adapter';
-import { initializeMockApp, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import {
+  getAuthenticatedHttpClient,
+  getSiteConfig,
+  initializeMockApp,
+  mergeSiteConfig,
+} from '@openedx/frontend-base';
 
 import {
   getStudioHomeApiUrl,
@@ -12,6 +17,8 @@ import {
   getStudioHomeCourses,
   getStudioHomeCoursesV2,
   getStudioHomeLibraries,
+  getStudioHomeCoursesV2ApiUrl,
+  getLibraryV1ExportUrl,
 } from './api';
 import {
   generateGetStudioCoursesApiResponseV2,
@@ -94,5 +101,32 @@ describe('studio-home api calls', () => {
 
     expect(axiosMock.history.post[0].url).toEqual(getRequestCourseCreatorUrl());
     expect(result).toEqual(successResponse);
+  });
+});
+
+describe('studio-home URLs built on cmsBaseUrl', () => {
+  const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+  afterEach(() => {
+    mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+  });
+
+  it.each([
+    ['https://example.com', 'https://example.com'],
+    ['https://example.com/', 'https://example.com'],
+    ['https://example.com/studio', 'https://example.com/studio'],
+    ['https://example.com/studio/', 'https://example.com/studio'],
+  ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(getStudioHomeApiUrl()).toBe(`${expected}/api/contentstore/v1/home`);
+    expect(getStudioHomeCoursesV2ApiUrl()).toBe(`${expected}/api/contentstore/v2/home/courses`);
+    expect(getRequestCourseCreatorUrl()).toBe(`${expected}/request_course_creator`);
+    expect(getCourseNotificationUrl('/course_notifications/c/1')).toBe(`${expected}/course_notifications/c/1`);
+    expect(getLibraryV1ExportUrl('library-v1:A+B')).toBe(`${expected}/export/library-v1:A+B`);
+    expect(`${getApiBaseUrl()}/api/contentstore/v1/home/courses`).toBe(`${expected}/api/contentstore/v1/home/courses`);
+  });
+
+  it('keeps a full notification URL as it is', () => {
+    expect(getCourseNotificationUrl('https://other.example.com/dismiss')).toBe('https://other.example.com/dismiss');
   });
 });

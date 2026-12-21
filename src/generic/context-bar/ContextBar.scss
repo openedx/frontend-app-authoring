@@ -1,0 +1,33 @@
+// The context bar under the shell's header: see `ContextBarFrame.tsx`.
+.authoring-context-bar {
+  // Sticks to the top of the window where the shell lets it (see `stickiness.ts`), over the page, but under the
+  // dropdowns of the header above it, which open over the bar.
+  position: sticky;
+  top: 0;
+  z-index: calc(var(--pgn-elevation-dropdown-zindex) - 1);
+  background-color: var(--pgn-color-body-bg);
+
+  // On narrow screens, below the shell's mobile breakpoint, the bar scrolls away with the header, and wraps: the
+  // identity on a row of its own, the menus under it.
+  @media (--pgn-size-breakpoint-max-width-sm) {
+    position: static;
+
+    .authoring-context-bar__row {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+.authoring-context-bar__identity {
+  // The divider between the identity and the menus.
+  padding-right: var(--pgn-spacing-spacer-3);
+  margin-right: var(--pgn-spacing-spacer-3);
+  border-right: 1px solid var(--pgn-color-border);
+
+  @media (--pgn-size-breakpoint-max-width-sm) {
+    flex-basis: 100%;
+    padding-right: 0;
+    margin-right: 0;
+    border-right: 0;
+  }
+}

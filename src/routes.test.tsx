@@ -22,6 +22,7 @@ import {
   isRouteErrorResponse,
   LoaderFunctionArgs,
   NavigationType,
+  Outlet,
   RouterProvider,
   useRouteError,
 } from 'react-router-dom';
@@ -30,7 +31,9 @@ import { useCourseUserPermissions } from './authz/hooks';
 import app from './app';
 import * as constants from './constants';
 import routes from './routes';
-import { makeTestUser } from './testUtils';
+import { getStudioHomeApiUrl } from './studio-home/data/api';
+import { initializeMocks, makeTestUser, renderRoutes } from './testUtils';
+import { CoursesTab, LibrariesTab, TaxonomiesTab } from './widgets/StudioHeader/StudioTabs';
 
 // Every page is mocked: these tests are about the tree, not the pages.
 jest.mock('./Main', () => ({ __esModule: true, default: jest.requireActual('react-router-dom').Outlet }));
@@ -71,7 +74,17 @@ jest.mock('./editors/EditorContainer', () => ({
 jest.mock('./selectors/VideoSelectorContainer', () => ({ __esModule: true, default: () => 'Video selector' }));
 jest.mock('./pages/CourseUnitPage', () => ({ __esModule: true, default: () => 'Unit' }));
 jest.mock('./course-unit/SubsectionUnitRedirect', () => ({ __esModule: true, default: () => 'Subsection redirect' }));
-jest.mock('./studio-home/StudioHome', () => ({ __esModule: true, default: () => 'Studio home' }));
+jest.mock('./studio-home/CoursesPage', () => ({ __esModule: true, default: () => 'Courses page' }));
+jest.mock('./studio-home/LibrariesPage', () => ({ __esModule: true, default: () => 'Libraries page' }));
+jest.mock('./course-rerun', () => ({ __esModule: true, default: () => 'Course rerun' }));
+jest.mock('./legacy-libraries-migration/LegacyLibMigrationPage', () => ({
+  LegacyLibMigrationPage: () => 'Legacy library migration',
+}));
+jest.mock('./library-authoring/create-library', () => ({
+  ...jest.requireActual('./library-authoring/create-library'),
+  CreateLibrary: () => 'Create library',
+}));
+jest.mock('./accessibility-page', () => ({ __esModule: true, default: () => 'Accessibility' }));
 jest.mock('./library-authoring/LibraryLayout', () => ({
   __esModule: true,
   default: jest.requireActual('react-router-dom').Outlet,
@@ -284,6 +297,25 @@ describe('the route tree', () => {
   it('declares the authoring role on every page, through the root route', () => {
     pages.forEach(({ roles }) => expect(roles).toContain(constants.authoringRole));
   });
+
+  it('puts the pages that have no course or library of their own in the section their Studio tab stands for', () => {
+    const sectionRoles = [
+      constants.studioHomeRole,
+      constants.studioLibrariesRole,
+      constants.studioTaxonomiesRole,
+      constants.authoringCourseRole,
+      constants.authoringLibraryRole,
+      constants.authoringTaxonomyRole,
+    ];
+    const sectionOf = (id: string) => byId(id).roles.filter((role) => sectionRoles.includes(role));
+    expect(sectionOf('home')).toEqual([constants.studioHomeRole]);
+    expect(sectionOf('courseRerun')).toEqual([constants.studioHomeRole]);
+    expect(sectionOf('libraries')).toEqual([constants.studioLibrariesRole]);
+    expect(sectionOf('libraryCreate')).toEqual([constants.studioLibrariesRole]);
+    expect(sectionOf('libraryMigration')).toEqual([constants.studioLibrariesRole]);
+    // Studio's accessibility policy belongs to no section.
+    expect(sectionOf('accessibility')).toEqual([]);
+  });
 });
 
 /**
@@ -325,6 +357,10 @@ describe('role resolution', () => {
 
   it.each(Object.entries(expectedPaths))('resolves %s to %s', (name, expectedPath) => {
     expect(getUrlByRouteRole(constants[name])).toBe(expectedPath);
+  });
+
+  it('gives Studio home a role of its own', () => {
+    expect(getUrlByRouteRole('org.openedx.frontend.role.studioHome')).toBe('/authoring/home');
   });
 
   it('keeps the role the Admin Console links back to Studio home by', () => {
@@ -461,8 +497,8 @@ describe('rendering the tree', () => {
   });
 
   it.each([
-    ['/authoring/home', 'Studio home'],
-    ['/authoring/libraries', 'Studio home'],
+    ['/authoring/home', 'Courses page'],
+    ['/authoring/libraries', 'Libraries page'],
     ['/authoring/library/lib:Axim:lib1', 'Library'],
     ['/authoring/library/lib:Axim:lib1/components', 'Library'],
     ['/authoring/library/lib:Axim:lib1/collection/col1', 'Library collection'],
@@ -554,5 +590,47 @@ describe('rendering the tree', () => {
       expect(await screen.findByText(`Editor for ${courseId}`)).toBeInTheDocument();
       expect(screen.queryByText(deniedText)).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('the Studio tab current on each page', () => {
+  /** The header's Courses, Libraries and Taxonomies tabs, over the page. */
+  const TabsLayout = () => (
+    <>
+      <nav>
+        <CoursesTab />
+        <LibrariesTab />
+        <TaxonomiesTab />
+      </nav>
+      <Outlet />
+    </>
+  );
+
+  beforeEach(() => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, { libraries_v2_enabled: true });
+    // The real tree, mounted at `/authoring`.
+    useRealApp();
+    mergeAppConfig(constants.appId, { ENABLE_TAGGING_TAXONOMY_PAGES: true, ENABLE_ACCESSIBILITY_PAGE: true });
+  });
+
+  it.each([
+    ['/authoring/home', 'Courses page', 'courses'],
+    [`/authoring/course_rerun/${courseId}`, 'Course rerun', 'courses'],
+    ['/authoring/libraries', 'Libraries page', 'libraries'],
+    ['/authoring/library/create', 'Create library', 'libraries'],
+    ['/authoring/libraries-v1/migrate', 'Legacy library migration', 'libraries'],
+    ['/authoring/taxonomies', 'Taxonomy list', 'taxonomies'],
+    ['/authoring/accessibility', 'Accessibility', null],
+  ])('at %s (%s), the current tab is %s', async (initialPath, text, current) => {
+    renderRoutes([{ element: <TabsLayout />, children: routes }], initialPath);
+    expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
+    const tabs = ['courses', 'libraries', 'taxonomies'];
+    // Every tab is shown, the Libraries one once the Studio Home data is in.
+    await waitFor(() => tabs.forEach((name) => expect(document.getElementById(`studio-tab-${name}`)).not.toBeNull()));
+    const currentTabs = tabs.filter(
+      (name) => document.getElementById(`studio-tab-${name}`)?.getAttribute('aria-current') === 'page',
+    );
+    expect(currentTabs).toEqual(current ? [current] : []);
   });
 });

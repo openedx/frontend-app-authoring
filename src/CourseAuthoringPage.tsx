@@ -1,42 +1,37 @@
 import React from 'react';
+import { useMatches } from 'react-router-dom';
 
-import {
-  useLocation,
-} from 'react-router-dom';
 import NotFoundAlert from './generic/NotFoundAlert';
-import { useStudioHomeData } from './studio-home/data/apiHooks';
 import { RequestStatus } from './data/constants';
 import Loading from './generic/Loading';
 import { useCourseAuthoringContext } from './CourseAuthoringContext';
+import { authoringEditorRole } from './constants';
 
 interface Props {
   children?: React.ReactNode;
 }
 
-const CourseAuthoringPage = ({ children }: Props) => {
-  // Load the Studio Home data (the header menus and the outline read some of its
-  // flags) while the course details load. It is loaded again every time a course
-  // is opened, so that those flags are current, and a failed load is tried again.
-  // The other readers share this query, so they don't cause more requests.
-  // This call moves to the course context bar in stage 1 (chunk H3).
-  useStudioHomeData({ reloadOnMount: true });
+/**
+ * Whether the page shown is a full-page editor, which shows neither the course's spinner nor its not-found alert: a
+ * matched route carries the editor role. Read from the matches rather than the shell's active roles, which are set
+ * after a render.
+ */
+const useIsEditor = () =>
+  useMatches().some((match) => {
+    const handle = match.handle as { roles?: unknown; } | undefined;
+    return Array.isArray(handle?.roles) && handle.roles.includes(authoringEditorRole);
+  });
 
+const CourseAuthoringPage = ({ children }: Props) => {
   const { courseDetailStatus } = useCourseAuthoringContext();
   const inProgress = courseDetailStatus === RequestStatus.IN_PROGRESS || courseDetailStatus === RequestStatus.PENDING;
-  const { pathname } = useLocation();
-  const isEditor = pathname.includes('/editor');
+  const isEditor = useIsEditor();
 
   if (courseDetailStatus === RequestStatus.NOT_FOUND && !isEditor) {
     return <NotFoundAlert />;
   }
   return (
     <div>
-      {
-        /* While V2 Editors are temporarily served from their own pages
-      using url pattern containing /editor/,
-      we shouldn't have the loading spinner on these pages.
-      This functionality will be removed in TNL-9591 */
-      }
       {inProgress && !isEditor && <Loading />}
       {children}
     </div>

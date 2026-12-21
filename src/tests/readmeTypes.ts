@@ -1,5 +1,6 @@
-// The types the READMEs under src/ import from the package. `npm run types` compiles this file against the index, and
-// `src/index.test.ts` holds this list to the READMEs.
+// The types the READMEs under src/ import from the package, one import per module: the index, or the widgets subpath.
+// `npm run types` compiles this file against them, and `src/index.test.ts` holds these lists to the READMEs.
+import type { CourseBarMenusSlotProps, LibraryBarMenusSlotProps } from '../widgets';
 import type {
   AdditionalCoursePluginSlotProps,
   AdditionalTranslationsComponentSlotProps,
@@ -36,4 +37,6 @@ export type ReadmeTypes = [
   ImageSettingsModalSlotProps,
   LegacyUnitSidebarSlotProps,
   PageBannerSlotProps,
+  CourseBarMenusSlotProps,
+  LibraryBarMenusSlotProps,
 ];

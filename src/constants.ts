@@ -2,8 +2,7 @@ export const appId = 'org.openedx.frontend.app.authoring';
 
 // Route roles. A parent route's roles are also active on its children.
 export const authoringRole = 'org.openedx.frontend.role.authoring';
-// The Admin Console links back to Studio home by this name.
-export const studioHomeRole = 'org.openedx.frontend.role.courseAuthoring';
+export const studioHomeRole = 'org.openedx.frontend.role.studioHome';
 export const studioLibrariesRole = 'org.openedx.frontend.role.studioLibraries';
 export const studioTaxonomiesRole = 'org.openedx.frontend.role.studioTaxonomies';
 export const authoringCourseRole = 'org.openedx.frontend.role.authoringCourse';

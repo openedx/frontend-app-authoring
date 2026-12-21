@@ -6,12 +6,25 @@ import * as pkg from './index';
 
 /*
  * A README under src/ shows imports from the package: `./src` in a diff against this package's `site.config.dev.tsx`,
- * `@openedx/frontend-app-authoring` elsewhere. Each value name it imports must be exported by the package index. Each
- * type name must be listed in `tests/readmeTypes.ts`, which the type-check compiles against the index (create the file
- * when the first README imports a type: `import type { SomeSlotProps } from '../index';`).
+ * `@openedx/frontend-app-authoring` elsewhere, or its widgets subpath, `@openedx/frontend-app-authoring/widgets`. Each
+ * value name it imports must be exported by the package index, or by the widgets index (`widgets/index.ts`). Each type
+ * name must be listed in `tests/readmeTypes.ts`, which the type-check compiles, in the import from the same module:
+ * `../index` for the package, `../widgets` for its widgets. No other subpath is the package's.
  */
 
 const packageSpecifiers = ['./src', '@openedx/frontend-app-authoring'];
+const widgetsSpecifier = '@openedx/frontend-app-authoring/widgets';
+
+/** The module a README import names, relative to `src/`: `index` for the package, `widgets` for its widgets. */
+const moduleOf = (specifier: string): string | undefined => {
+  if (packageSpecifiers.includes(specifier)) {
+    return 'index';
+  }
+  if (specifier === widgetsSpecifier) {
+    return 'widgets';
+  }
+  return undefined;
+};
 
 const sourceFiles = readdirSync(__dirname, { recursive: true }) as string[];
 
@@ -41,42 +54,59 @@ const readmeCode = (text: string) => {
 
 interface ReadmeImport {
   readme: string;
+  module: string;
   name: string;
   isType: boolean;
 }
+
+/** The package's imports in a README's code, and the statements that import from it any other way. */
+const findImports = (readme: string, code: string) => {
+  const found: ReadmeImport[] = [];
+  const other: { readme: string; statement: string; }[] = [];
+  [...code.matchAll(/import\s+([^;]*?)\s+from\s+'([^']+)'/g)].forEach(([statement, clause, specifier]) => {
+    const module = moduleOf(specifier);
+    const deep = specifier.startsWith('@src/') || packageSpecifiers.some((p) => specifier.startsWith(`${p}/`));
+    const named = /^(type\s+)?\{([^}]*)\}$/.exec(clause);
+    if ((deep && !module) || (module && !named)) {
+      other.push({ readme, statement });
+      return;
+    }
+    if (!module || !named) {
+      return;
+    }
+    named[2].split(',').map((entry) => entry.trim()).filter(Boolean).forEach((entry) => {
+      const [, typeKeyword, name] = /^(type\s+)?(\w+)/.exec(entry) ?? [];
+      found.push({ readme, module, name, isType: !!named[1] || !!typeKeyword });
+    });
+  });
+  return { found, other };
+};
 
 const imports: ReadmeImport[] = [];
 const otherImports: { readme: string; statement: string; }[] = [];
 
 readmes.forEach((readme) => {
-  const code = readmeCode(readFileSync(path.join(__dirname, readme), 'utf8'));
-  [...code.matchAll(/import\s+([^;]*?)\s+from\s+'([^']+)'/g)].forEach(([statement, clause, specifier]) => {
-    const fromPackage = packageSpecifiers.includes(specifier);
-    const deep = specifier.startsWith('@src/') || packageSpecifiers.some((p) => specifier.startsWith(`${p}/`));
-    const named = /^(type\s+)?\{([^}]*)\}$/.exec(clause);
-    if (deep || (fromPackage && !named)) {
-      otherImports.push({ readme, statement });
-      return;
-    }
-    if (!fromPackage || !named) {
-      return;
-    }
-    named[2].split(',').map((entry) => entry.trim()).filter(Boolean).forEach((entry) => {
-      const [, typeKeyword, name] = /^(type\s+)?(\w+)/.exec(entry) ?? [];
-      imports.push({ readme, name, isType: !!named[1] || !!typeKeyword });
-    });
-  });
+  const { found, other } = findImports(readme, readmeCode(readFileSync(path.join(__dirname, readme), 'utf8')));
+  imports.push(...found);
+  otherImports.push(...other);
 });
 
+// `tests/readmeTypes.ts` lists the types by module: one `import type { ... } from '../<module>';` each.
 const readmeTypesPath = path.join(__dirname, 'tests', 'readmeTypes.ts');
 const readmeTypesSource = existsSync(readmeTypesPath) ? readFileSync(readmeTypesPath, 'utf8') : '';
-const listedTypes = (/import type \{([^}]*)\}/.exec(readmeTypesSource)?.[1] ?? '')
-  .split(',').map((name) => name.trim()).filter(Boolean);
+const listedTypes = [...readmeTypesSource.matchAll(/import type \{([^}]*)\} from '\.\.\/([^']+)'/g)]
+  .flatMap(([, names, module]) => (
+    names.split(',').map((name) => name.trim()).filter(Boolean).map((name) => `${module}: ${name}`)
+  ));
 
 const valueImports = [...new Map(
-  imports.filter(({ isType }) => !isType).map((entry) => [`${entry.readme} ${entry.name}`, entry]),
+  imports.filter(({ isType }) => !isType).map((entry) => [`${entry.readme} ${entry.module} ${entry.name}`, entry]),
 ).values()];
-const typeNames = [...new Set(imports.filter(({ isType }) => isType).map(({ name }) => name))].sort();
+const typeNames = [
+  ...new Set(
+    imports.filter(({ isType }) => isType).map(({ module, name }) => `${module}: ${name}`),
+  ),
+].sort();
 
 describe('the package index', () => {
   it('exports the app by name only, and its routes', () => {
@@ -89,19 +119,42 @@ describe('the package index', () => {
     expect(readmes.length).toBeGreaterThan(0);
   });
 
-  it('is the only module READMEs import from, by name', () => {
+  it('is, with the widgets subpath, the only module READMEs import from, by name', () => {
     expect(otherImports).toEqual([]);
   });
 
   // `it.each` fails on an empty table, and no README imports from the package yet.
-  valueImports.forEach(({ readme, name }) => {
-    it(`exports ${name} (${readme})`, () => {
-      expect(pkg).toHaveProperty(name);
+  valueImports.forEach(({ readme, module, name }) => {
+    it(`exports ${name} from ${module} (${readme})`, () => {
+      const exported = module === 'index' ? pkg : jest.requireActual(`./${module}`);
+      expect(exported).toHaveProperty(name);
     });
   });
 
   it('lists every type the READMEs import in tests/readmeTypes.ts, and nothing else', () => {
     expect([...listedTypes].sort()).toEqual(typeNames);
+  });
+
+  it('reads the widgets subpath as the widgets index, and any other deep import as a stray', () => {
+    const { found, other } = findImports(
+      'example.md',
+      [
+        'import { authoringApp } from \'@openedx/frontend-app-authoring\';',
+        'import type { CourseBarMenusSlotProps } from \'@openedx/frontend-app-authoring/widgets\';',
+        'import { courseBarApp } from \'@openedx/frontend-app-authoring/widgets/CourseBar\';',
+        'import { useContentMenuItems } from \'@openedx/frontend-app-authoring/widgets/CourseBar/hooks\';',
+        'import { authoringApp } from \'@openedx/frontend-app-authoring/app\';',
+      ].join('\n'),
+    );
+    expect(found).toEqual([
+      { readme: 'example.md', module: 'index', name: 'authoringApp', isType: false },
+      { readme: 'example.md', module: 'widgets', name: 'CourseBarMenusSlotProps', isType: true },
+    ]);
+    expect(other.map(({ statement }) => statement.replace(/^import .* from /, ''))).toEqual([
+      '\'@openedx/frontend-app-authoring/widgets/CourseBar\'',
+      '\'@openedx/frontend-app-authoring/widgets/CourseBar/hooks\'',
+      '\'@openedx/frontend-app-authoring/app\'',
+    ]);
   });
 });
 

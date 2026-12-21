@@ -8,7 +8,8 @@
     "url": "git+https://github.com/openedx/frontend-app-authoring.git"
   },
   "exports": {
-    ".": "./dist/index.js"
+    ".": "./dist/index.js",
+    "./widgets": "./dist/widgets/index.js"
   },
   "files": [
     "/dist"

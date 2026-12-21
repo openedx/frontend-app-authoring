@@ -1,6 +1,8 @@
 import type MockAdapter from 'axios-mock-adapter';
 import fetchMock from 'fetch-mock-jest';
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 
+import { appId, authoringRole } from '@src/constants';
 import {
   fireEvent,
   initializeMocks,
@@ -324,6 +326,54 @@ describe('<SearchUI />', () => {
       expect(mockNavigate).toHaveBeenCalledWith(
         '/library/lib:org1:libafter1',
       );
+    });
+  });
+
+  describe('results, with Authoring mounted at /authoring in a site under /site', () => {
+    let rendered: RenderResult;
+    beforeEach(async () => {
+      // Authoring's root route where `src/routes.tsx` puts it, rather than at the test site's root.
+      const siteConfig = getSiteConfig();
+      setSiteConfig({
+        ...siteConfig,
+        apps: (siteConfig.apps ?? []).map((app) => (
+          app.appId === appId ? { ...app, routes: [{ path: '/authoring', handle: { roles: [authoringRole] } }] } : app
+        )),
+      });
+      rendered = render(<SearchUI {...defaults} />, {
+        routerProps: { basename: '/site', initialEntries: ['/site/authoring/home'] },
+      });
+      fireEvent.change(rendered.getByRole('searchbox'), { target: { value: 'giraffe' } });
+    });
+
+    test('a course result navigates to its in-app path, and opens with the basename in a new window', async () => {
+      const [resultItem] = await rendered.findAllByRole('button', { name: /Unit 1.1.1/ });
+      const path = '/authoring/course/course-v1:SampleTaxonomyOrg1+STC1+2023_1/container/'
+        + 'block-v1:SampleTaxonomyOrg1+STC1+2023_1+type@vertical+block@aaf8b8eb86b54281aeeab12499d2cb0b';
+
+      const { open } = window;
+      window.open = jest.fn();
+      fireEvent.click(within(resultItem).getByRole('button', { name: 'Open in new window' }));
+      expect(window.open).toHaveBeenCalledWith(`/site${path}`, '_blank');
+      window.open = open;
+      // The new window does not follow the result in this one.
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      fireEvent.click(resultItem);
+      expect(mockNavigate).toHaveBeenCalledWith(path);
+    });
+
+    test('a library result navigates to its in-app path, and opens with the basename in a new window', async () => {
+      const resultItem = await rendered.findByRole('button', { name: /Library Content/ });
+
+      const { open } = window;
+      window.open = jest.fn();
+      fireEvent.click(within(resultItem).getByRole('button', { name: 'Open in new window' }));
+      expect(window.open).toHaveBeenCalledWith('/site/authoring/library/lib:org1:libafter1', '_blank');
+      window.open = open;
+
+      fireEvent.keyDown(resultItem, { key: 'Enter' });
+      expect(mockNavigate).toHaveBeenCalledWith('/authoring/library/lib:org1:libafter1');
     });
   });
 

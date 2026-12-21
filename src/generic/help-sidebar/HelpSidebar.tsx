@@ -1,11 +1,11 @@
 import { type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import * as permissionHelpers from '@src/authz/permissionHelpers';
-import { getAdminConsoleScopeUrl } from '@src/authz/urls';
+import { getAdminConsoleScopeUrl } from '@src/authz/adminConsole';
 import { otherLinkURLParams } from './constants';
 import messages from './messages';
 import HelpSidebarLink from './HelpSidebarLink';
@@ -89,11 +89,13 @@ const HelpSidebar = ({
                   */
                   adminConsoleUrl ?
                     (
-                      <HelpSidebarLink
-                        pathToPage={adminConsoleUrl}
-                        title={intl.formatMessage(messages.sidebarLinkToRolesAndPermissions)}
-                        isNewPage
-                      />
+                      // Not a HelpSidebarLink, which takes paths under Authoring's root: the Admin Console's is a path
+                      // elsewhere in the site when it is one of the site's apps, and a full URL otherwise.
+                      <li className="sidebar-link">
+                        <Link to={adminConsoleUrl}>
+                          {intl.formatMessage(messages.sidebarLinkToRolesAndPermissions)}
+                        </Link>
+                      </li>
                     ) :
                     (
                       <HelpSidebarLink

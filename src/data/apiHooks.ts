@@ -23,9 +23,7 @@ import {
   getPreviewModulestoreMigration,
   getUserAgreement,
   getUserAgreementRecord,
-  getWaffleFlags,
   updateUserAgreementRecord,
-  waffleFlagDefaults,
   getCourseSettings,
   CourseSettingsData,
   CourseAppData,
@@ -36,6 +34,7 @@ import {
 } from './api';
 import { getAuthoringConfig } from '@src/config';
 import { RequestStatus, RequestStatusType } from './constants';
+import * as waffleFlags from './waffleFlags';
 
 export const migrationQueryKeys = {
   all: authoringKey('contentLibrary'),
@@ -60,32 +59,11 @@ export const courseDetailsKey = {
 /**
  * Get the waffle flags (which enable/disable specific features). They may
  * depend on which course we're in.
+ *
+ * It lives in a light module of its own: see there. It is re-exported as a plain property rather than with
+ * `export ... from`, so that tests can still spy on it here.
  */
-export const useWaffleFlags = (courseId?: string) => {
-  const queryClient = useQueryClient();
-
-  const { data, isPending: isLoading, isError } = useQuery({
-    queryKey: authoringKey('waffleFlags', courseId),
-    queryFn: () => getWaffleFlags(courseId),
-    // Waffle flags change rarely, so never bother refetching them:
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-  });
-  let globalDefaults: typeof waffleFlagDefaults | undefined;
-  if (data === undefined && courseId) {
-    // If course-specific waffle flags were requested, first default to the
-    // global (studio-wide) flags until we've loaded the course-specific ones.
-    globalDefaults = queryClient.getQueryData(authoringKey('waffleFlags', undefined));
-  }
-  return {
-    ...waffleFlagDefaults,
-    ...globalDefaults, // Only used if we're requesting course-specific flags.
-    ...data, // the actual flag values loaded from the server
-    id: courseId,
-    isLoading,
-    isError,
-  };
-};
+export const { useWaffleFlags } = waffleFlags;
 
 /**
  * Use this mutation to migrate multiple sources to a library

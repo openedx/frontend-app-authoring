@@ -52,28 +52,41 @@ const requireFlag = (flag: RouteFlag): Pick<RoleRouteObject, 'loader' | 'shouldR
   shouldRevalidate: runOnEntryOnly,
 });
 
-// Studio home: the course and library lists share one page, which shows the tab its path names.
-const lazyStudioHome = async () => {
-  const module = await import(/* webpackChunkName: "authoring-home" */ './studio-home/StudioHome');
-  return { Component: module.default };
-};
-
+/*
+ * A page that belongs to the Courses or the Libraries section without being under a course or a library carries the
+ * section page's own role, so that the header marks the section's tab current there too. A role resolves to the first
+ * route that carries it: the section pages come first, so links by role still go to them.
+ */
 const homeRoutes: RoleRouteObject[] = [
   {
     id: 'org.openedx.frontend.route.authoring.home',
     path: 'home',
-    handle: { roles: [studioHomeRole] },
-    lazy: lazyStudioHome,
+    handle: {
+      roles: [
+        studioHomeRole,
+        // The name the Admin Console links back to Studio home by. It goes once the Admin Console links by
+        // `studioHomeRole`.
+        'org.openedx.frontend.role.courseAuthoring',
+      ],
+    },
+    async lazy() {
+      const module = await import(/* webpackChunkName: "authoring-home" */ './studio-home/CoursesPage');
+      return { Component: module.default };
+    },
   },
   {
     id: 'org.openedx.frontend.route.authoring.libraries',
     path: 'libraries',
     handle: { roles: [studioLibrariesRole] },
-    lazy: lazyStudioHome,
+    async lazy() {
+      const module = await import(/* webpackChunkName: "authoring-home" */ './studio-home/LibrariesPage');
+      return { Component: module.default };
+    },
   },
   {
     id: 'org.openedx.frontend.route.authoring.courseRerun',
     path: 'course_rerun/:courseId',
+    handle: { roles: [studioHomeRole] },
     async lazy() {
       const module = await import(/* webpackChunkName: "authoring-home" */ './course-rerun');
       return { Component: module.default };
@@ -104,6 +117,7 @@ export const libraryRoutes: RoleRouteObject[] = [
   {
     id: 'org.openedx.frontend.route.authoring.libraryMigration',
     path: 'libraries-v1/migrate',
+    handle: { roles: [studioLibrariesRole] },
     async lazy() {
       const module = await import(
         /* webpackChunkName: "authoring-library" */ './legacy-libraries-migration/LegacyLibMigrationPage'
@@ -114,6 +128,7 @@ export const libraryRoutes: RoleRouteObject[] = [
   {
     id: 'org.openedx.frontend.route.authoring.libraryCreate',
     path: 'library/create',
+    handle: { roles: [studioLibrariesRole] },
     async lazy() {
       const module = await import(/* webpackChunkName: "authoring-library" */ './library-authoring/create-library');
       return { Component: module.CreateLibrary };
@@ -597,6 +612,7 @@ const routes: RoleRouteObject[] = [
         children: courseRoutes,
       },
       {
+        // Studio's accessibility policy, for all of Studio: no section of its own, so no header tab is current.
         id: 'org.openedx.frontend.route.authoring.accessibility',
         path: 'accessibility',
         ...requireFlag('ENABLE_ACCESSIBILITY_PAGE'),

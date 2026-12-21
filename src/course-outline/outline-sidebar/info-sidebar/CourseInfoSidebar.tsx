@@ -5,10 +5,11 @@ import {
   useToggle,
 } from '@openedx/paragon';
 import { SchoolOutline, Tag } from '@openedx/paragon/icons';
+import { Link } from 'react-router-dom';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import * as permissionHelpers from '@src/authz/permissionHelpers';
-import { getAdminConsoleScopeUrl } from '@src/authz/urls';
+import { getAdminConsoleScopeUrl } from '@src/authz/adminConsole';
 import { ContentTagsDrawerSheet, ContentTagsSnippet } from '@src/content-tags-drawer';
 import { useCourseSettings } from '@src/data/apiHooks';
 import { ComponentCountSnippet } from '@src/generic/block-type-utils';
@@ -124,12 +125,13 @@ const SettingsTab = () => {
         */
         adminConsoleUrl ?
           (
-            <HelpSidebarLink
-              as="span"
-              pathToPage={adminConsoleUrl}
-              title={intl.formatMessage(helpSidebarMessages.sidebarLinkToRolesAndPermissions)}
-              isNewPage
-            />
+            // Not a HelpSidebarLink, which takes paths under Authoring's root: the Admin Console's is a path elsewhere
+            // in the site when it is one of the site's apps, and a full URL otherwise.
+            <span className="sidebar-link">
+              <Link to={adminConsoleUrl}>
+                {intl.formatMessage(helpSidebarMessages.sidebarLinkToRolesAndPermissions)}
+              </Link>
+            </span>
           ) :
           (
             <HelpSidebarLink
