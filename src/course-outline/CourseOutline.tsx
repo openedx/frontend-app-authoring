@@ -194,7 +194,7 @@ const CourseOutline = () => {
 
   if (isLoadingDenied) {
     return (
-      <Container fluid className="px-3 mt-4">
+      <Container size="xl" className="px-4 mt-4">
         <main>
           <PageAlerts
             courseId={courseId}
@@ -225,7 +225,7 @@ const CourseOutline = () => {
           })}
         </title>
       </Helmet>
-      <Container fluid className="px-3">
+      <Container size="xl" className="px-4">
         <main className="course-outline-container mb-4 mt-5">
           <PageAlerts
             courseId={courseId}

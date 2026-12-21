@@ -35,6 +35,7 @@ import messages from './messages';
 import { LibrarySidebar } from '../library-sidebar';
 import LibraryCollectionComponents from './LibraryCollectionComponents';
 import LibraryFilterByPublished from '../generic/filter-by-published';
+import { LibraryPageRow } from '@src/library-authoring/generic/library-page-row';
 
 const HeaderActions = () => {
   const intl = useIntl();
@@ -205,7 +206,7 @@ const LibraryCollectionPage = () => {
 
   return (
     <LibraryPageMain>
-      <div className="d-flex">
+      <LibraryPageRow>
         <div className="flex-grow-1">
           {!componentPickerMode && (
             <Helmet>
@@ -246,7 +247,7 @@ const LibraryCollectionPage = () => {
             <LibrarySidebar />
           </div>
         )}
-      </div>
+      </LibraryPageRow>
     </LibraryPageMain>
   );
 };

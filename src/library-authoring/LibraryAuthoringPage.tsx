@@ -39,6 +39,7 @@ import { MainFilters } from '@src/library-authoring/library-filters/MainFilters'
 import { useMultiLibraryContext } from '@src/library-authoring/common/context/MultiLibraryContext';
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
 import LibraryContent from './LibraryContent';
+import { LibraryPageRow } from '@src/library-authoring/generic/library-page-row';
 import { LibrarySidebar } from './library-sidebar';
 import { useComponentPickerContext } from './common/context/ComponentPickerContext';
 import { useOptionalLibraryContext } from './common/context/LibraryContext';
@@ -367,7 +368,7 @@ const LibraryAuthoringPage = ({
 
   return (
     <LibraryPageMain>
-      <div className="d-flex">
+      <LibraryPageRow>
         <div className="flex-grow-1">
           {libraryData && !componentPickerMode && (
             <Helmet>
@@ -421,7 +422,7 @@ const LibraryAuthoringPage = ({
             <LibrarySidebar />
           </div>
         )}
-      </div>
+      </LibraryPageRow>
     </LibraryPageMain>
   );
 };

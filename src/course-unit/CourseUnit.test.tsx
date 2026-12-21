@@ -246,6 +246,12 @@ describe('<CourseUnit />', () => {
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
   });
 
+  it('sits in the container the width of the site header', async () => {
+    render(<RootWrapper />);
+    const unitHeaderTitle = await screen.findByTestId('unit-header-title');
+    expect(unitHeaderTitle.closest('.container-fluid')).toHaveClass('container-mw-xl');
+  });
+
   it('renders the course unit iframe with correct attributes', async () => {
     render(<RootWrapper />);
 

@@ -244,7 +244,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
         <Helmet>
           <title>{intl.formatMessage(messages.pageTitle, { unitTitle, siteName: getSiteConfig().siteName })}</title>
         </Helmet>
-        <Container fluid className="course-unit px-4">
+        <Container size="xl" className="course-unit px-4">
           {
             /*
              * The page's one `<main>`. The title, breadcrumbs and sequence navigation span both the content and the
