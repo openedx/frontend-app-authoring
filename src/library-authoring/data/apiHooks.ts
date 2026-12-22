@@ -32,11 +32,11 @@ export const libraryQueryPredicate = (query: Query, libraryId: string): boolean 
   // search. For now we only allow searching individual libraries.
   // The `extraFilter` of the `results` and `tag_filter_options` queries, which contains the library id
   const extraFilter = query.queryKey[3];
-  if (!(Array.isArray(extraFilter) || typeof extraFilter === 'string')) {
+  if (!Array.isArray(extraFilter)) {
     return false;
   }
 
-  return query.queryKey[0] === 'content_search' && extraFilter?.includes(`context_key:${libraryId}`);
+  return query.queryKey[0] === 'content_search' && extraFilter.includes(`context_key:${libraryId}`);
 };
 
 export const libraryAuthoringQueryKeys = {

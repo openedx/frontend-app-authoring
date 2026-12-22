@@ -401,5 +401,7 @@ describe('library api hooks', () => {
 
     expect(libraryQueryPredicate(queryOf('lib:org:lib1'), 'lib:org:lib1')).toBe(true);
     expect(libraryQueryPredicate(queryOf('lib:org:lib2'), 'lib:org:lib1')).toBe(false);
+    // A library whose id starts with the other one's
+    expect(libraryQueryPredicate(queryOf('lib:org:lib10'), 'lib:org:lib1')).toBe(false);
   });
 });
