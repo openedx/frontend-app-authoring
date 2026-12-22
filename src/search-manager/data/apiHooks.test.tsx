@@ -66,6 +66,39 @@ describe('search manager api hooks', () => {
     expect(fetchMock.calls().length).toEqual(1);
   });
 
+  it('repeats the searches with a new credential, without fetching it again', async () => {
+    fetchMockResponse();
+    const credential = { engine: 'meilisearch', url: 'http://mock.meilisearch.local', indexName: 'studio' } as const;
+    const getConfig = jest.spyOn(api, 'getContentSearchConfig').mockResolvedValue({
+      course: { ...credential, apiKey: 'old-key' },
+      library: { ...credential, apiKey: 'old-key' },
+    });
+    getConfig.mockClear();
+    const lastKey = () => new Headers(fetchMock.lastCall()![1]!.headers).get('Authorization');
+
+    const { result } = renderHook(() => useGetBlockTypes(testFilter, 'course'), { wrapper });
+    await waitFor(() => {
+      expect(result.current.isPending).toBeFalsy();
+    });
+    expect(lastKey()).toEqual('Bearer old-key');
+
+    // The CMS mints a new key each time the credential is fetched
+    getConfig.mockResolvedValue({
+      course: { ...credential, apiKey: 'new-key' },
+      library: { ...credential, apiKey: 'new-key' },
+    });
+    await queryClient.refetchQueries({ queryKey: ['content_search'], exact: true });
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveFetchedTimes(2, mockContentSearchConfig.multisearchEndpointUrl);
+    });
+    expect(lastKey()).toEqual('Bearer new-key');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+    expect(getConfig).toHaveBeenCalledTimes(2);
+  });
+
   it('useGetContentHits should return hits', async () => {
     mockGetContentHits('someHits');
     const { result } = renderHook(() => useGetContentHits(testFilter, 'course'), { wrapper });

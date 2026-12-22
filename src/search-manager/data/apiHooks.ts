@@ -4,6 +4,7 @@ import {
   skipToken,
   useInfiniteQuery,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
 import { createSearchClient, type IndexSearchClient } from '../core/client';
 import type { SearchFilter } from '../core/filters';
@@ -46,6 +47,25 @@ export const useContentSearchConnection = (indexType: SearchIndexType): {
   // not kept anywhere else.
   const client = React.useMemo(() => (credential ? createSearchClient(credential) : undefined), [credential]);
   const indexName = credential?.indexName;
+
+  // A new key may give access to different content, and the key is not part of the search query keys, so refresh the
+  // searches. Not the credential itself (`['content_search']`): the CMS mints a new key on each request.
+  const queryClient = useQueryClient();
+  const previousCredential = React.useRef(credential);
+  React.useEffect(() => {
+    const changed = previousCredential.current && previousCredential.current !== credential;
+    previousCredential.current = credential;
+    if (!changed) {
+      return undefined;
+    }
+    // After this render's effects, so the search queries already have the new client
+    const timeout = setTimeout(() => {
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === 'content_search' && query.queryKey.length > 1,
+      });
+    });
+    return () => clearTimeout(timeout);
+  }, [credential, queryClient]);
 
   return { client, indexName, hasConnectionError };
 };
