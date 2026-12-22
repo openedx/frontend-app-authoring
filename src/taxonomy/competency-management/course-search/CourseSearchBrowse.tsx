@@ -240,6 +240,7 @@ const CourseSearchBrowse = ({ activeCompetency }: CourseSearchBrowseProps) => {
               className="datepicker-custom-control"
               autoComplete="off"
               showPopperArrow={false}
+              popperClassName="datepicker-custom-popper"
               popperPlacement="bottom-end"
               customInput={
                 <DateRangeTrigger

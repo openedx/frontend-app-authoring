@@ -58,7 +58,10 @@
   .editor-body{
     overflow: visible !important;
   }
+}
 
+// TinyMCE in a modal on Authoring's pages only (see `authoring-page` in `src/style.scss`), not in other apps' modals.
+:where(body.authoring-page) .pgn__modal-body-content {
   .tox-tinymce,
   .tox-editor-container{
     overflow: visible;

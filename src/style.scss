@@ -31,24 +31,25 @@
 @use "./container-comparison";
 @use "./generic/context-bar/ContextBar";
 
+// Scoped to Authoring's pages (see below), because `.row` and `.highlight` are common class names.
 // To apply the glow effect to the selected Section/Subsection, in the Course Outline
-div.row:has(> div > div.highlight) {
-  animation: 5s glow;
+:where(body.authoring-page) div.row:has(> div > div.highlight) {
+  animation: 5s authoring-glow;
   animation-timing-function: cubic-bezier(1, 0, .72, .04);
 }
 
 // To apply selection style to selected Section/Subsecion/Units, in the Course Outline
-div.row:has(> div > div.outline-card-selected) {
+:where(body.authoring-page) div.row:has(> div > div.outline-card-selected) {
   box-shadow: 0 0 3px 3px var(--pgn-color-primary-500) !important;
 }
 
 // To apply the glow effect to the selected xblock, in the Unit Outline
-div.xblock-highlight {
-  animation: 5s glow;
+:where(body.authoring-page) div.xblock-highlight {
+  animation: 5s authoring-glow;
   animation-timing-function: cubic-bezier(1, 0, .72, .04);
 }
 
-@keyframes glow {
+@keyframes authoring-glow {
   0% {
     box-shadow: 0 0 5px 5px var(--pgn-color-primary-500);
   }
@@ -58,15 +59,19 @@ div.xblock-highlight {
   }
 }
 
+// `Main` puts `authoring-page` on `body` while an Authoring page is mounted, so these stay off other apps' pages.
+// `:where()` keeps the class from adding to each selector's specificity.
 body {
-  background-color: var(--pgn-color-light-200);
+  &:where(.authoring-page) {
+    background-color: var(--pgn-color-light-200);
+  }
 
   .editor-page {
     background-color: var(--pgn-color-light-100);
   }
 }
 
-mark {
+:where(body.authoring-page) mark {
   padding: 0;
 }
 

@@ -44,7 +44,7 @@ const CodeEditor = ({
 
   return (
     <div>
-      <div id="CodeMirror" ref={DOMref} />
+      <div id="CodeMirror" className="code-editor-codemirror" ref={DOMref} />
       {showBtnEscapeHTML && lang !== 'markdown' && (
         <Button
           variant="tertiary"
