@@ -4,7 +4,7 @@
 
 ### Slot ID: `org.openedx.frontend.slot.authoring.outlineSidebar.v1`
 
-The course outline sidebar's built-in pages: Info, Add, Align and Help, each a widget in the [Course Authoring Outline Sidebar slot](../../slots/CourseAuthoringOutlineSidebarSlot/README.md), with its button described by the widget's options. Authoring inserts them by default (see `src/slots.tsx`). The app and its app and widget IDs are exported from `@openedx/frontend-app-authoring/widgets`.
+The course outline sidebar's built-in pages: Info, Add, Align and Help, each a widget in the [Outline Sidebar slot](../../slots/OutlineSidebarSlot/README.md), with its button described by the widget's options. Authoring inserts them by default (see `src/slots.tsx`). The app and its widget IDs are exported from `@openedx/frontend-app-authoring/widgets`.
 
 | Page  | Widget ID                                                          | Page key |
 | ----- | ------------------------------------------------------------------ | -------- |

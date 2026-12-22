@@ -5,7 +5,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
-import CourseFilesSlot from '@src/slots/CourseFilesSlot';
+import FilesPageTableSlot from '@src/slots/FilesPageTableSlot';
 import Placeholder from '@src/editors/Placeholder';
 import { RequestStatus } from '@src/data/constants';
 import EditFileAlertsSlot from '@src/slots/EditFileAlertsSlot';
@@ -79,7 +79,7 @@ const FilesPage = () => {
         <div className="h2">
           {intl.formatMessage(messages.heading)}
         </div>
-        {loadingStatus !== RequestStatus.FAILED && <CourseFilesSlot courseId={courseId} />}
+        {loadingStatus !== RequestStatus.FAILED && <FilesPageTableSlot courseId={courseId} />}
       </Container>
     </FilesPageProvider>
   );

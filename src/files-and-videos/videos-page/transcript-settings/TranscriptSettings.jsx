@@ -11,7 +11,7 @@ import {
   TransitionReplace,
 } from '@openedx/paragon';
 import { ChevronLeft, ChevronRight, Close } from '@openedx/paragon/icons';
-import AdditionalTranslationsComponentSlot from '@src/slots/AdditionalTranslationsComponentSlot';
+import VideoTranscriptAdditionalTranslationsSlot from '@src/slots/VideoTranscriptAdditionalTranslationsSlot';
 import OrderTranscriptForm from './OrderTranscriptForm';
 import messages from './messages';
 import {
@@ -140,7 +140,7 @@ const TranscriptSettings = ({
         )}
         <TransitionReplace>
           <div data-testid="translations-component">
-            <AdditionalTranslationsComponentSlot
+            <VideoTranscriptAdditionalTranslationsSlot
               setIsAiTranslations={setIsAiTranslations}
               closeTranscriptSettings={closeTranscriptSettings}
               courseId={courseId}

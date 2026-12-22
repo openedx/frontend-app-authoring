@@ -5,7 +5,7 @@ import { Helmet } from 'react-helmet';
 
 import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
-import CourseVideosSlot from '@src/slots/CourseVideosSlot';
+import VideosPageTableSlot from '@src/slots/VideosPageTableSlot';
 import { RequestStatus } from '@src/data/constants';
 import Placeholder from '@src/editors/Placeholder';
 import EditVideoAlertsSlot from '@src/slots/EditVideoAlertsSlot';
@@ -85,7 +85,7 @@ const VideosPageContent = () => {
         />
         <EditVideoAlertsSlot courseId={courseId} />
         <h2>{intl.formatMessage(messages.heading)}</h2>
-        <CourseVideosSlot courseId={courseId} />
+        <VideosPageTableSlot courseId={courseId} />
       </Container>
     </>
   );

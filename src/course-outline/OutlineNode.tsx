@@ -35,8 +35,8 @@ import { courseOutlineQueryKeys } from './data/queryKeys';
 import { useCourseItemData, useScrollState, useDuplicateItem } from './data';
 import type { MoveDetails } from './drag-helper/utils';
 import OutlineAddChildButtons from './OutlineAddChildButtons';
-import CourseOutlineSubsectionCardExtraActionsSlot from '@src/slots/CourseOutlineSubsectionCardExtraActionsSlot';
-import CourseOutlineUnitCardExtraActionsSlot from '@src/slots/CourseOutlineUnitCardExtraActionsSlot';
+import OutlineSubsectionCardExtraActionsSlot from '@src/slots/OutlineSubsectionCardExtraActionsSlot';
+import OutlineUnitCardExtraActionsSlot from '@src/slots/OutlineUnitCardExtraActionsSlot';
 import outlineNodeMessages from './OutlineNode.messages';
 import {
   type Depth,
@@ -262,7 +262,7 @@ const OutlineNode = ({
 
   const extraActionsComponent = depth === 1 && parentSection ?
     (
-      <CourseOutlineSubsectionCardExtraActionsSlot
+      <OutlineSubsectionCardExtraActionsSlot
         courseId={courseId}
         subsection={liveBlock as any}
         section={parentSection as any}
@@ -270,7 +270,7 @@ const OutlineNode = ({
     ) :
     depth === 2 && parentSection && parentSubsection ?
     (
-      <CourseOutlineUnitCardExtraActionsSlot
+      <OutlineUnitCardExtraActionsSlot
         courseId={courseId}
         unit={liveBlock as any}
         subsection={parentSubsection as any}

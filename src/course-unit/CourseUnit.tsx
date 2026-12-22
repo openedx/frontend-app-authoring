@@ -27,7 +27,7 @@ import { useUserPermissions } from '@src/authz/data/apiHooks';
 import DraftIcon from '@src/generic/DraftIcon';
 import { getLibraryId } from '@src/generic/key-utils';
 import { getAuthoringPath } from '@src/paths';
-import CourseAuthoringUnitSidebarSlot from '../slots/CourseAuthoringUnitSidebarSlot';
+import UnitSidebarSlot from '../slots/UnitSidebarSlot';
 
 import SubHeader from '../generic/sub-header/SubHeader';
 import AlertMessage from '../generic/alert-message';
@@ -46,7 +46,7 @@ import { PasteNotificationAlert } from './clipboard';
 import XBlockContainerIframe from './xblock-container-iframe';
 import MoveModal from './move-modal';
 import IframePreviewLibraryXBlockChanges from './preview-changes';
-import CourseUnitHeaderActionsSlot from '../slots/CourseUnitHeaderActionsSlot';
+import UnitHeaderActionsSlot from '../slots/UnitHeaderActionsSlot';
 import { UnitSidebarProvider, UnitSidebarSlotStateProvider } from './unit-sidebar/UnitSidebarContext';
 import { UNIT_VISIBILITY_STATES } from './constants';
 import { isUnitPageNewDesignEnabled } from './utils';
@@ -333,7 +333,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
                 />
               }
               headerActions={
-                <CourseUnitHeaderActionsSlot
+                <UnitHeaderActionsSlot
                   courseId={courseId}
                   blockId={blockId}
                   category={unitCategory}
@@ -413,7 +413,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
                 <IframePreviewLibraryXBlockChanges />
               </div>
               {!isUnitLegacyLibraryType && (
-                <CourseAuthoringUnitSidebarSlot
+                <UnitSidebarSlot
                   courseId={courseId}
                   blockId={blockId}
                   unitTitle={unitTitle}

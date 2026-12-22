@@ -14,7 +14,7 @@ import {
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { CourseOutlineProvider } from '@src/course-outline/CourseOutlineContext';
-import CourseAuthoringOutlineSidebarSlot from '@src/slots/CourseAuthoringOutlineSidebarSlot';
+import OutlineSidebarSlot from '@src/slots/OutlineSidebarSlot';
 
 import outlineSidebarApp, { outlineSidebarHelpPageWidgetId } from '@src/widgets/OutlineSidebar/app';
 // The sidebar's pages are lazy. Loading them here keeps the cost of the import out of the first test's time limit.
@@ -68,7 +68,7 @@ const extraWrapper = ({ children }) => (
 
 const renderComponent = () =>
   render(
-    <CourseAuthoringOutlineSidebarSlot courseId={courseId} courseName="Test Course" sections={[]} />,
+    <OutlineSidebarSlot courseId={courseId} courseName="Test Course" sections={[]} />,
     { extraWrapper },
   );
 

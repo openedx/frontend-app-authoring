@@ -4,7 +4,7 @@
 
 ### Slot ID: `org.openedx.frontend.slot.authoring.unitSidebar.v1`
 
-The unit page sidebar's built-in pages, with the new unit page design: Info, Add and Align, each a widget in the [Course Authoring Unit Sidebar slot](../../slots/CourseAuthoringUnitSidebarSlot/README.md), with its button described by the widget's options. Authoring inserts them by default (see `src/slots.tsx`). The app and its app and widget IDs are exported from `@openedx/frontend-app-authoring/widgets`.
+The unit page sidebar's built-in pages, with the new unit page design: Info, Add and Align, each a widget in the [Unit Sidebar slot](../../slots/UnitSidebarSlot/README.md), with its button described by the widget's options. Authoring inserts them by default (see `src/slots.tsx`). The app and its widget IDs are exported from `@openedx/frontend-app-authoring/widgets`.
 
 | Page  | Widget ID                                                       | Page key |
 | ----- | --------------------------------------------------------------- | -------- |

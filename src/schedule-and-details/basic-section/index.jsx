@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useIntl } from '@openedx/frontend-base';
 
-import PageBannerSlot from '@src/slots/PageBannerSlot';
+import ScheduleAndDetailsPageBannerSlot from '@src/slots/ScheduleAndDetailsPageBannerSlot';
 
 import SectionSubHeader from '@src/generic/section-sub-header';
 import CoursePromotionCard from './CoursePromotionCard';
@@ -49,7 +49,7 @@ const BasicSection = ({
   );
 
   const renderPageBanner = () => (
-    <PageBannerSlot
+    <ScheduleAndDetailsPageBannerSlot
       courseId={courseId}
       show={showPageBanner}
       onDismiss={() => setShowPageBanner(false)}
@@ -62,7 +62,7 @@ const BasicSection = ({
       <span className="text text-gray-700 text-left">
         {intl.formatMessage(messages.basicBannerText)}
       </span>
-    </PageBannerSlot>
+    </ScheduleAndDetailsPageBannerSlot>
   );
 
   return (
