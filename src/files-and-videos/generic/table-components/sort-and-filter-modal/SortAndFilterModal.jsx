@@ -147,6 +147,7 @@ const SortAndFilterModal = ({
         </div>
         <Form.Group>
           <Form.CheckboxSet
+            className="sort-and-filter-filters"
             name="filters"
             onChange={handleFilterUpdate}
             value={filterBy}

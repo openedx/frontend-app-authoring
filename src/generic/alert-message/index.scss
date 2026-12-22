@@ -1,5 +1,6 @@
 // TODO: remove this after upstream fix merging: https://github.com/openedx/paragon/pull/3562
-.alert {
+// On every alert of an Authoring page, and not of other apps' pages: see `authoring-page` in `src/style.scss`.
+:where(body.authoring-page) .alert {
   .alert-message-content {
     align-self: baseline;
   }

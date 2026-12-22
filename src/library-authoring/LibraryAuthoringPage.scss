@@ -42,11 +42,13 @@
   overflow-y: auto;
 }
 
-.dropdown-menu {
+// On every dropdown menu and breadcrumb of an Authoring page, and not of other apps' pages: see `authoring-page` in
+// `src/style.scss`.
+:where(body.authoring-page) .dropdown-menu {
   z-index: 1001; // over the sidebar
 }
 
 // Reduce breadcrumb bottom margin
-ol.list-inline {
+:where(body.authoring-page) ol.list-inline {
   margin-bottom: 0;
 }

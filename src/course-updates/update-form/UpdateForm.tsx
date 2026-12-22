@@ -100,6 +100,7 @@ const UpdateForm = ({
                     autoComplete="off"
                     selectsStart
                     showPopperArrow={false}
+                    popperClassName="datepicker-custom-popper"
                     onChange={(value) => {
                       if (!isValidDate(value)) {
                         /* istanbul ignore next */

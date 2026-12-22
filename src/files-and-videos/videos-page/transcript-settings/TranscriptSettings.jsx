@@ -74,6 +74,7 @@ const TranscriptSettings = ({
 
   return (
     <Sheet
+      className="transcript-settings-sheet"
       position="right"
       blocking
       show={isTranscriptSettingsOpen}

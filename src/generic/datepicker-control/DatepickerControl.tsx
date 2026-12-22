@@ -98,6 +98,7 @@ const DatepickerControl = ({
           showTimeSelectOnly={type === DATEPICKER_TYPES.time}
           placeholderText={inputFormat[type].toLocaleUpperCase()}
           showPopperArrow={false}
+          popperClassName="datepicker-custom-popper"
           aria-describedby={describedByIds}
           onChange={(date) => {
             if (isValidDate(date)) {

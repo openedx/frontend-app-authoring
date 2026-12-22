@@ -119,6 +119,12 @@
   font-weight: 400;
 }
 
-.pgn__modal-popup__arrow::after {
-  border-top-color: var(--pgn-color-black);
+// The help popup's arrow, the only popup arrow in Authoring.
+.setting-card .pgn__modal-popup__arrow {
+  // Hidden, as a rule meant for the tags drawer hid every popup arrow. Without this, the arrow shows, in black.
+  visibility: hidden;
+
+  &::after {
+    border-top-color: var(--pgn-color-black);
+  }
 }

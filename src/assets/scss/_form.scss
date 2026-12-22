@@ -80,6 +80,7 @@
   }
 }
 
-.react-datepicker-popper {
+// Authoring's date pickers' popups (`popperClassName`), not other apps'.
+.datepicker-custom-popper {
   z-index: 3;
 }
