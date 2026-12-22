@@ -1,0 +1,46 @@
+// The types the READMEs under src/ import from the package, one import per module: the index, or the widgets subpath.
+// `npm run types` compiles this file against them, and `src/index.test.ts` holds these lists to the READMEs.
+import type { CourseBarMenusSlotProps, LibraryBarMenusSlotProps } from '../widgets';
+import type {
+  AdditionalCoursePluginSlotProps,
+  CourseAppSettingsSlotProps,
+  EditFileAlertsSlotProps,
+  EditVideoAlertsSlotProps,
+  FilesPageTableSlotProps,
+  ImageSettingsModalSlotProps,
+  LegacyUnitSidebarSlotProps,
+  OutlineHeaderActionsSlotProps,
+  OutlinePageAlertsSlotProps,
+  OutlineSidebarSlotProps,
+  OutlineSubsectionCardExtraActionsSlotProps,
+  OutlineUnitCardExtraActionsSlotProps,
+  ScheduleAndDetailsPageBannerSlotProps,
+  UnitHeaderActionsSlotProps,
+  UnitSidebarSlotProps,
+  VideosPageTableSlotProps,
+  VideoTranscriptAdditionalTranslationsSlotProps,
+  XBlockEditorSlotProps,
+} from '../index';
+
+export type ReadmeTypes = [
+  AdditionalCoursePluginSlotProps,
+  CourseAppSettingsSlotProps,
+  EditFileAlertsSlotProps,
+  EditVideoAlertsSlotProps,
+  FilesPageTableSlotProps,
+  ImageSettingsModalSlotProps,
+  LegacyUnitSidebarSlotProps,
+  OutlineHeaderActionsSlotProps,
+  OutlinePageAlertsSlotProps,
+  OutlineSidebarSlotProps,
+  OutlineSubsectionCardExtraActionsSlotProps,
+  OutlineUnitCardExtraActionsSlotProps,
+  ScheduleAndDetailsPageBannerSlotProps,
+  UnitHeaderActionsSlotProps,
+  UnitSidebarSlotProps,
+  VideosPageTableSlotProps,
+  VideoTranscriptAdditionalTranslationsSlotProps,
+  XBlockEditorSlotProps,
+  CourseBarMenusSlotProps,
+  LibraryBarMenusSlotProps,
+];

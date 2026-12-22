@@ -1,20 +1,22 @@
 import React from 'react';
-import { getConfig } from '@edx/frontend-platform';
+import { logError, getSiteConfig } from '@openedx/frontend-base';
 import { act, renderHook } from '@testing-library/react';
-import { logError } from '@edx/frontend-platform/logging';
-import { iframeMessageTypes } from '../../../constants';
-import { useIframeBehavior, iframeBehaviorState } from '../useIframeBehavior';
-import { useLoadBearingHook } from '../useLoadBearingHook';
+import { iframeMessageTypes } from '@src/constants';
+import { getCmsOrigin } from '@src/generic/hooks/origins';
+import { useIframeBehavior, iframeBehaviorState } from '@src/generic/hooks/useIframeBehavior';
+import { useLoadBearingHook } from '@src/generic/hooks/useLoadBearingHook';
 
 jest.useFakeTimers();
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
 describe('useIframeBehavior', () => {
   const id = 'test-id';
-  const iframeUrl = 'http://example.com';
+  const iframeUrl = 'http://example.com/embed/test-id';
+  const iframeOrigin = 'http://example.com';
   const setIframeHeight = jest.fn();
   const setHasLoaded = jest.fn();
   const setShowError = jest.fn();
@@ -53,6 +55,7 @@ describe('useIframeBehavior', () => {
         type: iframeMessageTypes.videoFullScreen,
         payload: { open: false },
       },
+      origin: iframeOrigin,
     };
 
     act(() => {
@@ -70,6 +73,7 @@ describe('useIframeBehavior', () => {
         type: iframeMessageTypes.resize,
         payload: { height: 500 },
       },
+      origin: iframeOrigin,
     };
 
     act(() => {
@@ -79,6 +83,66 @@ describe('useIframeBehavior', () => {
     // +10 padding
     expect(setIframeHeight).toHaveBeenCalledWith(510);
     expect(setHasLoaded).toHaveBeenCalledWith(true);
+  });
+
+  it('ignores a message from another origin than the iframe URL\'s', () => {
+    renderHook(() => useIframeBehavior({ id, iframeUrl, iframeRef }));
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: iframeMessageTypes.resize, payload: { height: 501 } },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+    });
+
+    expect(setIframeHeight).not.toHaveBeenCalledWith(511);
+  });
+
+  it('ignores a message from another window than the iframe\'s', () => {
+    const otherFrame = document.createElement('iframe');
+    document.body.appendChild(otherFrame);
+    renderHook(() => useIframeBehavior({ id, iframeUrl, iframeRef }));
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: iframeMessageTypes.resize, payload: { height: 502 } },
+          origin: iframeOrigin,
+          source: otherFrame.contentWindow,
+        }),
+      );
+    });
+
+    expect(setIframeHeight).not.toHaveBeenCalledWith(512);
+    otherFrame.remove();
+  });
+
+  it('takes messages from the origin of the URL it shows, such as the LMS\'s', () => {
+    const { lmsBaseUrl } = getSiteConfig();
+    const lmsIframeUrl = `${lmsBaseUrl}/xblock/block-v1:org+course+run+type@html+block@1`;
+    renderHook(() => useIframeBehavior({ id, iframeUrl: lmsIframeUrl, iframeRef }));
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: iframeMessageTypes.resize, payload: { height: 103 } },
+          origin: getCmsOrigin(),
+        }),
+      );
+    });
+    expect(setIframeHeight).not.toHaveBeenCalledWith(113);
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: iframeMessageTypes.resize, payload: { height: 100 } },
+          origin: new URL(lmsBaseUrl).origin,
+        }),
+      );
+    });
+    expect(setIframeHeight).toHaveBeenCalledWith(110);
   });
 
   it('handles xblock-event message correctly', () => {
@@ -98,7 +162,7 @@ describe('useIframeBehavior', () => {
         method: 'xblock:cancel',
         someArgs: 'value',
       },
-      origin: getConfig().STUDIO_BASE_URL,
+      origin: iframeOrigin,
     });
 
     act(() => {
@@ -120,6 +184,7 @@ describe('useIframeBehavior', () => {
         type: iframeMessageTypes.videoFullScreen,
         payload: { open: true },
       },
+      origin: iframeOrigin,
     };
 
     act(() => {
@@ -148,6 +213,7 @@ describe('useIframeBehavior', () => {
         type: iframeMessageTypes.xblockScroll,
         offset: 100,
       },
+      origin: iframeOrigin,
     };
 
     act(() => {
@@ -176,6 +242,7 @@ describe('useIframeBehavior', () => {
 
     const message = {
       data: { offset: 100 },
+      origin: iframeOrigin,
     };
 
     act(() => {

@@ -1,6 +1,6 @@
 import React, { ChangeEvent, ChangeEventHandler, MutableRefObject } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getSupportedFormats } from '../videos-page/data/utils';
+import { useIntl } from '@openedx/frontend-base';
+import { getSupportedFormats } from '@src/files-and-videos/videos-page/data/utils';
 import messages from './messages';
 
 declare interface UseFileInputArgs {

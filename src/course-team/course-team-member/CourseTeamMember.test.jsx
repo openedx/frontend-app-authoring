@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
-import { USER_ROLES } from '../../constants';
+import { USER_ROLES } from '@src/constants';
 import CourseTeamMember from './CourseTeamMember';
 import messages from './messages';
 

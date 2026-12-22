@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import {
   Form,
   ButtonGroup,
@@ -9,7 +9,7 @@ import {
   Tooltip,
 } from '@openedx/paragon';
 
-import { LICENSE_TYPE } from '../constants';
+import { LICENSE_TYPE } from '@src/schedule-and-details/license-section/constants';
 import messages from './messages';
 
 const LicenseSelector = ({ licenseType, isEditable = true, onChangeLicenseType }) => {

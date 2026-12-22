@@ -7,20 +7,20 @@ import {
 } from '@openedx/paragon';
 import classNames from 'classnames';
 import DatePicker from 'react-datepicker';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Calendar as CalendarIcon, Error as ErrorIcon } from '@openedx/paragon/icons';
 import { Formik, FormikConfig } from 'formik';
 import type { CourseHandouts } from '../data/api';
-import type { ValueOf } from '../../types';
+import type { ValueOf } from '@src/types';
 import type { UpdateFormValues } from './utils';
 
 import {
   convertToStringFromDate,
   convertToDateFromString,
   isValidDate,
-} from '../../utils';
-import { DATE_FORMAT, DEFAULT_EMPTY_WYSIWYG_VALUE } from '../../constants';
-import { SUPPORTED_TEXT_EDITORS, WysiwygEditor } from '../../generic/WysiwygEditor';
+} from '@src/utils';
+import { DATE_FORMAT, DEFAULT_EMPTY_WYSIWYG_VALUE } from '@src/constants';
+import { SUPPORTED_TEXT_EDITORS, WysiwygEditor } from '@src/generic/WysiwygEditor';
 import { REQUEST_TYPES } from '../constants';
 import { geUpdateFormSettings } from './utils';
 import messages from './messages';
@@ -100,6 +100,7 @@ const UpdateForm = ({
                     autoComplete="off"
                     selectsStart
                     showPopperArrow={false}
+                    popperClassName="datepicker-custom-popper"
                     onChange={(value) => {
                       if (!isValidDate(value)) {
                         /* istanbul ignore next */

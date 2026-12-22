@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { logError } from '@edx/frontend-platform/logging';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { logError } from '@openedx/frontend-base';
 import StrictDict from '@src/editors/utils/StrictDict';
+import { getUrlOrigin } from './origins';
 import { useLoadBearingHook } from './useLoadBearingHook';
-import { iframeMessageTypes } from '../../constants';
-import { UseIFrameBehaviorReturnTypes, UseIFrameBehaviorTypes } from '../types';
+import { iframeMessageTypes } from '@src/constants';
+import { UseIFrameBehaviorReturnTypes, UseIFrameBehaviorTypes } from '@src/generic/types';
 import { useEventListener } from './useEventListener';
 
 /**
@@ -47,9 +53,14 @@ export const useIframeBehavior = ({
   const [showError, setShowError] = iframeBehaviorState.showError(false);
   const [windowTopOffset, setWindowTopOffset] = iframeBehaviorState.windowTopOffset(null);
 
+  const iframeOrigin = useMemo(() => getUrlOrigin(iframeUrl), [iframeUrl]);
+
   const receiveMessage = useCallback((event: MessageEvent) => {
     if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) {
       return; // This is some other random message.
+    }
+    if (event.origin !== iframeOrigin) {
+      return; // The frame no longer shows the page it was given.
     }
     const { data } = event;
     const { payload, type } = data;
@@ -103,6 +114,7 @@ export const useIframeBehavior = ({
     }
   }, [
     id,
+    iframeOrigin,
     onLoaded,
     hasLoaded,
     setHasLoaded,

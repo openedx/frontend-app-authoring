@@ -1,15 +1,15 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { omit } from 'lodash';
 
+import { getCmsBaseUrl } from '@src/urls';
+
 const API_PATH_PATTERN = 'textbooks';
-const getStudioBaseUrl = () => getConfig().STUDIO_BASE_URL;
 
 export const getTextbooksApiUrl = (courseId: string) =>
-  `${getStudioBaseUrl()}/api/contentstore/v1/${API_PATH_PATTERN}/${courseId}`;
-export const getUpdateTextbooksApiUrl = (courseId: string) => `${getStudioBaseUrl()}/${API_PATH_PATTERN}/${courseId}`;
+  `${getCmsBaseUrl()}/api/contentstore/v1/${API_PATH_PATTERN}/${courseId}`;
+export const getUpdateTextbooksApiUrl = (courseId: string) => `${getCmsBaseUrl()}/${API_PATH_PATTERN}/${courseId}`;
 export const getEditTextbooksApiUrl = (courseId: string, textbookId: string) =>
-  `${getStudioBaseUrl()}/${API_PATH_PATTERN}/${courseId}/${textbookId}`;
+  `${getCmsBaseUrl()}/${API_PATH_PATTERN}/${courseId}/${textbookId}`;
 
 export interface TextbookResponse {
   textbooks: Textbook[];

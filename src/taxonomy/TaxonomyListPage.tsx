@@ -14,7 +14,7 @@ import {
   Add,
   Check,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 
 import { Helmet } from 'react-helmet';
 
@@ -24,7 +24,6 @@ import { useTaxonomyList } from '@src/taxonomy/data/apiHooks';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import { ImportTagsWizardButton } from '@src/taxonomy/import-tags';
 import { TaxonomyCard } from '@src/taxonomy/taxonomy-card';
-import getPageHeadTitle from '@src/generic/utils';
 import messages from '@src/taxonomy/messages';
 
 const TaxonomyListHeaderButtons = (props: { canAddTaxonomy: boolean; }) => {
@@ -171,7 +170,7 @@ export const TaxonomyListPage = () => {
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle('', intl.formatMessage(messages.headerTitle))}</title>
+        <title>{intl.formatMessage(messages.pageTitle, { siteName: getSiteConfig().siteName })}</title>
       </Helmet>
       <div className="pt-4.5 pr-4.5 pl-4.5 pb-2 bg-light-100 box-shadow-down-2">
         <Container size="xl">

@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, StandardModal, useToggle } from '@openedx/paragon';
 import { OpenInFull } from '@openedx/paragon/icons';
 
@@ -7,7 +7,7 @@ import { useSidebarContext } from '../common/context/SidebarContext';
 import { LibraryBlock } from '../LibraryBlock';
 import messages from './messages';
 import { useLibraryBlockMetadata } from '../data/apiHooks';
-import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
+import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
 
 interface ModalComponentPreviewProps {
   isOpen: boolean;

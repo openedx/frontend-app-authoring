@@ -2,10 +2,10 @@ import DatePicker from 'react-datepicker';
 import classNames from 'classnames';
 import { Form, Icon } from '@openedx/paragon';
 import { AccessTime, Calendar } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import { convertToDateFromString, convertToStringFromDate, isValidDate } from '../../utils';
-import { DATE_FORMAT, TIME_FORMAT } from '../../constants';
+import { convertToDateFromString, convertToStringFromDate, isValidDate } from '@src/utils';
+import { DATE_FORMAT, TIME_FORMAT } from '@src/constants';
 import messages from './messages';
 
 export const DATEPICKER_TYPES = {
@@ -98,6 +98,7 @@ const DatepickerControl = ({
           showTimeSelectOnly={type === DATEPICKER_TYPES.time}
           placeholderText={inputFormat[type].toLocaleUpperCase()}
           showPopperArrow={false}
+          popperClassName="datepicker-custom-popper"
           aria-describedby={describedByIds}
           onChange={(date) => {
             if (isValidDate(date)) {

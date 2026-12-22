@@ -4,11 +4,11 @@ import { debounce } from 'lodash';
 import { useClipboard } from '@src/generic/clipboard';
 import { getBlockType } from '@src/generic/key-utils';
 import { useWaffleFlags } from '@src/data/apiHooks';
-import { hasBuiltInEditor } from '@src/editors/hasBuiltInEditor';
+import { useXBlockEditors } from '@src/slots/XBlockEditorSlot/useXBlockEditors';
 import { messageTypes } from '@src/course-unit/constants';
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 
-import { MessageHandlersTypes, UseMessageHandlersTypes } from './types';
+import { MessageHandlersTypes, UseMessageHandlersTypes, XBlockEditorRequest } from './types';
 
 /**
  * Hook for creating message handlers used to handle iframe messages.
@@ -38,50 +38,73 @@ export const useMessageHandlers = ({
 }: UseMessageHandlersTypes): MessageHandlersTypes => {
   const { copyToClipboard } = useClipboard();
   const waffleFlags = useWaffleFlags(courseId);
+  const { hasBuiltInEditor } = useXBlockEditors();
 
-  return useMemo(() => ({
-    [messageTypes.copyXBlock]: ({ usageId }) => copyToClipboard(usageId),
-    [messageTypes.deleteXBlock]: ({ usageId }) => handleDeleteXBlock(usageId),
-    [messageTypes.unlinkXBlock]: ({ usageId }) => handleUnlinkXBlock(usageId),
-    [messageTypes.newXBlockEditor]: ({ blockType, usageId }) => handleEditXBlock(blockType, usageId),
-    [messageTypes.duplicateXBlock]: ({ usageId }) => handleDuplicateXBlock(usageId),
-    [messageTypes.manageXBlockAccess]: ({ usageId }) => handleManageXBlockAccess(usageId),
-    [messageTypes.scrollToXBlock]: debounce(({ scrollOffset }) => handleScrollToXBlock(scrollOffset), 1000),
-    [messageTypes.toggleCourseXBlockDropdown]: ({
-      courseXBlockDropdownHeight,
-    }) => setIframeOffset(courseXBlockDropdownHeight),
-    // Studio sends `newXBlockEditor` only for the block types it knows this app
-    // edits; every other Edit click arrives here as a legacy-modal request.
-    // This app knows its own editors, so a block it can edit opens here without
-    // Studio having to be told about each new block type.
-    [messageTypes.editXBlock]: ({ id }) => {
-      const blockType = getBlockType(id, 'empty');
-      if (blockType && hasBuiltInEditor(blockType, waffleFlags)) {
-        handleEditXBlock(blockType, id);
+  return useMemo(() => {
+    /**
+     * The one place a block's editor opens from the iframe.
+     *
+     * Studio sends `newXBlockEditor` (and `handleRedirectToXBlockEditPage`) only for the block types
+     * it knows this app edits, asking for this app's editor; every other Edit click arrives as
+     * `editXBlock`, asking for its legacy modal. This app knows its own editors, so a block it can
+     * edit opens here either way, without Studio having to be told about each new block type.
+     *
+     * Either way, this app's editor opens only when the site has one for the block's type: a block type whose editor
+     * widget a site removed gets legacy Studio's modal, even when Studio asked for this app's editor. Studio asks for
+     * it only where the course has it on, so the course's opt-out flags are checked for the legacy requests only.
+     */
+    const openXBlockEditor = (request: XBlockEditorRequest) => {
+      const { usageId } = request;
+      const blockType = request.editor === 'authoring' ? request.blockType : getBlockType(usageId, 'empty');
+      const hasEditor = !!blockType && (
+        request.editor === 'authoring' ? hasBuiltInEditor(blockType) : hasBuiltInEditor(blockType, waffleFlags)
+      );
+      if (blockType && hasEditor) {
+        handleEditXBlock(blockType, usageId);
         return;
       }
-      handleShowLegacyEditXBlockModal(id);
-    },
-    [messageTypes.closeXBlockEditorModal]: handleCloseLegacyEditorXBlockModal,
-    [messageTypes.saveEditedXBlockData]: handleSaveEditedXBlockData,
-    [messageTypes.studioAjaxError]: ({ error }) => reportSavingError(error),
-    [messageTypes.refreshPositions]: handleFinishXBlockDragging,
-    [messageTypes.refreshIframe]: handleRefreshIframe,
-    [messageTypes.openManageTags]: (payload) => handleOpenManageTagsModal(payload.contentId),
-    [messageTypes.addNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.adding),
-    [messageTypes.pasteNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.pasting),
-    [messageTypes.copyXBlockLegacy]: /* istanbul ignore next */ () =>
-      handleShowProcessingNotification(
-        NOTIFICATION_MESSAGES.copying,
-      ),
-    [messageTypes.hideProcessingNotification]: handleHideProcessingNotification,
-    [messageTypes.handleRedirectToXBlockEditPage]: /* istanbul ignore next */ (payload) =>
-      handleEditXBlock(
-        payload.type,
-        payload.locator,
-      ),
-    [messageTypes.xblockSelected]: ({ contentId }) => handleXBlockSelected(contentId),
-  }), [
+      handleShowLegacyEditXBlockModal(usageId);
+    };
+
+    return {
+      [messageTypes.copyXBlock]: ({ usageId }) => copyToClipboard(usageId),
+      [messageTypes.deleteXBlock]: ({ usageId }) => handleDeleteXBlock(usageId),
+      [messageTypes.unlinkXBlock]: ({ usageId }) => handleUnlinkXBlock(usageId),
+      [messageTypes.newXBlockEditor]: ({ blockType, usageId }) =>
+        openXBlockEditor({
+          usageId,
+          blockType,
+          editor: 'authoring',
+        }),
+      [messageTypes.duplicateXBlock]: ({ usageId }) => handleDuplicateXBlock(usageId),
+      [messageTypes.manageXBlockAccess]: ({ usageId }) => handleManageXBlockAccess(usageId),
+      [messageTypes.scrollToXBlock]: debounce(({ scrollOffset }) => handleScrollToXBlock(scrollOffset), 1000),
+      [messageTypes.toggleCourseXBlockDropdown]: ({
+        courseXBlockDropdownHeight,
+      }) => setIframeOffset(courseXBlockDropdownHeight),
+      [messageTypes.editXBlock]: ({ id }) => openXBlockEditor({ usageId: id, editor: 'legacy' }),
+      [messageTypes.closeXBlockEditorModal]: handleCloseLegacyEditorXBlockModal,
+      [messageTypes.saveEditedXBlockData]: handleSaveEditedXBlockData,
+      [messageTypes.studioAjaxError]: ({ error }) => reportSavingError(error),
+      [messageTypes.refreshPositions]: handleFinishXBlockDragging,
+      [messageTypes.refreshIframe]: handleRefreshIframe,
+      [messageTypes.openManageTags]: (payload) => handleOpenManageTagsModal(payload.contentId),
+      [messageTypes.addNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.adding),
+      [messageTypes.pasteNewComponent]: () => handleShowProcessingNotification(NOTIFICATION_MESSAGES.pasting),
+      [messageTypes.copyXBlockLegacy]: /* istanbul ignore next */ () =>
+        handleShowProcessingNotification(
+          NOTIFICATION_MESSAGES.copying,
+        ),
+      [messageTypes.hideProcessingNotification]: handleHideProcessingNotification,
+      [messageTypes.handleRedirectToXBlockEditPage]: (payload) =>
+        openXBlockEditor({
+          usageId: payload.locator,
+          blockType: payload.type,
+          editor: 'authoring',
+        }),
+      [messageTypes.xblockSelected]: ({ contentId }) => handleXBlockSelected(contentId),
+    };
+  }, [
     courseId,
     reportSavingError,
     handleDeleteXBlock,
@@ -94,5 +117,6 @@ export const useMessageHandlers = ({
     handleEditXBlock,
     handleShowLegacyEditXBlockModal,
     waffleFlags,
+    hasBuiltInEditor,
   ]);
 };

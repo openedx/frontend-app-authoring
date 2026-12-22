@@ -22,6 +22,8 @@ export const dispatchShowMoveXBlockModal = (
           sourceParentXBlockInfo,
         },
       },
+      // Marks it as this page's own, for the listener's origin check
+      source: window,
     }),
   );
 };

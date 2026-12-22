@@ -1,5 +1,5 @@
 import { useCallback, useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Warning } from '@openedx/paragon/icons';
 import { capitalize } from 'lodash';
 

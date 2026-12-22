@@ -1,9 +1,9 @@
 import { useContext } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
-import { InplaceTextEditor } from '../../generic/inplace-text-editor';
-import { ToastContext } from '../../generic/toast-context';
+import { InplaceTextEditor } from '@src/generic/inplace-text-editor';
+import { ToastContext } from '@src/generic/toast-context';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { useUpdateXBlockFields, useXBlockFields } from '../data/apiHooks';

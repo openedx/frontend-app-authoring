@@ -1,13 +1,13 @@
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { initializeMockApp, getAuthenticatedHttpClient, type User } from '@openedx/frontend-base';
 import MockAdapter from 'axios-mock-adapter';
 import userEvent from '@testing-library/user-event';
 import {
   initializeMocks,
+  makeTestUser,
   render,
   screen,
   waitFor,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { mockContentLibrary, mockGetLibraryTeam } from '../data/api.mocks';
 import {
   getContentLibraryApiUrl,
@@ -15,11 +15,19 @@ import {
   getLibraryTeamMemberApiUrl,
 } from '../data/api';
 import { LibraryProvider } from '../common/context/LibraryContext';
-import { ToastProvider } from '../../generic/toast-context';
+import { SidebarProvider } from '../common/context/SidebarContext';
+import { ToastProvider } from '@src/generic/toast-context';
 import LibraryTeam from './LibraryTeam';
+import LibraryTeamModal from './LibraryTeamModal';
 
 mockContentLibrary.applyMock();
 mockGetLibraryTeam.applyMock();
+
+/** The authenticated user who is this library team member (or non-member): same username and email. */
+const teamUser = (
+  { username, email }: { username: string; email: string; },
+  user: Partial<User> = {},
+): User => makeTestUser({ username, email, ...user });
 
 describe('<LibraryTeam />', () => {
   beforeEach(() => {
@@ -66,13 +74,7 @@ describe('<LibraryTeam />', () => {
 
   it('shows the library team in read-only mode to non-Admin, non-Staff users', async () => {
     // Authenticate as a non-Staff user who is not on the library team
-    initializeMockApp({
-      authenticatedUser: {
-        administrator: false,
-        roles: [],
-        ...mockGetLibraryTeam.notMember,
-      },
-    });
+    initializeMockApp({ authenticatedUser: teamUser(mockGetLibraryTeam.notMember) });
     await renderLibraryTeam();
 
     // Current user is not a global admin or a Library Team Admin, so all edit buttons should be absent
@@ -88,20 +90,12 @@ describe('<LibraryTeam />', () => {
   test.each([
     {
       label: 'Library Team Admin',
-      user: {
-        administrator: false,
-        roles: [],
-        ...mockGetLibraryTeam.adminMember,
-      },
+      user: teamUser(mockGetLibraryTeam.adminMember),
       expectYou: true,
     },
     {
       label: 'Global Staff',
-      user: {
-        administrator: true,
-        roles: [],
-        ...mockGetLibraryTeam.notMember,
-      },
+      user: teamUser(mockGetLibraryTeam.notMember, { administrator: true }),
       expectYou: false,
     },
   ])(
@@ -301,5 +295,38 @@ describe('<LibraryTeam />', () => {
     await waitFor(() => {
       expect(axiosMock.history.delete.length).toEqual(1);
     });
+  });
+});
+
+describe('<LibraryTeamModal />', () => {
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  const { libraryId } = mockContentLibrary;
+  const renderModal = (path: string) =>
+    render(
+      <ToastProvider>
+        <LibraryProvider libraryId={libraryId}>
+          <SidebarProvider>
+            <LibraryTeamModal />
+          </SidebarProvider>
+        </LibraryProvider>
+      </ToastProvider>,
+      { path: '/library/:libraryId/*', routerProps: { initialEntries: [path] } },
+    );
+
+  // The library bar's "Library Team" item links to the page the user is on, with this parameter.
+  it('opens on a library page whose address asks for it', async () => {
+    renderModal(`/library/${libraryId}/components?sa=manage-team`);
+
+    expect(await screen.findByRole('dialog', { name: 'Library Team' })).toBeInTheDocument();
+    expect(await screen.findByText(mockGetLibraryTeam.adminMember.username)).toBeInTheDocument();
+  });
+
+  it('stays closed otherwise', () => {
+    renderModal(`/library/${libraryId}/components`);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

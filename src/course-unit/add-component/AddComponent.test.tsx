@@ -1,11 +1,17 @@
 // oxlint-disable unicorn/no-useless-spread
 /* eslint-disable react/prop-types */
 import userEvent, { UserEvent } from '@testing-library/user-event';
+import { WidgetOperationTypes } from '@openedx/frontend-base';
 
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
+import { xblockEditorSlotId } from '@src/slots/XBlockEditorSlot/slotId';
+import { problemEditorWidgetId } from '@src/widgets/ProblemEditor';
+import { textEditorWidgetId } from '@src/widgets/TextEditor';
+import { videoEditorWidgetId } from '@src/widgets/VideoEditor';
 import { RenderResult } from '@testing-library/react';
 import {
   act,
+  addSlotOperations,
   render,
   screen,
   waitFor,
@@ -20,7 +26,11 @@ import AddComponent, { AddComponentProps } from './AddComponent';
 import AddComponentButton from './add-component-btn';
 import messages from './messages';
 import { IframeProvider } from '../../generic/hooks/context/iFrameContext';
+import { getCmsOrigin } from '../../generic/hooks/origins';
 import { messageTypes } from '../constants';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
+// AddComponent loads the picker lazily: load it here, so the first test to show it does not wait for it.
+import '../../library-authoring/component-picker/ComponentPicker';
 
 let queryClient;
 let axiosMock;
@@ -29,7 +39,7 @@ const handleCreateNewCourseXBlockMock = jest.fn();
 const usageKey = 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fddest-usage-key';
 
 // Mock LibraryAndComponentPicker to call onComponentSelected on click
-jest.mock('../../library-authoring/component-picker', () => ({
+jest.mock('../../library-authoring/component-picker/ComponentPicker', () => ({
   LibraryAndComponentPicker: (props) => {
     const onClick = () => {
       if (props.componentPickerMode === 'single') {
@@ -74,6 +84,7 @@ const renderComponent = (props?: AddComponentProps) =>
 describe('<AddComponent />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    addXBlockEditorApps();
     axiosMock = mocks.axiosMock;
     queryClient = mocks.queryClient;
     axiosMock
@@ -470,6 +481,49 @@ describe('<AddComponent />', () => {
     }, expect.any(Function));
   });
 
+  describe('on a site that removed an editor', () => {
+    const removeEditor = (widgetId: string) => {
+      addSlotOperations([{ slotId: xblockEditorSlotId, op: WidgetOperationTypes.REMOVE, relatedId: widgetId }]);
+    };
+
+    it('only creates a Text block', async () => {
+      removeEditor(textEditorWidgetId);
+      const user = userEvent.setup();
+      const { getByRole } = renderComponent();
+
+      await user.click(getByRole('button', { name: new RegExp(`${messages.buttonText.defaultMessage} Text`, 'i') }));
+      const modalContainer = getByRole('dialog');
+      await user.click(within(modalContainer).getByRole('radio', { name: 'Text' }));
+      await user.click(within(modalContainer).getByRole('button', { name: messages.modalBtnText.defaultMessage }));
+
+      expect(handleCreateNewCourseXBlockMock).toHaveBeenCalledTimes(1);
+      expect(handleCreateNewCourseXBlockMock.mock.calls[0]).toEqual([{
+        parentLocator: '123',
+        type: COMPONENT_TYPES.html,
+        boilerplate: COMPONENT_TYPES.html,
+      }]);
+    });
+
+    it.each([
+      [
+        'Problem',
+        `problem ${messages.buttonText.defaultMessage} Problem`,
+        COMPONENT_TYPES.problem,
+        problemEditorWidgetId,
+      ],
+      ['Video', `${messages.buttonText.defaultMessage} Video`, COMPONENT_TYPES.video, videoEditorWidgetId],
+    ])('only creates a %s block', async (_, buttonName, type, widgetId) => {
+      removeEditor(widgetId);
+      const user = userEvent.setup();
+      const { getByRole } = renderComponent();
+
+      await user.click(getByRole('button', { name: new RegExp(buttonName, 'i') }));
+
+      expect(handleCreateNewCourseXBlockMock).toHaveBeenCalledTimes(1);
+      expect(handleCreateNewCourseXBlockMock.mock.calls[0]).toEqual([{ parentLocator: '123', type }]);
+    });
+  });
+
   it('verifies "Open Response" component creation and submission in modal', async () => {
     const user = userEvent.setup();
     const { getByRole } = renderComponent();
@@ -534,6 +588,40 @@ describe('<AddComponent />', () => {
     expect(screen.queryByRole('button', { name: 'Dummy button' })).not.toBeInTheDocument();
   });
 
+  it('ignores a component picker message from another origin than the CMS\'s', async () => {
+    renderComponent();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: messageTypes.showMultipleComponentPicker },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            type: messageTypes.showSingleComponentPicker,
+            payload: { usageId: 'block-v1:test+type@vertical+block@abc' },
+          },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+    });
+
+    expect(screen.queryByRole('button', { name: 'Dummy button' })).not.toBeInTheDocument();
+
+    // The same message from the CMS does open it
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: messageTypes.showMultipleComponentPicker },
+          origin: getCmsOrigin(),
+        }),
+      );
+    });
+    expect(await screen.findByRole('button', { name: 'Dummy button' })).toBeInTheDocument();
+  });
+
   it('shows component picker on window message', async () => {
     const user = userEvent.setup();
     renderComponent();
@@ -541,6 +629,7 @@ describe('<AddComponent />', () => {
       data: {
         type: messageTypes.showMultipleComponentPicker,
       },
+      origin: getCmsOrigin(),
     };
     // Dispatch showMultipleComponentPicker message event to open the picker modal.
     act(() => {
@@ -713,6 +802,7 @@ describe('<AddComponent />', () => {
             type: messageTypes.showSingleComponentPicker,
             payload: { usageId: 'block-v1:test+type@vertical+block@abc' },
           },
+          origin: getCmsOrigin(),
         }),
       );
     });

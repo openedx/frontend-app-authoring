@@ -1,0 +1,16 @@
+// fixture: src/files-and-videos/files-page/data/api.ts
+import { camelCaseObject, getAuthenticatedHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { ensureConfig } from '@edx/frontend-platform';
+
+export const getApiBaseUrl = () => getSiteConfig().cmsBaseUrl;
+
+export function check() {
+  // FB-TODO(files-and-videos): ensureConfig() is gone: delete this check
+  // Checked again at call time.
+  return ensureConfig(['SITE_NAME'], 'check') ?? null;
+}
+
+export const getAssets = async (courseId: string) => {
+  const { data } = await getAuthenticatedHttpClient().get(`${getApiBaseUrl()}/assets/${courseId}/`);
+  return camelCaseObject(data);
+};

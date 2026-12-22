@@ -1,12 +1,12 @@
-@import "./component-info/ComponentPreview";
-@import "./components";
-@import "./generic";
-@import "./LibraryAuthoringPage";
-@import "./units";
-@import "./section-subsections";
-@import "./containers";
-@import "./hierarchy";
-@import "./import-course";
+@use "./component-info/ComponentPreview";
+@use "./components";
+@use "./generic";
+@use "./LibraryAuthoringPage";
+@use "./units";
+@use "./section-subsections";
+@use "./containers";
+@use "./hierarchy";
+@use "./import-course";
 
 .library-cards-grid {
   display: grid;
@@ -18,10 +18,4 @@
 .min-1-rem {
   min-height: 1rem;
   min-width: 1rem;
-}
-
-.text-truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

@@ -1,0 +1,10 @@
+// fixture: src/files-and-videos/videos-page/transcript-settings/TranscriptSettings.tsx
+import { AdditionalTranslationsComponentSlot } from '../../../plugin-slots/AdditionalTranslationsComponentSlot';
+import CourseVideosSlot from '@src/plugin-slots/CourseVideosSlot';
+
+export const TranscriptSettings = () => (
+  <>
+    <AdditionalTranslationsComponentSlot />
+    <CourseVideosSlot />
+  </>
+);

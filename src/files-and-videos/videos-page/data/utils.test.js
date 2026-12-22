@@ -1,12 +1,44 @@
 import 'jest-canvas-mock';
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import {
   hasValidDimensions,
   getSupportedFormats,
   resampleImage,
   createResampledFile,
+  updateFileValues,
   validateForm,
   checkTranscriptionPlans,
 } from './utils';
+
+describe('updateFileValues', () => {
+  const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+  const video = (courseVideoImageUrl) => ({
+    edxVideoId: 'id1',
+    clientVideoId: 'video.mp4',
+    created: '2024-01-01',
+    courseVideoImageUrl,
+    transcripts: [],
+  });
+
+  afterEach(() => {
+    mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+  });
+
+  it.each([
+    ['https://example.com', 'https://example.com/thumb.png'],
+    ['https://example.com/', 'https://example.com/thumb.png'],
+    ['https://example.com/studio', 'https://example.com/studio/thumb.png'],
+    ['https://example.com/studio/', 'https://example.com/studio/thumb.png'],
+  ])('builds a relative thumbnail URL on a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(updateFileValues([video('/thumb.png')])[0].thumbnail).toBe(expected);
+  });
+
+  it('keeps an absolute thumbnail URL as it is', () => {
+    expect(updateFileValues([video('https://cdn.example.com/thumb.png')])[0].thumbnail)
+      .toBe('https://cdn.example.com/thumb.png');
+  });
+});
 
 describe('getSupportedFormats', () => {
   it('should return undefined', () => {

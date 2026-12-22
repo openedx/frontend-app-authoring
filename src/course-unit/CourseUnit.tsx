@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import type { MessageDescriptor } from 'react-intl';
 import {
@@ -12,7 +12,7 @@ import {
   OverlayTrigger,
   Tooltip,
 } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Warning as WarningIcon,
   CheckCircle as CheckCircleIcon,
@@ -26,10 +26,10 @@ import { CONTENT_LIBRARY_PERMISSIONS } from '@src/authz/constants';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
 import DraftIcon from '@src/generic/DraftIcon';
 import { getLibraryId } from '@src/generic/key-utils';
-import { CourseAuthoringUnitSidebarSlot } from '../plugin-slots/CourseAuthoringUnitSidebarSlot';
+import { getAuthoringPath } from '@src/paths';
+import UnitSidebarSlot from '../slots/UnitSidebarSlot';
 
 import SubHeader from '../generic/sub-header/SubHeader';
-import getPageHeadTitle from '../generic/utils';
 import AlertMessage from '../generic/alert-message';
 import { PasteComponent } from '../generic/clipboard';
 import { SavingErrorAlert } from '../generic/saving-error-alert';
@@ -46,9 +46,8 @@ import { PasteNotificationAlert } from './clipboard';
 import XBlockContainerIframe from './xblock-container-iframe';
 import MoveModal from './move-modal';
 import IframePreviewLibraryXBlockChanges from './preview-changes';
-import CourseUnitHeaderActionsSlot from '../plugin-slots/CourseUnitHeaderActionsSlot';
-import { UnitSidebarProvider } from './unit-sidebar/UnitSidebarContext';
-import { UnitSidebarPagesProvider } from './unit-sidebar/UnitSidebarPagesContext';
+import UnitHeaderActionsSlot from '../slots/UnitHeaderActionsSlot';
+import { UnitSidebarProvider, UnitSidebarSlotStateProvider } from './unit-sidebar/UnitSidebarContext';
 import { UNIT_VISIBILITY_STATES } from './constants';
 import { isUnitPageNewDesignEnabled } from './utils';
 import { useHelpUrls } from '@src/help-urls/hooks';
@@ -222,25 +221,37 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
   useScrollToLastPosition();
 
   if (isLoading) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (isLoadingFailed) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
-        <ConnectionErrorAlert />
-      </Container>
+      <main>
+        <Container size="xl" className="course-unit px-4 mt-4">
+          <ConnectionErrorAlert />
+        </Container>
+      </main>
     );
   }
 
   return (
     <UnitSidebarProvider readOnly={readOnly}>
-      <UnitSidebarPagesProvider>
+      <UnitSidebarSlotStateProvider>
         <Helmet>
-          <title>{getPageHeadTitle('', unitTitle)}</title>
+          <title>{intl.formatMessage(messages.pageTitle, { unitTitle, siteName: getSiteConfig().siteName })}</title>
         </Helmet>
         <Container fluid className="course-unit px-4">
-          <section className="course-unit-container mb-4 mt-5">
+          {
+            /*
+             * The page's one `<main>`: the title, breadcrumbs and sequence navigation span the content and the
+             * sidebar, so it holds all of them, as on the outline and on Studio Home.
+             */
+          }
+          <main className="course-unit-container mb-4 mt-5">
             <TransitionReplace>
               {movedXBlockParams.isSuccess ?
                 (
@@ -284,9 +295,14 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
                   {
                     link: canViewUpstreamLibrary ?
                       (
-                        <Alert.Link href={courseUnit.upstreamInfo.upstreamLink}>
+                        // The page `upstreamLink` points to (the unit, in the library's units tab), by its router
+                        // path. `Alert.Link`'s class, as its types do not take `to`.
+                        <Link
+                          className="alert-link"
+                          to={getAuthoringPath(`/library/${upstreamLibraryId}/units/${upstreamRef}`)}
+                        >
                           <FormattedMessage {...messages.alertLibraryUnitReadOnlyLinkText} />
-                        </Alert.Link>
+                        </Link>
                       ) :
                       <FormattedMessage {...messages.alertLibraryUnitReadOnlyLinkText} />,
                     learnMore: (
@@ -317,7 +333,9 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
                 />
               }
               headerActions={
-                <CourseUnitHeaderActionsSlot
+                <UnitHeaderActionsSlot
+                  courseId={courseId}
+                  blockId={blockId}
                   category={unitCategory}
                   headerNavigationsActions={headerNavigationsActions}
                   unitTitle={unitTitle}
@@ -395,7 +413,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
                 <IframePreviewLibraryXBlockChanges />
               </div>
               {!isUnitLegacyLibraryType && (
-                <CourseAuthoringUnitSidebarSlot
+                <UnitSidebarSlot
                   courseId={courseId}
                   blockId={blockId}
                   unitTitle={unitTitle}
@@ -406,7 +424,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
                 />
               )}
             </div>
-          </section>
+          </main>
         </Container>
         <div className="alert-toast">
           <SavingErrorAlert
@@ -414,7 +432,7 @@ const CourseUnitPage = ({ courseId, blockId }: { courseId: string; blockId: stri
             errorMessage={savingErrorMessage}
           />
         </div>
-      </UnitSidebarPagesProvider>
+      </UnitSidebarSlotStateProvider>
     </UnitSidebarProvider>
   );
 };

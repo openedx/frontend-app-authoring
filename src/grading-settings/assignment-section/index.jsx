@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Button } from '@openedx/paragon';
 import { CheckCircle, Warning } from '@openedx/paragon/icons';
 
-import AlertMessage from '../../generic/alert-message';
+import AlertMessage from '@src/generic/alert-message';
 import { validationAssignmentFields } from './utils/validation';
 import AssignmentItem from './assignments/AssignmentItem';
 import AssignmentTypeName from './assignments/AssignmentTypeName';

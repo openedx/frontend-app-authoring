@@ -1,4 +1,4 @@
-import { setConfig, getConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 
 import { mockContentTaxonomyTagsData } from '@src/content-tags-drawer/data/api.mocks';
 import {
@@ -12,10 +12,11 @@ import {
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { SidebarActions, SidebarBodyItemId, SidebarProvider } from '../common/context/SidebarContext';
 import { mockContentLibrary, mockLibraryBlockMetadata } from '../data/api.mocks';
+import { appId } from '@src/constants';
 import ComponentManagement from './ComponentManagement';
 
-jest.mock('../../content-tags-drawer', () => ({
-  ...jest.requireActual('../../content-tags-drawer'),
+jest.mock('@src/content-tags-drawer', () => ({
+  ...jest.requireActual('@src/content-tags-drawer'),
   ContentTagsDrawer: ({ readOnly }: { readOnly: boolean; }) => (
     <div>Mocked {readOnly ? 'read-only' : 'editable'} ContentTagsDrawer</div>
   ),
@@ -93,8 +94,7 @@ describe('<ComponentManagement />', () => {
   ])(
     'should render the tagging info as $expected',
     async ({ libraryId, expected }) => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       });
       render(mockLibraryBlockMetadata.usageKeyForTags, libraryId);
@@ -107,8 +107,7 @@ describe('<ComponentManagement />', () => {
   );
 
   it('should not render draft status', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'false',
     });
     render(mockLibraryBlockMetadata.usageKeyNeverPublished);
@@ -117,8 +116,7 @@ describe('<ComponentManagement />', () => {
   });
 
   it('should render tag count in tagging info', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     render(mockLibraryBlockMetadata.usageKeyForTags);
@@ -131,8 +129,7 @@ describe('<ComponentManagement />', () => {
   });
 
   it('should open collection section when sidebarAction = JumpToManageCollections', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     mockSearchParam.mockReturnValue([SidebarActions.JumpToManageCollections]);
@@ -150,8 +147,7 @@ describe('<ComponentManagement />', () => {
   });
 
   it('should open tags section when sidebarAction = JumpToManageTags', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     mockSearchParam.mockReturnValue([SidebarActions.JumpToManageTags]);

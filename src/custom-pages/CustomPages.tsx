@@ -7,15 +7,19 @@ import {
   Link,
   Navigate,
 } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
-import { PageWrap } from '@edx/frontend-platform/react';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import {
+  FormattedMessage,
+  getLinkProps,
+  getSiteConfig,
+  PageWrap,
+  resolveRouteByRole,
+  useIntl,
+} from '@openedx/frontend-base';
 import {
   ActionRow,
   Breadcrumb,
   Button,
   Layout,
-  Hyperlink,
   StatefulButton,
   Icon,
   useToggle,
@@ -28,11 +32,11 @@ import Placeholder from '@src/editors/Placeholder';
 import DraggableList, { SortableItem } from '@src/generic/DraggableList';
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import { RequestStatus } from '@src/data/constants';
-import getPageHeadTitle from '@src/generic/utils';
 import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 import { getPagePath } from '@src/utils';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
+import { learningCourseRole } from '@src/constants';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import {
@@ -44,9 +48,10 @@ import {
   useUpdateCustomPageVisibility,
 } from './data/apiHooks';
 import type { CustomPage } from './data/api';
-import previewLmsStaticPages from './data/images/previewLmsStaticPages.png';
+import previewLmsStaticPages from './data/assets/previewLmsStaticPages.png';
 import CustomPageCard from './CustomPageCard';
 import messages from './messages';
+import { getAuthoringPath } from '@src/paths';
 import EditModal from './EditModal';
 
 interface CustomPageEditorRouteProps {
@@ -63,7 +68,7 @@ const CustomPageEditorRoute = ({
   onClose,
 }: CustomPageEditorRouteProps) => {
   if (!isEditable) {
-    return <Navigate to={`/course/${courseId}/custom-pages`} replace />;
+    return <Navigate to={getAuthoringPath(`/course/${courseId}/custom-pages`)} replace />;
   }
   if (!pageId) {
     return null;
@@ -73,6 +78,15 @@ const CustomPageEditorRoute = ({
       <EditModal courseId={courseId} pageId={pageId} onClose={onClose} />
     </PageWrap>
   );
+};
+
+/**
+ * The course in Learning, when Learning is an app of this site. An external route for the role is not used: it would
+ * not know the course.
+ */
+const getLearningCourseUrl = (courseId: string): string | null => {
+  const learningCourse = resolveRouteByRole(learningCourseRole, { courseId });
+  return learningCourse?.isInternal ? learningCourse.url : null;
 };
 
 const CustomPages = () => {
@@ -88,8 +102,8 @@ const CustomPages = () => {
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
   const isEditable = !isLoadingUserPermissions && canManagePagesAndResources;
 
-  const config = getConfig();
-  const learningCourseURL = `${config.LEARNING_BASE_URL}/course/${courseId}`;
+  // No "View live" button without it.
+  const learningCourseUrl = getLearningCourseUrl(courseId);
 
   const { data: pages, isLoading, error, isError } = useCustomPages(courseId);
   const addPageMutation = useAddCustomPage(courseId);
@@ -116,7 +130,7 @@ const CustomPages = () => {
   };
 
   const handleEditClose = () => (content: any) => {
-    navigate(`/course/${courseId}/custom-pages`);
+    navigate(getAuthoringPath(`/course/${courseId}/custom-pages`));
     if (!content?.metadata) {
       setCurrentPage(undefined);
       return;
@@ -137,21 +151,27 @@ const CustomPages = () => {
     disabledStates: ['pending'],
   };
 
+  // The page has one `<main>` in every state.
   if (isLoading || isLoadingUserPermissions) {
-    // eslint-disable-next-line react/jsx-no-useless-fragment
-    return <></>;
+    return <main />;
   }
   if (isDenied) {
     return (
-      <div data-testid="under-construction-placeholder" className="row justify-content-center m-6">
+      <main data-testid="under-construction-placeholder" className="row justify-content-center m-6">
         <Placeholder />
-      </div>
+      </main>
     );
   }
   return (
-    <Container size="xl" className="p-4 pt-5">
+    <Container as="main" size="xl" className="p-4 pt-5">
       <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.heading),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
       <div className="small gray-700">
         <Breadcrumb
@@ -160,7 +180,7 @@ const CustomPages = () => {
           links={[
             {
               label: intl.formatMessage(messages.contentBreadcrumbLabel),
-              to: `/course/${courseId}`,
+              to: getAuthoringPath(`/course/${courseId}`),
             },
             {
               label: intl.formatMessage(messages.pagesAndResourcesBreadcrumbLabel),
@@ -183,17 +203,16 @@ const CustomPages = () => {
             <FormattedMessage {...messages.addPageHeaderLabel} />
           </Button>
         )}
-        <Hyperlink
-          destination={learningCourseURL}
-          target="_blank"
-          rel="noopener noreferrer"
-          showLaunchIcon={false}
-          data-testid="header-view-live-button"
-        >
-          <Button>
+        {learningCourseUrl && (
+          <Button
+            {...getLinkProps(learningCourseUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="header-view-live-button"
+          >
             <FormattedMessage {...messages.viewLiveLabel} />
           </Button>
-        </Hyperlink>
+        )}
       </ActionRow>
       {!isEditable && <ViewOnlyPermissionsAlert className="mt-3 mb-0" />}
       <hr />

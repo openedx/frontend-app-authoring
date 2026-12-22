@@ -13,7 +13,7 @@ import {
   Done,
   Plus,
 } from '@openedx/paragon/icons';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { ContainerType } from '@src/generic/key-utils';
 import messages from './messages';

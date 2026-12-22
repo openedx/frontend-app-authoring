@@ -1,6 +1,6 @@
 import React from 'react';
 import { MailtoLink } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { COURSE_CREATOR_STATES } from '../../constants';
 import { useHelpUrls } from '../../help-urls/hooks';

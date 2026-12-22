@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import {
   ActionRow,
   Form,
@@ -9,7 +9,7 @@ import {
   CheckboxControl,
 } from '@openedx/paragon';
 
-import { LICENSE_COMMONS_OPTIONS } from '../constants';
+import { LICENSE_COMMONS_OPTIONS } from '@src/schedule-and-details/license-section/constants';
 import messages from './messages';
 
 const LicenseCommonsOptions = ({ licenseDetails, isEditable = true, onToggleCheckbox }) => {

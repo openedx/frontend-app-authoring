@@ -1,5 +1,5 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { getCmsUrl } from '@src/urls';
 import type {
   CompetencyBlockedCourse,
   CompetencyCriteriaGroup,
@@ -15,9 +15,7 @@ import type {
   UpdateCompetencyCriteriaRulePayload,
 } from './types';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
-
-const getCbeV1Endpoint = () => new URL('api/cbe/v1/', getApiBaseUrl()).href;
+const getCbeV1Endpoint = () => getCmsUrl('api/cbe/v1/');
 const getCompetencyManagementV1Endpoint = () => new URL('competencies/', getCbeV1Endpoint()).href;
 
 const makeUrl = (path: string): string => new URL(path, getCompetencyManagementV1Endpoint()).href;

@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Form,
@@ -9,7 +9,7 @@ import {
 import { Formik } from 'formik';
 
 import messages from './messages';
-import FormikControl from '../../generic/FormikControl';
+import FormikControl from '@src/generic/FormikControl';
 import { EXAMPLE_USER_EMAIL } from '../constants';
 
 const AddUserForm = ({ onSubmit, onCancel }) => {

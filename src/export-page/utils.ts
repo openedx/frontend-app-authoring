@@ -1,18 +1,19 @@
 import Cookies from 'universal-cookie';
 import moment from 'moment';
 
-import { TIME_FORMAT } from '../constants';
+import { TIME_FORMAT } from '@src/constants';
 import { LAST_EXPORT_COOKIE_NAME, SUCCESS_DATE_FORMAT } from './data/constants';
 
 /**
  * Sets an export-related cookie with the provided information.
  *
  * @param date - Date of export (unix timestamp).
- * @returns {void}
+ * @param path - The browser path of the export page, the site's basename included: the page reads the cookie back
+ * only there.
  */
-export const setExportCookie = (date: number): void => {
+export const setExportCookie = (date: number, path: string): void => {
   const cookies = new Cookies();
-  cookies.set(LAST_EXPORT_COOKIE_NAME, { date }, { path: window.location.pathname });
+  cookies.set(LAST_EXPORT_COOKIE_NAME, { date }, { path });
 };
 
 /**

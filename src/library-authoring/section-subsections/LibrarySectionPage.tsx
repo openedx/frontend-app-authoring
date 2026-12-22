@@ -1,16 +1,16 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Breadcrumb, Container } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { useContainer, useContentLibrary } from '../data/apiHooks';
-import Loading from '../../generic/Loading';
-import NotFoundAlert from '../../generic/NotFoundAlert';
-import ErrorAlert from '../../generic/alert-error';
-import { ContainerType } from '../../generic/key-utils';
-import Header from '../../header';
-import SubHeader from '../../generic/sub-header/SubHeader';
+import Loading from '@src/generic/Loading';
+import NotFoundAlert from '@src/generic/NotFoundAlert';
+import ErrorAlert from '@src/generic/alert-error';
+import { ContainerType } from '@src/generic/key-utils';
+import SubHeader from '@src/generic/sub-header/SubHeader';
+import { getAuthoringPath } from '@src/paths';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { messages, sectionMessages } from './messages';
 import { LibrarySidebar } from '../library-sidebar';
@@ -20,7 +20,7 @@ import { ContainerEditableTitle, FooterActions, HeaderActions } from '../contain
 /** Full library section page */
 export const LibrarySectionPage = () => {
   const intl = useIntl();
-  const { libraryId, containerId, readOnly } = useLibraryContext();
+  const { libraryId, containerId } = useLibraryContext();
   const {
     sidebarItemInfo,
   } = useSidebarContext();
@@ -40,16 +40,28 @@ export const LibrarySectionPage = () => {
 
   // show loading if containerId or libraryId is not set or section or library data is not fetched from index yet
   if (isLibLoading || isLoading) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!libraryData || !sectionData) {
-    return <NotFoundAlert />;
+    return (
+      <main>
+        <NotFoundAlert />
+      </main>
+    );
   }
 
   // istanbul ignore if
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return (
+      <main>
+        <ErrorAlert error={error} />
+      </main>
+    );
   }
 
   const breadcrumbs = (
@@ -58,7 +70,7 @@ export const LibrarySectionPage = () => {
       links={[
         {
           label: libraryData.title,
-          to: `/library/${libraryId}`,
+          to: getAuthoringPath(`/library/${libraryId}`),
         },
         // Adding empty breadcrumb to add the last `>` spacer.
         {
@@ -71,24 +83,17 @@ export const LibrarySectionPage = () => {
   );
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
           <title>
-            {libraryData.title} | {sectionData.displayName} | {process.env.SITE_NAME}
+            {intl.formatMessage(sectionMessages.pageTitle, {
+              libraryTitle: libraryData.title,
+              sectionName: sectionData.displayName,
+              siteName: getSiteConfig().siteName,
+            })}
           </title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryData.id}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
             <SubHeader
@@ -122,6 +127,6 @@ export const LibrarySectionPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </div>
+    </main>
   );
 };

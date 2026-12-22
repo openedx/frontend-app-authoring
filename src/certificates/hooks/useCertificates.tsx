@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 
-import getPageHeadTitle from '@src/generic/utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { MODE_STATES } from '../data/constants';
 
@@ -29,7 +28,11 @@ export const useCertificatesData = () => {
     courseTitle,
   } = certificatesData ?? {};
 
-  const pageHeadTitle = getPageHeadTitle(courseTitle ?? '', intl.formatMessage(messages.headingTitleTabText));
+  const pageHeadTitle = intl.formatMessage(messages.pageTitle, {
+    headingTitle: intl.formatMessage(messages.headingTitleTabText),
+    courseName: courseTitle ?? '',
+    siteName: getSiteConfig().siteName,
+  });
 
   useEffect(() => {
     if (!hasCertificateModes) {

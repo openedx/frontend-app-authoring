@@ -10,9 +10,15 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
-import { ContainerType, getBlockType } from '../generic/key-utils';
+import { ContainerType, getBlockType } from '@src/generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 import { SidebarActions } from './common/context/SidebarContext';
 
+/*
+ * The patterns below are relative to Authoring's root path, as the library's routes in `src/routes.tsx` are (there,
+ * without the leading slash). The router's location is not: match against it, and build paths to navigate to, with
+ * `getAuthoringPath()`.
+ */
 export const BASE_ROUTE = '/library/:libraryId';
 
 export enum LibQueryParamKeys {
@@ -94,6 +100,9 @@ export type LibraryRoutesData = {
   navigateTo: (dict?: NavigateToData) => void;
 };
 
+/** A library route's pattern as the router's location has it: under Authoring's root path. */
+const routerPattern = (route: string) => getAuthoringPath(BASE_ROUTE + route);
+
 export const useLibraryRoutes = (): LibraryRoutesData => {
   const { pathname } = useLocation();
   const params = useParams();
@@ -102,15 +111,15 @@ export const useLibraryRoutes = (): LibraryRoutesData => {
 
   // Convert the returned PathMatch<string> | null values to PathMatch<string> | false
   // to make it easier to return them as booleans below.
-  const insideCollection = matchPath(BASE_ROUTE + ROUTES.COLLECTION, pathname) || false;
-  const insideCollections = matchPath(BASE_ROUTE + ROUTES.COLLECTIONS, pathname) || false;
-  const insideComponents = matchPath(BASE_ROUTE + ROUTES.COMPONENTS, pathname) || false;
-  const insideSections = matchPath(BASE_ROUTE + ROUTES.SECTIONS, pathname) || false;
-  const insideSection = matchPath(BASE_ROUTE + ROUTES.SECTION, pathname) || false;
-  const insideSubsections = matchPath(BASE_ROUTE + ROUTES.SUBSECTIONS, pathname) || false;
-  const insideSubsection = matchPath(BASE_ROUTE + ROUTES.SUBSECTION, pathname) || false;
-  const insideUnits = matchPath(BASE_ROUTE + ROUTES.UNITS, pathname) || false;
-  const insideUnit = matchPath(BASE_ROUTE + ROUTES.UNIT, pathname) || false;
+  const insideCollection = matchPath(routerPattern(ROUTES.COLLECTION), pathname) || false;
+  const insideCollections = matchPath(routerPattern(ROUTES.COLLECTIONS), pathname) || false;
+  const insideComponents = matchPath(routerPattern(ROUTES.COMPONENTS), pathname) || false;
+  const insideSections = matchPath(routerPattern(ROUTES.SECTIONS), pathname) || false;
+  const insideSection = matchPath(routerPattern(ROUTES.SECTION), pathname) || false;
+  const insideSubsections = matchPath(routerPattern(ROUTES.SUBSECTIONS), pathname) || false;
+  const insideSubsection = matchPath(routerPattern(ROUTES.SUBSECTION), pathname) || false;
+  const insideUnits = matchPath(routerPattern(ROUTES.UNITS), pathname) || false;
+  const insideUnit = matchPath(routerPattern(ROUTES.UNIT), pathname) || false;
 
   // Sanity check to ensure that we are not inside more than one route at the same time.
   // istanbul ignore if: this is a developer error, not a user error.
@@ -265,7 +274,7 @@ export const useLibraryRoutes = (): LibraryRoutesData => {
       searchParams.delete(LibQueryParamKeys.SidebarActions);
     }
 
-    const newPath = generatePath(BASE_ROUTE + route, routeParams);
+    const newPath = getAuthoringPath(generatePath(BASE_ROUTE + route, routeParams));
     // Prevent unnecessary navigation if the path is the same.
     // Always navigate when sidebarAction is provided to ensure the search param is updated.
     if (newPath !== pathname || sidebarAction) {

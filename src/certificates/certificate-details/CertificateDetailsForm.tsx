@@ -1,5 +1,5 @@
 import React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Stack, Form } from '@openedx/paragon';
 
 import CertificateSection from '../certificate-section/CertificateSection';

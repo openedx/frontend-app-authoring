@@ -1,4 +1,4 @@
-@import "./introduction-video/IntroductionVideo";
+@use "./introduction-video/IntroductionVideo";
 
 .introducing-section {
   .form-group-custom:not(:last-child) {

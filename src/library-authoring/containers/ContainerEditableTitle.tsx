@@ -1,8 +1,8 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
 import { useContext } from 'react';
-import { InplaceTextEditor } from '../../generic/inplace-text-editor';
-import { ToastContext } from '../../generic/toast-context';
+import { InplaceTextEditor } from '@src/generic/inplace-text-editor';
+import { ToastContext } from '@src/generic/toast-context';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useContainer, useUpdateContainer } from '../data/apiHooks';
 import messages from './messages';

@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { Button } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { Divider } from '@src/generic/divider';
 import { useCourseUnitXBlockInfo } from '@src/course-unit/data/apiHooks';

@@ -1,11 +1,14 @@
+import { Helmet } from 'react-helmet';
 import {
   render,
   screen,
   initializeMocks,
+  waitFor,
 } from '@src/testUtils';
 import '@testing-library/jest-dom';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { getSiteConfig, mergeAppConfig } from '@openedx/frontend-base';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
+import { getCourseDetailsUrl } from '@src/data/api';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getCourseLaunchApiUrl, getCourseBestPracticesApiUrl } from './data/api';
 import {
@@ -14,6 +17,7 @@ import {
   generateCourseBestPracticesData,
 } from './factories/mockApiResponses';
 import messages from './messages';
+import { appId } from '@src/constants';
 import CourseChecklist from './index';
 
 let axiosMock;
@@ -56,6 +60,8 @@ describe('CourseChecklistPage', () => {
     renderComponent();
     expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
     expect(screen.queryByText(messages.launchChecklistLabel.defaultMessage)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('permissionDeniedAlert'));
   });
 
   it('shows a loading spinner while permissions are loading', async () => {
@@ -65,6 +71,24 @@ describe('CourseChecklistPage', () => {
     expect(await screen.findByRole('status')).toBeInTheDocument();
     expect(screen.queryByTestId('permissionDeniedAlert')).not.toBeInTheDocument();
     expect(screen.queryByText(messages.launchChecklistLabel.defaultMessage)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
+  });
+
+  it('sets the page title and renders the whole page as its one main landmark', async () => {
+    axiosMock.onGet(getCourseDetailsUrl(courseId, 'abc123')).reply(200, { name: 'Demonstration Course' });
+    await mockStore(200);
+    renderComponent();
+
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(
+        `${messages.headingTitle.defaultMessage} | Demonstration Course | ${getSiteConfig().siteName}`,
+      );
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByText(messages.headingTitle.defaultMessage));
+    expect(main).toContainElement(screen.getByText(messages.launchChecklistLabel.defaultMessage));
   });
 
   describe('renders', () => {
@@ -105,8 +129,7 @@ describe('CourseChecklistPage', () => {
     });
     describe('if enable_quality prop is false', () => {
       beforeEach(() => {
-        setConfig({
-          ...getConfig(),
+        mergeAppConfig(appId, {
           ENABLE_CHECKLIST_QUALITY: 'false',
         });
       });
@@ -147,6 +170,8 @@ describe('CourseChecklistPage', () => {
       renderComponent();
 
       expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(screen.getByRole('alert'));
     });
   });
 });

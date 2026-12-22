@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
 import messages from './messages';
 import BasicSection from '.';
@@ -14,6 +14,7 @@ describe('<BasicSection />', () => {
 
   const props = {
     intl: {},
+    courseId: 'course-v1:foo+bar+run',
     org: 'foo org',
     courseNumber: 'bar number',
     run: 'foo run',

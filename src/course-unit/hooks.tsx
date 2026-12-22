@@ -6,12 +6,12 @@ import {
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToggle } from '@openedx/paragon';
-import { camelCaseObject } from '@edx/frontend-platform/utils';
+import { camelCaseObject } from '@openedx/frontend-base';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useUnlinkDownstream } from '@src/generic/unlink-modal';
 import { useClipboard } from '@src/generic/clipboard';
-import { useEventListener } from '@src/generic/hooks';
+import { getCmsOrigin, useCmsMessageListener } from '@src/generic/hooks';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { COURSE_BLOCK_NAMES, iframeMessageTypes, NOTIFICATION_MESSAGES } from '@src/constants';
 import type { CreateCourseXBlockType } from '@src/course-outline/data/api';
@@ -31,6 +31,7 @@ import {
   useRefreshCourseUnit,
   useReloadCourseUnit,
 } from './data/apiHooks';
+import { getAuthoringPath } from '@src/paths';
 import type { XBlockTypes } from './xblock-container-iframe/types';
 
 /**
@@ -119,8 +120,9 @@ export const useCourseUnit = ({
 
   const handleNavigate = (id) => {
     if (sequenceId) {
-      const path = `/course/${courseId}/container/${blockId}/${id}`;
-      const options = { replace: true };
+      const path = getAuthoringPath(`/course/${courseId}/container/${blockId}/${id}`);
+      // The same page, with the subsection in its address: in place of the entry, and without scrolling.
+      const options = { replace: true, preventScrollReset: true };
       if (searchParams.size) {
         navigate({
           pathname: path,
@@ -205,7 +207,7 @@ export const useCourseUnit = ({
   };
 
   const handleNavigateToTargetUnit = () => {
-    navigate(`/course/${courseId}/container/${movedXBlockParams.targetParentLocator}`);
+    navigate(getAuthoringPath(`/course/${courseId}/container/${movedXBlockParams.targetParentLocator}`));
   };
 
   const receiveMessage = useCallback(({ data }) => {
@@ -213,13 +215,13 @@ export const useCourseUnit = ({
 
     if (type === messageTypes.handleViewXBlockContent) {
       const { usageId } = payload;
-      navigate(`/course/${courseId}/container/${usageId}/${sequenceId}`);
+      navigate(getAuthoringPath(`/course/${courseId}/container/${usageId}/${sequenceId}`));
     }
 
     if (type === messageTypes.handleViewGroupConfigurations) {
       const { usageId } = payload;
       const groupId = usageId.split('#').pop();
-      navigate(`/course/${courseId}/group_configurations#${groupId}`);
+      navigate(getAuthoringPath(`/course/${courseId}/group_configurations#${groupId}`));
     }
 
     if (type === messageTypes.showComponentTemplates) {
@@ -227,7 +229,7 @@ export const useCourseUnit = ({
     }
   }, [courseId, sequenceId]);
 
-  useEventListener('message', receiveMessage);
+  useCmsMessageListener(receiveMessage);
 
   useEffect(() => {
     // Put the subsection in the URL, once it's known.
@@ -378,7 +380,7 @@ export const useScrollToLastPosition = (storageKey = 'createXBlockLastYPosition'
   }, [storageKey]);
 
   const handleMessage = useCallback((event) => {
-    if (event.data?.type === iframeMessageTypes.resize) {
+    if (event.origin === getCmsOrigin() && event.data?.type === iframeMessageTypes.resize) {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }

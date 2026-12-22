@@ -763,8 +763,14 @@ describe('<ContentTagsCollapsible />', () => {
     await user.keyboard('{Tab}');
     expect(queryByText('Tag 3')).not.toBeInTheDocument();
 
-    // Press shift tab, focus back on select menu input, it should open the menu
+    // The Cancel button went away with the menu, so the tab moved on from the page itself and wrapped around to its
+    // first element. (user-event 14.6.1 moved on from the removed button instead, out of the page.) Press shift tab to
+    // leave the page, then again to come back in from its end: focus back on select menu input, it should open the menu
+    expect(queryByText('Taxonomy 1')?.closest('[role="button"]')).toHaveFocus();
     await user.tab({ shift: true });
+    expect(queryByText('Tag 3')).not.toBeInTheDocument();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('combobox')).toHaveFocus();
     expect(queryByText('Tag 3')).toBeInTheDocument();
 
     // Press shift tab again, it should focus out and close the select menu

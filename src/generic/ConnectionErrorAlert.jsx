@@ -1,9 +1,9 @@
 import React from 'react';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
-import { getConfig } from '@edx/frontend-platform';
+import { getAuthoringConfig } from '@src/config';
 
-import messages from '../messages';
+import messages from '@src/messages';
 
 const ConnectionErrorAlert = () => {
   const intl = useIntl();
@@ -13,7 +13,7 @@ const ConnectionErrorAlert = () => {
         {...messages.connectionError}
         values={{
           supportLink: (
-            <Alert.Link href={getConfig().SUPPORT_URL}>
+            <Alert.Link href={getAuthoringConfig().SUPPORT_URL}>
               {intl.formatMessage(messages.supportText)}
             </Alert.Link>
           ),

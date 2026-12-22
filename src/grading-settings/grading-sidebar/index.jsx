@@ -1,11 +1,11 @@
 import React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
 
-import { HelpSidebar } from '../../generic/help-sidebar';
+import { HelpSidebar } from '@src/generic/help-sidebar';
 import messages from './messages';
 
-const GradingSidebar = ({ courseId, proctoredExamSettingsUrl }) => {
+const GradingSidebar = ({ courseId, proctoredExamSettingsUrl = '' }) => {
   const intl = useIntl();
   return (
     <HelpSidebar
@@ -27,10 +27,6 @@ const GradingSidebar = ({ courseId, proctoredExamSettingsUrl }) => {
       </p>
     </HelpSidebar>
   );
-};
-
-GradingSidebar.defaultProps = {
-  proctoredExamSettingsUrl: '',
 };
 
 GradingSidebar.propTypes = {

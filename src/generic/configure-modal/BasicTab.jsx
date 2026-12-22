@@ -1,8 +1,8 @@
 import PropTypes from 'prop-types';
 import { Stack, Form } from '@openedx/paragon';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
-import { DatepickerControl, DATEPICKER_TYPES } from '../datepicker-control';
+import { DatepickerControl, DATEPICKER_TYPES } from '@src/generic/datepicker-control';
 import messages from './messages';
 
 const BasicTab = ({

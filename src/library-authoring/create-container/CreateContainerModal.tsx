@@ -4,16 +4,16 @@ import {
   Form,
   ModalDialog,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
-import FormikControl from '../../generic/FormikControl';
+import FormikControl from '@src/generic/FormikControl';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import messages from './messages';
 import { useAddItemsToContainer, useAddItemsToCollection, useCreateLibraryContainer } from '../data/apiHooks';
-import { ToastContext } from '../../generic/toast-context';
-import LoadingButton from '../../generic/loading-button';
-import { ContainerType } from '../../generic/key-utils';
+import { ToastContext } from '@src/generic/toast-context';
+import LoadingButton from '@src/generic/loading-button';
+import { ContainerType } from '@src/generic/key-utils';
 import { useLibraryRoutes } from '../routes';
 
 /** Common modal to create section, subsection or unit in library */

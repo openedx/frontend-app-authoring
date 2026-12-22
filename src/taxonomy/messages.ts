@@ -1,6 +1,11 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.taxonomy-list.page.title',
+    defaultMessage: 'Taxonomies | {siteName}',
+    description: 'Document title of the taxonomy list page, followed by the site name.',
+  },
   headerTitle: {
     id: 'course-authoring.taxonomy-list.header.title',
     defaultMessage: 'Taxonomies',

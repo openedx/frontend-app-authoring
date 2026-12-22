@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon, IconButtonWithTooltip } from '@openedx/paragon';
 import { Add as IconAdd } from '@openedx/paragon/icons';
 import PropTypes from 'prop-types';

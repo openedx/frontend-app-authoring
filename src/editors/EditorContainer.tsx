@@ -1,6 +1,6 @@
 import React from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useHref, useParams, useSearchParams } from 'react-router-dom';
+import { useIntl } from '@openedx/frontend-base';
 import { Button, Hyperlink } from '@openedx/paragon';
 import { Warning as WarningIcon } from '@openedx/paragon/icons';
 
@@ -8,34 +8,30 @@ import EditorPage from './EditorPage';
 import AlertMessage from '../generic/alert-message';
 import messages from './messages';
 import { getLibraryId } from '../generic/key-utils';
-import { createCorrectInternalRoute } from '../utils';
+import { getAuthoringPath } from '../paths';
 
 interface Props {
   /** Course ID or Library ID */
   learningContextId: string;
-  /** Event handler sometimes called when user cancels out of the editor page */
-  onClose?: (prevPath?: string) => void;
-  /**
-   * Event handler called after when user saves their changes using an editor
-   * and sometimes called when user cancels the editor, instead of onClose.
-   * If changes are saved, newData will be present, and if it was cancellation,
-   * newData will be undefined.
-   * TODO: clean this up so there are separate onCancel and onSave callbacks,
-   * and they are used consistently instead of this mess.
-   */
-  returnFunction?: (prevPath?: string) => (newData: Record<string, any> | undefined) => void;
 }
 
+/**
+ * The block editor on a page of its own. It passes the editor no callbacks: closing it goes back to where it was
+ * opened from (see `EditorPage`).
+ */
 const EditorContainer: React.FC<Props> = ({
   learningContextId,
-  onClose,
-  returnFunction,
 }) => {
   const intl = useIntl();
   const { blockType, blockId } = useParams();
-  const location = useLocation();
   const [searchParams] = useSearchParams();
   const upstreamLibRef = searchParams.get('upstreamLibRef');
+  // The library's page, opened in a new tab: a plain anchor, so its href carries the router's basename.
+  const libraryBlockHref = useHref(
+    upstreamLibRef
+      ? getAuthoringPath(`/library/${getLibraryId(upstreamLibRef)}/components?usageKey=${upstreamLibRef}`)
+      : '.',
+  );
 
   if (blockType === undefined || blockId === undefined) {
     // istanbul ignore next - This shouldn't be possible; it's just here to satisfy the type checker.
@@ -47,8 +43,7 @@ const EditorContainer: React.FC<Props> = ({
       // istanbul ignore next
       return '';
     }
-    const libId = getLibraryId(upstreamLibRef);
-    return createCorrectInternalRoute(`/library/${libId}/components?usageKey=${upstreamLibRef}`);
+    return libraryBlockHref;
   };
 
   return (
@@ -77,8 +72,6 @@ const EditorContainer: React.FC<Props> = ({
         courseId={learningContextId}
         blockType={blockType}
         blockId={blockId}
-        onClose={onClose ? () => onClose(location.state?.from) : null}
-        returnFunction={returnFunction ? () => returnFunction(location.state?.from) : null}
       />
     </div>
   );

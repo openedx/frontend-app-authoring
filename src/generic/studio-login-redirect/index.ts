@@ -1,5 +1,5 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthService, getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { useEffect } from 'react';
+import { getAuthService, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
 
 /** How long the session check and the background sign-in may take before they count as failed. */
 export const STUDIO_CHECK_TIMEOUT_MS = 10_000;
@@ -77,7 +77,7 @@ const stopHolding = () => releaseHeld((request) => (request.queued ? request.sen
 const isSave = (config: { method?: string; }) => (config.method ?? 'get').toLowerCase() !== 'get';
 
 const isStudioUrl = (url?: string, baseUrl?: string): boolean => {
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const studioBaseUrl = getSiteConfig().cmsBaseUrl;
   if (!studioBaseUrl || !url) {
     return false;
   }
@@ -92,7 +92,7 @@ const isStudioUrl = (url?: string, baseUrl?: string): boolean => {
  * Whether the error is a 401 answered by Studio itself.
  *
  * A 401 from the LMS (e.g. the token refresh of a signed-out user) is handled by
- * frontend-platform and must not send the user to the Studio login.
+ * frontend-base and must not send the user to the Studio login.
  */
 export const isStudioUnauthorizedError = (error: any): boolean => {
   if (error?.response?.status !== 401) {
@@ -144,7 +144,7 @@ const getFromStudio = (url: string, fetchOptions: RequestInit) =>
 
 const checkStudioSession = async (): Promise<boolean | undefined> => {
   try {
-    const { status } = await getFromStudio(new URL(SESSION_CHECK_PATH, getConfig().STUDIO_BASE_URL).href, {
+    const { status } = await getFromStudio(new URL(SESSION_CHECK_PATH, getSiteConfig().cmsBaseUrl).href, {
       redirect: 'manual',
     });
     // Without a session Studio redirects to its login (status 0, as the redirect is not followed), or
@@ -174,7 +174,7 @@ export const hasStudioSession = (): Promise<boolean | undefined> => {
  * The Studio login, which goes to Studio home afterwards. Coming back to this page would leave the user with
  * two copies of it, and the save held here could later overwrite an edit made in the other one.
  */
-export const getStudioLoginUrl = () => new URL('/login/', getConfig().STUDIO_BASE_URL).href;
+export const getStudioLoginUrl = () => new URL('/login/', getSiteConfig().cmsBaseUrl).href;
 
 /**
  * Sign in to Studio without leaving the page. This works while the user is signed in to the LMS.
@@ -448,6 +448,58 @@ export const addStudioLoginRedirectInterceptor = (httpClient = getAuthenticatedH
     httpClient.interceptors.request.eject(requestInterceptor);
     httpClient.interceptors.response.eject(responseInterceptor);
   };
+};
+
+type HttpClient = ReturnType<typeof getAuthenticatedHttpClient>;
+
+/** The interceptors installed on an HTTP client, and how many mounted components hold them there. */
+interface Installation {
+  holders: number;
+  remove: () => void;
+}
+
+const installations = new WeakMap<HttpClient, Installation>();
+
+const install = (httpClient: HttpClient): Installation => {
+  let installation = installations.get(httpClient);
+  if (!installation) {
+    installation = { holders: 0, remove: addStudioLoginRedirectInterceptor(httpClient) };
+    installations.set(httpClient, installation);
+  }
+  return installation;
+};
+
+/**
+ * Install the interceptors on the authenticated HTTP client for as long as the calling component is mounted. `Main`
+ * calls it.
+ *
+ * They are installed during render, not in an effect: axios fixes a request's interceptors when the request is made,
+ * and a parent's effects run after its children's, so the Studio requests a page sends from its first effects would
+ * go out without them. Installing is idempotent and changes nothing React renders, so doing it during render is safe
+ * (also under Strict Mode's double render).
+ *
+ * An effect holds them, and they are removed once no mounted component holds them any more. Not right away, but once
+ * the effects being run have run: Strict Mode runs a mounted component's effects a second time, its children's first,
+ * and these must still find the interceptors in place. A render that is never committed leaves them installed, as
+ * `master` always had them.
+ */
+export const useStudioLoginRedirect = () => {
+  const httpClient = getAuthenticatedHttpClient();
+  install(httpClient);
+  useEffect(() => {
+    const installation = install(httpClient);
+    installation.holders += 1;
+    return () => {
+      installation.holders -= 1;
+      // A promise, not `queueMicrotask()`, which Jest's fake timers would hold back.
+      void Promise.resolve().then(() => {
+        if (installation.holders === 0 && installations.get(httpClient) === installation) {
+          installations.delete(httpClient);
+          installation.remove();
+        }
+      });
+    };
+  }, [httpClient]);
 };
 
 /** The default number of retries React Query makes for a failed query. */

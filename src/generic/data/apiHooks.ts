@@ -8,6 +8,7 @@ import {
 
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 import { closeToastOutsideReact, showToastOutsideReact } from '@src/generic/toast-context';
+import { authoringKey } from '@src/queryClient';
 import { studioHomeQueryKeys } from '@src/studio-home/data/apiHooks';
 
 import {
@@ -19,10 +20,10 @@ import {
 } from './api';
 
 export const genericQueryKeys = {
-  organizations: () => ['organizationList'],
-  courseRerun: (courseId: string) => ['courseRerun', courseId],
+  organizations: () => authoringKey('organizationList'),
+  courseRerun: (courseId: string) => authoringKey('courseRerun', courseId),
   /** Mutation key for creating or rerunning a course */
-  createOrRerunCourse: () => ['createOrRerunCourse'],
+  createOrRerunCourse: () => authoringKey('createOrRerunCourse'),
 };
 
 /**
@@ -116,7 +117,7 @@ export const useContentTagsCount = (contentId?: string) => {
     contentPattern = contentId.replace(/\+type@.*$/, '*');
   }
   return useQuery({
-    queryKey: ['contentTagsCount', contentPattern],
+    queryKey: authoringKey('contentTagsCount', contentPattern),
     queryFn: () => getTagsCount(contentPattern),
     select: (data) => (contentId ? (data[contentId] || 0) : 0), // Return the tags count of the specific contentId
     enabled: !!contentId,

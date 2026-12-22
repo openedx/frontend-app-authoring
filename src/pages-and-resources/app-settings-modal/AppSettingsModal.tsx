@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Alert,
   Badge,
@@ -27,8 +27,8 @@ import { useIsMobile } from '@src/utils';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useUpdateCourseAppStatus } from '@src/data/apiHooks';
 
-import AppConfigFormDivider from '../discussions/app-config-form/apps/shared/AppConfigFormDivider';
-import { PagesAndResourcesContext } from '../PagesAndResourcesProvider';
+import AppConfigFormDivider from './AppConfigFormDivider';
+import { PagesAndResourcesContext } from '@src/pages-and-resources/PagesAndResourcesProvider';
 import AppSettingsModalBase from './AppSettingsModalBase';
 import messages from './messages';
 

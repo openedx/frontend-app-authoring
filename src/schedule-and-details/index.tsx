@@ -11,13 +11,12 @@ import {
   Warning as WarningIcon,
 } from '@openedx/paragon/icons';
 import { CourseSettingsData } from '@src/data/api';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 
 import Placeholder from '@src/editors/Placeholder';
 import AlertMessage from '@src/generic/alert-message';
 import InternetConnectionAlert from '@src/generic/internet-connection-alert';
 import { STATEFUL_BUTTON_STATES } from '@src/constants';
-import getPageHeadTitle from '@src/generic/utils';
 import { useScrollToHashElement } from '@src/hooks';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
@@ -153,12 +152,16 @@ const ScheduleAndDetails = () => {
   } = courseDetails;
 
   if (isLoading) {
-    // eslint-disable-next-line react/jsx-no-useless-fragment
-    return <></>;
+    // Nothing to show until the details, the settings and the user's permissions have loaded.
+    return <main />;
   }
 
   if (!canViewScheduleAndDetails) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (
@@ -166,9 +169,9 @@ const ScheduleAndDetails = () => {
     || courseSettingsError?.response?.status === 403
   ) {
     return (
-      <div className="row justify-content-center m-6">
+      <main className="row justify-content-center m-6">
         <Placeholder />
-      </div>
+      </main>
     );
   }
 
@@ -195,9 +198,15 @@ const ScheduleAndDetails = () => {
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle(course?.name || '', intl.formatMessage(messages.headingTitle))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName: course?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
-      <Container size="xl" className="schedule-and-details px-4">
+      <Container as="main" size="xl" className="schedule-and-details px-4">
         <div className="mt-5">
           <AlertMessage
             show={showSuccessfulAlert}
@@ -260,6 +269,7 @@ const ScheduleAndDetails = () => {
               <article>
                 <div>
                   <BasicSection
+                    courseId={courseId}
                     org={org}
                     courseNumber={courseNumber}
                     run={run}

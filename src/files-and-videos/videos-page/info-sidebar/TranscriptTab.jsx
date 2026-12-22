@@ -22,13 +22,13 @@ import {
   FileUpload,
   Article,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import ErrorAlert from '../../../editors/sharedComponents/ErrorAlerts/ErrorAlert';
+import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
 import { getLanguages, getSortedTranscripts } from '../data/utils';
 import Transcript from './transcript-item';
 import LanguageSelect from './transcript-item/LanguageSelect';
-import { FileInput, useFileInput } from '../../generic';
+import { FileInput, useFileInput } from '@src/files-and-videos/generic';
 import {
   useDeleteVideoTranscript,
   useDownloadVideoTranscript,

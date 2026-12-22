@@ -7,14 +7,14 @@ import {
   Icon,
 } from '@openedx/paragon';
 import { ArrowDropDown, ArrowDropUp } from '@openedx/paragon/icons';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { useParams } from 'react-router-dom';
 import { ContentTagsDrawerSheet } from '..';
 
 import messages from '../messages';
 import { useContentTaxonomyTagsData } from '../data/apiHooks';
 import type { ContentTaxonomyTagData, Tag } from '../data/types';
-import { LoadingSpinner } from '../../generic/Loading';
+import { LoadingSpinner } from '@src/generic/Loading';
 import TagsTree from '../TagsTree';
 import { TagTree } from '../ContentTagsCollapsible';
 

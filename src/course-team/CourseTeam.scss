@@ -1,7 +1,7 @@
-@import "./course-team-sidebar/CourseTeamSidebar";
-@import "./add-user-form/AddUserForm";
-@import "./add-team-member/AddTeamMember";
-@import "./course-team-member/CourseTeamMember";
+@use "./course-team-sidebar/CourseTeamSidebar";
+@use "./add-user-form/AddUserForm";
+@use "./add-team-member/AddTeamMember";
+@use "./course-team-member/CourseTeamMember";
 
 .course-team {
   .help-sidebar {

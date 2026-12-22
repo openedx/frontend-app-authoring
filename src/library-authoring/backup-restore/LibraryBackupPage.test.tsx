@@ -5,8 +5,10 @@ import {
   render as baseRender,
   initializeMocks,
   screen,
+  waitFor,
 } from '@src/testUtils';
 import userEvent from '@testing-library/user-event';
+import { Helmet } from 'react-helmet';
 import { LibraryBackupStatus } from './data/constants';
 import { LibraryBackupPage } from './LibraryBackupPage';
 import messages from './messages';
@@ -18,8 +20,8 @@ const render = (libraryId: string = mockContentLibrary.libraryId) =>
 
 // Mocking i18n to prevent having to generate all dynamic translations for this specific test file
 // Other tests can still use the real implementation as needed
-jest.mock('@edx/frontend-platform/i18n', () => ({
-  ...jest.requireActual('@edx/frontend-platform/i18n'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   useIntl: () => ({
     formatMessage: (message) => message.defaultMessage,
   }),
@@ -63,10 +65,14 @@ describe('<LibraryBackupPage />', () => {
     render(mockContentLibrary.libraryIdThatNeverLoads);
 
     expect(screen.getByText(/Not Found/i)).toBeVisible();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
-  it('renders the backup page title and initial download button', () => {
+  it('renders the backup page title and initial download button', async () => {
     render();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    // `useIntl` is mocked above to give each message's text as it is.
+    await waitFor(() => expect(Helmet.peek().title).toEqual(messages.documentTitle.defaultMessage));
     expect(screen.getByText(messages.backupPageTitle.defaultMessage)).toBeVisible();
     const button = screen.getByRole('button', { name: messages.downloadAriaLabel.defaultMessage });
     expect(button).toBeEnabled();

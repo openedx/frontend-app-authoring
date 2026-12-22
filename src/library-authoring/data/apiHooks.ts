@@ -1,4 +1,4 @@
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 import {
   useQuery,
   useMutation,
@@ -13,7 +13,9 @@ import {
 import { useCallback } from 'react';
 import { type MeiliSearch } from 'meilisearch';
 
+import { appId } from '@src/constants';
 import { getBlockType, getLibraryId } from '@src/generic/key-utils';
+import { authoringKey } from '@src/queryClient';
 import * as api from './api';
 import { VersionSpec } from '../LibraryBlock';
 import {
@@ -21,7 +23,7 @@ import {
   useContentSearchResults,
   buildSearchQueryKey,
   type SearchIndexType,
-} from '../../search-manager';
+} from '@src/search-manager';
 
 export const libraryQueryPredicate = (query: Query, libraryId: string): boolean => {
   // Invalidate all content queries related to this library.
@@ -30,16 +32,18 @@ export const libraryQueryPredicate = (query: Query, libraryId: string): boolean 
   // queries, and not just the ones for this library, because items from
   // this library could be included in an "all courses and libraries"
   // search. For now we only allow searching individual libraries.
-  const extraFilter = query.queryKey[5]; // extraFilter contains library id
+  // Indexes count the app ID at [0] (see `authoringKey()`).
+  const extraFilter = query.queryKey[6]; // extraFilter contains library id
   if (!(Array.isArray(extraFilter) || typeof extraFilter === 'string')) {
     return false;
   }
 
-  return query.queryKey[0] === 'content_search' && extraFilter?.includes(`context_key = "${libraryId}"`);
+  return query.queryKey[0] === appId && query.queryKey[1] === 'content_search'
+    && extraFilter?.includes(`context_key = "${libraryId}"`);
 };
 
 export const libraryAuthoringQueryKeys = {
-  all: ['contentLibrary'],
+  all: authoringKey('contentLibrary'),
   /**
    * Base key for data specific to a contentLibrary
    */
@@ -89,12 +93,10 @@ export const libraryAuthoringQueryKeys = {
   ],
   containerHierarchy: (containerId?: string) => {
     if (containerId) {
-      return [
-        'hierarchy',
-        ...libraryAuthoringQueryKeys.container(containerId),
-      ];
+      // The container's key without its app ID, which `authoringKey()` puts first.
+      return authoringKey('hierarchy', ...libraryAuthoringQueryKeys.container(containerId).slice(1));
     }
-    return ['hierarchy'];
+    return authoringKey('hierarchy');
   },
   containerCreationEntry: (containerId: string) => [
     ...libraryAuthoringQueryKeys.container(containerId),
@@ -126,7 +128,7 @@ export const libraryAuthoringQueryKeys = {
 };
 
 export const xblockQueryKeys = {
-  all: ['xblock'],
+  all: authoringKey('xblock'),
   /**
    * Base key for data specific to a xblock
    */
@@ -153,19 +155,23 @@ export const xblockQueryKeys = {
   /**
    * Predicate used to invalidate all metadata only (not OLX, fields, assets, etc.).
    * Affects all libraries; we could do a more complex version that affects only one library, but it would require
-   * introspecting the usage keys.
+   * introspecting the usage keys. Indexes count the app ID at [0] (see `authoringKey()`).
    */
-  allComponentMetadata: (query: Query) => query.queryKey[0] === 'xblock' && query.queryKey[2] === 'componentMetadata',
-  allDraftHistory: (query: Query) => query.queryKey[0] === 'xblock' && query.queryKey[2] === 'draftHistory',
-  allPublishHistory: (query: Query) => query.queryKey[0] === 'xblock' && query.queryKey[2] === 'publishHistory',
+  allComponentMetadata: (query: Query) => (
+    query.queryKey[0] === appId && query.queryKey[1] === 'xblock' && query.queryKey[3] === 'componentMetadata'
+  ),
+  allDraftHistory: (query: Query) => (
+    query.queryKey[0] === appId && query.queryKey[1] === 'xblock' && query.queryKey[3] === 'draftHistory'
+  ),
+  allPublishHistory: (query: Query) => (
+    query.queryKey[0] === appId && query.queryKey[1] === 'xblock' && query.queryKey[3] === 'publishHistory'
+  ),
   componentHierarchy: (usageKey?: string) => {
     if (usageKey) {
-      return [
-        'hierarchy',
-        ...xblockQueryKeys.xblock(usageKey),
-      ];
+      // The block's key without its app ID, which `authoringKey()` puts first.
+      return authoringKey('hierarchy', ...xblockQueryKeys.xblock(usageKey).slice(1));
     }
-    return ['hierarchy'];
+    return authoringKey('hierarchy');
   },
 };
 

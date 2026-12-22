@@ -1,13 +1,11 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { getCmsUrl } from '@src/urls';
 
 import type { TagListData } from '@src/taxonomy/data/types';
 
 import type { ContentData, ContentTaxonomyTagsData, UpdateTagsData } from './types';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
-
-interface GetTaxonomyTagsApiUrlOptions {
+export interface GetTaxonomyTagsApiUrlOptions {
   parentTag?: string;
   page?: number;
   searchTerm?: string;
@@ -17,7 +15,7 @@ interface GetTaxonomyTagsApiUrlOptions {
  * Get the URL used to fetch tags data from the "taxonomy tags" REST API
  */
 export const getTaxonomyTagsApiUrl = (taxonomyId: number, options: GetTaxonomyTagsApiUrlOptions = {}): string => {
-  const url = new URL(`api/content_tagging/v1/taxonomies/${taxonomyId}/tags/`, getApiBaseUrl());
+  const url = new URL(getCmsUrl(`api/content_tagging/v1/taxonomies/${taxonomyId}/tags/`));
   if (options.parentTag) {
     url.searchParams.append('parent_tag', options.parentTag);
   }
@@ -36,15 +34,14 @@ export const getTaxonomyTagsApiUrl = (taxonomyId: number, options: GetTaxonomyTa
 };
 
 export const getContentTaxonomyTagsApiUrl = (contentId: string) =>
-  new URL(`api/content_tagging/v1/object_tags/${contentId}/`, getApiBaseUrl()).href;
-export const getXBlockContentDataApiURL = (contentId: string) =>
-  new URL(`/xblock/outline/${contentId}`, getApiBaseUrl()).href;
+  new URL(getCmsUrl(`api/content_tagging/v1/object_tags/${contentId}/`)).href;
+export const getXBlockContentDataApiURL = (contentId: string) => new URL(getCmsUrl(`xblock/outline/${contentId}`)).href;
 export const getCourseContentDataApiURL = (contentId: string) =>
-  new URL(`/api/contentstore/v1/course_settings/${contentId}`, getApiBaseUrl()).href;
+  new URL(getCmsUrl(`api/contentstore/v1/course_settings/${contentId}`)).href;
 export const getLibraryContentDataApiUrl = (contentId: string) =>
-  new URL(`/api/libraries/v2/blocks/${contentId}/`, getApiBaseUrl()).href;
+  new URL(getCmsUrl(`api/libraries/v2/blocks/${contentId}/`)).href;
 export const getContentTaxonomyTagsCountApiUrl = (contentId: string) =>
-  new URL(`api/content_tagging/v1/object_tag_counts/${contentId}/?count_implicit`, getApiBaseUrl()).href;
+  new URL(getCmsUrl(`api/content_tagging/v1/object_tag_counts/${contentId}/?count_implicit`)).href;
 
 /**
  * Get all tags that belong to taxonomy.

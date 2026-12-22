@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
-import { courseDetailsMock } from '../../__mocks__';
+import { courseDetailsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import { CERTIFICATE_DISPLAY_BEHAVIOR, CertificateDisplayRow } from '.';
 

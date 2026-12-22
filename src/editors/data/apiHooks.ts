@@ -1,9 +1,10 @@
 /**
- * React Query data layer for the block editors: every query and mutation for server data the editors read or
- * change. The plain API calls live in `services/cms/api.ts`.
+ * React Query data layer for the block editors: the queries and mutations for server data the editors read or
+ * change. A mutation only one editor uses lives in that editor's widget (the video editor's thumbnail and transcript
+ * changes). The plain API calls live in `services/cms/api.ts`.
  *
  * Every hook reads the block id, block type and learning context from `EditorContext`, so it has to be used under
- * `<EditorContextProvider>`. Request URLs are built from the `STUDIO_BASE_URL` setting. Request status comes from
+ * `<EditorContextProvider>`. Request URLs are built from the site config's `cmsBaseUrl`. Request status comes from
  * each hook's own result (`isLoading`, `isError`, `error`, a mutation's `isPending` and `reset()`).
  *
  * Caching
@@ -29,7 +30,6 @@
  */
 import type { AxiosError } from 'axios';
 import { v4 as uuid4 } from 'uuid';
-import { getConfig } from '@edx/frontend-platform';
 import {
   useInfiniteQuery,
   useMutation,
@@ -42,6 +42,7 @@ import { useEditorContext } from '@src/editors/EditorContext';
 import { camelizeKeys, getLibraryImageAssets, parseLibraryImageData } from '@src/editors/utils';
 import { isLibraryKey } from '@src/generic/key-utils';
 import { createLibraryBlock, type LibraryBlockMetadata } from '@src/library-authoring/data/api';
+import { authoringKey } from '@src/queryClient';
 import { acceptedImgKeys } from '@src/editors/sharedComponents/ImageUploadModal/SelectImageModal/utils';
 import { blockTypes } from './constants/app';
 import { problemTitles } from './constants/problem';
@@ -143,7 +144,7 @@ export interface VideoUploadResponse {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const editorQueryKeys = {
-  all: ['editors'] as const,
+  all: authoringKey('editors'),
   learningContext: (learningContextId: string) => [...editorQueryKeys.all, learningContextId] as const,
   /** Everything that depends on one block. Invalidate this after saving the block. */
   block: (learningContextId: string, blockId: string) => (
@@ -258,7 +259,7 @@ export const useIsEditorInitialized = (): boolean => {
   return block.data !== undefined && ancestors.data !== undefined;
 };
 
-/** Where to go when the editor closes, if there is no `returnFunction`. */
+/** Where an editor goes back to when whoever opened it gave no way back (`urls.returnUrl()`, `useEditorReturn()`). */
 export const useReturnUrl = (): string => {
   const { learningContextId, blockId } = useEditorContext();
   const { data } = useBlockAncestors();
@@ -474,7 +475,7 @@ export interface SaveBlockVariables {
 }
 
 /**
- * Saves the block (`saveBlock`). Resolves to the server's response body, which is what `returnFunction()` gets.
+ * Saves the block (`saveBlock`). Resolves to the server's response body, which is what the host's `onSave` gets.
  * Validation (`validateEntry`) and closing the editor stay with the caller.
  */
 export const useSaveBlock = () => {
@@ -625,115 +626,7 @@ export const useBatchUploadAssets = () => {
 // Video
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Uploads a video thumbnail (`uploadThumbnail`). Resolves to the thumbnail's absolute URL. */
-export const useUploadThumbnail = () => {
-  const { learningContextId } = useEditorContext();
-  return useMutation<string, AxiosError, { thumbnail: File; videoId: string; }>({
-    mutationFn: async ({ thumbnail, videoId }) => {
-      const { data } = await api.uploadThumbnail({
-        learningContextId,
-        thumbnail,
-        videoId,
-      });
-      // In local environments image_url is a relative path; in stage and production it is absolute.
-      return data.image_url.startsWith('/') ? getConfig().STUDIO_BASE_URL + data.image_url : data.image_url;
-    },
-  });
-};
-
-/** Library blocks send transcript requests to a handler URL the server issues; resolve a fresh one each time. */
-const libraryTranscriptHandlerUrl = (blockId: string) =>
-  resolveHandlerUrl({
-    blockId,
-    handlerName: 'studio_transcript',
-    isLibrary: true,
-  });
-
-/**
- * Uploads a transcript file for one language (`uploadTranscript`). Resolves to the response body, whose
- * `edx_video_id` the video editor adopts if it had no video id yet.
- */
-export const useUploadTranscript = () => {
-  const { blockId, isLibrary } = useEditorContext();
-  return useMutation<any, AxiosError, { transcript: File; videoId: string; language: string; }>({
-    mutationFn: async ({ transcript, videoId, language }) => {
-      if (isLibrary) {
-        const handlerUrl = await libraryTranscriptHandlerUrl(blockId);
-        return (await api.uploadTranscriptV2({
-          handlerUrl,
-          transcript,
-          videoId,
-          language,
-        })).data;
-      }
-      return (await api.uploadTranscript({
-        blockId,
-        transcript,
-        videoId,
-        language,
-      })).data;
-    },
-  });
-};
-
-/** Deletes the transcript for one language (`deleteTranscript`). */
-export const useDeleteTranscript = () => {
-  const { blockId, isLibrary } = useEditorContext();
-  return useMutation<unknown, AxiosError, { videoId: string; language: string; }>({
-    mutationFn: async ({ videoId, language }) => {
-      if (isLibrary) {
-        const handlerUrl = await libraryTranscriptHandlerUrl(blockId);
-        return (await api.deleteTranscriptV2({ handlerUrl, videoId, language })).data;
-      }
-      return (await api.deleteTranscript({
-        blockId,
-        videoId,
-        language,
-      })).data;
-    },
-  });
-};
-
-/**
- * Moves a transcript to another language (`getTranscriptFile` then `updateTranscriptLanguage`): downloads the
- * file and uploads it again under the new language code.
- */
-export const useUpdateTranscriptLanguage = () => {
-  const { blockId, isLibrary } = useEditorContext();
-  return useMutation<unknown, AxiosError, { videoId: string; languageBeforeChange: string; newLanguageCode: string; }>({
-    mutationFn: async ({ videoId, languageBeforeChange, newLanguageCode }) => {
-      const handlerUrl = isLibrary ? await libraryTranscriptHandlerUrl(blockId) : '';
-      const { data: transcriptText } = isLibrary
-        ? await api.getTranscriptV2({ handlerUrl, videoId, language: languageBeforeChange })
-        : await api.getTranscript({
-          blockId,
-          videoId,
-          language: languageBeforeChange,
-        });
-      const file = new File(
-        [new Blob([transcriptText], { type: 'text/plain' })],
-        `${videoId}_${newLanguageCode}.srt`,
-        { type: 'text/plain' },
-      );
-      if (isLibrary) {
-        return (await api.uploadTranscriptV2({
-          handlerUrl,
-          transcript: file,
-          videoId,
-          language: languageBeforeChange,
-          newLanguage: newLanguageCode,
-        })).data;
-      }
-      return (await api.uploadTranscript({
-        blockId,
-        transcript: file,
-        videoId,
-        language: languageBeforeChange,
-        newLanguage: newLanguageCode,
-      })).data;
-    },
-  });
-};
+// The video editor's thumbnail and transcript mutations are its own, in its widget.
 
 /**
  * Whether the YouTube video's transcript can be imported (`checkTranscriptsForImport`): `data.command === 'import'`.
@@ -751,19 +644,6 @@ export const useTranscriptImportCheck = (videoId: string, youTubeId: string | nu
       })).data,
     enabled: !!youTubeId && !!blockId,
     ...editorQueryOptions,
-  });
-};
-
-/**
- * Imports the YouTube video's English transcript (`importTranscript`). Resolves to the response body, whose
- * `edx_video_id` the video editor adopts if it had no video id yet.
- */
-export const useImportTranscript = () => {
-  const { blockId } = useEditorContext();
-  // This does not invalidate `useTranscriptImportCheck()`: the video editor seeds `allowTranscriptImport` from that
-  // query once, and leaves it as it is after an import.
-  return useMutation<any, AxiosError, { youTubeId: string; }>({
-    mutationFn: async ({ youTubeId }) => (await api.importTranscript({ blockId, youTubeId })).data,
   });
 };
 

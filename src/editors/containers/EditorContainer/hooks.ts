@@ -10,7 +10,6 @@ import {
   useBatchUploadAssets,
   useBlockTitle,
   useCreateBlock,
-  useReturnUrl,
   useSaveBlock,
 } from '@src/editors/data/apiHooks';
 import { useEditorContext } from '@src/editors/EditorContext';
@@ -18,7 +17,7 @@ import { usePendingImages } from '@src/editors/sharedComponents/ImageUploadModal
 import { StrictDict } from '@src/editors/utils';
 import * as appHooks from '@src/editors/hooks';
 
-export const { navigateCallback, nullMethod } = appHooks;
+export const { nullMethod } = appHooks;
 
 export const state = StrictDict({
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -29,6 +28,12 @@ export const state = StrictDict({
 export const useEditorAnalytics = () => {
   const { blockId, blockType, learningContextId } = useEditorContext();
   return useMemo(() => ({ blockId, blockType, learningContextId }), [blockId, blockType, learningContextId]);
+};
+
+/** Sends the editor's save event: once the block is saved, before the host is told. */
+export const useSendSaveEvent = () => {
+  const analytics = useEditorAnalytics();
+  return () => appHooks.sendEditorEvent(analyticsEvt.editorSaveClick, analytics);
 };
 
 /**
@@ -50,7 +55,8 @@ const ignoreFailure = () => undefined;
 
 /**
  * The built-in save. `handleSave()` saves the block (or, while creating one, creates it, uploads the images picked
- * meanwhile, and saves it), then navigates the way `navigateCallback` does. It returns as soon as the request is out.
+ * meanwhile, and saves it), then sends the save event and calls `onSave` with the response body. It returns as soon as
+ * the request is out.
  *
  * `validateEntry` only gates saving an existing block: creating a block does not run it.
  *
@@ -61,27 +67,24 @@ const ignoreFailure = () => undefined;
 export const useBlockSave = ({
   getContent,
   validateEntry,
-  returnFunction,
+  onSave,
 }: {
   getContent: Function;
   validateEntry?: Function | null;
-  returnFunction?: (() => (result: any) => void) | null;
+  onSave: (result?: unknown) => void;
 }) => {
   const { shouldCreateBlock } = useEditorContext();
-  const analytics = useEditorAnalytics();
-  const returnUrl = useReturnUrl();
+  const sendSaveEvent = useSendSaveEvent();
   const latestTitle = useLatestBlockTitle();
   const { pendingImages } = usePendingImages();
   const saveBlock = useSaveBlock();
   const createBlock = useCreateBlock();
   const batchUploadAssets = useBatchUploadAssets();
 
-  const returnToUnit = navigateCallback({
-    destination: returnFunction ? '' : returnUrl,
-    analyticsEvent: analyticsEvt.editorSaveClick,
-    analytics,
-    returnFunction,
-  });
+  const saved = (response: unknown) => {
+    sendSaveEvent();
+    onSave(response);
+  };
 
   // The id of the block this editor created, once it has.
   const createdBlockId = useRef<string | null>(null);
@@ -118,13 +121,13 @@ export const useBlockSave = ({
       setCreating(true);
       createAndSave(content)
         .finally(() => setCreating(false))
-        .then(returnToUnit, ignoreFailure);
+        .then(saved, ignoreFailure);
       return;
     }
     if (validateEntry && !validateEntry()) {
       return;
     }
-    saveBlock.mutateAsync({ content, title: latestTitle.current }).then(returnToUnit, ignoreFailure);
+    saveBlock.mutateAsync({ content, title: latestTitle.current }).then(saved, ignoreFailure);
   };
 
   return {
@@ -151,24 +154,11 @@ export const cancelConfirmModalToggle = () => {
   };
 };
 
-export const handleCancel = ({
-  onClose = null,
-  returnFunction = null,
-}: {
-  onClose?: (() => void) | null;
-  returnFunction?: (() => (result: any) => void) | null;
-}): (result?: any) => void => {
-  if (onClose) {
-    return onClose;
-  }
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const returnUrl = useReturnUrl();
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+/** Leaving the editor without saving: sends the cancel event, then calls `onCancel`. */
+export const useHandleCancel = (onCancel: () => void): () => void => {
   const analytics = useEditorAnalytics();
-  return navigateCallback({
-    returnFunction,
-    destination: returnFunction ? '' : returnUrl,
-    analyticsEvent: analyticsEvt.editorCancelClick,
-    analytics,
-  });
+  return () => {
+    appHooks.sendEditorEvent(analyticsEvt.editorCancelClick, analytics);
+    onCancel();
+  };
 };

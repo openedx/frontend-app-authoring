@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Icon,
   ModalDialog,
@@ -13,8 +13,8 @@ import { Error } from '@openedx/paragon/icons';
 import messages from './messages';
 import UsageMetricsMessages from './UsageMetricsMessage';
 import FileThumbnail from './ThumbnailPreview';
-import { TRANSCRIPT_FAILURE_STATUSES } from '../videos-page/data/constants';
-import AlertMessage from '../../generic/alert-message';
+import { TRANSCRIPT_FAILURE_STATUSES } from '@src/files-and-videos/videos-page/data/constants';
+import AlertMessage from '@src/generic/alert-message';
 
 const InfoModal = ({
   file,

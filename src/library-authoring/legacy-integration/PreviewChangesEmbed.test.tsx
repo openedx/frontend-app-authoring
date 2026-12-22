@@ -1,11 +1,15 @@
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
+
 import { mockContentLibrary, mockLibraryBlockMetadata } from '../data/api.mocks';
 import {
   fireEvent,
   render,
   screen,
   initializeMocks,
+  waitFor,
   within,
-} from '../../testUtils';
+} from '@src/testUtils';
 
 import PreviewChangesEmbed from './PreviewChangesEmbed';
 
@@ -49,5 +53,28 @@ describe('<CompareChangesWidget />', () => {
       'src',
       `http://localhost:18010/xblocks/v2/${usageKey}/embed/student_view/?version=13`,
     );
+  });
+
+  it('sets the document title from the block\'s name', async () => {
+    render(<PreviewChangesEmbed />, {
+      path: '/legacy/preview-changes/:usageKey',
+      routerProps: { initialEntries: [`/legacy/preview-changes/${usageKey}/?old=13`] },
+    });
+
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(
+        `Compare Changes | Introduction to Testing 2 | ${getSiteConfig().siteName}`,
+      );
+    });
+  });
+
+  it('has one main landmark around the comparison', () => {
+    render(<PreviewChangesEmbed />, {
+      path: '/legacy/preview-changes/:usageKey',
+      routerProps: { initialEntries: [`/legacy/preview-changes/${usageKey}/?old=13`] },
+    });
+
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('tab', { name: 'New version' }));
   });
 });

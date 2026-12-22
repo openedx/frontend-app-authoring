@@ -1,5 +1,6 @@
 import userEvent from '@testing-library/user-event';
-import { mockContentSearchConfig, mockSearchResult } from '../../search-manager/data/api.mock';
+import { mergeSiteConfig } from '@openedx/frontend-base';
+import { mockContentSearchConfig, mockSearchResult } from '@src/search-manager/data/api.mock';
 import {
   initializeMocks,
   fireEvent,
@@ -7,7 +8,7 @@ import {
   screen,
   waitFor,
   within,
-} from '../../testUtils';
+} from '@src/testUtils';
 import mockResult from '../__mocks__/library-search.json';
 import mockCollectionResult from '../__mocks__/collection-search.json';
 import {
@@ -30,7 +31,7 @@ jest.mock('react-router-dom', () => ({
     },
   }),
 }));
-jest.mock('../../studio-home/hooks', () => ({
+jest.mock('@src/studio-home/hooks', () => ({
   useStudioHome: () => ({
     isLoadingPage: false,
     isFailedLoadingPage: false,
@@ -45,6 +46,9 @@ mockLibraryBlockMetadata.applyMock();
 mockGetContainerMetadata.applyMock();
 
 let postMessageSpy: jest.SpyInstance;
+
+// The test site's `cmsBaseUrl` is `http://localhost:18010`.
+const cmsOrigin = 'http://localhost:18010';
 
 describe('<LibraryAndComponentPicker />', () => {
   beforeEach(() => {
@@ -118,7 +122,7 @@ describe('<LibraryAndComponentPicker />', () => {
       usageKey: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
       type: 'pickerComponentSelected',
       category: 'html',
-    }, '*');
+    }, cmsOrigin);
   });
 
   it('should pick component using the component sidebar', async () => {
@@ -146,7 +150,7 @@ describe('<LibraryAndComponentPicker />', () => {
       usageKey: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
       type: 'pickerComponentSelected',
       category: 'html',
-    }, '*');
+    }, cmsOrigin);
   });
 
   it('should open the unit sidebar', async () => {
@@ -227,7 +231,7 @@ describe('<LibraryAndComponentPicker />', () => {
       usageKey: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
       type: 'pickerComponentSelected',
       category: 'html',
-    }, '*');
+    }, cmsOrigin);
   });
 
   it('should pick component inside a collection using the sidebar', async () => {
@@ -270,7 +274,7 @@ describe('<LibraryAndComponentPicker />', () => {
       usageKey: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
       type: 'pickerComponentSelected',
       category: 'html',
-    }, '*');
+    }, cmsOrigin);
   });
 
   it('should return to library selection', async () => {
@@ -379,6 +383,41 @@ describe('<LibraryAndComponentPicker />', () => {
     fireEvent.click(within(sidebar).getByRole('button', { name: 'Select' }));
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith([]));
+  });
+
+  it('tells legacy Studio about a multiple selection, at the CMS origin', async () => {
+    render(<LibraryAndComponentPicker componentPickerMode="multiple" />);
+
+    expect(await screen.findByText('Test Library 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByDisplayValue(/lib:sampletaxonomyorg1:tl1/i));
+
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: 'Select' })[0]).toBeInTheDocument());
+    fireEvent.click(screen.queryAllByRole('button', { name: 'Select' })[0]);
+
+    await waitFor(() =>
+      expect(postMessageSpy).toHaveBeenCalledWith({
+        type: 'pickerSelectionChanged',
+        selections: [{ usageKey: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd', blockType: 'html' }],
+      }, cmsOrigin)
+    );
+  });
+
+  it('targets only the CMS origin when the CMS base URL has a path', async () => {
+    render(<LibraryAndComponentPicker />);
+
+    expect(await screen.findByText('Test Library 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByDisplayValue(/lib:sampletaxonomyorg1:tl1/i));
+
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: 'Add' })[0]).toBeInTheDocument());
+    // Set once the library has loaded, so the requests above keep the test site's base URL.
+    mergeSiteConfig({ cmsBaseUrl: 'https://studio.example.com/studio/' });
+    fireEvent.click(screen.queryAllByRole('button', { name: 'Add' })[0]);
+
+    expect(postMessageSpy).toHaveBeenCalledWith({
+      usageKey: 'lb:Axim:TEST:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd',
+      type: 'pickerComponentSelected',
+      category: 'html',
+    }, 'https://studio.example.com');
   });
 
   it('should display an alert banner when showOnlyPublished is true', async () => {

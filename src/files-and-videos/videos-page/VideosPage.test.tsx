@@ -2,16 +2,20 @@ import { userEvent } from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import saveAs from 'file-saver';
 
+import { Helmet } from 'react-helmet';
+
 import {
   render,
   act,
+  defaultUser,
   fireEvent,
   screen,
   waitFor,
   within,
   initializeMocks,
 } from '@src/testUtils';
-import { getHttpClient } from '@edx/frontend-platform/auth';
+import { getHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { getCourseDetailsUrl } from '@src/data/api';
 import { RequestStatus } from '@src/data/constants';
 
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
@@ -27,7 +31,7 @@ import {
 
 import { getVideosUrl, getCourseVideosApiUrl, getApiBaseUrl } from './data/api';
 import videoMessages from './messages';
-import messages from '../generic/messages';
+import messages from '@src/files-and-videos/generic/messages';
 
 let axiosMock: MockAdapter;
 let axiosUnauthenticateMock: MockAdapter;
@@ -126,6 +130,35 @@ describe('Videos page', () => {
     it('should return placeholder component', async () => {
       await renderWithVideos(RequestStatus.DENIED);
       expect(await screen.findByTestId('under-construction-placeholder')).toBeVisible();
+    });
+
+    it('wraps the placeholder in the page\'s one main landmark', async () => {
+      await renderWithVideos(RequestStatus.DENIED);
+      const placeholder = await screen.findByTestId('under-construction-placeholder');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(placeholder);
+    });
+
+    it('sets the page title and renders the page as its one main landmark', async () => {
+      axiosMock
+        .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+        .reply(200, { course_id: courseId, name: 'Demonstration Course' });
+      await renderWithoutVideos(RequestStatus.SUCCESSFUL);
+
+      await waitFor(() => {
+        expect(Helmet.peek().title).toEqual(`Videos | Demonstration Course | ${getSiteConfig().siteName}`);
+      });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      const main = screen.getByRole('main');
+      expect(main).toContainElement(screen.getByText(videoMessages.heading.defaultMessage));
+      expect(main).toContainElement(screen.getByTestId('files-dropzone'));
+    });
+
+    it('shows a loading error in the page\'s one main landmark', async () => {
+      await renderWithoutVideos(RequestStatus.FAILED);
+      const error = await screen.findByText('Failed to load videos', { exact: false });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(error);
     });
 
     it('should not render transcript settings button', async () => {

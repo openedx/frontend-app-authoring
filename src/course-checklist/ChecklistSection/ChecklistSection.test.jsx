@@ -1,4 +1,4 @@
-import { camelCaseObject } from '@edx/frontend-platform';
+import { camelCaseObject } from '@openedx/frontend-base';
 
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import {
@@ -70,6 +70,18 @@ describe('ChecklistSection', () => {
         'href',
         `/course/${courseId}/pages-and-resources/proctoring/settings`,
       );
+    });
+
+    it.each([
+      ['welcomeMessage', `/course/${courseId}/course_info`],
+      ['gradingPolicy', `/course/${courseId}/settings/grading`],
+      ['certificate', `/course/${courseId}/certificates`],
+      ['courseDates', `/course/${courseId}/settings/details/#schedule`],
+      ['proctoringEmail', `/course/${courseId}/pages-and-resources/proctoring/settings`],
+    ])('links the %s item to its page in this app', (checkId, path) => {
+      renderComponent(defaultProps);
+
+      expect(getUpdateLink(checkId)).toHaveAttribute('href', path);
     });
 
     it.each([

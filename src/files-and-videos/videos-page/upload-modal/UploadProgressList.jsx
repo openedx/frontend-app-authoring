@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Stack, Truncate } from '@openedx/paragon';
 import UploadStatusIcon from './UploadStatusIcon';
-import { RequestStatus } from '../../../data/constants';
+import { RequestStatus } from '@src/data/constants';
 
 const getVideoStatus = (status) => {
   switch (status) {

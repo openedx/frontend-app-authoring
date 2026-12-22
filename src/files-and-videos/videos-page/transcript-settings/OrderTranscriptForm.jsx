@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { FormattedMessage, FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, FormattedDate, useIntl } from '@openedx/frontend-base';
 import { Button, Stack } from '@openedx/paragon';
-import ErrorAlert from '../../../editors/sharedComponents/ErrorAlerts/ErrorAlert';
-import SelectableBox from '../../../editors/sharedComponents/SelectableBox';
+import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
+import SelectableBox from '@src/editors/sharedComponents/SelectableBox';
 import Cielo24Form from './Cielo24Form';
 import ThreePlayMediaForm from './ThreePlayMediaForm';
 import messages from './messages';

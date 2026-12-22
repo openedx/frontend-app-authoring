@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 export const messages = defineMessages({
   breadcrumbsAriaLabel: {
@@ -24,6 +24,11 @@ export const messages = defineMessages({
 });
 
 export const sectionMessages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.library-authoring.section.page.title',
+    defaultMessage: '{libraryTitle} | {sectionName} | {siteName}',
+    description: 'Document title of a library section page: the library title, the section name and the site name.',
+  },
   infoButtonText: {
     id: 'course-authoring.library-authoring.section-header.buttons.info',
     defaultMessage: 'Section Info',
@@ -52,6 +57,11 @@ export const sectionMessages = defineMessages({
 });
 
 export const subsectionMessages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.library-authoring.subsection.page.title',
+    defaultMessage: '{libraryTitle} | {subsectionName} | {siteName}',
+    description: 'Document title of a library subsection page: the library title, the subsection name and the site name.',
+  },
   infoButtonText: {
     id: 'course-authoring.library-authoring.subsection-header.buttons.info',
     defaultMessage: 'Subsection Info',

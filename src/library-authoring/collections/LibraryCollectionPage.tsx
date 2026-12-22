@@ -1,5 +1,4 @@
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -14,11 +13,11 @@ import { Link } from 'react-router-dom';
 
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
 import { useLibraryRoutes } from '../routes';
-import Loading from '../../generic/Loading';
-import ErrorAlert from '../../generic/alert-error';
-import SubHeader from '../../generic/sub-header/SubHeader';
-import Header from '../../header';
-import NotFoundAlert from '../../generic/NotFoundAlert';
+import Loading from '@src/generic/Loading';
+import ErrorAlert from '@src/generic/alert-error';
+import SubHeader from '@src/generic/sub-header/SubHeader';
+import NotFoundAlert from '@src/generic/NotFoundAlert';
+import { getAuthoringPath } from '@src/paths';
 import {
   ClearFiltersButton,
   FilterByBlockType,
@@ -26,8 +25,8 @@ import {
   SearchContextProvider,
   SearchKeywordsField,
   SearchSortWidget,
-} from '../../search-manager';
-import { SubHeaderTitle } from '../LibraryAuthoringPage';
+} from '@src/search-manager';
+import { LibraryPageMain, SubHeaderTitle } from '../LibraryAuthoringPage';
 import { useCollection, useContentLibrary } from '../data/apiHooks';
 import { useComponentPickerContext } from '../common/context/ComponentPickerContext';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
@@ -108,7 +107,6 @@ const LibraryCollectionPage = () => {
     collectionId,
     extraFilter: contextExtraFilter,
     setCollectionId,
-    readOnly,
   } = useOptionalLibraryContext();
   const { sidebarItemInfo } = useSidebarContext();
 
@@ -128,15 +126,27 @@ const LibraryCollectionPage = () => {
   // Only show loading if collection data is not fetched from index yet
   // Loading info for search results will be handled by LibraryCollectionComponents component.
   if (isLibLoading || isLoading) {
-    return <Loading />;
+    return (
+      <LibraryPageMain>
+        <Loading />
+      </LibraryPageMain>
+    );
   }
 
   if (!libraryData) {
-    return <NotFoundAlert />;
+    return (
+      <LibraryPageMain>
+        <NotFoundAlert />
+      </LibraryPageMain>
+    );
   }
 
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return (
+      <LibraryPageMain>
+        <ErrorAlert error={error} />
+      </LibraryPageMain>
+    );
   }
 
   const breadcrumbs = !componentPickerMode ?
@@ -146,11 +156,11 @@ const LibraryCollectionPage = () => {
         links={[
           {
             label: libraryData.title,
-            to: `/library/${libraryId}`,
+            to: getAuthoringPath(`/library/${libraryId}`),
           },
           {
             label: intl.formatMessage(messages.allCollections),
-            to: `/library/${libraryId}/collections`,
+            to: getAuthoringPath(`/library/${libraryId}/collections`),
           },
           // Adding empty breadcrumb to add the last `>` spacer.
           {
@@ -194,55 +204,50 @@ const LibraryCollectionPage = () => {
   }
 
   return (
-    <div className="d-flex">
-      <div className="flex-grow-1">
-        <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
-        </Helmet>
-        {!componentPickerMode && (
-          <Header
-            number={libraryData.slug}
-            title={libraryData.title}
-            org={libraryData.org}
-            contextId={libraryId}
-            readOnly={readOnly}
-            isLibrary
-            containerProps={{
-              size: undefined,
-            }}
-          />
-        )}
-        <Container className="px-4 mt-4 mb-5 library-authoring-page">
-          <SearchContextProvider
-            indexType="library"
-            extraFilter={extraFilter}
-          >
-            <SubHeader
-              title={<SubHeaderTitle title={collectionData.title} />}
-              breadcrumbs={breadcrumbs}
-              headerActions={<HeaderActions />}
-              hideBorder
-            />
-            <ActionRow className="my-3">
-              <SearchKeywordsField className="mr-3" />
-              <FilterByTags />
-              <FilterByBlockType />
-              <LibraryFilterByPublished />
-              <ClearFiltersButton />
-              <ActionRow.Spacer />
-              <SearchSortWidget />
-            </ActionRow>
-            <LibraryCollectionComponents />
-          </SearchContextProvider>
-        </Container>
-        {!componentPickerMode && <StudioFooterSlot containerProps={{ size: undefined }} />}
-      </div>
-      {!!sidebarItemInfo?.type && (
-        <div className="library-authoring-sidebar box-shadow-left-1 bg-white" data-testid="library-sidebar">
-          <LibrarySidebar />
+    <LibraryPageMain>
+      <div className="d-flex">
+        <div className="flex-grow-1">
+          {!componentPickerMode && (
+            <Helmet>
+              <title>
+                {intl.formatMessage(messages.pageTitle, {
+                  libraryTitle: libraryData.title,
+                  siteName: getSiteConfig().siteName,
+                })}
+              </title>
+            </Helmet>
+          )}
+          <Container className="px-4 mt-4 mb-5 library-authoring-page">
+            <SearchContextProvider
+              indexType="library"
+              extraFilter={extraFilter}
+            >
+              <SubHeader
+                title={<SubHeaderTitle title={collectionData.title} />}
+                breadcrumbs={breadcrumbs}
+                headerActions={<HeaderActions />}
+                hideBorder
+              />
+              <ActionRow className="my-3">
+                <SearchKeywordsField className="mr-3" />
+                <FilterByTags />
+                <FilterByBlockType />
+                <LibraryFilterByPublished />
+                <ClearFiltersButton />
+                <ActionRow.Spacer />
+                <SearchSortWidget />
+              </ActionRow>
+              <LibraryCollectionComponents />
+            </SearchContextProvider>
+          </Container>
         </div>
-      )}
-    </div>
+        {!!sidebarItemInfo?.type && (
+          <div className="library-authoring-sidebar box-shadow-left-1 bg-white" data-testid="library-sidebar">
+            <LibrarySidebar />
+          </div>
+        )}
+      </div>
+    </LibraryPageMain>
   );
 };
 

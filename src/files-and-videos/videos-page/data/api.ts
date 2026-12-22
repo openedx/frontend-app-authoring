@@ -1,13 +1,10 @@
 import saveAs from 'file-saver';
-import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient, getHttpClient } from '@openedx/frontend-base';
 import { isEmpty } from 'lodash';
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
+import { getCmsBaseUrl } from '@src/urls';
 
-export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+export const getApiBaseUrl = getCmsBaseUrl;
 export const getVideosUrl = (courseId: string) => `${getApiBaseUrl()}/api/contentstore/v1/videos/${courseId}`;
 export const getCourseVideosApiUrl = (courseId: string) => `${getApiBaseUrl()}/videos/${courseId}`;
 
@@ -102,7 +99,7 @@ export async function fetchVideoList(courseId: string): Promise<{ videos: ApiVid
   return camelCaseObject(data);
 }
 
-interface TranscriptRequest {
+export interface TranscriptRequest {
   videoId: string;
   language: string;
   apiUrl: string;

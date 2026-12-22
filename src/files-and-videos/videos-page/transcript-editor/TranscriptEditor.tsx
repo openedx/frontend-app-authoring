@@ -5,8 +5,7 @@ import {
   useState,
 } from 'react';
 import type { SyntheticEvent } from 'react';
-import { logError } from '@edx/frontend-platform/logging';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { logError, useIntl } from '@openedx/frontend-base';
 import {
   Alert,
   Button,

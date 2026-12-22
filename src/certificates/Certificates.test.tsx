@@ -1,7 +1,16 @@
+import { Helmet } from 'react-helmet';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { CertificatesProvider } from '@src/certificates/context';
 import { useCourseUserPermissions } from '@src/authz/hooks';
-import { initializeMocks, render, screen, userEvent } from '../testUtils';
+import {
+  initializeMocks,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@src/testUtils';
 import { getCertificatesApiUrl } from './data/api';
 import { certificatesDataMock } from './__mocks__';
 import Certificates from './Certificates';
@@ -56,6 +65,34 @@ describe('Certificates', () => {
     renderComponent();
     expect(await screen.findByTestId('certificates-list')).toBeInTheDocument();
     expect(screen.getByTestId('viewOnlyPermissionsAlert')).toBeInTheDocument();
+  });
+
+  it('sets the page title through Helmet', async () => {
+    axiosMock
+      .onGet(getCertificatesApiUrl(courseId))
+      .reply(200, certificatesDataMock);
+
+    renderComponent();
+
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(
+        `${messages.headingTitleTabText.defaultMessage} | ${certificatesDataMock.courseTitle} | ${getSiteConfig().siteName}`,
+      );
+    });
+  });
+
+  it('has one main landmark, around the heading and the content', async () => {
+    axiosMock
+      .onGet(getCertificatesApiUrl(courseId))
+      .reply(200, certificatesDataMock);
+
+    renderComponent();
+
+    const list = await screen.findByTestId('certificates-list');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(list);
+    expect(within(main).getByText(messages.headingTitle.defaultMessage)).toBeInTheDocument();
   });
 
   it('renders WithoutModes when there are certificates but no certificate modes', async () => {

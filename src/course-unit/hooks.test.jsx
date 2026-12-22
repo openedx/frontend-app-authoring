@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
+import { getCmsOrigin } from '@src/generic/hooks/origins';
 import { useScrollToLastPosition } from './hooks';
 import { iframeMessageTypes } from '../constants';
 
@@ -56,7 +57,9 @@ describe('useScrollToLastPosition', () => {
     const { unmount } = renderHook(() => useScrollToLastPosition(storageKey));
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', { data: { type: iframeMessageTypes.resize } }));
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: iframeMessageTypes.resize }, origin: getCmsOrigin() }),
+      );
       jest.advanceTimersByTime(1000);
     });
 
@@ -64,6 +67,25 @@ describe('useScrollToLastPosition', () => {
     expect(localStorage.getItem(storageKey)).toBeNull();
 
     unmount();
+  });
+
+  it('should not scroll on a message from another origin than the CMS\'s', () => {
+    localStorage.setItem(storageKey, '500');
+
+    renderHook(() => useScrollToLastPosition(storageKey));
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: iframeMessageTypes.resize },
+          origin: 'http://attacker.example.org',
+        }),
+      );
+      jest.advanceTimersByTime(1000);
+    });
+
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(localStorage.getItem(storageKey)).toBe('500');
   });
 
   it('should clear timeout and remove event listener on unmount', () => {
@@ -84,8 +106,12 @@ describe('useScrollToLastPosition', () => {
     renderHook(() => useScrollToLastPosition(storageKey));
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', { data: { type: iframeMessageTypes.resize } }));
-      window.dispatchEvent(new MessageEvent('message', { data: { type: iframeMessageTypes.resize } }));
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: iframeMessageTypes.resize }, origin: getCmsOrigin() }),
+      );
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: iframeMessageTypes.resize }, origin: getCmsOrigin() }),
+      );
     });
 
     expect(clearTimeoutSpy).toHaveBeenCalled();
@@ -98,9 +124,13 @@ describe('useScrollToLastPosition', () => {
     renderHook(() => useScrollToLastPosition(storageKey));
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', { data: { type: iframeMessageTypes.resize } }));
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: iframeMessageTypes.resize }, origin: getCmsOrigin() }),
+      );
       jest.advanceTimersByTime(500);
-      window.dispatchEvent(new MessageEvent('message', { data: { type: iframeMessageTypes.resize } }));
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: iframeMessageTypes.resize }, origin: getCmsOrigin() }),
+      );
     });
 
     expect(window.scrollTo).not.toHaveBeenCalled();
@@ -112,7 +142,9 @@ describe('useScrollToLastPosition', () => {
     renderHook(() => useScrollToLastPosition(storageKey));
 
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', { data: { type: iframeMessageTypes.resize } }));
+      window.dispatchEvent(
+        new MessageEvent('message', { data: { type: iframeMessageTypes.resize }, origin: getCmsOrigin() }),
+      );
       jest.advanceTimersByTime(1000);
     });
 

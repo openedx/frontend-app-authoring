@@ -1,3 +1,4 @@
+import { getSiteConfig } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 import ReactDOM from 'react-dom';
 import { Helmet } from 'react-helmet';
@@ -25,7 +26,7 @@ import {
 } from './factories/mockApiResponses';
 
 import { getAssetsUrl } from './data/api';
-import messages from '../generic/messages';
+import messages from '@src/files-and-videos/generic/messages';
 import filesPageMessages from './messages';
 
 let axiosMock;
@@ -112,6 +113,7 @@ describe('FilesAndUploads', () => {
       await renderWithAssets(RequestStatus.DENIED);
 
       expect(screen.getByTestId('under-construction-placeholder')).toBeVisible();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
     });
 
     it('sets the page title through Helmet', async () => {
@@ -120,12 +122,14 @@ describe('FilesAndUploads', () => {
       await waitFor(() => {
         expect(Helmet.peek().title).toContain(`${filesPageMessages.heading.defaultMessage} | `);
       });
+      expect(Helmet.peek().title).toContain(` | ${getSiteConfig().siteName}`);
     });
 
     it('should have Files title', async () => {
       await renderWithNoAssets();
 
       expect(screen.getByText('Files')).toBeVisible();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
     });
 
     it('should render dropzone', async () => {
@@ -463,6 +467,24 @@ describe('FilesAndUploads', () => {
         expect(await screen.findByText('subsection - unit / block')).toBeVisible();
       });
 
+      it('links a usage in a unit to the unit page, in a new tab', async () => {
+        await renderWithAssets(RequestStatus.SUCCESSFUL);
+        const unitKey = 'block-v1:edX+DemoX+Demo_Course+type@vertical+block@unit1';
+        const blockKey = 'block-v1:edX+DemoX+Demo_Course+type@html+block@html1';
+        axiosMock.onGet(`${getAssetsUrl(courseId)}mOckID1/usage`).reply(200, {
+          usage_locations: {
+            mOckID1: [{ display_location: 'subsection - unit / block', url: `/container/${unitKey}#${blockKey}` }],
+          },
+        });
+
+        openFileMenu('mOckID1');
+        fireEvent.click(screen.getByText('Info'));
+
+        const link = (await screen.findByText('subsection - unit / block')).closest('a');
+        expect(link).toHaveAttribute('href', `/course/${courseId}/container/${unitKey}#${blockKey}`);
+        expect(link).toHaveAttribute('target', '_blank');
+      });
+
       it('asks for the usage paths again every time the asset info is opened', async () => {
         await renderWithAssets(RequestStatus.SUCCESSFUL);
         const usageUrl = `${getAssetsUrl(courseId)}mOckID1/usage`;
@@ -759,6 +781,7 @@ describe('FilesAndUploads', () => {
       renderComponent();
       expect(screen.getByRole('status')).toBeInTheDocument();
       expect(screen.queryByTestId('files-dropzone')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
     });
 
     it('should render permission alert when the user is not authorized to view files', async () => {
@@ -772,6 +795,7 @@ describe('FilesAndUploads', () => {
       axiosMock.onGet(firstPageUrl()).reply(200, generateFetchAssetApiResponse());
       renderComponent();
       expect(await screen.findByText(/You are not authorized to view this page/)).toBeInTheDocument();
+      expect(screen.getAllByRole('main')).toHaveLength(1);
     });
 
     it('should not render dropzone when is not authorized to create files', async () => {

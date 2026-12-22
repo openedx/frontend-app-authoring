@@ -1,5 +1,5 @@
 .toast-notification-spinner {
-  animation: rotate 1s linear infinite;
+  animation: authoring-rotate 1s linear infinite;
 }
 
 .toast-notification-hide-close-button {
@@ -8,7 +8,9 @@
   }
 }
 
-.toast-container {
+// The one toast container on the page, which every app's toasts share: moved only on Authoring's pages (see
+// `authoring-page` in `src/style.scss`).
+:where(body.authoring-page) .toast-container {
   right: 1.25rem;
   left: unset;
   z-index: var(--pgn-elevation-popover-zindex);

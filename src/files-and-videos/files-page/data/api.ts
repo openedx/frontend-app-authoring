@@ -1,16 +1,12 @@
-import { camelCaseObject, ensureConfig, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
 import saveAs from 'file-saver';
 
+import { getCmsBaseUrl } from '@src/urls';
+
 import type { RawFile } from './utils';
 
-ensureConfig([
-  'STUDIO_BASE_URL',
-], 'Course Apps API service');
-
-export const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
-export const getAssetsUrl = (courseId: string) => `${getApiBaseUrl()}/assets/${courseId}/`;
+export const getAssetsUrl = (courseId: string) => `${getCmsBaseUrl()}/assets/${courseId}/`;
 
 /** The number of assets Studio returns per page. */
 export const ASSETS_PAGE_SIZE = 50;
@@ -77,7 +73,7 @@ export async function getDownload(selectedRows: DownloadRow[] | null, courseId: 
         const asset = row?.original;
         try {
           assetNames.push(asset!.displayName);
-          const res = await fetch(`${getApiBaseUrl()}/${asset!.id}`);
+          const res = await fetch(`${getCmsBaseUrl()}/${asset!.id}`);
           if (!res.ok) {
             throw new Error();
           }
@@ -102,7 +98,7 @@ export async function getDownload(selectedRows: DownloadRow[] | null, courseId: 
   } else if (selectedRows?.length === 1) {
     const asset = selectedRows[0].original;
     try {
-      saveAs(`${getApiBaseUrl()}/${asset!.id}`, asset!.displayName);
+      saveAs(`${getCmsBaseUrl()}/${asset!.id}`, asset!.displayName);
     } catch {
       downloadErrors.push(`Failed to download ${asset?.displayName}.`);
     }

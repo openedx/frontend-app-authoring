@@ -4,8 +4,9 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { authoringKey } from '@src/queryClient';
 import { createLibraryV2, createLibraryRestore, getLibraryRestoreStatus } from './api';
-import { libraryAuthoringQueryKeys } from '../../data/apiHooks';
+import { libraryAuthoringQueryKeys } from '@src/library-authoring/data/apiHooks';
 import {
   CreateLibraryRestoreResponse,
   GetLibraryRestoreStatusResponse,
@@ -24,7 +25,7 @@ export const useCreateLibraryV2 = () => {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: libraryAuthoringQueryKeys.contentLibraryList() });
       // Invalidate the search token to refresh with the new library's access_id
-      queryClient.invalidateQueries({ queryKey: ['content_search'] });
+      queryClient.invalidateQueries({ queryKey: authoringKey('content_search') });
     },
   });
 };

@@ -1,3 +1,5 @@
+import { mergeSiteConfig } from '@openedx/frontend-base';
+
 import { initializeMocks } from '@src/testUtils';
 import {
   CourseBestPracticesRequest,
@@ -48,5 +50,25 @@ describe('course checklist data API', () => {
       expect(axiosMock.history.get[0].url).toEqual(url);
       expect(result).toEqual({ isSelfPaced: false });
     });
+  });
+});
+
+describe('course checklist API URLs', () => {
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com/api/courses/v1/'],
+    ['https://studio.example.com/', 'https://studio.example.com/api/courses/v1/'],
+    ['https://example.com/studio', 'https://example.com/studio/api/courses/v1/'],
+  ])('builds the endpoints from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(getCourseBestPracticesApiUrl({ courseId: 'course-v1:a+b+c' })).toBe(
+      `${expected}quality/course-v1:a+b+c/?exclude_graded=true&all=true`,
+    );
+    expect(getCourseLaunchApiUrl({ courseId: 'course-v1:a+b+c' })).toBe(
+      `${expected}validation/course-v1:a+b+c/?graded_only=true&validate_oras=true&all=true`,
+    );
   });
 });

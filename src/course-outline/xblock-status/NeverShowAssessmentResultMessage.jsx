@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { HelpOutline } from '@openedx/paragon/icons';
 import messages from '@src/generic/configure-modal/messages';

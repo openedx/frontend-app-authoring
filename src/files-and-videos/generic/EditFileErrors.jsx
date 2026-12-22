@@ -1,9 +1,9 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
-import ErrorAlert from '../../editors/sharedComponents/ErrorAlerts/ErrorAlert';
-import { RequestStatus } from '../../data/constants';
+import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
+import { RequestStatus } from '@src/data/constants';
 import messages from './messages';
 
 const EditFileErrors = ({

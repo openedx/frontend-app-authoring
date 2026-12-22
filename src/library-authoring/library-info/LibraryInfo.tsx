@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 import { Button, Hyperlink, Stack } from '@openedx/paragon';
-import { FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedDate, getLinkProps, useIntl } from '@openedx/frontend-base';
 
 import { CONTENT_LIBRARY_PERMISSIONS } from '@src/authz/constants';
 import { useUserPermissions } from '@src/authz/data/apiHooks';
-import { getAdminConsoleScopeUrl, isAdminConsoleEnabled } from '@src/authz/urls';
+import { getAdminConsoleScopeUrl } from '@src/authz/adminConsole';
 import messages from './messages';
 import LibraryPublishStatus from './LibraryPublishStatus';
 import { useLibraryContext } from '../common/context/LibraryContext';
@@ -22,7 +22,8 @@ const LibraryInfo = () => {
     },
   }, typeof libraryId !== 'undefined');
   // always show link to admin console MFE if it is being used
-  const shouldShowAdminConsoleLink = isAdminConsoleEnabled();
+  const adminConsoleUrl = getAdminConsoleScopeUrl(libraryId);
+  const shouldShowAdminConsoleLink = adminConsoleUrl !== null;
 
   // if the admin console MFE isn't being used, show team modal button for non–read-only users
   const shouldShowTeamModalButton = !shouldShowAdminConsoleLink && !readOnly;
@@ -42,16 +43,16 @@ const LibraryInfo = () => {
           libraryId={libraryId}
           canEditToggle={(!isLoadingUserPermissions && userPermissions?.canManageTeam) || false}
         />
-        {shouldShowAdminConsoleLink && (
-          <Button
-            as={Hyperlink}
-            variant="outline-primary"
-            className="my-3"
-            destination={getAdminConsoleScopeUrl(libraryId)}
+        {adminConsoleUrl && (
+          // An outline button. A router link when the Admin Console is an app of this site, so its path gets the
+          // router's basename, and a plain anchor otherwise.
+          <Hyperlink
+            {...getLinkProps(adminConsoleUrl)}
+            className="my-3 btn btn-outline-primary"
             target="_blank"
           >
             {intl.formatMessage(messages.libraryTeamButtonTitle)}
-          </Button>
+          </Hyperlink>
         )}
         <span className="font-weight-bold">
           {intl.formatMessage(messages.organizationSectionTitle)}

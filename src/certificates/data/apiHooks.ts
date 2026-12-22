@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
+import { authoringKey } from '@src/queryClient';
 import * as api from './api';
 import { useMutationWithProcessingNotification } from '@src/generic/toast-notification/data/apiHooks';
 import { NOTIFICATION_MESSAGES } from '@src/constants';
 
 export const certificatesQueryKeys = {
-  all: ['certificates'],
+  all: authoringKey('certificates'),
   /** Base key for certificate data specific to a courseId */
   certificates: (courseId: string) => [...certificatesQueryKeys.all, courseId],
 };

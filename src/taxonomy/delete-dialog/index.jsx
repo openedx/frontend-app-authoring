@@ -9,7 +9,7 @@ import {
   Icon,
 } from '@openedx/paragon';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Warning } from '@openedx/paragon/icons';
 import messages from './messages';
 

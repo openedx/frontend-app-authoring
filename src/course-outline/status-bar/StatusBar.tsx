@@ -1,9 +1,5 @@
 import moment, { Moment } from 'moment/moment';
-import {
-  FormattedDate,
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedDate, FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Badge,
   Button,
@@ -28,7 +24,7 @@ import { getVideoSharingOptionText } from '@src/course-outline/utils';
 import { useHelpUrls } from '@src/help-urls/hooks';
 
 import messages from './messages';
-import { NotificationStatusIcon } from './NotificationStatusIcon';
+import { getAuthoringPath } from '@src/paths';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 const CourseBadge = ({ startDate, endDate }: { startDate: Moment; endDate: Moment; }) => {
@@ -81,7 +77,7 @@ const UnpublishedBadgeStatus = ({ courseId }: { courseId: string; }) => {
 const LibraryUpdates = ({ courseId }: { courseId: string; }) => {
   const { data } = useEntityLinksSummaryByDownstreamContext(courseId);
   const outOfSyncCount = data?.reduce((count, lib) => count + (lib.readyToSyncCount || 0), 0);
-  const url = `/course/${courseId}/libraries?tab=review`;
+  const url = getAuthoringPath(`/course/${courseId}/libraries?tab=review`);
 
   if (!outOfSyncCount || outOfSyncCount === 0) {
     return null;
@@ -114,11 +110,12 @@ const CourseDates = ({
   startDateRaw: string;
   datesLink: string;
 }) => {
+  const datesPath = getAuthoringPath(datesLink);
   if (!startDate.isValid()) {
     return (
       <Link
         className="small"
-        to={datesLink}
+        to={datesPath}
       >
         <Stack direction="horizontal" gap={2}>
           <Icon size="sm" className="mb-1" src={Event} />
@@ -131,7 +128,7 @@ const CourseDates = ({
   return (
     <Link
       className="small text-gray-700"
-      to={datesLink}
+      to={datesPath}
     >
       <Stack direction="horizontal" gap={2}>
         <Icon size="sm" className="mb-1" src={Event} />
@@ -179,7 +176,7 @@ const Checklists = ({ courseId, checklist }: {
   return (
     <Link
       className="small text-primary-500 d-flex"
-      to={`/course/${courseId}/checklists`}
+      to={getAuthoringPath(`/course/${courseId}/checklists`)}
     >
       <Icon src={ChecklistRtl} size="md" className="mr-2" />
       {checkListTitle} <FormattedMessage {...messages.checklistCompleted} />
@@ -310,7 +307,6 @@ export const StatusBar = ({
           videoSharingOptions={videoSharingOptions}
         />
       )}
-      <NotificationStatusIcon />
     </Stack>
   );
 };

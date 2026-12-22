@@ -1,4 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   useCallback,
   useContext,
@@ -14,10 +14,10 @@ import {
 import { Description } from '@openedx/paragon/icons';
 import { InplaceTextEditor } from '@src/generic/inplace-text-editor';
 import { usePublishedFilterContext } from '@src/library-authoring/common/context/PublishedFilterContext';
-import DraggableList, { SortableItem } from '../../generic/DraggableList';
-import Loading from '../../generic/Loading';
-import ErrorAlert from '../../generic/alert-error';
-import { ContainerType, getBlockType } from '../../generic/key-utils';
+import DraggableList, { SortableItem } from '@src/generic/DraggableList';
+import Loading from '@src/generic/Loading';
+import ErrorAlert from '@src/generic/alert-error';
+import { ContainerType, getBlockType } from '@src/generic/key-utils';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import {
   useContainerChildren,
@@ -27,11 +27,11 @@ import {
 import { messages, subsectionMessages, sectionMessages } from './messages';
 import containerMessages from '../containers/messages';
 import { Container } from '../data/api';
-import { ToastContext } from '../../generic/toast-context';
-import TagCount from '../../generic/tag-count';
+import { ToastContext } from '@src/generic/toast-context';
+import TagCount from '@src/generic/tag-count';
 import { useLibraryRoutes } from '../routes';
 import { SidebarActions, SidebarBodyItemId, useSidebarContext } from '../common/context/SidebarContext';
-import { skipIfUnwantedTarget } from '../../utils';
+import { skipIfUnwantedTarget } from '@src/utils';
 import { ContainerMenu } from '../containers/ContainerCard';
 
 interface LibraryContainerChildrenProps {

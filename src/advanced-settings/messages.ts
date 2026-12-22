@@ -1,6 +1,11 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.advanced-settings.page.title',
+    defaultMessage: '{headingTitle} | {courseName} | {siteName}',
+    description: 'Document title of the advanced settings page: the page name, the course name and the site name.',
+  },
   headingTitle: {
     id: 'course-authoring.advanced-settings.heading.title',
     defaultMessage: 'Advanced settings',

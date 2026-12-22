@@ -11,6 +11,7 @@ import {
 import { ToastActionData } from '@src/generic/toast-context';
 import { validateUserPermissions } from '@src/authz/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
+import { getCmsOrigin } from '@src/generic/hooks/origins';
 
 import IframePreviewLibraryXBlockChanges, { PreviewLibraryXBlockChanges, LibraryChangesMessageData } from '.';
 import { messageTypes } from '../constants';
@@ -44,6 +45,7 @@ const render = async (eventData?: LibraryChangesMessageData) => {
       type: messageTypes.showXBlockLibraryChangesPreview,
       payload: eventData || defaultEventData,
     },
+    origin: getCmsOrigin(),
   };
   // Dispatch showXBlockLibraryChangesPreview message event to open the preivew modal.
   act(() => {
@@ -94,6 +96,25 @@ describe('<IframePreviewLibraryXBlockChanges />', () => {
     expect(await screen.findByRole('button', { name: 'Ignore changes' })).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: 'New version' })).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: 'Old version' })).toBeInTheDocument();
+  });
+
+  it('ignores a preview message from another origin than the CMS\'s', async () => {
+    baseRender(<IframePreviewLibraryXBlockChanges />);
+    const dispatch = (origin: string) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: messageTypes.showXBlockLibraryChangesPreview, payload: defaultEventData },
+            origin,
+          }),
+        );
+      });
+
+    dispatch('http://attacker.example.org');
+    expect(screen.queryByText('Preview changes: Test block')).not.toBeInTheDocument();
+
+    dispatch(getCmsOrigin());
+    expect(await screen.findByText('Preview changes: Test block')).toBeInTheDocument();
   });
 
   it('disables accept and ignore changes buttons with read-only tooltip when user lacks manage permission', async () => {

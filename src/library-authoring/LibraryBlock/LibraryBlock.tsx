@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@openedx/frontend-base';
 
 import { IFRAME_FEATURE_POLICY } from '@src/constants';
 import { useIframeBehavior } from '@src/generic/hooks/useIframeBehavior';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { useIframeContent } from '@src/generic/hooks/useIframeContent';
 import { isBlockV1Key } from '@src/generic/key-utils';
+import { getCmsUrl, getLmsBaseUrl } from '@src/urls';
 
 import messages from './messages';
 
@@ -49,8 +49,6 @@ export const LibraryBlock = ({
   const { iframeRef, setIframeRef } = useIframe();
   const xblockView = view ?? 'student_view';
 
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
-  const lmsBaseUrl = getConfig().LMS_BASE_URL;
   const isBlockV1 = isBlockV1Key(usageKey);
 
   const intl = useIntl();
@@ -66,9 +64,11 @@ export const LibraryBlock = ({
   // For now, always show the draft version of the Xblock v1
   // It would be better to use a Studio URL for this, but there is no embeddable URL
   // to render a single component in the Studio API as far as we can tell.
+  const draftUsageKey = usageKey.replace('+type@', '+branch@draft-branch+type@');
+  const query = params.toString() ? `?${params.toString()}` : '';
   const iframeUrl = isBlockV1
-    ? `${lmsBaseUrl}/xblock/${usageKey.replace('+type@', '+branch@draft-branch+type@')}?disable_staff_debug_info=True`
-    : `${studioBaseUrl}/xblocks/v2/${usageKey}/embed/${xblockView}/${params.toString() ? `?${params.toString()}` : ''}`;
+    ? `${getLmsBaseUrl()}/xblock/${draftUsageKey}?disable_staff_debug_info=True`
+    : getCmsUrl(`/xblocks/v2/${usageKey}/embed/${xblockView}/${query}`);
   const { iframeHeight } = useIframeBehavior({
     id: usageKey,
     iframeUrl,

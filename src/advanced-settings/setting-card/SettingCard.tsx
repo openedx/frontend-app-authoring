@@ -10,7 +10,7 @@ import {
 } from '@openedx/paragon';
 import { InfoOutline, Warning } from '@openedx/paragon/icons';
 import { capitalize } from 'lodash';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import TextareaAutosize from 'react-textarea-autosize';
 
 import messages from './messages';

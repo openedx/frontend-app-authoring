@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Card,
@@ -17,7 +16,7 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 
 import TextbookForm, { TextbookFormOnSubmit } from '../textbook-form/TextbookForm';
-import { getTextbookFormInitialValues } from '../utils';
+import { getTextbookFormInitialValues, getTextbookPreviewUrl } from '../utils';
 import messages from './messages';
 import { Textbook } from '../data/api';
 
@@ -44,9 +43,9 @@ const TextbookCard = ({
 
   const { tabTitle, chapters, id } = textbook;
 
+  // The textbook as learners see it, in the LMS: it leaves the site, in a new window.
   const onPreviewTextbookClick = () => {
-    /* istanbul ignore next */
-    window.open(`${getConfig().LMS_BASE_URL}/courses/${courseId}/pdfbook/${textbookIndex}/`, '_blank');
+    window.open(getTextbookPreviewUrl(courseId, textbookIndex), '_blank');
   };
 
   const handleDeleteButtonSubmit = () => {

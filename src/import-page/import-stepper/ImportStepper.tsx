@@ -1,9 +1,10 @@
-import { FormattedDate, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedDate, useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
-import { getConfig } from '@edx/frontend-platform';
+import { useNavigate } from 'react-router-dom';
 
 import CourseStepper from '@src/generic/course-stepper';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringPath } from '@src/paths';
 
 import { IMPORT_STAGES } from '../data/constants';
 import messages from './messages';
@@ -21,8 +22,10 @@ const ImportStepper = () => {
     successDate,
   } = useCourseImportContext();
 
-  const handleRedirectCourseOutline = () =>
-    window.location.replace(`${getConfig().STUDIO_BASE_URL}/course/${courseId}`);
+  const navigate = useNavigate();
+
+  // The outline replaces the import page in the history, as it always has.
+  const handleRedirectCourseOutline = () => navigate(getAuthoringPath(`/course/${courseId}`), { replace: true });
 
   const successTitle = intl.formatMessage(messages.stepperSuccessTitle);
   let successTitleComponent;

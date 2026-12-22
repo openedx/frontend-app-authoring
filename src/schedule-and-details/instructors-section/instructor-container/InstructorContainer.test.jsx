@@ -1,10 +1,9 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
+import { MemoryRouter } from 'react-router-dom';
+import { SiteProvider, IntlProvider, initializeMockApp } from '@openedx/frontend-base';
 
-import { courseDetailsMock } from '../../__mocks__';
+import { courseDetailsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import InstructorContainer from '.';
 
@@ -30,9 +29,11 @@ jest.mock('react-textarea-autosize', () =>
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <AppProvider>
-      <InstructorContainer {...props} />
-    </AppProvider>
+    <SiteProvider>
+      <MemoryRouter>
+        <InstructorContainer {...props} />
+      </MemoryRouter>
+    </SiteProvider>
   </IntlProvider>
 );
 

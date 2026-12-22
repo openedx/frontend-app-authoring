@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import EditorPage from '../editors/EditorPage';
+import EditorPage from '@src/editors/EditorPage';
 
 const EditModal = ({
   pageId,
@@ -26,7 +26,9 @@ const EditModal = ({
       courseId={courseId}
       blockType="html"
       blockId={pageId}
-      returnFunction={onClose}
+      // `onClose` returns the function to call with the save's result, or with nothing on cancel.
+      onCancel={() => onClose()(undefined)}
+      onSave={(result) => onClose()(result)}
     />
   </div>
 );

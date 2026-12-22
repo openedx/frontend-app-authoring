@@ -7,7 +7,7 @@ import {
 } from 'react';
 import moment from 'moment';
 import Cookies from 'universal-cookie';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
@@ -57,6 +57,9 @@ export const CourseImportProvider = ({ children }: CourseImportProviderProps) =>
   const importMutation = useStartCourseImporting(courseId);
   const [progress, updateProgress] = useState<number>(0);
   const [successDate, setSuccessDate] = useState<number>();
+  // The cookie is scoped to the browser path this page opened at (the site's basename included), the one it is read
+  // back on. Taken now, because an upload can finish after the user has gone on to another page of the site.
+  const [cookiePath] = useState(() => window.location.pathname);
 
   const cookies = new Cookies();
 
@@ -93,7 +96,7 @@ export const CourseImportProvider = ({ children }: CourseImportProviderProps) =>
       updateProgress,
     }).then(() => {
       const momentData = moment().valueOf();
-      setImportCookie(momentData, file.name);
+      setImportCookie(momentData, file.name, cookiePath);
       setSuccessDate(momentData);
     }).catch((error) => {
       handleError(error);

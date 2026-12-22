@@ -1,14 +1,18 @@
 import userEvent from '@testing-library/user-event';
 import { Helmet } from 'react-helmet';
-import { getConfig, setConfig } from '@edx/frontend-platform';
+import { mergeSiteConfig, getSiteConfig } from '@openedx/frontend-base';
 import {
+  addTestApp,
+  defaultUser,
   screen,
   initializeMocks,
   render as baseRender,
+  renderRoutes,
   waitFor,
 } from '@src/testUtils';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
-import { USER_ROLES } from '@src/constants';
+import { USER_ROLES, adminConsoleRole } from '@src/constants';
+import { getCourseDetailsUrl } from '@src/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 
 import { courseTeamMock, courseTeamWithOneUser, courseTeamWithoutUsers } from './__mocks__';
@@ -30,6 +34,10 @@ const render = () =>
     </CourseAuthoringProvider>,
     { path: mockPathname },
   );
+
+/** Gives the site an Admin Console at `adminConsoleUrl`, outside the site. */
+const addAdminConsoleRoute = () =>
+  mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: `${adminConsoleUrl}/authz` }] });
 
 describe('<CourseTeam />', () => {
   const originalLocation = window.location;
@@ -74,12 +82,30 @@ describe('<CourseTeam />', () => {
     axiosMock
       .onGet(getCourseTeamApiUrl(courseId))
       .reply(200, courseTeamMock);
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demo course' });
 
     render();
 
     await waitFor(() => {
-      expect(Helmet.peek().title).toEqual(`${messages.headingTitle.defaultMessage} | ${process.env.SITE_NAME}`);
+      expect(Helmet.peek().title).toEqual(
+        `${messages.headingTitle.defaultMessage} | Demo course | ${getSiteConfig().siteName}`,
+      );
     });
+  });
+
+  it('has one main landmark', async () => {
+    axiosMock
+      .onGet(getCourseTeamApiUrl(courseId))
+      .reply(200, courseTeamMock);
+
+    render();
+
+    const heading = await screen.findByText(messages.headingTitle.defaultMessage);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(heading);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('course-team-sidebar'));
   });
 
   it('render CourseTeam component with 1 team member correctly', async () => {
@@ -279,7 +305,6 @@ describe('<CourseTeam />', () => {
 
   describe('when authz is enabled for the course', () => {
     beforeEach(() => {
-      setConfig({ ...getConfig(), ADMIN_CONSOLE_URL: adminConsoleUrl });
       mockWaffleFlags({ enableAuthzCourseAuthoring: true });
       axiosMock
         .onGet(getCourseTeamApiUrl(courseId))
@@ -287,6 +312,7 @@ describe('<CourseTeam />', () => {
     });
 
     it('redirects to the admin console instead of rendering the course team page', async () => {
+      addAdminConsoleRoute();
       validateUserPermissionsMock.mockResolvedValue({ canViewCourseTeam: true });
 
       render();
@@ -299,7 +325,31 @@ describe('<CourseTeam />', () => {
       expect(screen.queryByText(messages.headingTitle.defaultMessage)).not.toBeInTheDocument();
     });
 
+    it('redirects in the client, replacing the page in history, when the admin console is an app of the site', async () => {
+      addTestApp({ routes: [{ path: '/admin-console/authz/*', handle: { roles: [adminConsoleRole] } }] });
+      validateUserPermissionsMock.mockResolvedValue({ canViewCourseTeam: true });
+
+      const { router } = renderRoutes([
+        {
+          path: mockPathname,
+          element: (
+            <CourseAuthoringProvider courseId={courseId}>
+              <CourseTeam />
+            </CourseAuthoringProvider>
+          ),
+        },
+        { path: '/admin-console/authz', element: <p>Admin Console</p> },
+      ], mockPathname);
+
+      expect(await screen.findByText('Admin Console')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/admin-console/authz');
+      expect(router.state.location.search).toBe(`?scope=${encodeURIComponent(courseId)}`);
+      expect(router.state.historyAction).toBe('REPLACE');
+      expect(window.location.replace).not.toHaveBeenCalled();
+    });
+
     it('denies access without redirecting when the user cannot view the course team', async () => {
+      addAdminConsoleRoute();
       // The CMS denies the legacy API too, so the permission check must win over the 403 alert.
       axiosMock
         .onGet(getCourseTeamApiUrl(courseId))
@@ -311,10 +361,19 @@ describe('<CourseTeam />', () => {
       expect(await screen.findByTestId('permissionDeniedAlert')).toBeInTheDocument();
       expect(window.location.replace).not.toHaveBeenCalled();
     });
+
+    it('renders the course team page when there is no admin console to redirect to', async () => {
+      validateUserPermissionsMock.mockResolvedValue({ canViewCourseTeam: true });
+
+      render();
+
+      expect(await screen.findByText(messages.headingTitle.defaultMessage)).toBeInTheDocument();
+      expect(window.location.replace).not.toHaveBeenCalled();
+    });
   });
 
   it('renders the course team page when authz is disabled', async () => {
-    setConfig({ ...getConfig(), ADMIN_CONSOLE_URL: adminConsoleUrl });
+    addAdminConsoleRoute();
     axiosMock
       .onGet(getCourseTeamApiUrl(courseId))
       .reply(200, courseTeamMock);

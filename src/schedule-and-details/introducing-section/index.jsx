@@ -1,14 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import {
-  useIntl,
-  FormattedMessage,
-} from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { Form, Hyperlink } from '@openedx/paragon';
 
-import CourseUploadImage from '../../generic/course-upload-image';
-import { WysiwygEditor } from '../../generic/WysiwygEditor';
-import SectionSubHeader from '../../generic/section-sub-header';
+import CourseUploadImage from '@src/generic/course-upload-image';
+import { WysiwygEditor } from '@src/generic/WysiwygEditor';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import IntroductionVideo from './introduction-video';
 import ExtendedCourseDetails from './extended-course-details';
 import messages from './messages';

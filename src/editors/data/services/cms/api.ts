@@ -1,6 +1,6 @@
 import type { AxiosRequestConfig } from 'axios';
-import { snakeCaseKeys, camelizeKeys } from '@src/editors/utils';
-import { isLibraryKey } from '../../../../generic/key-utils';
+import { snakeCaseKeys, camelizeKeys, durationStringFromValue } from '@src/editors/utils';
+import { isLibraryKey } from '@src/generic/key-utils';
 import * as urls from './urls';
 import {
   get,
@@ -8,7 +8,6 @@ import {
   put,
   deleteObject,
 } from './utils';
-import { durationStringFromValue } from '../../../containers/VideoEditor/components/VideoSettingsModal/components/DurationWidget/hooks';
 
 const fetchByUnitIdOptions: AxiosRequestConfig = {};
 
@@ -85,14 +84,6 @@ export const processVideoIds = ({
     html5Sources,
     youtubeId,
   };
-};
-
-export const isEdxVideo = (src: string): boolean => {
-  const uuid4Regex = /^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$/;
-  if (src && src.match(uuid4Regex)) {
-    return true;
-  }
-  return false;
 };
 
 export const processLicense = (licenseType, licenseDetails) => {

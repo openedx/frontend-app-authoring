@@ -1,0 +1,11 @@
+// fixture: plugins/course-apps/teams/utils.test.js
+import { getConfig } from '@edx/frontend-platform';
+import { isGroupTypeEnabled } from './utils';
+
+test('reads the flag', () => {
+  getConfig.mockReturnValue({ ENABLE_OPEN_MANAGED_TEAM_TYPE: false });
+  jest.mocked(getConfig).mockReturnValue({});
+  const original = { ...getConfig() };
+  expect(isGroupTypeEnabled('open')).toBe(true);
+  expect(original).toBeDefined();
+});

@@ -1,6 +1,5 @@
 import { useMemo, useEffect } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Collapsible,
   Icon,
@@ -13,12 +12,13 @@ import {
   ExpandMore,
   Tag,
 } from '@openedx/paragon/icons';
+import { ContentTagsDrawer, useContentTaxonomyTagsData } from '@src/content-tags-drawer';
 
-import { ContentTagsDrawer, useContentTaxonomyTagsData } from '../../content-tags-drawer';
 import { ManageCollections } from '../generic/manage-collections';
 import { useContainer, useUpdateContainerCollections } from '../data/apiHooks';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { SidebarActions, useSidebarContext } from '../common/context/SidebarContext';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const ContainerOrganize = () => {
@@ -73,7 +73,7 @@ const ContainerOrganize = () => {
 
   return (
     <Stack gap={3}>
-      {[true, 'true'].includes(getConfig().ENABLE_TAGGING_TAXONOMY_PAGES)
+      {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES
         && (
           <Collapsible.Advanced
             open={tagsCollapseIsOpen}

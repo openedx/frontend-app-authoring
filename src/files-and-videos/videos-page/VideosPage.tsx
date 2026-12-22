@@ -3,13 +3,12 @@ import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature
 import React from 'react';
 import { Helmet } from 'react-helmet';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
-import CourseVideosSlot from '@src/plugin-slots/CourseVideosSlot';
+import VideosPageTableSlot from '@src/slots/VideosPageTableSlot';
 import { RequestStatus } from '@src/data/constants';
 import Placeholder from '@src/editors/Placeholder';
-import getPageHeadTitle from '@src/generic/utils';
-import EditVideoAlertsSlot from '@src/plugin-slots/EditVideoAlertsSlot';
+import EditVideoAlertsSlot from '@src/slots/EditVideoAlertsSlot';
 
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { EditFileErrors } from '@src/files-and-videos/generic';
@@ -40,20 +39,35 @@ const VideosPageContent = () => {
     }
   };
 
+  const pageTitle = (
+    <Helmet>
+      <title>
+        {intl.formatMessage(messages.pageTitle, {
+          headingTitle: intl.formatMessage(messages.heading),
+          courseName: courseDetails?.name ?? '',
+          siteName: getSiteConfig().siteName,
+        })}
+      </title>
+    </Helmet>
+  );
+
   if (loadingStatus === RequestStatus.DENIED) {
     return (
-      <div data-testid="under-construction-placeholder" className="row justify-contnt-center m-6">
-        <Placeholder />
-      </div>
+      <>
+        {pageTitle}
+        <main>
+          <div data-testid="under-construction-placeholder" className="row justify-contnt-center m-6">
+            <Placeholder />
+          </div>
+        </main>
+      </>
     );
   }
 
   return (
     <>
-      <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name || '', intl.formatMessage(messages.heading))}</title>
-      </Helmet>
-      <Container size="xl" className="p-4 pt-4.5">
+      {pageTitle}
+      <Container as="main" size="xl" className="p-4 pt-4.5">
         <EditFileErrors
           resetErrors={handleErrorReset}
           errorMessages={{
@@ -69,9 +83,9 @@ const VideosPageContent = () => {
         <AlertAgreementGatedFeature
           gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_VIDEOS]}
         />
-        <EditVideoAlertsSlot />
+        <EditVideoAlertsSlot courseId={courseId} />
         <h2>{intl.formatMessage(messages.heading)}</h2>
-        <CourseVideosSlot />
+        <VideosPageTableSlot courseId={courseId} />
       </Container>
     </>
   );

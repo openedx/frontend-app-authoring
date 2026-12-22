@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Hyperlink,
@@ -18,6 +17,7 @@ import DeleteModal from '@src/generic/delete-modal/DeleteModal';
 import { AvailableGroup, GroupActions } from '@src/group-configurations/types';
 import TitleButton from '../common/TitleButton';
 import UsageList from '../common/UsageList';
+import { getOutlineLinkProps } from '../utils';
 import ExperimentCardGroup from './ExperimentCardGroup';
 import ExperimentForm from './ExperimentForm';
 import messages from './messages';
@@ -39,7 +39,7 @@ const ExperimentCard = ({
   readOnly = false,
 }: ExperimentCardProps) => {
   const { formatMessage } = useIntl();
-  const { courseId } = useParams();
+  const { courseId = '' } = useParams();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isEditMode, switchOnEditMode, switchOffEditMode] = useToggle(false);
   const [isOpenDeleteModal, openDeleteModal, closeDeleteModal] = useToggle(false);
@@ -56,13 +56,8 @@ const ExperimentCard = ({
   } = configuration;
   const isUsedInLocation = !!usage?.length;
 
-  const { href: outlineUrl } = new URL(
-    `/course/${courseId}`,
-    getConfig().STUDIO_BASE_URL,
-  );
-
   const outlineComponentLink = (
-    <Hyperlink destination={outlineUrl}>
+    <Hyperlink {...getOutlineLinkProps(courseId)}>
       <FormattedMessage {...messages.courseOutline} />
     </Hyperlink>
   );
@@ -161,6 +156,7 @@ const ExperimentCard = ({
                   (
                     <UsageList
                       className="mt-2.5"
+                      courseId={courseId}
                       itemList={usage}
                       isExperiment
                     />

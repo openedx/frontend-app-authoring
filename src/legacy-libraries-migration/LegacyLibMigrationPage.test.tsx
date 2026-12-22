@@ -1,5 +1,7 @@
 import type MockAdapter from 'axios-mock-adapter';
 import userEvent from '@testing-library/user-event';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
 
 import {
   initializeMocks,
@@ -57,6 +59,13 @@ describe('<LegacyLibMigrationPage />', () => {
     expect(screen.getByText('Select Legacy Libraries')).toBeInTheDocument();
     expect(screen.getByText('Select Destination')).toBeInTheDocument();
     expect(screen.getByText('Confirm')).toBeInTheDocument();
+  });
+
+  it('is one main landmark with the document title', async () => {
+    renderPage();
+    expect(await screen.findByText('Migrate Legacy Libraries')).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    await waitFor(() => expect(Helmet.peek().title).toEqual(`Migrate Legacy Libraries | ${getSiteConfig().siteName}`));
   });
 
   it('should cancel the migration', async () => {

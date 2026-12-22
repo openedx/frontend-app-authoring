@@ -8,22 +8,21 @@ import {
   Stack,
 } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage, getSiteConfig } from '@openedx/frontend-base';
 import Loading from '@src/generic/Loading';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
-
 import { useLibraryContext } from '../common/context/LibraryContext';
+
 import { useCourseImports } from '../data/apiHooks';
 import { HelpSidebar } from './HelpSidebar';
 import { ImportedCourseCard } from './ImportedCourseCard';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const ImportCourseButton = () => {
   const navigate = useNavigate();
 
-  if ([true, 'true'].includes(getConfig().ENABLE_COURSE_IMPORT_IN_LIBRARY)) {
+  if (getAuthoringConfig().ENABLE_COURSE_IMPORT_IN_LIBRARY) {
     return (
       <Button iconBefore={Add} onClick={() => navigate('courses')}>
         <FormattedMessage {...messages.importCourseButton} />
@@ -47,29 +46,27 @@ const EmptyState = () => (
 
 export const CourseImportHomePage = () => {
   const intl = useIntl();
-  const { libraryId, libraryData, readOnly } = useLibraryContext();
+  const { libraryId, libraryData } = useLibraryContext();
   const { data: courseImports } = useCourseImports(libraryId);
 
   if (!courseImports || !libraryData) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   return (
-    <div className="d-flex flex-column vh-100 course-import">
+    <main className="d-flex flex-column vh-100 course-import">
       <Helmet>
-        <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+        <title>
+          {intl.formatMessage(messages.documentTitle, {
+            libraryTitle: libraryData.title,
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
-      <Header
-        number={libraryData.slug}
-        title={libraryData.title}
-        org={libraryData.org}
-        contextId={libraryId}
-        isLibrary
-        readOnly={readOnly}
-        containerProps={{
-          size: undefined,
-        }}
-      />
       <Container className="mt-4 d-flex flex-column flex-grow-1">
         <div className="px-4 bg-light-200 border-bottom">
           <SubHeader
@@ -102,6 +99,6 @@ export const CourseImportHomePage = () => {
           </Layout.Element>
         </Layout>
       </Container>
-    </div>
+    </main>
   );
 };

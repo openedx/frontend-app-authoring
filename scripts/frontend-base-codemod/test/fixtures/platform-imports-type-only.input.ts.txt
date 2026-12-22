@@ -1,0 +1,12 @@
+// fixture: src/generic/types.ts
+import type { IntlShape } from '@edx/frontend-platform/i18n';
+import { type MessageDescriptor } from 'react-intl';
+
+/**
+ * Usage:
+ *
+ * import { useIntl } from '@edx/frontend-platform/i18n';
+ *
+ * (Prose that mentions @edx/frontend-platform stays as it is.)
+ */
+export type Formatter = (intl: IntlShape, message: MessageDescriptor) => string;

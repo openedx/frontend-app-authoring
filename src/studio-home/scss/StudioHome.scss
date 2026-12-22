@@ -38,19 +38,6 @@
   }
 }
 
-.studio-home-tabs {
-  border: none;
-  margin-bottom: 1.625rem;
-
-  .nav-link {
-    border-bottom: .125rem solid var(--pgn-color-light-400);
-  }
-
-  .nav-link.active {
-    background-color: transparent;
-  }
-}
-
 .courses-tab {
   margin: 1.625rem 0;
 }
@@ -92,5 +79,5 @@
 }
 
 .spinner-icon {
-  animation: rotate 2s infinite linear;
+  animation: authoring-rotate 2s infinite linear;
 }

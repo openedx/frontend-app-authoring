@@ -1,5 +1,5 @@
 import React from 'react';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Badge,
   Form,
@@ -19,7 +19,7 @@ import SearchFilterWidget from './SearchFilterWidget';
 import messages from './messages';
 import { useSearchContext } from './SearchManager';
 import { useTagFilterOptions } from './data/apiHooks';
-import { LoadingSpinner } from '../generic/Loading';
+import { LoadingSpinner } from '@src/generic/Loading';
 import { TAG_SEP } from './data/api';
 
 /**

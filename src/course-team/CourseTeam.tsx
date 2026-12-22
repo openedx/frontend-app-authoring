@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useNavigate } from 'react-router-dom';
+import { getSiteConfig, isInternalUrl, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Container,
@@ -11,11 +12,10 @@ import { Add as IconAdd } from '@openedx/paragon/icons';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getCourseTeamPermissions } from '@src/authz/permissionHelpers';
-import { getAdminConsoleScopeUrl } from '@src/authz/urls';
+import { getAdminConsoleScopeUrl } from '@src/authz/adminConsole';
 import InternetConnectionAlert from '@src/generic/internet-connection-alert';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import { USER_ROLES } from '@src/constants';
-import getPageHeadTitle from '@src/generic/utils';
 import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
 import Loading from '@src/generic/Loading';
@@ -30,6 +30,7 @@ import { useCourseTeam } from './hooks';
 
 const CourseTeam = () => {
   const intl = useIntl();
+  const navigate = useNavigate();
   const { courseId } = useCourseAuthoringContext();
 
   const {
@@ -62,6 +63,7 @@ const CourseTeam = () => {
   /*
   With authz enabled the team is managed in the admin console. Reaching
   this page by direct URL redirects there for users with view team permissions.
+  Without an admin console, as for libraries, the team is managed here.
   */
   const {
     isLoading: isLoadingPermissions,
@@ -69,42 +71,63 @@ const CourseTeam = () => {
     canViewCourseTeam,
   } = useCourseUserPermissions(courseId, getCourseTeamPermissions(courseId));
 
-  const shouldRedirectToAdminConsole = isAuthzEnabled && canViewCourseTeam;
+  const adminConsoleUrl = isAuthzEnabled && canViewCourseTeam ? getAdminConsoleScopeUrl(courseId) : null;
+  const shouldRedirectToAdminConsole = adminConsoleUrl !== null;
 
   useEffect(() => {
-    if (shouldRedirectToAdminConsole) {
-      window.location.replace(getAdminConsoleScopeUrl(courseId));
+    if (!adminConsoleUrl) {
+      return;
     }
-  }, [shouldRedirectToAdminConsole, courseId]);
+    // A path in this site when the Admin Console is one of its apps: stay in the client.
+    if (isInternalUrl(adminConsoleUrl)) {
+      navigate(adminConsoleUrl, { replace: true });
+    } else {
+      window.location.replace(adminConsoleUrl);
+    }
+  }, [adminConsoleUrl, navigate]);
 
+  // The page has one `<main>` in every state below.
   // The redirect is fired from the effect above, so keep the spinner up while the browser leaves.
   if (isLoadingPermissions || shouldRedirectToAdminConsole) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!canViewCourseTeam) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (isLoadingDenied) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
   }
 
   if (isLoading) {
-    // eslint-disable-next-line react/jsx-no-useless-fragment
-    return <></>;
+    return <main />;
   }
 
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle(courseName, intl.formatMessage(messages.headingTitle))}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName,
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
-      <Container size="xl" className="course-team px-4">
+      <Container as="main" size="xl" className="course-team px-4">
         <section className="course-team-container mb-4">
           <Layout
             lg={[{ span: 9 }, { span: 3 }]}

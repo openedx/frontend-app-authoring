@@ -7,8 +7,7 @@ import {
 } from 'react';
 import { Helmet } from 'react-helmet';
 import classNames from 'classnames';
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Alert,
   Badge,
@@ -26,7 +25,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useModulestoreMigrationStatus } from '@src/data/apiHooks';
 import Loading from '@src/generic/Loading';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
 import NotFoundAlert from '@src/generic/NotFoundAlert';
 import { useStudioHome } from '@src/studio-home/hooks';
 import {
@@ -129,6 +127,15 @@ export const SubHeaderTitle = ({ title }: { title: ReactNode; }) => {
   );
 };
 
+/**
+ * The `main` landmark of a library page that is also the component picker's content. As a route's page it renders
+ * `main`; inside the picker it renders only its children, since the page that shows the picker has its own `main`.
+ */
+export const LibraryPageMain = ({ children }: { children: ReactNode; }) => {
+  const { componentPickerMode } = useComponentPickerContext();
+  return componentPickerMode ? children : <main>{children}</main>;
+};
+
 interface LibraryAuthoringPageProps {
   returnToLibrarySelection?: () => void;
   visibleTabs?: ContentType[];
@@ -170,7 +177,6 @@ const LibraryAuthoringPage = ({
     libraryData,
     isLoadingLibraryData,
     extraFilter: contextExtraFilter,
-    readOnly,
   } = useOptionalLibraryContext();
   const { selectedLibraries, selectedCollections } = useMultiLibraryContext();
   const { sidebarItemInfo } = useSidebarContext();
@@ -266,19 +272,29 @@ const LibraryAuthoringPage = ({
   }
 
   if (isLoadingLibraryData) {
-    return <Loading />;
+    return (
+      <LibraryPageMain>
+        <Loading />
+      </LibraryPageMain>
+    );
   }
 
   if (!isLoadingStudioHome && (!librariesV2Enabled || isFailedLoadingStudioHome)) {
     return (
-      <Alert variant="danger">
-        {intl.formatMessage(messages.librariesV2DisabledError)}
-      </Alert>
+      <LibraryPageMain>
+        <Alert variant="danger">
+          {intl.formatMessage(messages.librariesV2DisabledError)}
+        </Alert>
+      </LibraryPageMain>
     );
   }
 
   if (libraryId && !libraryData) {
-    return <NotFoundAlert />;
+    return (
+      <LibraryPageMain>
+        <NotFoundAlert />
+      </LibraryPageMain>
+    );
   }
 
   const breadcumbs = componentPickerMode && !restrictToLibrary ?
@@ -350,73 +366,63 @@ const LibraryAuthoringPage = ({
   ));
 
   return (
-    <div className="d-flex">
-      <div className="flex-grow-1">
-        {libraryData
-          && (
-            <>
-              <Helmet>
-                <title>{libraryData.title} | {process.env.SITE_NAME}</title>
-              </Helmet>
-              {!componentPickerMode && (
-                <Header
-                  number={libraryData.slug}
-                  title={libraryData.title}
-                  org={libraryData.org}
-                  contextId={libraryId}
-                  readOnly={readOnly}
-                  isLibrary
-                  containerProps={{
-                    size: undefined,
-                  }}
-                />
-              )}
-            </>
+    <LibraryPageMain>
+      <div className="d-flex">
+        <div className="flex-grow-1">
+          {libraryData && !componentPickerMode && (
+            <Helmet>
+              <title>
+                {intl.formatMessage(messages.pageTitle, {
+                  libraryTitle: libraryData.title,
+                  siteName: getSiteConfig().siteName,
+                })}
+              </title>
+            </Helmet>
           )}
-        <Container
-          className={classNames('library-authoring-page', {
-            'px-4 mt-4 mb-5': !componentPickerMode,
-            'library-authoring-page-embedded': componentPickerMode,
-          })}
-        >
-          <SearchContextProvider
-            indexType="library"
-            extraFilter={extraFilter}
-            overrideTypesFilter={overrideTypesFilter}
-            skipUrlUpdate={!!componentPickerMode}
+          <Container
+            className={classNames('library-authoring-page', {
+              'px-4 mt-4 mb-5': !componentPickerMode,
+              'library-authoring-page-embedded': componentPickerMode,
+            })}
           >
-            {libraryData
-              && (
-                <SubHeader
-                  title={<SubHeaderTitle title={libraryData.title} />}
-                  subtitle={!componentPickerMode ? intl.formatMessage(messages.headingSubtitle) : undefined}
-                  breadcrumbs={breadcumbs}
-                  headerActions={<HeaderActions />}
-                  hideBorder
-                />
+            <SearchContextProvider
+              indexType="library"
+              extraFilter={extraFilter}
+              overrideTypesFilter={overrideTypesFilter}
+              skipUrlUpdate={!!componentPickerMode}
+            >
+              {libraryData
+                && (
+                  <SubHeader
+                    title={<SubHeaderTitle title={libraryData.title} />}
+                    subtitle={!componentPickerMode ? intl.formatMessage(messages.headingSubtitle) : undefined}
+                    breadcrumbs={breadcumbs}
+                    headerActions={<HeaderActions />}
+                    hideBorder
+                  />
+                )}
+              {visibleTabs.length > 1 && (
+                <Tabs
+                  variant="tabs"
+                  activeKey={activeKey}
+                  onSelect={handleTabChange}
+                  className="my-3"
+                >
+                  {visibleTabsToRender}
+                </Tabs>
               )}
-            {visibleTabs.length > 1 && (
-              <Tabs
-                variant="tabs"
-                activeKey={activeKey}
-                onSelect={handleTabChange}
-                className="my-3"
-              >
-                {visibleTabsToRender}
-              </Tabs>
-            )}
-            <FiltersComponent onlyOneType={onlyOneType} />
-            <LibraryContent contentType={activeKey} />
-          </SearchContextProvider>
-        </Container>
-        {!componentPickerMode && <StudioFooterSlot containerProps={{ size: undefined }} />}
-      </div>
-      {!!sidebarItemInfo?.type && (
-        <div className="library-authoring-sidebar box-shadow-left-1 bg-white" data-testid="library-sidebar">
-          <LibrarySidebar />
+              <FiltersComponent onlyOneType={onlyOneType} />
+              <LibraryContent contentType={activeKey} />
+            </SearchContextProvider>
+          </Container>
         </div>
-      )}
-    </div>
+        {!!sidebarItemInfo?.type && (
+          <div className="library-authoring-sidebar box-shadow-left-1 bg-white" data-testid="library-sidebar">
+            <LibrarySidebar />
+          </div>
+        )}
+      </div>
+    </LibraryPageMain>
   );
 };
 

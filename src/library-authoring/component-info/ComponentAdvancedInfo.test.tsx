@@ -5,7 +5,7 @@ import {
   render as baseRender,
   screen,
   waitFor,
-} from '../../testUtils';
+} from '@src/testUtils';
 import {
   mockContentLibrary,
   mockLibraryBlockMetadata,

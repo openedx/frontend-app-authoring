@@ -1,4 +1,4 @@
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient, getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
 import { initializeMocks } from '@src/testUtils';
 import {
   apiUrls,
@@ -22,6 +22,27 @@ const sentCourseKeysParam = (request: Parameters<ReturnType<typeof getAuthentica
 );
 
 describe('competency-management api calls', () => {
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(apiUrls.competencyCriteriaGroups(tagId)).toBe(
+        `${expected}/api/cbe/v1/competencies/${tagId}/criteria-groups/`,
+      );
+      expect(apiUrls.defaultCompetencyRuleProfile()).toBe(`${expected}/api/cbe/v1/rule_profiles/`);
+    });
+  });
+
   it('gets a competency\'s criteria groups', async () => {
     const { axiosMock } = initializeMocks();
     // Distinct, nonzero counts, so a missed or swapped camel-casing of either one fails the test.

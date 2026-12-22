@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,
@@ -12,7 +12,7 @@ import {
 import { WarningFilled } from '@openedx/paragon/icons';
 import messages from '../messages';
 import UploadProgressList from './UploadProgressList';
-import { RequestStatus } from '../../../data/constants';
+import { RequestStatus } from '@src/data/constants';
 
 const UploadModal = ({
   isUploadTrackerOpen,

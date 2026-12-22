@@ -4,7 +4,7 @@ import {
   initializeMocks,
   render,
   screen,
-} from '../testUtils';
+} from '@src/testUtils';
 import ContainerRow from './ContainerRow';
 import messages from './messages';
 

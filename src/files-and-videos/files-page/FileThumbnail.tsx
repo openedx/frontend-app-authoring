@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon, Image } from '@openedx/paragon';
 import { getSrc, hasImagePreview } from './data/utils';
 import messages from './messages';

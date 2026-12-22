@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { cloneDeep } from 'lodash';
 import { closestCorners } from '@dnd-kit/core';
 import { useLocation } from 'react-router-dom';
@@ -12,18 +12,25 @@ import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import {
   act,
+  addSlotOperations,
   fireEvent,
   initializeMocks,
   render,
+  renderRoutes,
   screen,
   waitFor,
   within,
 } from '@src/testUtils';
+import { Helmet } from 'react-helmet';
 import { XBlock } from '@src/data/types';
 import { userEvent } from '@testing-library/user-event';
 import { CourseOutlineProvider } from './CourseOutlineContext';
+import outlineSidebarApp from '@src/widgets/OutlineSidebar/app';
 import { OutlineSidebarProvider } from './outline-sidebar/OutlineSidebarContext';
-import { OutlineSidebarPagesProvider } from './outline-sidebar/OutlineSidebarPagesContext';
+// The sidebar's pages are lazy. Loading them here keeps the cost of the import out of the first test's time limit.
+import '@src/widgets/OutlineSidebar/sidebarPages';
+// So is the library picker the add sidebar shows.
+import '@src/library-authoring/component-picker/ComponentPicker';
 import {
   getCourseBestPracticesApiUrl,
   getCourseLaunchApiUrl,
@@ -62,9 +69,9 @@ let axiosMock: import('axios-mock-adapter/types');
 let queryClient;
 const mockPathname = '/foo-bar';
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
-const clearSelection = jest.fn();
-const startCurrentFlow = jest.fn();
-let selectedContainerId: string | undefined;
+const mockClearSelection = jest.fn();
+const mockStartCurrentFlow = jest.fn();
+let mockSelectedContainerId: string | undefined;
 let courseOutlineIndexMock: any = buildTestOutline();
 
 const courseSectionMock = {
@@ -164,9 +171,9 @@ jest.mock('@src/course-outline/outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual('@src/course-outline/outline-sidebar/OutlineSidebarContext'),
   useOutlineSidebarContext: () => ({
     ...jest.requireActual('@src/course-outline/outline-sidebar/OutlineSidebarContext').useOutlineSidebarContext(),
-    startCurrentFlow,
-    clearSelection,
-    selectedContainerState: (() => (selectedContainerId ? { currentId: selectedContainerId } : undefined))(),
+    startCurrentFlow: mockStartCurrentFlow,
+    clearSelection: mockClearSelection,
+    selectedContainerState: (() => (mockSelectedContainerId ? { currentId: mockSelectedContainerId } : undefined))(),
   }),
 }));
 
@@ -189,7 +196,8 @@ jest.mock('./data/api', () => ({
   getTagsCount: () => jest.fn().mockResolvedValue({}),
 }));
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
@@ -541,11 +549,9 @@ const renderComponent = () =>
   render(
     <CourseAuthoringProvider courseId={courseId}>
       <CourseOutlineProvider>
-        <OutlineSidebarPagesProvider>
-          <OutlineSidebarProvider>
-            <CourseOutline />
-          </OutlineSidebarProvider>
-        </OutlineSidebarPagesProvider>
+        <OutlineSidebarProvider>
+          <CourseOutline />
+        </OutlineSidebarProvider>
       </CourseOutlineProvider>
     </CourseAuthoringProvider>,
   );
@@ -553,12 +559,14 @@ const renderComponent = () =>
 describe('<CourseOutline />', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    // The sidebar's pages, which Authoring adds to a site.
+    addSlotOperations(outlineSidebarApp.slots ?? []);
     mockWaffleFlags({ enableAuthzCourseAuthoring: false });
     mocks.validateUserPermissionsMock.mockResolvedValue({
       canEditCourseContent: true,
       canPublishCourseContent: true,
     });
-    selectedContainerId = undefined;
+    mockSelectedContainerId = undefined;
     // restore index mock — use reorder outline spec (section[0] has 2 subsections for configure/drag tests)
     courseOutlineIndexMock = buildTestOutline({
       sections: buildReorderOutlineSpec(),
@@ -985,7 +993,7 @@ describe('<CourseOutline />', () => {
     // Start the add existing unit flow
     const [section] = courseOutlineIndexMock.courseStructure.childInfo.children;
     const [subsection] = section.childInfo.children;
-    expect(startCurrentFlow).toHaveBeenCalledWith({
+    expect(mockStartCurrentFlow).toHaveBeenCalledWith({
       flowType: ContainerType.Unit,
       parentLocator: subsection.id,
       grandParentLocator: section.id,
@@ -1007,7 +1015,7 @@ describe('<CourseOutline />', () => {
 
     // Start the add existing subsection flow
     const [section] = courseOutlineIndexMock.courseStructure.childInfo.children;
-    expect(startCurrentFlow).toHaveBeenCalledWith({
+    expect(mockStartCurrentFlow).toHaveBeenCalledWith({
       flowType: ContainerType.Subsection,
       parentLocator: section.id,
       grandParentLocator: undefined,
@@ -1028,7 +1036,7 @@ describe('<CourseOutline />', () => {
 
     // Start the add existing section flow
     const courseBlockId = courseOutlineIndexMock.courseStructure.id;
-    expect(startCurrentFlow).toHaveBeenCalledWith({
+    expect(mockStartCurrentFlow).toHaveBeenCalledWith({
       flowType: ContainerType.Section,
       parentLocator: courseBlockId,
       grandParentLocator: undefined,
@@ -1255,7 +1263,7 @@ describe('<CourseOutline />', () => {
     const [subsectionElement] = await within(sectionElement).findAllByTestId('subsection-card');
     const [unit] = subsection.childInfo.children;
     const [unitElement] = await within(subsectionElement).findAllByTestId('unit-card');
-    selectedContainerId = section.id;
+    mockSelectedContainerId = section.id;
 
     // Mutable copy of outline data so refetch responses reflect deletions.
     const outlineData = cloneDeep(courseOutlineIndexMock);
@@ -3150,7 +3158,7 @@ describe('<CourseOutline />', () => {
     // find clipboard content popover link
     const popoverContent = screen.queryByTestId('popover-content');
     expect(popoverContent?.tagName).toBe('A');
-    expect(popoverContent).toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}${unit.studioUrl}`);
+    expect(popoverContent).toHaveAttribute('href', `${getSiteConfig().cmsBaseUrl}${unit.studioUrl}`);
 
     // check paste button functionality
     // mock api call
@@ -3246,6 +3254,81 @@ describe('<CourseOutline />', () => {
     await screen.findByText('An error has occurred creating the file');
   });
 
+  it('drops the export hash in place, through the router, once the export starts', async () => {
+    useTestOutline();
+    // A failed export: what matters is that it started, and a download would make jsdom complain.
+    axiosMock.onGet(exportTags(courseId)).reply(404);
+    jest.mocked(useLocation).mockReturnValue({
+      pathname: '/foo-bar',
+      hash: '#export-tags',
+      state: undefined,
+      key: '',
+      search: '?show=abc',
+    });
+
+    const { router } = renderRoutes([{
+      path: '*',
+      element: (
+        <CourseAuthoringProvider courseId={courseId}>
+          <CourseOutlineProvider>
+            <OutlineSidebarProvider>
+              <CourseOutline />
+            </OutlineSidebarProvider>
+          </CourseOutlineProvider>
+        </CourseAuthoringProvider>
+      ),
+    }], '/foo-bar?show=abc#export-tags');
+
+    await screen.findByText('An error has occurred creating the file');
+    expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(1);
+    expect(router.state.location).toMatchObject({ pathname: '/foo-bar', search: '?show=abc', hash: '' });
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('exports the tags when the course bar\'s link leads to the outline it is already on', async () => {
+    useTestOutline();
+    axiosMock.onGet(exportTags(courseId)).reply(404);
+    jest.mocked(useLocation).mockImplementation(jest.requireActual('react-router-dom').useLocation);
+
+    const { router } = renderRoutes([{
+      path: '*',
+      element: (
+        <CourseAuthoringProvider courseId={courseId}>
+          <CourseOutlineProvider>
+            <OutlineSidebarProvider>
+              <CourseOutline />
+            </OutlineSidebarProvider>
+          </CourseOutlineProvider>
+        </CourseAuthoringProvider>
+      ),
+    }], '/foo-bar');
+    await screen.findAllByTestId('section-card');
+    expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(0);
+
+    await act(async () => {
+      await router.navigate('/foo-bar#export-tags');
+    });
+
+    await screen.findByText('An error has occurred creating the file');
+    expect(axiosMock.history.get.filter(request => request.url === exportTags(courseId))).toHaveLength(1);
+    expect(router.state.location).toMatchObject({ pathname: '/foo-bar', hash: '' });
+  });
+
+  it('sets the page title and renders the whole page, title included, as its one main landmark', async () => {
+    useTestOutline({ overrides: { courseStructure: { displayName: 'Demonstration Course' } } });
+    renderComponent();
+
+    const sectionCards = await screen.findAllByTestId('section-card');
+    await waitFor(() => {
+      expect(Helmet.peek().title).toEqual(`Course outline | Demonstration Course | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByRole('heading', { name: /Demonstration Course/ }));
+    sectionCards.forEach((card) => expect(main).toContainElement(card));
+    expect(main).toContainElement(document.querySelector<HTMLElement>('.sidebar-layout__aside'));
+  });
+
   it('sets status to DENIED when API responds with 403', async () => {
     ({ axiosMock } = initializeMocks());
     axiosMock
@@ -3271,9 +3354,12 @@ describe('<CourseOutline />', () => {
 
     // Wait for the outline request to fail: the spinner shows until it does
     expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'));
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
     // Section cards should not render when access is denied
     expect(screen.queryByTestId('section-card')).not.toBeInTheDocument();
+    // The alerts are the page's main content then.
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('can unlink library block', async () => {

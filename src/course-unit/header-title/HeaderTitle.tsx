@@ -12,7 +12,7 @@ import {
 
 import ConfigureModal from '@src/generic/configure-modal/ConfigureModal';
 import { COURSE_BLOCK_NAMES } from '@src/constants';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { ConfigureUnitData } from '@src/course-outline/data/types';
 import { useIframe } from '@src/generic/hooks/context/hooks';
 import { messageTypes, PUBLISH_TYPES } from '@src/course-unit/constants';

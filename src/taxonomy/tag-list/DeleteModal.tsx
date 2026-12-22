@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Row } from '@tanstack/react-table';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import TypeXToConfirmModal from '@src/generic/TypeXToConfirmModal';
 import type { TreeRowData } from '@src/taxonomy/tree-table/types';

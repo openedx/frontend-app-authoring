@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Container,
   Layout,
@@ -12,8 +12,8 @@ import { getGroupConfigurationsPermissions } from '@src/authz/permissionHelpers'
 import { LoadingSpinner } from '@src/generic/Loading';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import getPageHeadTitle from '@src/generic/utils';
 import { SavingErrorAlert } from '@src/generic/saving-error-alert';
+import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 
 import messages from './messages';
 import ContentGroupsSection from './content-groups-section';
@@ -22,7 +22,6 @@ import TeamGroupsSection from './team-groups-section';
 import EnrollmentTrackGroupsSection from './enrollment-track-groups-section';
 import GroupConfigurationSidebar from './group-configuration-sidebar';
 import { useGroupConfigurations } from './hooks';
-import ConnectionErrorAlert from '../generic/ConnectionErrorAlert';
 
 const GroupConfigurations = () => {
   const { formatMessage } = useIntl();
@@ -51,12 +50,16 @@ const GroupConfigurations = () => {
   } = groupConfigurations ?? {};
 
   if (!isLoadingUserPermissions && !canViewGroupConfigurations) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (isLoadingDenied) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
@@ -64,9 +67,11 @@ const GroupConfigurations = () => {
 
   if (isLoading) {
     return (
-      <Row className="m-0 mt-4 justify-content-center">
-        <LoadingSpinner />
-      </Row>
+      <main>
+        <Row className="m-0 mt-4 justify-content-center">
+          <LoadingSpinner />
+        </Row>
+      </main>
     );
   }
 
@@ -80,9 +85,15 @@ const GroupConfigurations = () => {
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle(courseDetails?.name ?? '', formatMessage(messages.headingTitle))}</title>
+        <title>
+          {formatMessage(messages.pageTitle, {
+            headingTitle: formatMessage(messages.headingTitle),
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
-      <Container size="xl" className="group-configurations px-4">
+      <Container as="main" size="xl" className="group-configurations px-4">
         <div className="mt-5" />
         <SubHeader
           title={formatMessage(messages.headingTitle)}

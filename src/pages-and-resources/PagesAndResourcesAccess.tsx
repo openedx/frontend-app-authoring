@@ -12,12 +12,17 @@ const PagesAndResourcesAccess = () => {
     canManagePagesAndResources,
   } = useCourseUserPermissions(courseId, getPagesAndResourcesPermissions(courseId));
 
+  // Until the page under it renders its own, this has the page's one `<main>`.
   if (isLoading) {
-    return null;
+    return <main />;
   }
 
   if (!canViewPagesAndResources && !canManagePagesAndResources) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   return <Outlet />;

@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Hyperlink, Stack, Icon } from '@openedx/paragon';
 import {
   Warning as WarningIcon,
@@ -7,10 +7,15 @@ import {
 } from '@openedx/paragon/icons';
 
 import { MESSAGE_VALIDATION_TYPES } from '../constants';
-import { formatUrlToUnitPage } from '../utils';
+import { getUsageLinkProps } from '../utils';
 import messages from './messages';
 
-const UsageList = ({ className, itemList, isExperiment }) => {
+const UsageList = ({
+  className,
+  courseId,
+  itemList,
+  isExperiment = false,
+}) => {
   const { formatMessage } = useIntl();
   const usageDescription = isExperiment
     ? messages.experimentAccessTo
@@ -37,7 +42,7 @@ const UsageList = ({ className, itemList, isExperiment }) => {
           <>
             <Hyperlink
               className="small text-info-500"
-              destination={formatUrlToUnitPage(url)}
+              {...getUsageLinkProps(courseId, url)}
               key={`${label} - ${url}`}
             >
               {label}
@@ -50,13 +55,9 @@ const UsageList = ({ className, itemList, isExperiment }) => {
   );
 };
 
-UsageList.defaultProps = {
-  className: undefined,
-  isExperiment: false,
-};
-
 UsageList.propTypes = {
   className: PropTypes.string,
+  courseId: PropTypes.string.isRequired,
   itemList: PropTypes.arrayOf(
     PropTypes.shape({
       label: PropTypes.string,

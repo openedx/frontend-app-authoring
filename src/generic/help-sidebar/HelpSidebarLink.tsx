@@ -2,10 +2,12 @@ import React from 'react';
 
 import { Link } from 'react-router-dom';
 import { Hyperlink } from '@openedx/paragon';
+import { getAuthoringPath } from '@src/paths';
 
 interface HelpSidebarLinkProps {
   as?: React.ElementType;
   isNewPage?: boolean;
+  /** An Authoring page's path (under the root path or not), or a full URL. */
   pathToPage: string;
   title: string;
 }
@@ -20,7 +22,7 @@ const HelpSidebarLink = ({
   if (isNewPage) {
     return (
       <TagElement className="sidebar-link">
-        <Link to={pathToPage}>
+        <Link to={getAuthoringPath(pathToPage)}>
           {title}
         </Link>
       </TagElement>

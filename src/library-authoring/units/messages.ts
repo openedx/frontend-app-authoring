@@ -1,6 +1,11 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.library-authoring.unit.page.title',
+    defaultMessage: '{libraryTitle} | {siteName}',
+    description: 'Document title of a library unit page: the library title and the site name.',
+  },
   infoButtonText: {
     id: 'course-authoring.library-authoring.unit-header.buttons.info',
     defaultMessage: 'Unit Info',

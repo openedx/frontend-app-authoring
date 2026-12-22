@@ -1,5 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Alert,
   Button,
@@ -19,18 +18,32 @@ import { Link, useNavigate } from 'react-router-dom';
 import { usePasteFileNotices } from '@src/course-outline/data/apiHooks';
 import { AlertAgreementGatedFeature } from '@src/generic/agreement-gated-feature';
 import { AgreementGated } from '@src/constants';
-import CourseOutlinePageAlertsSlot from '@src/plugin-slots/CourseOutlinePageAlertsSlot';
+import OutlinePageAlertsSlot from '@src/slots/OutlinePageAlertsSlot';
 import advancedSettingsMessages from '@src/advanced-settings/messages';
 import { OutOfSyncAlert } from '@src/course-libraries/OutOfSyncAlert';
 import { RequestStatus } from '@src/data/constants';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getAdvancedSettingsPermissions, getPagesAndResourcesPermissions } from '@src/authz/permissionHelpers';
 import { API_ERROR_TYPES } from '../constants';
-
 import ErrorAlert from '@src/editors/sharedComponents/ErrorAlerts/ErrorAlert';
+
 import AlertMessage from '@src/generic/alert-message';
 import AlertProctoringError from '@src/generic/AlertProctoringError';
+import { getAuthoringPath, getUnitPagePath } from '@src/paths';
 import messages from './messages';
+
+/**
+ * Props for a `Hyperlink` to a deprecated block's parent. The backend gives the parent as a legacy Studio path,
+ * `/container/<usage key>`: that is the unit page, which lives in this app, so it is a router link. Anything else is
+ * linked as given.
+ */
+const getDeprecatedBlockParentLinkProps = (courseId, parentUrl) => {
+  const unitPagePath = getUnitPagePath(courseId, parentUrl);
+  if (unitPagePath) {
+    return { as: Link, to: unitPagePath };
+  }
+  return { destination: parentUrl };
+};
 
 const PageAlerts = ({
   courseId,
@@ -41,13 +54,13 @@ const PageAlerts = ({
   deprecatedBlocksInfo,
   proctoringErrors,
   mfeProctoredExamSettingsUrl,
-  advanceSettingsUrl,
   savingStatus,
   errors,
   dismissError,
 }) => {
   const intl = useIntl();
-  const studioBaseUrl = getConfig().STUDIO_BASE_URL;
+  const advancedSettingsPath = getAuthoringPath(`/course/${courseId}/settings/advanced`);
+  const filesPath = getAuthoringPath(`/course/${courseId}/assets/`);
   const discussionAlertDismissKey = `discussionAlertDismissed-${courseId}`;
   const [showConfigAlert, setShowConfigAlert] = useState(true);
   const [showDiscussionAlert, setShowDiscussionAlert] = useState(
@@ -60,13 +73,6 @@ const PageAlerts = ({
     ...getPagesAndResourcesPermissions(courseId),
     ...getAdvancedSettingsPermissions(courseId),
   });
-
-  const getAssetsUrl = () => {
-    if (getConfig().ENABLE_ASSETS_PAGE === 'true') {
-      return `/course/${courseId}/assets/`;
-    }
-    return `${getConfig().STUDIO_BASE_URL}/assets/${courseId}`;
-  };
 
   const configurationErrors = () => {
     if (!notificationDismissUrl) {
@@ -121,7 +127,7 @@ const PageAlerts = ({
       >
         <div className="font-weight-normal text-gray mw-md">
           {intl.formatMessage(messages.discussionNotificationText, {
-            platformName: process.env.SITE_NAME,
+            platformName: getSiteConfig().siteName,
           })}
         </div>
       </Alert>
@@ -151,9 +157,7 @@ const PageAlerts = ({
               <ul>
                 {blocks.map(([parentUrl, name]) => (
                   <li key={parentUrl}>
-                    <Hyperlink
-                      destination={parentUrl}
-                    >
+                    <Hyperlink {...getDeprecatedBlockParentLinkProps(courseId, parentUrl)}>
                       {name || intl.formatMessage(messages.deprecatedComponentName)}
                     </Hyperlink>
                   </li>
@@ -167,10 +171,11 @@ const PageAlerts = ({
                 <FormattedMessage
                   {...messages.deprecationWarningDeprecatedBlockText}
                   values={{
-                    platformName: process.env.SITE_NAME,
+                    platformName: getSiteConfig().siteName,
                     hyperlink: (
                       <Hyperlink
-                        destination={`${studioBaseUrl}${deprecatedBlocksInfo.advanceSettingsUrl}`}
+                        as={Link}
+                        to={advancedSettingsPath}
                         target="_blank"
                         showLaunchIcon={false}
                       >
@@ -218,9 +223,9 @@ const PageAlerts = ({
                   {...messages.proctoringErrorText}
                   values={{
                     hyperlink: (
-                      // The URL is a path relative to the MFE root, so use a router Link to prepend the basename.
+                      // The URL is a path relative to Authoring's root, so use a router Link under the root path.
                       <Link
-                        to={mfeProctoredExamSettingsUrl}
+                        to={getAuthoringPath(mfeProctoredExamSettingsUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -238,7 +243,8 @@ const PageAlerts = ({
                   values={{
                     hyperlink: (
                       <Hyperlink
-                        destination={`${studioBaseUrl}${advanceSettingsUrl}`}
+                        as={Link}
+                        to={advancedSettingsPath}
                         target="_blank"
                         showLaunchIcon={false}
                       >
@@ -279,7 +285,7 @@ const PageAlerts = ({
             <Button
               key="view-files"
               as={Link}
-              to={getAssetsUrl()}
+              to={filesPath}
             >
               {intl.formatMessage(messages.newFileAlertAction)}
             </Button>,
@@ -345,7 +351,7 @@ const PageAlerts = ({
             <Button
               key="view-files"
               as={Link}
-              to={getAssetsUrl()}
+              to={filesPath}
             >
               {intl.formatMessage(messages.newFileAlertAction)}
             </Button>,
@@ -366,7 +372,7 @@ const PageAlerts = ({
               const description = intl.formatMessage(messages.forbiddenAlertBody, {
                 LMS: (
                   <Hyperlink
-                    destination={`${getConfig().LMS_BASE_URL}`}
+                    destination={`${getSiteConfig().lmsBaseUrl}`}
                     target="_blank"
                     showLaunchIcon={false}
                   >
@@ -444,7 +450,7 @@ const PageAlerts = ({
   const renderOutOfSyncAlert = () => (
     <OutOfSyncAlert
       courseId={courseId}
-      onReview={() => navigate(`/course/${courseId}/libraries?tab=review`)}
+      onReview={() => navigate(getAuthoringPath(`/course/${courseId}/libraries?tab=review`))}
       showAlert={showOutOfSyncAlert}
       setShowAlert={setShowOutOfSyncAlert}
     />
@@ -467,7 +473,7 @@ const PageAlerts = ({
       <AlertAgreementGatedFeature
         gatingTypes={[AgreementGated.UPLOAD, AgreementGated.UPLOAD_VIDEOS, AgreementGated.UPLOAD_FILES]}
       />
-      <CourseOutlinePageAlertsSlot />
+      <OutlinePageAlertsSlot courseId={courseId} />
     </>
   );
 };
@@ -480,7 +486,6 @@ PageAlerts.defaultProps = {
   deprecatedBlocksInfo: {},
   proctoringErrors: [],
   mfeProctoredExamSettingsUrl: '',
-  advanceSettingsUrl: '',
   savingStatus: '',
   errors: {},
   dismissError: () => {},
@@ -511,7 +516,6 @@ PageAlerts.propTypes = {
     value: PropTypes.string,
   })),
   mfeProctoredExamSettingsUrl: PropTypes.string,
-  advanceSettingsUrl: PropTypes.string,
   savingStatus: PropTypes.string,
   dismissError: PropTypes.func,
   errors: PropTypes.shape({

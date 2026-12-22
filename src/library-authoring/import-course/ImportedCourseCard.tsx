@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import {
   Button,
   Card,
@@ -15,8 +15,10 @@ import {
 } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 
+import { useLibraryContext } from '../common/context/LibraryContext';
 import { type CourseImport } from '../data/api';
 import { useLibraryRoutes } from '../routes';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 interface ImportedCourseCardProps {
@@ -55,12 +57,13 @@ const StateIcon = ({ state }: { state: CourseImport['state']; }) => (
 export const ImportedCourseCard = ({ courseImport }: ImportedCourseCardProps) => {
   const intl = useIntl();
   const { navigateTo } = useLibraryRoutes();
+  const { libraryId } = useLibraryContext();
 
   return (
     <Card className={BORDER_CLASS[courseImport.state]}>
       <Card.Section className="d-flex flex-row">
         <div>
-          <Link to={`/course/${courseImport.source.key}`} target="_blank">
+          <Link to={getAuthoringPath(`/course/${courseImport.source.key}`)} target="_blank">
             <h4>{courseImport.source.displayName}</h4>
           </Link>
           <div className="d-inline-flex small align-items-center">
@@ -85,9 +88,8 @@ export const ImportedCourseCard = ({ courseImport }: ImportedCourseCardProps) =>
         </div>
         <div className="d-flex align-items-center ml-auto">
           <Link
-            // window.location.href is required due to browser mistaking course id and taskUuid
-            // combination as an external link to be opened with an external application.
-            to={`${window.location.href}/${courseImport.source.key}/${courseImport.taskUuid}`}
+            // An absolute path: relative to this page, the course key (`course-v1:...`) would read as a URL scheme.
+            to={getAuthoringPath(`/library/${libraryId}/import/${courseImport.source.key}/${courseImport.taskUuid}`)}
             aria-label={intl.formatMessage(messages.courseImportNavigateAlt)}
             className="text-primary-500"
           >

@@ -1,8 +1,8 @@
 import React from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
 
-import { HelpSidebar } from '../../generic/help-sidebar';
+import { HelpSidebar } from '@src/generic/help-sidebar';
 import messages from './messages';
 
 const ScheduleSidebar = ({ courseId, proctoredExamSettingsUrl }) => {

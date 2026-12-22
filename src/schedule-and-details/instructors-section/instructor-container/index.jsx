@@ -7,9 +7,9 @@ import {
   Col,
   Button,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import CourseUploadImage from '../../../generic/course-upload-image';
+import CourseUploadImage from '@src/generic/course-upload-image';
 import messages from './messages';
 
 const InstructorContainer = ({

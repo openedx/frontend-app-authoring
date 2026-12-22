@@ -1,5 +1,5 @@
 import { Button, useToggle } from '@openedx/paragon';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Add as AddIcon } from '@openedx/paragon/icons';
 
 import { AvailableGroup, GroupActions } from '@src/group-configurations/types';

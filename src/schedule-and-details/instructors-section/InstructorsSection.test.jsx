@@ -4,9 +4,10 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { MemoryRouter } from 'react-router-dom';
+import { IntlProvider } from '@openedx/frontend-base';
 
-import { courseDetailsMock } from '../__mocks__';
+import { courseDetailsMock } from '@src/schedule-and-details/__mocks__';
 import messages from './messages';
 import instructorMessages from './instructor-container/messages';
 import InstructorsSection from '.';
@@ -33,7 +34,9 @@ jest.mock('react-router-dom', () => ({
 
 const RootWrapper = (props) => (
   <IntlProvider locale="en">
-    <InstructorsSection {...props} />
+    <MemoryRouter>
+      <InstructorsSection {...props} />
+    </MemoryRouter>
   </IntlProvider>
 );
 

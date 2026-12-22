@@ -2,10 +2,10 @@
 import { AxiosError } from 'axios';
 import { useCallback, useMemo } from 'react';
 
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
+import { getAuthenticatedUser } from '@openedx/frontend-base';
 import { UserAgreement, UserAgreementRecord } from '@src/data/types';
 import { libraryAuthoringQueryKeys } from '@src/library-authoring/data/apiHooks';
+import { authoringKey } from '@src/queryClient';
 import {
   QueryKey,
   skipToken,
@@ -23,9 +23,7 @@ import {
   getPreviewModulestoreMigration,
   getUserAgreement,
   getUserAgreementRecord,
-  getWaffleFlags,
   updateUserAgreementRecord,
-  waffleFlagDefaults,
   getCourseSettings,
   CourseSettingsData,
   CourseAppData,
@@ -34,10 +32,12 @@ import {
   getCourseAdvancedSettings,
   updateCourseAdvancedSettings,
 } from './api';
+import { getAuthoringConfig } from '@src/config';
 import { RequestStatus, RequestStatusType } from './constants';
+import * as waffleFlags from './waffleFlags';
 
 export const migrationQueryKeys = {
-  all: ['contentLibrary'],
+  all: authoringKey('contentLibrary'),
   /**
    * Base key for data specific to a migration task
    */
@@ -49,7 +49,7 @@ export const migrationQueryKeys = {
 };
 
 export const courseDetailsKey = {
-  all: ['courseDetails'],
+  all: authoringKey('courseDetails'),
   /**
    * Base key for get course details data.
    */
@@ -59,32 +59,11 @@ export const courseDetailsKey = {
 /**
  * Get the waffle flags (which enable/disable specific features). They may
  * depend on which course we're in.
+ *
+ * It lives in a light module of its own: see there. It is re-exported as a plain property rather than with
+ * `export ... from`, so that tests can still spy on it here.
  */
-export const useWaffleFlags = (courseId?: string) => {
-  const queryClient = useQueryClient();
-
-  const { data, isPending: isLoading, isError } = useQuery({
-    queryKey: ['waffleFlags', courseId],
-    queryFn: () => getWaffleFlags(courseId),
-    // Waffle flags change rarely, so never bother refetching them:
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-  });
-  let globalDefaults: typeof waffleFlagDefaults | undefined;
-  if (data === undefined && courseId) {
-    // If course-specific waffle flags were requested, first default to the
-    // global (studio-wide) flags until we've loaded the course-specific ones.
-    globalDefaults = queryClient.getQueryData(['waffleFlags', undefined]);
-  }
-  return {
-    ...waffleFlagDefaults,
-    ...globalDefaults, // Only used if we're requesting course-specific flags.
-    ...data, // the actual flag values loaded from the server
-    id: courseId,
-    isLoading,
-    isError,
-  };
-};
+export const { useWaffleFlags } = waffleFlags;
 
 /**
  * Use this mutation to migrate multiple sources to a library
@@ -197,14 +176,14 @@ export function createGlobalState<T>(
 export const getGatingAgreementTypes = (gatingTypes: string[]): string[] => [
   ...new Set(
     gatingTypes
-      .flatMap(gatingType => getConfig().AGREEMENT_GATING?.[gatingType])
+      .flatMap(gatingType => getAuthoringConfig().AGREEMENT_GATING?.[gatingType] ?? [])
       .filter(item => Boolean(item)),
   ),
 ];
 
 export const useUserAgreementRecord = (agreementType: string) => (
   useQuery<UserAgreementRecord, Error>({
-    queryKey: ['agreement-record', agreementType],
+    queryKey: authoringKey('agreement-record', agreementType),
     queryFn: () => getUserAgreementRecord(agreementType),
     retry: false,
   })
@@ -213,7 +192,7 @@ export const useUserAgreementRecord = (agreementType: string) => (
 export const useUserAgreementRecords = (agreementTypes: string[]) => (
   useQueries({
     queries: agreementTypes.map<UseQueryOptions<UserAgreementRecord, Error>>(agreementType => ({
-      queryKey: ['agreement-record', agreementType],
+      queryKey: authoringKey('agreement-record', agreementType),
       queryFn: () => getUserAgreementRecord(agreementType),
       retry: false,
     })),
@@ -225,14 +204,14 @@ export const useUserAgreementRecordUpdater = (agreementType: string) => {
   return useMutation({
     mutationFn: async () => updateUserAgreementRecord(agreementType),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['agreement-record', agreementType] });
+      queryClient.invalidateQueries({ queryKey: authoringKey('agreement-record', agreementType) });
     },
   });
 };
 
 export const useUserAgreement = (agreementType: string) => (
   useQuery<UserAgreement, Error>({
-    queryKey: ['agreements', agreementType],
+    queryKey: authoringKey('agreements', agreementType),
     queryFn: () => getUserAgreement(agreementType),
     retry: false,
   })
@@ -243,7 +222,7 @@ export const useUserAgreement = (agreementType: string) => (
  */
 export const useCourseSettings = (courseId: string) => (
   useQuery<CourseSettingsData, AxiosError>({
-    queryKey: ['courseSettings', courseId],
+    queryKey: authoringKey('courseSettings', courseId),
     queryFn: () => getCourseSettings(courseId),
   })
 );
@@ -253,7 +232,7 @@ export const useCourseSettings = (courseId: string) => (
  */
 export const useCourseApps = (courseId: string) => (
   useQuery<CourseAppData[], AxiosError>({
-    queryKey: ['courseApps', courseId],
+    queryKey: authoringKey('courseApps', courseId),
     queryFn: () => getCourseApps(courseId),
   })
 );
@@ -284,12 +263,12 @@ export const useUpdateCourseAppStatus = (courseId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ appId, state }: { appId: string; state: boolean; }) => updateCourseApp(courseId, appId, state),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['courseApps', courseId] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authoringKey('courseApps', courseId) }),
   });
 };
 
 export const advancedSettingsQueryKeys = {
-  all: ['advancedSettings'],
+  all: authoringKey('advancedSettings'),
   /** Key for the advanced settings of a course, optionally filtered to the given setting names */
   courseAdvancedSettings: (courseId: string, settings?: string[]) => (
     settings
@@ -319,7 +298,7 @@ export const useUpdateCourseAdvancedSettings = (courseId: string) => {
     mutationFn: (settings) => updateCourseAdvancedSettings(courseId, settings),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: advancedSettingsQueryKeys.courseAdvancedSettings(courseId) });
-      queryClient.invalidateQueries({ queryKey: ['courseApps', courseId] });
+      queryClient.invalidateQueries({ queryKey: authoringKey('courseApps', courseId) });
     },
   });
 };

@@ -1,0 +1,21 @@
+import { defineMessages } from '@openedx/frontend-base';
+
+const messages = defineMessages({
+  solutionWidgetTitle: {
+    id: 'authoring.problemEditor.explanationwidget.explanationWidgetTitle',
+    defaultMessage: 'Explanation',
+    description: 'Explanation Title',
+  },
+  solutionDescriptionText: {
+    id: 'authoring.problemEditor.explanationwidget.solutionDescriptionText',
+    defaultMessage: 'Provide an explanation for the correct answer',
+    description: 'Description of the solution widget',
+  },
+  placeholder: {
+    id: 'authoring.problemEditor.explanationwidget.placeholder',
+    defaultMessage: 'Enter your explanation',
+    description: 'Placeholder text for tinyMCE editor',
+  },
+});
+
+export default messages;

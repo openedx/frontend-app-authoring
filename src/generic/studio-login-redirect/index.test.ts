@@ -1,5 +1,6 @@
-import { getConfig } from '@edx/frontend-platform';
-import { getAuthService, getAuthenticatedHttpClient, getHttpClient } from '@edx/frontend-platform/auth';
+import { Fragment, ReactNode, StrictMode, createElement, useEffect } from 'react';
+import { getAuthService, getAuthenticatedHttpClient, getHttpClient, getSiteConfig } from '@openedx/frontend-base';
+import { render } from '@testing-library/react';
 import type MockAdapter from 'axios-mock-adapter';
 
 import { initializeMocks, waitFor } from '@src/testUtils';
@@ -17,6 +18,7 @@ import {
   shouldRetryQuery,
   startSignIn,
   subscribeToSignInPrompt,
+  useStudioLoginRedirect,
 } from '.';
 
 const originalLocation = window.location;
@@ -37,28 +39,37 @@ const initialStudio = {
 };
 const studio = { ...initialStudio };
 
+/*
+ * Where `Request` exists, as in a browser (and in this test environment), axios's `fetch` adapter calls
+ * `fetch(request, fetchOptions)`: the URL and the abort signal are on the `Request`, and the second argument carries
+ * the `fetchOptions` the caller gave (`mode`, `cache`, `redirect`).
+ */
+type FetchInput = string | Request;
+const urlOf = (input: FetchInput) => (typeof input === 'string' ? input : input.url);
+
 /** A request that never gets an answer, until it is aborted. */
-const stall = (init?: RequestInit) =>
+const stall = (input: FetchInput, init?: RequestInit) =>
   new Promise((_resolve, reject) => {
-    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    const signal = init?.signal ?? (typeof input === 'string' ? undefined : input.signal);
+    signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
   });
 
 /** A `fetch` response, as far as axios reads it. */
 const fetchResponse = (type: ResponseType, status: number) => ({ type, status, text: async () => '' });
 
 const mockStudioFetch = () => {
-  global.fetch = jest.fn(async (_url: string, init?: RequestInit) => {
+  global.fetch = jest.fn(async (input: FetchInput, init?: RequestInit) => {
     if (init?.mode === 'no-cors') {
       // The silent sign-in: Studio's login creates a session if the user is signed in to the LMS.
       if (studio.signInStalls) {
-        return stall(init);
+        return stall(input, init);
       }
       await studio.signInDone;
       studio.hasSession = studio.lmsSignedIn;
       return fetchResponse('opaque', 0);
     }
     if (studio.checkStalls) {
-      return stall(init);
+      return stall(input, init);
     }
     await studio.checkDone;
     if (studio.checkFails) {
@@ -69,7 +80,7 @@ const mockStudioFetch = () => {
     }
     return studio.checkAnswers401 ? fetchResponse('cors', 401) : fetchResponse('opaqueredirect', 0);
   }) as unknown as typeof fetch;
-  // axios found no `fetch` when it loaded (jsdom has none): its `fetch` adapter uses this one instead.
+  // axios's `fetch` adapter took the global `fetch` when it loaded: have it use this one instead.
   getHttpClient().defaults.env = { ...getHttpClient().defaults.env, fetch: global.fetch };
 };
 
@@ -101,7 +112,7 @@ describe('studio login redirect', () => {
   let axiosMock: MockAdapter;
   let assign: jest.Mock;
   let removeInterceptors: () => void;
-  const studioUrl = (path: string) => `${getConfig().STUDIO_BASE_URL}${path}`;
+  const studioUrl = (path: string) => `${getSiteConfig().cmsBaseUrl}${path}`;
   const get = (path: string) => getAuthenticatedHttpClient().get(studioUrl(path));
   const post = (path: string) => getAuthenticatedHttpClient().post(studioUrl(path));
   /** A Studio view that needs the session: the first request fails without one, the next one works. */
@@ -154,7 +165,7 @@ describe('studio login redirect', () => {
       await expect(get('/course_info_update/course-v1:org+101+run/')).resolves.toMatchObject({ status: 200 });
 
       expect(signInRequests()).toHaveLength(1);
-      const loginUrl = new URL(signInRequests()[0][0]);
+      const loginUrl = new URL(urlOf(signInRequests()[0][0]));
       expect(loginUrl.pathname).toEqual('/login/');
       expect(loginUrl.searchParams.get('next')).toEqual('/xblock/');
       expect(assign).not.toHaveBeenCalled();
@@ -399,7 +410,7 @@ describe('studio login redirect', () => {
     });
 
     it('leaves failures of other services alone', async () => {
-      const lmsUrl = `${getConfig().LMS_BASE_URL}/login_refresh`;
+      const lmsUrl = `${getSiteConfig().lmsBaseUrl}/login_refresh`;
       axiosMock.onPost(lmsUrl).reply(401);
 
       await expect(getAuthenticatedHttpClient().post(lmsUrl)).rejects.toMatchObject({ response: { status: 401 } });
@@ -498,7 +509,7 @@ describe('studio login redirect', () => {
     });
 
     it('holds back Studio requests while asking, and fails them unsent when the user cancels', async () => {
-      const lmsUrl = `${getConfig().LMS_BASE_URL}/api/user/v1/me`;
+      const lmsUrl = `${getSiteConfig().lmsBaseUrl}/api/user/v1/me`;
       axiosMock.onPost(studioUrl('/xblock/')).reply(401);
       axiosMock.onGet(studioUrl('/xblock/block-2')).reply(200, {});
       axiosMock.onPut(studioUrl('/xblock/block-3')).reply(200, {});
@@ -733,9 +744,88 @@ describe('studio login redirect', () => {
     it('goes to Studio home after the login, not to a second copy of this page', () => {
       const loginUrl = new URL(getStudioLoginUrl());
 
-      expect(loginUrl.origin).toEqual(new URL(getConfig().STUDIO_BASE_URL).origin);
+      expect(loginUrl.origin).toEqual(new URL(getSiteConfig().cmsBaseUrl ?? '').origin);
       expect(loginUrl.pathname).toEqual('/login/');
       expect(loginUrl.searchParams.has('next')).toBe(false);
     });
+  });
+});
+
+describe('useStudioLoginRedirect', () => {
+  let axiosMock: MockAdapter;
+  const path = '/xblock/block-1';
+  const studioUrl = () => `${getSiteConfig().cmsBaseUrl}${path}`;
+
+  /** What a page does: load from Studio in its first effect. Reports the status each request ends with. */
+  const Page = ({ results }: { results: unknown[]; }) => {
+    useEffect(() => {
+      getAuthenticatedHttpClient().get(studioUrl()).then(
+        (response) => results.push(response.status),
+        (error) => results.push(error.response?.status ?? 'no response'),
+      );
+    }, []);
+    return null;
+  };
+
+  /** What `Main` does. */
+  const Root = ({ children }: { children: ReactNode; }) => {
+    useStudioLoginRedirect();
+    return createElement(Fragment, null, children);
+  };
+
+  const renderPage = (results: unknown[], { strict = false } = {}) => {
+    const tree = createElement(Root, null, createElement(Page, { results }));
+    return render(strict ? createElement(StrictMode, null, tree) : tree);
+  };
+
+  beforeEach(() => {
+    ({ axiosMock } = initializeMocks());
+    resetStudioLoginRedirect();
+    Object.assign(studio, initialStudio);
+    mockStudioFetch();
+  });
+
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('is in place for the Studio requests a child sends from its first effect', async () => {
+    axiosMock.onGet(studioUrl()).replyOnce(401);
+    axiosMock.onGet(studioUrl()).reply(200, {});
+    const results: unknown[] = [];
+
+    const { unmount } = renderPage(results);
+
+    await waitFor(() => expect(results).toEqual([200]));
+    expect(signInRequests()).toHaveLength(1);
+    unmount();
+  });
+
+  it('is still in place when Strict Mode runs the effects again', async () => {
+    axiosMock.onGet(studioUrl()).replyOnce(401);
+    axiosMock.onGet(studioUrl()).replyOnce(401);
+    axiosMock.onGet(studioUrl()).reply(200, {});
+    const results: unknown[] = [];
+
+    const { unmount } = renderPage(results, { strict: true });
+
+    await waitFor(() => expect(results).toEqual([200, 200]));
+    expect(signInRequests()).toHaveLength(1);
+    unmount();
+  });
+
+  it('is removed when the component unmounts', async () => {
+    axiosMock.onGet(studioUrl()).reply(401);
+    const results: unknown[] = [];
+    const { unmount } = renderPage(results);
+    await waitFor(() => expect(results).toHaveLength(1));
+    resetStudioLoginRedirect();
+    const fetchCalls = (global.fetch as jest.Mock).mock.calls.length;
+
+    unmount();
+    await flushPromises();
+
+    await expect(getAuthenticatedHttpClient().get(studioUrl())).rejects.toMatchObject({ response: { status: 401 } });
+    expect((global.fetch as jest.Mock).mock.calls).toHaveLength(fetchCalls);
   });
 });

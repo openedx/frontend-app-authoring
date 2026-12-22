@@ -1,10 +1,10 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import ViewOnlyPermissionsAlert from '@src/generic/ViewOnlyPermissionsAlert';
 
-import SectionSubHeader from '../../generic/section-sub-header';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import { ScheduleRow, SCHEDULE_ROW_TYPES } from './schedule-row';
 import { CertificateDisplayRow } from './certificate-display-row';
 import messages from './messages';

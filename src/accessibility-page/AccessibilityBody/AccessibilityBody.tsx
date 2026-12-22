@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Hyperlink, MailtoLink, Stack } from '@openedx/paragon';
 
 import messages from './messages';
@@ -74,7 +74,7 @@ const AccessibilityBody = ({
       </ol>
       <div className="small">
         <FormattedMessage
-          {...messages.a11yBodyA11yFeedback}
+          {...messages.a11yBodyA11yFeedbackByEmail}
           values={{
             emailElement: (
               <MailtoLink

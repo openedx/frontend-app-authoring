@@ -7,12 +7,12 @@ import {
   useState,
   useMemo,
 } from 'react';
-import { history } from '@edx/frontend-platform';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 export const useScrollToHashElement = ({ isLoading }: { isLoading: boolean; }) => {
   const [elementWithHash, setElementWithHash] = useState<string | null>(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const currentHash = window.location.hash.substring(1);
@@ -21,7 +21,8 @@ export const useScrollToHashElement = ({ isLoading }: { isLoading: boolean; }) =
       const element = document.getElementById(currentHash);
       if (element) {
         element.scrollIntoView({ behavior: 'smooth' });
-        history.replace({ pathname, hash: '' });
+        // Drop the hash from the address, without scrolling away from the element.
+        navigate({ pathname, hash: '' }, { replace: true, preventScrollReset: true });
       }
       setElementWithHash(currentHash);
     }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PropTypes } from 'prop-types';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import {
   Button,
   Icon,
@@ -12,7 +12,7 @@ import {
 } from '@openedx/paragon';
 import { MoreHoriz } from '@openedx/paragon/icons';
 
-import messages from '../../messages';
+import messages from '@src/files-and-videos/generic/messages';
 
 const MoreInfoColumn = ({
   row,

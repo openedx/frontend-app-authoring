@@ -1,6 +1,6 @@
 import { Button, useToggle } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
-import { type ContainerType } from '../../generic/key-utils';
+import { type ContainerType } from '@src/generic/key-utils';
 import { PickLibraryContentModal } from '../add-content';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';

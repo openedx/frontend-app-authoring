@@ -1,6 +1,8 @@
+import { mergeSiteConfig } from '@openedx/frontend-base';
+
 import { initializeMocks } from '@src/testUtils';
 
-import { textbooksMock } from 'CourseAuthoring/textbooks/__mocks__';
+import { textbooksMock } from '@src/textbooks/__mocks__';
 import {
   getTextbooks,
   createTextbook,
@@ -63,5 +65,22 @@ describe('deleteTextbook', () => {
     axiosMock.onDelete(getEditTextbooksApiUrl(courseId, textbookId)).reply(200, {});
 
     await expect(deleteTextbook(courseId, textbookId)).resolves.toBeUndefined();
+  });
+});
+
+describe('textbooks API URLs', () => {
+  beforeEach(() => {
+    initializeMocks();
+  });
+
+  it.each([
+    ['https://studio.example.com', 'https://studio.example.com'],
+    ['https://studio.example.com/', 'https://studio.example.com'],
+    ['https://example.com/studio', 'https://example.com/studio'],
+  ])('builds the endpoints from a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl });
+    expect(getTextbooksApiUrl(courseId)).toBe(`${expected}/api/contentstore/v1/textbooks/${courseId}`);
+    expect(getUpdateTextbooksApiUrl(courseId)).toBe(`${expected}/textbooks/${courseId}`);
+    expect(getEditTextbooksApiUrl(courseId, '1')).toBe(`${expected}/textbooks/${courseId}/1`);
   });
 });

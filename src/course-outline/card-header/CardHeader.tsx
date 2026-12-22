@@ -5,8 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { useSearchParams } from 'react-router-dom';
 import {
   Dropdown,
@@ -23,8 +22,8 @@ import {
   EditOutline as EditIcon,
   Sync as SyncIcon,
 } from '@openedx/paragon/icons';
-
 import { useContentTagsCount } from '@src/generic/data/apiHooks';
+
 import TagCount from '@src/generic/tag-count';
 import { useEscapeClick } from '@src/hooks';
 import { XBlockActions } from '@src/data/types';
@@ -36,6 +35,7 @@ import { ITEM_BADGE_STATUS } from '../constants';
 import { scrollToElement } from '../utils';
 import CardStatus from './CardStatus';
 import messages from './messages';
+import { getAuthoringConfig } from '@src/config';
 import { useOutlineSidebarContext } from '../outline-sidebar/OutlineSidebarContext';
 
 interface CardHeaderProps {
@@ -134,7 +134,7 @@ const CardHeader = ({
 
   // Use studio url as base if proctoringExamConfigurationLink is a relative link
   const fullProctoringExamConfigurationLink = () => (
-    proctoringExamConfigurationLink && new URL(proctoringExamConfigurationLink, getConfig().STUDIO_BASE_URL).href
+    proctoringExamConfigurationLink && new URL(proctoringExamConfigurationLink, getSiteConfig().cmsBaseUrl).href
   );
 
   const isDisabledPublish = (status === ITEM_BADGE_STATUS.live
@@ -312,7 +312,7 @@ const CardHeader = ({
           {(isVertical || isSequential) && (
             <CardStatus status={status} showDiscussionsEnabledBadge={showDiscussionsEnabledBadge || false} />
           )}
-          {getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && canManageTags && !!contentTagCount && (
+          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && canManageTags && !!contentTagCount && (
             <TagCount count={contentTagCount} onClick={openManageTagsDrawer} />
           )}
           {extraActionsComponent}
@@ -369,7 +369,7 @@ const CardHeader = ({
                 >
                   <FormattedMessage {...messages.menuConfigure} />
                 </Dropdown.Item>
-                {getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && canManageTags && (
+                {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && canManageTags && (
                   <Dropdown.Item
                     data-testid={`${namePrefix}-card-header__menu-manage-tags-button`}
                     disabled={editMutation.isPending}

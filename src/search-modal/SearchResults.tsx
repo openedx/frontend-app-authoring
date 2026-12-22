@@ -1,6 +1,6 @@
 import React from 'react';
 import { StatefulButton } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { ContentHit, useSearchContext } from '../search-manager';
 import SearchResult from './SearchResult';

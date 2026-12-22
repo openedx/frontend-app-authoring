@@ -1,9 +1,9 @@
 import React from 'react';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
-import { getConfig } from '@edx/frontend-platform';
+import { getAuthoringConfig } from '@src/config';
 
-import messages from '../messages';
+import messages from '@src/messages';
 
 const SaveFormConnectionErrorAlert = () => {
   const intl = useIntl();
@@ -14,7 +14,7 @@ const SaveFormConnectionErrorAlert = () => {
         defaultMessage="We encountered a technical error when applying changes. This might be a temporary issue, so please try again in a few minutes. If the problem persists, please go to the {supportLink} for help."
         values={{
           supportLink: (
-            <Alert.Link href={getConfig().SUPPORT_URL}>
+            <Alert.Link href={getAuthoringConfig().SUPPORT_URL}>
               {intl.formatMessage(messages.supportText)}
             </Alert.Link>
           ),

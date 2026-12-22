@@ -2,8 +2,8 @@ import React from 'react';
 import { PropTypes } from 'prop-types';
 import { Icon, OverlayTrigger, Tooltip } from '@openedx/paragon';
 import { Locked, LockOpen } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import messages from '../../messages';
+import { useIntl } from '@openedx/frontend-base';
+import messages from '@src/files-and-videos/generic/messages';
 
 const AccessColumn = ({ row }) => {
   const intl = useIntl();

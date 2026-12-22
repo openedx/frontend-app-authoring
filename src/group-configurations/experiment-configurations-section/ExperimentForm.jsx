@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { FieldArray, Formik } from 'formik';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Alert,
   ActionRow,
@@ -9,7 +9,7 @@ import {
 } from '@openedx/paragon';
 import { WarningFilled as WarningFilledIcon } from '@openedx/paragon/icons';
 
-import PromptIfDirty from '../../generic/prompt-if-dirty/PromptIfDirty';
+import PromptIfDirty from '@src/generic/prompt-if-dirty/PromptIfDirty';
 import ExperimentFormGroups from './ExperimentFormGroups';
 import messages from './messages';
 import { experimentFormValidationSchema } from './validation';

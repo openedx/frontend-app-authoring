@@ -1,5 +1,4 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import PropTypes from 'prop-types';
 import {
   Hyperlink,
@@ -9,8 +8,10 @@ import {
 } from '@openedx/paragon';
 import { ErrorOutline } from '@openedx/paragon/icons';
 import isEmpty from 'lodash/isEmpty';
-import { RequestStatus } from '../../data/constants';
+import { useParams } from 'react-router-dom';
+import { RequestStatus } from '@src/data/constants';
 import messages from './messages';
+import { getUsageLinkProps } from './urls';
 
 const UsageMetricsMessage = ({
   usagePathStatus,
@@ -18,6 +19,7 @@ const UsageMetricsMessage = ({
   error,
 }) => {
   const intl = useIntl();
+  const { courseId } = useParams();
   let usageMessage;
   if (usagePathStatus === RequestStatus.SUCCESSFUL) {
     usageMessage = isEmpty(usageLocations) ?
@@ -26,7 +28,7 @@ const UsageMetricsMessage = ({
         <ul className="p-0">
           {usageLocations.map(location => (
             <li key={`usage-location-${location.displayLocation}`} style={{ listStyle: 'none' }}>
-              <Hyperlink destination={`${getConfig().STUDIO_BASE_URL}${location.url}`} target="_blank">
+              <Hyperlink {...getUsageLinkProps(courseId, location.url)} target="_blank">
                 {location.displayLocation}
               </Hyperlink>
             </li>

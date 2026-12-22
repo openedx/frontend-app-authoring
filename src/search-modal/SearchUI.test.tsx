@@ -1,18 +1,16 @@
-import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { AppProvider } from '@edx/frontend-platform/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import MockAdapter from 'axios-mock-adapter';
+import type MockAdapter from 'axios-mock-adapter';
+import fetchMock from 'fetch-mock-jest';
+import { getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
+
+import { appId, authoringRole } from '@src/constants';
 import {
   fireEvent,
+  initializeMocks,
   render,
   waitFor,
   within,
   type RenderResult,
-} from '@testing-library/react';
-import fetchMock from 'fetch-mock-jest';
+} from '@src/testUtils';
 
 import mockResult from './__mocks__/search-result.json';
 import mockEmptyResult from './__mocks__/empty-search-result.json';
@@ -25,8 +23,6 @@ import { getContentSearchConfigUrl } from '../search-manager/data/api';
 
 // mockResult contains only a single result - this one:
 const mockResultDisplayName = 'Test HTML Block';
-
-const queryClient = new QueryClient();
 
 // Default props for <SearchUI />
 const defaults = {
@@ -43,15 +39,6 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-const Wrap: React.FC<{ children: React.ReactNode; }> = ({ children }) => (
-  <AppProvider>
-    <IntlProvider locale="en" messages={{}}>
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
-    </IntlProvider>
-  </AppProvider>
-);
 let axiosMock: MockAdapter;
 
 const returnEmptyResult = (_url: string, req) => {
@@ -70,16 +57,8 @@ const returnEmptyResult = (_url: string, req) => {
 
 describe('<SearchUI />', () => {
   beforeEach(async () => {
-    initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: true,
-        roles: [],
-      },
-    });
     // The API method to get the Meilisearch connection details uses Axios:
-    axiosMock = new MockAdapter(getAuthenticatedHttpClient());
+    ({ axiosMock } = initializeMocks());
     axiosMock.onGet(getContentSearchConfigUrl()).reply(200, {
       url: 'http://mock.meilisearch.local',
       index_name: 'studio',
@@ -109,11 +88,7 @@ describe('<SearchUI />', () => {
   });
 
   it('should render an empty state', async () => {
-    const { getByText } = render(
-      <Wrap>
-        <SearchUI {...defaults} />
-      </Wrap>,
-    );
+    const { getByText } = render(<SearchUI {...defaults} />);
     // Before the results have even loaded, we see this message:
     expect(getByText('Start searching to find content')).toBeInTheDocument();
     // When this UI loads, we do a "placeholder" search to load the filter options
@@ -126,11 +101,7 @@ describe('<SearchUI />', () => {
 
   it('should render an empty state if no result found', async () => {
     fetchMock.post(searchEndpoint, returnEmptyResult, { overwriteRoutes: true });
-    const { getByText, getByRole } = render(
-      <Wrap>
-        <SearchUI {...defaults} />
-      </Wrap>,
-    );
+    const { getByText, getByRole } = render(<SearchUI {...defaults} />);
     // Return an empty result set:
     // Before the results have even loaded, we see this message:
     expect(getByText('Start searching to find content')).toBeInTheDocument();
@@ -150,11 +121,7 @@ describe('<SearchUI />', () => {
   });
 
   it('defaults to searching "All Courses" if used outside of any particular course', async () => {
-    const { getByText, queryByText, getByRole } = render(
-      <Wrap>
-        <SearchUI {...defaults} courseId="" />
-      </Wrap>,
-    );
+    const { getByText, queryByText, getByRole } = render(<SearchUI {...defaults} courseId="" />);
     // We default to searching all courses:
     expect(getByText('All courses')).toBeInTheDocument();
     expect(queryByText('This course')).toBeNull();
@@ -178,11 +145,7 @@ describe('<SearchUI />', () => {
   });
 
   it('defaults to searching "This Course" if used in a course', async () => {
-    const { getByText, queryByText, getByRole } = render(
-      <Wrap>
-        <SearchUI {...defaults} />
-      </Wrap>,
-    );
+    const { getByText, queryByText, getByRole } = render(<SearchUI {...defaults} />);
     // We default to searching all courses:
     expect(getByText('This course')).toBeInTheDocument();
     expect(queryByText('All courses')).toBeNull();
@@ -218,11 +181,7 @@ describe('<SearchUI />', () => {
   describe('results', () => {
     let rendered: RenderResult;
     beforeEach(async () => {
-      rendered = render(
-        <Wrap>
-          <SearchUI {...defaults} />
-        </Wrap>,
-      );
+      rendered = render(<SearchUI {...defaults} />);
       const { getByRole } = rendered;
       fireEvent.change(getByRole('searchbox'), { target: { value: 'giraffe' } });
     });
@@ -370,6 +329,54 @@ describe('<SearchUI />', () => {
     });
   });
 
+  describe('results, with Authoring mounted at /authoring in a site under /site', () => {
+    let rendered: RenderResult;
+    beforeEach(async () => {
+      // Authoring's root route where `src/routes.tsx` puts it, rather than at the test site's root.
+      const siteConfig = getSiteConfig();
+      setSiteConfig({
+        ...siteConfig,
+        apps: (siteConfig.apps ?? []).map((app) => (
+          app.appId === appId ? { ...app, routes: [{ path: '/authoring', handle: { roles: [authoringRole] } }] } : app
+        )),
+      });
+      rendered = render(<SearchUI {...defaults} />, {
+        routerProps: { basename: '/site', initialEntries: ['/site/authoring/home'] },
+      });
+      fireEvent.change(rendered.getByRole('searchbox'), { target: { value: 'giraffe' } });
+    });
+
+    test('a course result navigates to its in-app path, and opens with the basename in a new window', async () => {
+      const [resultItem] = await rendered.findAllByRole('button', { name: /Unit 1.1.1/ });
+      const path = '/authoring/course/course-v1:SampleTaxonomyOrg1+STC1+2023_1/container/'
+        + 'block-v1:SampleTaxonomyOrg1+STC1+2023_1+type@vertical+block@aaf8b8eb86b54281aeeab12499d2cb0b';
+
+      const { open } = window;
+      window.open = jest.fn();
+      fireEvent.click(within(resultItem).getByRole('button', { name: 'Open in new window' }));
+      expect(window.open).toHaveBeenCalledWith(`/site${path}`, '_blank');
+      window.open = open;
+      // The new window does not follow the result in this one.
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      fireEvent.click(resultItem);
+      expect(mockNavigate).toHaveBeenCalledWith(path);
+    });
+
+    test('a library result navigates to its in-app path, and opens with the basename in a new window', async () => {
+      const resultItem = await rendered.findByRole('button', { name: /Library Content/ });
+
+      const { open } = window;
+      window.open = jest.fn();
+      fireEvent.click(within(resultItem).getByRole('button', { name: 'Open in new window' }));
+      expect(window.open).toHaveBeenCalledWith('/site/authoring/library/lib:org1:libafter1', '_blank');
+      window.open = open;
+
+      fireEvent.keyDown(resultItem, { key: 'Enter' });
+      expect(mockNavigate).toHaveBeenCalledWith('/authoring/library/lib:org1:libafter1');
+    });
+  });
+
   describe('filters', () => {
     let rendered: RenderResult;
     beforeEach(async () => {
@@ -387,11 +394,7 @@ describe('<SearchUI />', () => {
         }
       });
 
-      rendered = render(
-        <Wrap>
-          <SearchUI {...defaults} />
-        </Wrap>,
-      );
+      rendered = render(<SearchUI {...defaults} />);
       // Wait for the initial search request that loads all the filter options:
       await waitFor(() => {
         expect(fetchMock).toHaveFetchedTimes(1, searchEndpoint, 'post');
@@ -604,11 +607,7 @@ describe('<SearchUI />', () => {
   describe('searchKeywords', () => {
     let rendered: RenderResult;
     beforeEach(async () => {
-      rendered = render(
-        <Wrap>
-          <SearchUI {...defaults} />
-        </Wrap>,
-      );
+      rendered = render(<SearchUI {...defaults} />);
       // Wait for initial search request
       await waitFor(() => {
         expect(fetchMock).toHaveFetchedTimes(1, searchEndpoint, 'post');

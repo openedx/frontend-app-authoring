@@ -1,5 +1,5 @@
 import { isEmpty, isArray } from 'lodash';
-import messages from '../messages';
+import messages from '@src/files-and-videos/generic/messages';
 
 const getFilterDisplayName = (column, values) => {
   const displayNames = [];

@@ -1,16 +1,20 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { initializeMockApp } from '@edx/frontend-platform';
+import { initializeMockApp, IntlProvider, WidgetOperationTypes } from '@openedx/frontend-base';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { addSlotOperations, makeTestUser } from '@src/testUtils';
+import { xblockEditorSlotId } from '@src/slots/XBlockEditorSlot/slotId';
+import { textEditorWidgetId } from '@src/widgets/TextEditor';
 
 import { messageTypes } from '../../../constants';
 import { useMessageHandlers } from '..';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
 
 jest.useFakeTimers();
 
-jest.mock('@edx/frontend-platform/logging', () => ({
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   logError: jest.fn(),
 }));
 
@@ -52,15 +56,11 @@ describe('useMessageHandlers', () => {
     };
 
     initializeMockApp({
-      authenticatedUser: {
-        userId: 3,
-        username: 'abc123',
-        administrator: false,
-        roles: [],
-      },
+      authenticatedUser: makeTestUser(),
     });
 
     mockWaffleFlags();
+    addXBlockEditorApps();
 
     ({ result } = renderHook(() => useMessageHandlers(handlers), { wrapper }));
   });
@@ -115,6 +115,33 @@ describe('useMessageHandlers', () => {
       expect(handlers.handleEditXBlock).not.toHaveBeenCalled();
     });
 
+    it('opens the built-in editor Studio asks for by type', () => {
+      act(() => {
+        result.current[messageTypes.newXBlockEditor]({ blockType: 'html', usageId: usageId('html') });
+      });
+      expect(handlers.handleEditXBlock).toHaveBeenCalledWith('html', usageId('html'));
+      expect(handlers.handleShowLegacyEditXBlockModal).not.toHaveBeenCalled();
+    });
+
+    it('opens the legacy modal when Studio asks for this app\'s editor for a type it has none for', () => {
+      act(() => {
+        result.current[messageTypes.newXBlockEditor]({
+          blockType: 'drag-and-drop-v2',
+          usageId: usageId('drag-and-drop-v2'),
+        });
+      });
+      expect(handlers.handleShowLegacyEditXBlockModal).toHaveBeenCalledWith(usageId('drag-and-drop-v2'));
+      expect(handlers.handleEditXBlock).not.toHaveBeenCalled();
+    });
+
+    it('opens the built-in editor when Studio redirects to the edit page', () => {
+      act(() => {
+        result.current[messageTypes.handleRedirectToXBlockEditPage]({ type: 'html', locator: usageId('html') });
+      });
+      expect(handlers.handleEditXBlock).toHaveBeenCalledWith('html', usageId('html'));
+      expect(handlers.handleShowLegacyEditXBlockModal).not.toHaveBeenCalled();
+    });
+
     it('opens the legacy modal when the operator has opted out of a built-in editor', () => {
       mockWaffleFlags({ useNewPdfEditor: false });
       ({ result } = renderHook(() => useMessageHandlers(handlers), { wrapper }));
@@ -123,6 +150,26 @@ describe('useMessageHandlers', () => {
       });
       expect(handlers.handleShowLegacyEditXBlockModal).toHaveBeenCalledWith(usageId('pdf'));
       expect(handlers.handleEditXBlock).not.toHaveBeenCalled();
+    });
+
+    describe('on a site that removed the Text editor', () => {
+      beforeEach(() => {
+        addSlotOperations([
+          { slotId: xblockEditorSlotId, op: WidgetOperationTypes.REMOVE, relatedId: textEditorWidgetId },
+        ]);
+        ({ result } = renderHook(() => useMessageHandlers(handlers), { wrapper }));
+      });
+
+      it.each([
+        ['Edit', messageTypes.newXBlockEditor, { blockType: 'html', usageId: usageId('html') }],
+        ['a new block', messageTypes.handleRedirectToXBlockEditPage, { type: 'html', locator: usageId('html') }],
+      ])('opens the legacy modal when Studio asks for this app\'s editor (%s)', (_, messageType, payload) => {
+        act(() => {
+          result.current[messageType](payload);
+        });
+        expect(handlers.handleShowLegacyEditXBlockModal).toHaveBeenCalledWith(usageId('html'));
+        expect(handlers.handleEditXBlock).not.toHaveBeenCalled();
+      });
     });
   });
 });

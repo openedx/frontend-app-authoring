@@ -2,10 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import { Spinner } from '@openedx/paragon';
-import {
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 // SelectableBox in paragon has a bug where you can't change selection. So we override it
 import SelectableBox from '../SelectableBox';

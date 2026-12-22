@@ -5,6 +5,7 @@ import {
   useMutation,
   UseQueryResult,
 } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 import { UserTaskStatus } from '@src/data/constants';
 import type { UserTaskStatusWithUuid } from '@src/data/types';
 import {
@@ -16,7 +17,7 @@ import {
 } from './api';
 
 export const courseLibrariesQueryKeys = {
-  all: ['courseLibraries'],
+  all: authoringKey('courseLibraries'),
   courseLibraries: (courseId?: string) => [...courseLibrariesQueryKeys.all, courseId],
   courseReadyToSyncLibraries: ({
     contentType,

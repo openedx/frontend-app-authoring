@@ -5,7 +5,7 @@ import {
   Info as InfoIcon,
   Warning as WarningIcon,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import AlertMessage from '../../../generic/alert-message';
 import { ActionButton, AlertContent } from './components';

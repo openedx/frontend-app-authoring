@@ -1,12 +1,16 @@
-import { screen } from '@testing-library/react';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { CourseAuthoringProvider } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
+import { getCourseDetailsUrl } from '@src/data/api';
 import {
+  defaultUser,
   initializeMocks,
   render,
+  screen,
+  waitFor,
   within,
-} from '../testUtils';
+} from '@src/testUtils';
 import { getContentStoreApiUrl } from './data/api';
 import { groupConfigurationResponseMock } from './__mocks__';
 import messages from './messages';
@@ -57,10 +61,45 @@ describe('<GroupConfigurations />', () => {
     expect(screen.queryByText(messages.headingSubtitle.defaultMessage)).not.toBeInTheDocument();
   });
 
+  it('wraps the permission denied alert in the page\'s one main landmark', async () => {
+    mockPermissions({ canViewGroupConfigurations: false, canManageGroupConfigurations: false });
+    renderComponent();
+    const alert = await screen.findByTestId('permissionDeniedAlert');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(alert);
+  });
+
   it('sets the page title through Helmet', async () => {
     renderComponent();
     expect(await screen.findByText(messages.headingSubtitle.defaultMessage)).toBeInTheDocument();
     expect(Helmet.peek().title).toContain(`${messages.headingTitle.defaultMessage} | `);
+  });
+
+  it('sets the page title and renders the whole page as its one main landmark', async () => {
+    axiosMock
+      .onGet(getCourseDetailsUrl(courseId, defaultUser.username))
+      .reply(200, { course_id: courseId, name: 'Demonstration Course' });
+    renderComponent();
+
+    const mainContent = await screen.findByTestId('group-configurations-main-content-wrapper');
+    await waitFor(() => {
+      expect(Helmet.peek().title)
+        .toEqual(`Group configurations | Demonstration Course | ${getSiteConfig().siteName}`);
+    });
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getAllByText(messages.headingTitle.defaultMessage)[0]);
+    expect(main).toContainElement(mainContent);
+    expect(main).toContainElement(document.querySelector<HTMLElement>('.help-sidebar'));
+  });
+
+  it('shows the loading spinner in the page\'s one main landmark', async () => {
+    // A request that never answers keeps the page loading.
+    axiosMock.onGet(getContentStoreApiUrl(courseId)).reply(() => new Promise(() => {}));
+    renderComponent();
+    const spinner = await screen.findByRole('status');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(spinner);
   });
 
   it('renders component correctly', async () => {
@@ -142,5 +181,7 @@ describe('<GroupConfigurations />', () => {
     renderComponent();
 
     expect(await screen.findByTestId('connectionErrorAlert')).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('connectionErrorAlert'));
   });
 });

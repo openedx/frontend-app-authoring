@@ -1,6 +1,6 @@
 import moment from 'moment';
 
-import { COMMA_SEPARATED_DATE_FORMAT } from '../../constants';
+import { COMMA_SEPARATED_DATE_FORMAT } from '@src/constants';
 
 /**
  * Check is valid date format in course update

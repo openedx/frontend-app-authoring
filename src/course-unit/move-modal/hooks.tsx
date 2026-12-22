@@ -7,9 +7,9 @@ import {
 import { useParams } from 'react-router-dom';
 import { useMediaQuery } from 'react-responsive';
 import { breakpoints } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import { useEventListener } from '../../generic/hooks';
+import { useCmsMessageListener } from '../../generic/hooks';
 import { useCourseOutlineInfo, useMoveUnitItem } from '../data/apiHooks';
 import type { CourseOutlineData } from '../data/types';
 import { useCourseUnitContext } from '../CourseUnitContext';
@@ -28,6 +28,9 @@ import {
   IUseMoveModalReturn,
   IXBlockInfo,
 } from './interfaces';
+
+/** The unit sidebar's Move action sends `showMoveXBlockModal` to the page itself (`dispatchShowMoveXBlockModal()`). */
+const selfMessageTypes = [messageTypes.showMoveXBlockModal];
 
 /** The outline before it's loaded. A constant, so that it doesn't change on every render. */
 const emptyOutline = {} as CourseOutlineData;
@@ -92,7 +95,7 @@ export const useMoveModal = ({
     }
   }, [openModal]);
 
-  useEventListener('message', receiveMessage);
+  useCmsMessageListener(receiveMessage, selfMessageTypes);
 
   const updateParentItemsData = useCallback((direction?: string, newParentIndex?: string) => {
     setState((prevState: IState) => {

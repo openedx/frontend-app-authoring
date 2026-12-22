@@ -3,10 +3,7 @@ import PropTypes from 'prop-types';
 
 import { Button, Stack } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
-import {
-  FormattedMessage,
-  useIntl,
-} from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
 import BaseModal from '../BaseModal';
 import SearchSort from './SearchSort';
@@ -35,6 +32,7 @@ const SelectionModal = ({
   isFetchError,
   isUploadError,
   isLibrary,
+  canUpload,
 }) => {
   const intl = useIntl();
   const {
@@ -70,19 +68,21 @@ const SelectionModal = ({
       isOpen={isOpen}
       size={size}
       isFullscreenScroll={isFullscreenScroll}
-      footerAction={
-        <Button
-          className="text-primary-500"
-          iconBefore={Add}
-          onClick={fileInput.click}
-          variant="link"
-          style={{
-            textDecoration: 'none',
-          }}
-        >
-          <FormattedMessage {...uploadButtonMsg} />
-        </Button>
-      }
+      footerAction={canUpload ?
+        (
+          <Button
+            className="text-primary-500"
+            iconBefore={Add}
+            onClick={fileInput.click}
+            variant="link"
+            style={{
+              textDecoration: 'none',
+            }}
+          >
+            <FormattedMessage {...uploadButtonMsg} />
+          </Button>
+        ) :
+        null}
       title={intl.formatMessage(titleMsg)}
       bodyStyle={{ background }}
       headerComponent={!isLibrary && (
@@ -128,6 +128,7 @@ const SelectionModal = ({
 SelectionModal.defaultProps = {
   size: 'lg',
   isFullscreenScroll: true,
+  canUpload: true,
 };
 
 SelectionModal.propTypes = {
@@ -165,6 +166,8 @@ SelectionModal.propTypes = {
   isFetchError: PropTypes.bool.isRequired,
   isUploadError: PropTypes.bool.isRequired,
   isLibrary: PropTypes.bool,
+  /** Whether to show the upload button. */
+  canUpload: PropTypes.bool,
 };
 
 export default SelectionModal;

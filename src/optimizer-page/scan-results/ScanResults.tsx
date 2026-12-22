@@ -20,7 +20,7 @@ import {
   CloseSmall,
   SpinnerSimple,
 } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import AlertMessage from '@src/generic/alert-message';
 import messages from './messages';
 import SectionCollapsible from './SectionCollapsible';
@@ -43,7 +43,7 @@ import {
   useUpdateAllPreviousRunLinks,
   useUpdateSinglePreviousRunLink,
 } from '../data/apiHooks';
-import { STATEFUL_BUTTON_STATES } from '../../constants';
+import { STATEFUL_BUTTON_STATES } from '@src/constants';
 import {
   RERUN_LINK_UPDATE_IN_PROGRESS_STATUSES,
   RERUN_LINK_UPDATE_STATUSES,

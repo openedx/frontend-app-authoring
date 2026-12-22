@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   Button,
   IconButton,
@@ -240,6 +240,7 @@ const CourseSearchBrowse = ({ activeCompetency }: CourseSearchBrowseProps) => {
               className="datepicker-custom-control"
               autoComplete="off"
               showPopperArrow={false}
+              popperClassName="datepicker-custom-popper"
               popperPlacement="bottom-end"
               customInput={
                 <DateRangeTrigger

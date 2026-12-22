@@ -5,20 +5,18 @@ import {
   Button,
   useToggle,
 } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@openedx/frontend-base';
 import {
   AutoAwesome,
   KeyboardBackspace,
 } from '@openedx/paragon/icons';
 import { v4 as uuid4 } from 'uuid';
-
 import { ToastContext } from '@src/generic/toast-context';
+
 import { getItemIcon } from '@src/generic/block-type-utils';
 import { useClipboard } from '@src/generic/clipboard';
-import { blockTypes, editorsNeedingExistingBlock } from '@src/editors/data/constants/app';
+import { useXBlockEditors } from '@src/slots/XBlockEditorSlot/useXBlockEditors';
 import { ContainerType } from '@src/generic/key-utils';
-
 import {
   useCreateLibraryBlock,
   useLibraryPasteClipboard,
@@ -26,12 +24,14 @@ import {
   useAddItemsToCollection,
   useAddItemsToContainer,
 } from '../data/apiHooks';
+
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { PickLibraryContentModal } from './PickLibraryContentModal';
-
 import { useLibraryRoutes } from '../routes';
+
 import genericMessages from '../generic/messages';
 import { messages, getContentMessages } from './messages';
+import { getAuthoringConfig } from '@src/config';
 import type { BlockTypeMetadata } from '../data/api';
 
 type ContentType = {
@@ -324,6 +324,7 @@ const AddContent = () => {
   const createBlockMutation = useCreateLibraryBlock();
   const pasteClipboardMutation = useLibraryPasteClipboard();
   const { showToast } = useContext(ToastContext);
+  const { hasBuiltInEditor, needsExistingBlock } = useXBlockEditors();
   const {
     showPasteUnit,
     showPasteSubsection,
@@ -344,7 +345,8 @@ const AddContent = () => {
       return acc;
     }, {}), [blockTypesDataList]);
 
-  const isBlockTypeEnabled = (blockType: string) => !getConfig().LIBRARY_UNSUPPORTED_BLOCKS.includes(blockType);
+  const isBlockTypeEnabled = (blockType: string) =>
+    !getAuthoringConfig().LIBRARY_UNSUPPORTED_BLOCKS.includes(blockType);
 
   const contentTypes = [
     {
@@ -459,8 +461,7 @@ const AddContent = () => {
   };
 
   const onCreateBlock = (blockType: string) => {
-    const suportedEditorTypes = Object.values(blockTypes);
-    const editorCreatesOnSave = suportedEditorTypes.includes(blockType) && !editorsNeedingExistingBlock.has(blockType);
+    const editorCreatesOnSave = hasBuiltInEditor(blockType) && !needsExistingBlock(blockType);
     if (editorCreatesOnSave) {
       // linkComponent on editor close.
       openComponentEditor?.('', (data) => data && linkComponent(data.id), blockType);
@@ -471,7 +472,7 @@ const AddContent = () => {
         definitionId: `${uuid4()}`,
       }).then((data) => {
         linkComponent(data.id);
-        if (editorsNeedingExistingBlock.has(blockType)) {
+        if (needsExistingBlock(blockType)) {
           // The block exists now, so its editor can open on it.
           openComponentEditor?.(data.id);
         } else {

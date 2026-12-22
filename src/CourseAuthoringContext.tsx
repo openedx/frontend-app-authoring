@@ -3,7 +3,7 @@ import {
   useContext,
   useMemo,
 } from 'react';
-import { getAuthenticatedUser } from '@edx/frontend-platform/auth';
+import { getAuthenticatedUser } from '@openedx/frontend-base';
 import { useNavigate } from 'react-router-dom';
 import { useToggleWithValue } from '@src/hooks';
 import { type UnitXBlock, type XBlock } from '@src/data/types';
@@ -12,6 +12,7 @@ import { useCourseDetails } from './data/apiHooks';
 import { RequestStatusType } from './data/constants';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getCourseOutlinePermissions } from '@src/authz/permissionHelpers';
+import { getAuthoringPath } from '@src/paths';
 
 export type ModalState = {
   value?: XBlock | UnitXBlock;
@@ -26,6 +27,7 @@ export type CourseAuthoringContextData = {
   courseDetailStatus: RequestStatusType;
   canChangeProviders: boolean;
   openUnitPage: (locator: string) => Promise<void>;
+  /** The router path of a unit's page, under Authoring's root path. */
   getUnitUrl: (locator: string) => string;
   isUnlinkModalOpen: boolean;
   currentUnlinkModalData?: ModalState;
@@ -69,7 +71,8 @@ export const CourseAuthoringProvider = ({
     isLoading: isLoadingUserPermissions,
   } = useCourseUserPermissions(courseId, getCourseOutlinePermissions(courseId));
 
-  const getUnitUrl = (locator: string) => `/course/${courseId}/container/${locator}`;
+  /** The router path of a unit's page. */
+  const getUnitUrl = (locator: string) => getAuthoringPath(`/course/${courseId}/container/${locator}`);
 
   /**
    * Open the unit page for a given locator.

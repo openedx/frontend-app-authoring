@@ -1,0 +1,18 @@
+// fixture: src/hooks.jsx
+import { useContext } from 'react';
+import { history, getPath, ensureConfig, injectIntl } from '@edx/frontend-platform';
+import { AppContext } from '@edx/frontend-platform/react';
+import { useIntl, intlShape } from '@edx/frontend-platform/i18n';
+
+export const useGoHome = () => {
+  const intl = useIntl();
+  const { config } = useContext(AppContext);
+  return () => {
+    history.push(`${getPath(config.PUBLIC_PATH)}home`);
+    return intl;
+  };
+};
+
+export const propTypes = { intl: intlShape };
+
+export default injectIntl(() => null);

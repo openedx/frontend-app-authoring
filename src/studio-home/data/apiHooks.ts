@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { authoringKey } from '@src/queryClient';
 import {
   getStudioHomeData,
   getStudioHomeLibraries,
@@ -24,7 +25,7 @@ export interface StudioHomeCoursesV2Params {
 }
 
 export const studioHomeQueryKeys = {
-  all: ['studioHome'],
+  all: authoringKey('studioHome'),
   /**
    * Key for the Studio Home data (permissions and site settings)
    */

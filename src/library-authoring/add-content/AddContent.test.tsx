@@ -1,6 +1,6 @@
 import MockAdapter from 'axios-mock-adapter/types';
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import { mockClipboardEmpty, mockClipboardHtml } from '@src/generic/data/api.mock';
 import {
@@ -10,7 +10,7 @@ import {
   waitFor,
   initializeMocks,
 } from '@src/testUtils';
-import * as textEditorHooks from '@src/editors/containers/TextEditor/hooks';
+import * as textEditorHooks from '@src/widgets/TextEditor/editor/hooks';
 import editorCmsApi from '@src/editors/data/services/cms/api';
 import { ToastActionData } from '@src/generic/toast-context';
 
@@ -32,6 +32,7 @@ import { LibraryProvider } from '../common/context/LibraryContext';
 import AddContent from './AddContent';
 import messages from './messages';
 import { ComponentEditorModal } from '../components/ComponentEditorModal';
+import { addXBlockEditorApps } from '@src/slots/XBlockEditorSlot/testUtils';
 
 // mockCreateLibraryBlock.applyMock();
 
@@ -75,6 +76,7 @@ let mockShowToast: (message: string, action?: ToastActionData) => void;
 describe('<AddContent />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
+    addXBlockEditorApps();
     axiosMock = mocks.axiosMock;
     mockShowToast = mocks.mockShowToast;
     axiosMock.onGet(getContentLibraryApiUrl(libraryId)).reply(200, {});
@@ -155,7 +157,7 @@ describe('<AddContent />', () => {
     const createUrl = getCreateLibraryBlockUrl(libraryId);
     const usageKey = 'lb:Axim:TEST:games:new-games-block';
     const settingsResolverUrl =
-      `${getConfig().STUDIO_BASE_URL}/api/xblock/v2/xblocks/${usageKey}/handler_url/get_settings/`;
+      `${getSiteConfig().cmsBaseUrl}/api/xblock/v2/xblocks/${usageKey}/handler_url/get_settings/`;
     axiosMock.onPost(createUrl).reply(200, { id: usageKey });
     axiosMock.onGet(settingsResolverUrl).reply(200, { handler_url: 'http://studio/handlers/get_settings' });
     axiosMock.onPost('http://studio/handlers/get_settings').reply(200, {});

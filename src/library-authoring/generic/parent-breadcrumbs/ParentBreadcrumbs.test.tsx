@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { BrowserRouter } from 'react-router-dom';
 
 import { ContainerType } from '@src/generic/key-utils';

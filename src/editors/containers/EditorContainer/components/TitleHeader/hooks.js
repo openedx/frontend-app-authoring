@@ -1,10 +1,8 @@
 import React from 'react';
 
 import { useEditorContext } from '@src/editors/EditorContext';
-import * as textEditorHooks from '../../hooks';
 import { useDisplayTitle } from './displayTitle';
 
-export const { navigateCallback } = textEditorHooks;
 export { useDisplayTitle };
 
 export const hooks = {

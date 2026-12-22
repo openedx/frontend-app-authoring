@@ -1,23 +1,20 @@
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
+
 import {
   initializeMocks,
   fireEvent,
   render,
+  renderRoutes,
   screen,
   waitFor,
 } from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import { getCourseRerunUrl, getOrganizationsUrl } from '@src/generic/data/api';
 import createOrRerunMessages from '@src/generic/create-or-rerun-course/messages';
-import { getStudioHomeApiUrl } from '../studio-home/data/api';
+import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
 import messages from './messages';
 import CourseRerun from '.';
-
-const mockNavigate = jest.fn();
-
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'), // use actual for all non-hook parts
-  useNavigate: () => mockNavigate,
-}));
 
 const courseId = 'course-v1:edX+DemoX+Demo_Course';
 const courseRerunData = {
@@ -33,9 +30,16 @@ let axiosMock;
 
 const renderComponent = () =>
   render(<CourseRerun />, {
-    path: '/course/:courseId/course_rerun',
+    path: '/course_rerun/:courseId',
     params: { courseId },
   });
+
+/** The rerun page and the home page it goes back to, as routes, so leaving it goes through the router. */
+const renderWithHome = () =>
+  renderRoutes([
+    { path: '/course_rerun/:courseId', element: <CourseRerun /> },
+    { path: '/home', element: <div>Studio home</div> },
+  ], `/course_rerun/${courseId}`);
 
 describe('<CourseRerun />', () => {
   beforeEach(() => {
@@ -60,14 +64,25 @@ describe('<CourseRerun />', () => {
       .toHaveValue('');
   });
 
-  it('should navigate to /home on cancel button click', async () => {
+  it('is one main landmark, titled with the course name', async () => {
     renderComponent();
-    const cancelButton = (await screen.findAllByRole('button', { name: messages.cancelButton.defaultMessage }))[0];
+    await screen.findByText(`${messages.rerunTitle.defaultMessage} Demonstration Course`);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    await waitFor(() =>
+      expect(Helmet.peek().title).toEqual(`Create a re-run | Demonstration Course | ${getSiteConfig().siteName}`)
+    );
+  });
+
+  it.each([
+    ['header', 0],
+    ['form', 1],
+  ])('goes back to Studio home through the router on the %s cancel button', async (_where, index) => {
+    const { router } = renderWithHome();
+    const cancelButton = (await screen.findAllByRole('button', { name: messages.cancelButton.defaultMessage }))[index];
 
     fireEvent.click(cancelButton);
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/home');
-    });
+    expect(await screen.findByText('Studio home')).toBeInTheDocument();
+    expect(router.state.location.pathname).toEqual('/home');
   });
 
   it('shows the spinner before the organizations are loaded', async () => {
@@ -76,12 +91,6 @@ describe('<CourseRerun />', () => {
     renderComponent();
     const spinner = await screen.findByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
-  });
-
-  it('should show footer', async () => {
-    renderComponent();
-    await screen.findByText('Looking for help with Studio?');
-    const lmsElement = await screen.findByText('LMS');
-    expect(lmsElement).toHaveAttribute('href', process.env.LMS_BASE_URL);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 });

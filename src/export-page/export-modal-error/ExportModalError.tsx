@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
+import { useIntl } from '@openedx/frontend-base';
 import { Error as ErrorIcon } from '@openedx/paragon/icons';
+import { useNavigate } from 'react-router-dom';
 
 import ModalNotification from '@src/generic/modal-notification';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
+import { getAuthoringPath, getUnitPagePath } from '@src/paths';
+import { getCmsUrl } from '@src/urls';
 import messages from './messages';
 import { useCourseExportContext } from '../CourseExportContext';
 
 const ExportModalError = () => {
   const intl = useIntl();
+  const navigate = useNavigate();
   const { courseId } = useCourseAuthoringContext();
   const {
     fetchExportErrorMessage,
@@ -25,10 +28,16 @@ const ExportModalError = () => {
   }, [fetchExportErrorMessage]);
 
   const handleUnitRedirect = () => {
-    window.location.assign(errorUnitUrl ?? '');
+    // The backend gives the unit as a legacy Studio path, which legacy Studio redirects to this app's unit page.
+    const unitPagePath = getUnitPagePath(courseId, errorUnitUrl ?? '');
+    if (unitPagePath) {
+      navigate(unitPagePath);
+    } else {
+      window.location.assign(getCmsUrl(errorUnitUrl ?? ''));
+    }
   };
   const handleRedirectCourseHome = () => {
-    window.location.assign(`${getConfig().STUDIO_BASE_URL}/course/${courseId}`);
+    navigate(getAuthoringPath(`/course/${courseId}`));
   };
   return (
     <ModalNotification

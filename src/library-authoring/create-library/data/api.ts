@@ -1,11 +1,11 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
 import { getLibraryRestoreApiUrl, getLibraryRestoreStatusApiUrl } from '@src/library-authoring/data/api';
 import type { ContentLibrary } from '@src/library-authoring/data/api';
+import { getCmsBaseUrl } from '@src/urls';
 import { CreateLibraryRestoreResponse, GetLibraryRestoreStatusResponse } from './restoreConstants';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+const getApiBaseUrl = getCmsBaseUrl;
 
 /**
  * Get the URL for creating a new library.

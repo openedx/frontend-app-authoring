@@ -1,6 +1,11 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  pageTitle: {
+    id: 'course-authoring.files-and-uploads.page.title',
+    defaultMessage: '{headingTitle} | {courseName} | {siteName}',
+    description: 'Document title of the files page: the page name, the course name and the site name.',
+  },
   heading: {
     id: 'course-authoring.files-and-uploads.heading',
     defaultMessage: 'Files',

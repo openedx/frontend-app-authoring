@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Container,
   Row,
@@ -11,8 +11,8 @@ import {
 import { Helmet } from 'react-helmet';
 import { CheckCircle as CheckCircleIcon, CloseFullscreen, OpenInFull } from '@openedx/paragon/icons';
 
-import { useLocation } from 'react-router-dom';
-import { CourseAuthoringOutlineSidebarSlot } from '@src/plugin-slots/CourseAuthoringOutlineSidebarSlot';
+import { useLocation, useNavigate } from 'react-router-dom';
+import OutlineSidebarSlot from '@src/slots/OutlineSidebarSlot';
 
 import { LoadingSpinner } from '@src/generic/Loading';
 import { RequestStatus } from '@src/data/constants';
@@ -20,8 +20,7 @@ import SubHeader from '@src/generic/sub-header/SubHeader';
 import InternetConnectionAlert from '@src/generic/internet-connection-alert';
 
 import AlertMessage from '@src/generic/alert-message';
-import getPageHeadTitle from '@src/generic/utils';
-import CourseOutlineHeaderActionsSlot from '@src/plugin-slots/CourseOutlineHeaderActionsSlot';
+import OutlineHeaderActionsSlot from '@src/slots/OutlineHeaderActionsSlot';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import LegacyLibContentBlockAlert from '@src/course-libraries/LegacyLibContentBlockAlert';
 import { ContainerType } from '@src/generic/key-utils';
@@ -49,6 +48,7 @@ import { StatusBar } from './status-bar/StatusBar';
 const CourseOutline = () => {
   const intl = useIntl();
   const location = useLocation();
+  const navigate = useNavigate();
   const {
     courseId,
     canEditCourseContent,
@@ -87,7 +87,6 @@ const CourseOutline = () => {
   const deprecatedBlocksInfo = outlineIndexData?.deprecatedBlocksInfo;
   const proctoringErrors = outlineIndexData?.proctoringErrors;
   const mfeProctoredExamSettingsUrl = outlineIndexData?.mfeProctoredExamSettingsUrl;
-  const advanceSettingsUrl = outlineIndexData?.advanceSettingsUrl;
 
   const { reIndexLoadingStatus } = loadingStatus || {};
 
@@ -174,47 +173,29 @@ const CourseOutline = () => {
         setToastMessage(intl.formatMessage(messages.exportTagsErrorToastMessage));
       });
 
-      window.location.href = '#';
+      // Drop the hash, so that going back to this entry does not export again. In place, through the router: a hash
+      // set on `window.location` behind its back would add a history entry the router does not know about.
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, preventScrollReset: true },
+      );
     }
   }, [location, courseId, courseName]);
 
   if (isLoading || isLoadingPermissions) {
-    // eslint-disable-next-line react/jsx-no-useless-fragment
     return (
-      <Row className="m-0 mt-4 justify-content-center">
-        <LoadingSpinner />
-      </Row>
+      <main>
+        <Row className="m-0 mt-4 justify-content-center">
+          <LoadingSpinner />
+        </Row>
+      </main>
     );
   }
 
   if (isLoadingDenied) {
     return (
       <Container fluid className="px-3 mt-4">
-        <PageAlerts
-          courseId={courseId}
-          notificationDismissUrl={notificationDismissUrl}
-          handleDismissNotification={handleDismissNotification}
-          discussionsSettings={discussionsSettings}
-          discussionsIncontextLearnmoreUrl={discussionsIncontextLearnmoreUrl}
-          deprecatedBlocksInfo={deprecatedBlocksInfo}
-          proctoringErrors={proctoringErrors}
-          mfeProctoredExamSettingsUrl={mfeProctoredExamSettingsUrl}
-          advanceSettingsUrl={advanceSettingsUrl}
-          savingStatus={savingStatus}
-          errors={errors}
-          dismissError={dismissError}
-        />
-      </Container>
-    );
-  }
-
-  return (
-    <>
-      <Helmet>
-        <title>{getPageHeadTitle(courseName ?? '', intl.formatMessage(messages.headingTitle))}</title>
-      </Helmet>
-      <Container fluid className="px-3">
-        <section className="course-outline-container mb-4 mt-5">
+        <main>
           <PageAlerts
             courseId={courseId}
             notificationDismissUrl={notificationDismissUrl}
@@ -224,7 +205,37 @@ const CourseOutline = () => {
             deprecatedBlocksInfo={deprecatedBlocksInfo}
             proctoringErrors={proctoringErrors}
             mfeProctoredExamSettingsUrl={mfeProctoredExamSettingsUrl}
-            advanceSettingsUrl={advanceSettingsUrl}
+            savingStatus={savingStatus}
+            errors={errors}
+            dismissError={dismissError}
+          />
+        </main>
+      </Container>
+    );
+  }
+
+  return (
+    <>
+      <Helmet>
+        <title>
+          {intl.formatMessage(messages.pageTitle, {
+            headingTitle: intl.formatMessage(messages.headingTitle),
+            courseName: courseName ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
+      </Helmet>
+      <Container fluid className="px-3">
+        <main className="course-outline-container mb-4 mt-5">
+          <PageAlerts
+            courseId={courseId}
+            notificationDismissUrl={notificationDismissUrl}
+            handleDismissNotification={handleDismissNotification}
+            discussionsSettings={discussionsSettings}
+            discussionsIncontextLearnmoreUrl={discussionsIncontextLearnmoreUrl}
+            deprecatedBlocksInfo={deprecatedBlocksInfo}
+            proctoringErrors={proctoringErrors}
+            mfeProctoredExamSettingsUrl={mfeProctoredExamSettingsUrl}
             savingStatus={savingStatus}
             errors={errors}
             dismissError={dismissError}
@@ -252,7 +263,8 @@ const CourseOutline = () => {
             subtitle={intl.formatMessage(messages.headingSubtitle)}
             hideBorder
             headerActions={
-              <CourseOutlineHeaderActionsSlot
+              <OutlineHeaderActionsSlot
+                courseId={courseId}
                 isReIndexShow={isReIndexShow}
                 isSectionsExpanded={isSectionsExpanded}
                 headerNavigationsActions={headerNavigationsActions}
@@ -313,13 +325,13 @@ const CourseOutline = () => {
                 </div>
               </article>
             </div>
-            <CourseAuthoringOutlineSidebarSlot
+            <OutlineSidebarSlot
               courseId={courseId}
               courseName={courseName ?? ''}
               sections={sections}
             />
           </div>
-        </section>
+        </main>
         <OutlineModals
           highlights={highlightsModal}
           configure={configureDialog}

@@ -1,6 +1,6 @@
 /* Shared react-query hooks for editors. */
 import { useEditorContext } from '@src/editors/EditorContext';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { useMutation } from '@tanstack/react-query';
 import * as urls from '@src/editors/data/services/cms/urls';
 

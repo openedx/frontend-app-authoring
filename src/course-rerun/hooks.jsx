@@ -1,10 +1,10 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import {
   useCourseRerunData,
   useCreateOrRerunCourseStatus,
   useOrganizationListData,
-} from '../generic/data/apiHooks';
+} from '@src/generic/data/apiHooks';
 
 const useCourseRerun = (courseId) => {
   const intl = useIntl();

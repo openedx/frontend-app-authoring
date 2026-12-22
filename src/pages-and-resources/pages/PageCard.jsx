@@ -1,10 +1,10 @@
 import classNames from 'classnames';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Badge, Card } from '@openedx/paragon';
 import PropTypes from 'prop-types';
 import React from 'react';
-import messages from '../messages';
-import { useIsDesktop } from '../../utils';
+import messages from '@src/pages-and-resources/messages';
+import { useIsDesktop } from '@src/utils';
 import PageSettingButton from './PageSettingButton';
 import './PageCard.scss';
 

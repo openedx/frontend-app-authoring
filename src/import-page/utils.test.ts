@@ -4,19 +4,12 @@ import moment from 'moment';
 import { LAST_IMPORT_COOKIE_NAME } from './data/constants';
 import { setImportCookie } from './utils';
 
-global.window = Object.create(window);
-Object.defineProperty(window, 'location', {
-  value: {
-    pathname: '/some-path',
-  },
-});
-
 describe('setImportCookie', () => {
-  it('should set the import cookie with the provided data', () => {
+  it('should set the import cookie with the provided data, on the given path', () => {
     const cookiesSetMock = jest.spyOn(Cookies.prototype, 'set');
     const date = moment('2023-07-24').valueOf();
     const fileName = 'testFileName.test';
-    setImportCookie(date, fileName);
+    setImportCookie(date, fileName, '/some-path');
 
     expect(cookiesSetMock).toHaveBeenCalledWith(
       LAST_IMPORT_COOKIE_NAME,

@@ -5,7 +5,7 @@ import {
   Button,
 } from '@openedx/paragon';
 
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import messages from './messages';
 import './index.scss';
 
@@ -44,7 +44,7 @@ const CodeEditor = ({
 
   return (
     <div>
-      <div id="CodeMirror" ref={DOMref} />
+      <div id="CodeMirror" className="code-editor-codemirror" ref={DOMref} />
       {showBtnEscapeHTML && lang !== 'markdown' && (
         <Button
           variant="tertiary"

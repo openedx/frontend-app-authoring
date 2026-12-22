@@ -2,7 +2,7 @@ import React from 'react';
 
 import { Icon, IconButton, Truncate } from '@openedx/paragon';
 import { EditOutline } from '@openedx/paragon/icons';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 
 import { localTitleHooks, useDisplayTitle } from './hooks';
 import messages from './messages';

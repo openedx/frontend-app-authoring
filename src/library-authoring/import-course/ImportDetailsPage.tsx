@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   Stack,
   Container,
@@ -11,7 +11,6 @@ import {
   DataTable,
 } from '@openedx/paragon';
 
-import Header from '@src/header';
 import { useCourseDetails } from '@src/course-outline/data/apiHooks';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import {
@@ -26,6 +25,7 @@ import { Paragraph } from '@src/utils';
 import { useBulkModulestoreMigrate, useModulestoreMigrationStatus } from '@src/data/apiHooks';
 import { useGetContentHits } from '@src/search-manager';
 import { ContainerType, getBlockType } from '@src/generic/key-utils';
+import { getAuthoringPath } from '@src/paths';
 
 import messages from './messages';
 import { SummaryCard } from './stepper/SummaryCard';
@@ -33,11 +33,28 @@ import { HelpSidebar } from './HelpSidebar';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useMigrationBlocksInfo } from '../data/apiHooks';
 
+/** The document title of a finished import: the page's own, with how the import ended. */
+const ImportStatusTitle = ({ importStatus }: { importStatus: string; }) => {
+  const intl = useIntl();
+  const { libraryData } = useLibraryContext();
+  return (
+    <Helmet>
+      <title>
+        {intl.formatMessage(messages.importStatusDocumentTitle, {
+          libraryTitle: libraryData?.title || '',
+          importStatus,
+          siteName: getSiteConfig().siteName,
+        })}
+      </title>
+    </Helmet>
+  );
+};
+
 const ImportDetailsContent = () => {
   const intl = useIntl();
   const navigate = useNavigate();
   const [enableRefeshState, setEnableRefreshState] = useState(true);
-  const { libraryId, libraryData } = useLibraryContext();
+  const { libraryId } = useLibraryContext();
   const { courseId, migrationTaskId } = useParams();
   const { showToast } = useContext(ToastContext);
   const [disableReimport, setDisableReimport] = useState(false);
@@ -196,7 +213,7 @@ const ImportDetailsContent = () => {
     if (courseImportDetails?.targetCollection?.key) {
       libUrl += `/collection/${courseImportDetails.targetCollection.key}`;
     }
-    return libUrl;
+    return getAuthoringPath(libUrl);
   };
 
   const handleImportCourse = async () => {
@@ -231,12 +248,7 @@ const ImportDetailsContent = () => {
   if (migrationStatus === 'Succeeded') {
     return (
       <Stack gap={3}>
-        <Helmet>
-          <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importSuccessfulAlertTitle)} |{' '}
-            {process.env.SITE_NAME}
-          </title>
-        </Helmet>
+        <ImportStatusTitle importStatus={intl.formatMessage(messages.importSuccessfulAlertTitle)} />
         <Alert
           variant="success"
           icon={CheckCircle}
@@ -291,11 +303,7 @@ const ImportDetailsContent = () => {
   if (migrationStatus === 'Failed') {
     return (
       <Stack gap={3}>
-        <Helmet>
-          <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importFailedAlertTitle)} | {process.env.SITE_NAME}
-          </title>
-        </Helmet>
+        <ImportStatusTitle importStatus={intl.formatMessage(messages.importFailedAlertTitle)} />
         <Alert
           variant="danger"
           icon={Info}
@@ -336,12 +344,7 @@ const ImportDetailsContent = () => {
   if (migrationStatus === 'Partial Succeeded') {
     return (
       <Stack gap={3}>
-        <Helmet>
-          <title>
-            {libraryData?.title || ''} | {intl.formatMessage(messages.importPartialAlertTitle)} |{' '}
-            {process.env.SITE_NAME}
-          </title>
-        </Helmet>
+        <ImportStatusTitle importStatus={intl.formatMessage(messages.importPartialAlertTitle)} />
         <Alert
           variant="warning"
           icon={WarningFilled}
@@ -467,25 +470,19 @@ export interface MigrationSummary {
 
 export const ImportDetailsPage = () => {
   const intl = useIntl();
-  const { libraryId, libraryData, readOnly } = useLibraryContext();
+  const { libraryData } = useLibraryContext();
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <Helmet>
-        <title>{libraryData?.title || ''} | {process.env.SITE_NAME}</title>
+        <title>
+          {intl.formatMessage(messages.documentTitle, {
+            libraryTitle: libraryData?.title || '',
+            siteName: getSiteConfig().siteName,
+          })}
+        </title>
       </Helmet>
       <div className="flex-grow-1">
-        <Header
-          number={libraryData?.slug}
-          title={libraryData?.title}
-          org={libraryData?.org}
-          contextId={libraryId}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="mt-4 mb-5">
           <div className="px-4 bg-light-200 border-bottom">
             <SubHeader
@@ -505,6 +502,6 @@ export const ImportDetailsPage = () => {
           </Layout>
         </Container>
       </div>
-    </div>
+    </main>
   );
 };

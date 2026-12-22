@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon, Popover, Stack } from '@openedx/paragon';
 import { OpenInNew as OpenInNewIcon } from '@openedx/paragon/icons';
 
-import type { ClipboardStatus } from '../../../data/api';
-import messages from '../messages';
+import type { ClipboardStatus } from '@src/generic/data/api';
+import messages from '@src/generic/clipboard/paste-component/messages';
 
 interface PopoverContentProps {
   clipboardData: ClipboardStatus;

@@ -1,11 +1,11 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useParams } from 'react-router-dom';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useHref, useParams } from 'react-router-dom';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Form, Card, Hyperlink } from '@openedx/paragon';
 
-import { getPagePath } from '../../../utils';
-import GradeRequirements from '../grade-requirements';
+import { getAuthoringPath } from '@src/paths';
+import GradeRequirements from '@src/schedule-and-details/requirements-section/grade-requirements';
 import messages from './messages';
 
 const EntranceExam = ({
@@ -18,11 +18,8 @@ const EntranceExam = ({
   const { courseId } = useParams();
   const showEntranceExam = isCheckedString === 'true';
   const toggleEntranceExam = () => onChange((!showEntranceExam).toString(), 'entranceExamEnabled');
-  const courseOutlineDestination = getPagePath(
-    courseId,
-    'false',
-    'course',
-  );
+  // The course outline, in a new tab: a plain anchor, so it needs the router's basename.
+  const courseOutlineDestination = useHref(getAuthoringPath(`/course/${courseId}`));
 
   return (
     <Form.Group className="form-group-custom">

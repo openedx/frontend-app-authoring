@@ -1,5 +1,7 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Link } from 'react-router-dom';
 
+import { getAuthoringPath, getUnitPagePath } from '@src/paths';
 import messages from './messages';
 
 /**
@@ -7,7 +9,30 @@ import messages from './messages';
  * @param {string} url - The original part of URL.
  * @returns {string} - The formatted unit page URL.
  */
-const formatUrlToUnitPage = (url) => new URL(url, getConfig().STUDIO_BASE_URL).href;
+const formatUrlToUnitPage = (url) => new URL(url, getSiteConfig().cmsBaseUrl).href;
+
+/**
+ * Props for a `Hyperlink` to the course outline, a page of this app: a router link.
+ * @param {string} courseId - The course the page is about.
+ * @returns {object} - Props for a `Hyperlink`.
+ */
+const getOutlineLinkProps = (courseId) => ({ as: Link, to: getAuthoringPath(`/course/${courseId}`) });
+
+/**
+ * Props for a `Hyperlink` to where a group is used. The backend gives that place as a legacy Studio path,
+ * `/container/<usage key>`, which legacy Studio just redirects to this app's unit page, so it is a router link to that
+ * page. Anything else is linked as given, against the CMS.
+ * @param {string} courseId - The course the page is about.
+ * @param {string} url - The usage's URL, as the backend gives it.
+ * @returns {object} - Props for a `Hyperlink`.
+ */
+const getUsageLinkProps = (courseId, url) => {
+  const unitPagePath = getUnitPagePath(courseId, url);
+  if (unitPagePath) {
+    return { as: Link, to: unitPagePath };
+  }
+  return { destination: formatUrlToUnitPage(url) };
+};
 
 /**
  * Retrieves a list of group count based on the number of items.
@@ -50,4 +75,4 @@ const getCombinedBadgeList = (usage, group, isExperiment, formatMessage) => [
   ...getUsageCountMessage(usage, formatMessage),
 ];
 
-export { formatUrlToUnitPage, getCombinedBadgeList };
+export { formatUrlToUnitPage, getCombinedBadgeList, getOutlineLinkProps, getUsageLinkProps };

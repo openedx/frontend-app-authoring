@@ -1,6 +1,9 @@
 // @ts-check
-import { initializeMocks, render } from '../../testUtils';
+import { mergeAppConfig } from '@openedx/frontend-base';
+import { initializeMocks, render } from '@src/testUtils';
 import CourseTeamSidebar from './CourseTeamSidebar';
+import { getAuthoringConfig } from '@src/config';
+import { appId } from '@src/constants';
 import messages from './messages';
 
 const courseId = 'course-123';
@@ -23,7 +26,7 @@ describe('<CourseTeamSidebar />', () => {
 
   it('renders CourseTeamSidebar component based on support email variable', () => {
     const { getByText } = renderComponent();
-    const courseTeamSupportEmail = process.env.COURSE_TEAM_SUPPORT_EMAIL;
+    const courseTeamSupportEmail = getAuthoringConfig().COURSE_TEAM_SUPPORT_EMAIL;
 
     if (courseTeamSupportEmail) {
       expect(getByText(messages.helpInfoSidebarTitle.defaultMessage)).toBeInTheDocument();
@@ -33,6 +36,16 @@ describe('<CourseTeamSidebar />', () => {
       expect(getByText(messages.helpInfoSidebarTitle.defaultMessage)).not.toBeInTheDocument();
       expect(getByText(/to add, remove, or update user access in bulk\./i)).not.toBeInTheDocument();
     }
+  });
+
+  it('leaves out the help section when no support email is configured', () => {
+    mergeAppConfig(appId, { COURSE_TEAM_SUPPORT_EMAIL: null });
+
+    const { getByText, queryByText } = renderComponent();
+
+    expect(getByText(messages.sidebarTitle.defaultMessage)).toBeInTheDocument();
+    expect(queryByText(messages.helpInfoSidebarTitle.defaultMessage)).not.toBeInTheDocument();
+    expect(queryByText(/to add, remove, or update user access in bulk\./i)).not.toBeInTheDocument();
   });
 
   it('render CourseTeamSidebar when isOwnershipHint is true', () => {

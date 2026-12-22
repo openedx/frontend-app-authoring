@@ -1,5 +1,5 @@
 import { useCallback, useContext, useMemo } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { Error, Delete, School } from '@openedx/paragon/icons';
 

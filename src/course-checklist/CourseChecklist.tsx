@@ -1,24 +1,24 @@
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import { Container, Stack } from '@openedx/paragon';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { useCourseUserPermissions } from '@src/authz/hooks';
 import { getChecklistsPermissions } from '@src/authz/permissionHelpers';
+import SubHeader from '@src/generic/sub-header/SubHeader';
 
-import SubHeader from '../generic/sub-header/SubHeader';
 import messages from './messages';
 import AriaLiveRegion from './AriaLiveRegion';
 import ChecklistSection from './ChecklistSection';
-import ConnectionErrorAlert from '../generic/ConnectionErrorAlert';
+import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 import Loading from '@src/generic/Loading';
 import PermissionDeniedAlert from '@src/generic/PermissionDeniedAlert';
+import { getAuthoringConfig } from '@src/config';
 import { useCourseBestPractices, useCourseLaunch } from './data/apiHooks';
 
 const CourseChecklist = () => {
   const intl = useIntl();
   const { courseId, courseDetails } = useCourseAuthoringContext();
-  const enableQuality = getConfig().ENABLE_CHECKLIST_QUALITY === 'true';
+  const enableQuality = getAuthoringConfig().ENABLE_CHECKLIST_QUALITY;
 
   const {
     data: bestPracticeData,
@@ -38,17 +38,26 @@ const CourseChecklist = () => {
     canViewChecklists,
   } = useCourseUserPermissions(courseId, getChecklistsPermissions(courseId));
 
+  // The page has one `<main>` in every state.
   if (isLoadingUserPermissions) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!canViewChecklists) {
-    return <PermissionDeniedAlert />;
+    return (
+      <main>
+        <PermissionDeniedAlert />
+      </main>
+    );
   }
 
   if (isLoadingDenied) {
     return (
-      <Container size="xl" className="course-unit px-4 mt-4">
+      <Container as="main" size="xl" className="course-unit px-4 mt-4">
         <ConnectionErrorAlert />
       </Container>
     );
@@ -60,12 +69,12 @@ const CourseChecklist = () => {
         <title>
           {intl.formatMessage(messages.pageTitle, {
             headingTitle: intl.formatMessage(messages.headingTitle),
-            courseName: courseDetails?.name,
-            siteName: process.env.SITE_NAME,
+            courseName: courseDetails?.name ?? '',
+            siteName: getSiteConfig().siteName,
           })}
         </title>
       </Helmet>
-      <Container size="xl" className="p-4 pt-4.5">
+      <Container as="main" size="xl" className="p-4 pt-4.5">
         <SubHeader
           title={intl.formatMessage(messages.headingTitle)}
           subtitle={intl.formatMessage(messages.headingSubtitle)}

@@ -1,10 +1,15 @@
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import {
+  getAuthenticatedHttpClient,
+  getSiteConfig,
+  initializeMockApp,
+  mergeSiteConfig,
+} from '@openedx/frontend-base';
 import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import MockAdapter from 'axios-mock-adapter';
 
+import { authoringKey } from '@src/queryClient';
 import {
   getManageOrgsApiUrl,
   useManageOrgs,
@@ -43,6 +48,24 @@ describe('import taxonomy api calls', () => {
     jest.clearAllMocks();
   });
 
+  describe('URLs built on cmsBaseUrl', () => {
+    const { cmsBaseUrl: testCmsBaseUrl } = getSiteConfig();
+
+    afterEach(() => {
+      mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl });
+    });
+
+    it.each([
+      ['https://example.com', 'https://example.com'],
+      ['https://example.com/', 'https://example.com'],
+      ['https://example.com/studio', 'https://example.com/studio'],
+      ['https://example.com/studio/', 'https://example.com/studio'],
+    ])('keep a path and drop a trailing slash in a cmsBaseUrl of %s', (cmsBaseUrl, expected) => {
+      mergeSiteConfig({ cmsBaseUrl });
+      expect(getManageOrgsApiUrl(1)).toBe(`${expected}/api/content_tagging/v1/taxonomies/1/orgs/`);
+    });
+  });
+
   it('should call update taxonomy orgs', async () => {
     axiosMock.onPut(getManageOrgsApiUrl(1)).reply(200);
     const mockInvalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
@@ -53,10 +76,10 @@ describe('import taxonomy api calls', () => {
     expect(axiosMock.history.put[0].url).toEqual(getManageOrgsApiUrl(1));
     expect(axiosMock.history.put[0].data).toEqual(JSON.stringify({ all_orgs: false, orgs: ['org1', 'org2'] }));
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['taxonomyList'],
+      queryKey: authoringKey('taxonomyList'),
     });
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['taxonomyDetail', 1],
+      queryKey: authoringKey('taxonomyDetail', 1),
     });
   });
 
@@ -71,10 +94,10 @@ describe('import taxonomy api calls', () => {
     // Should not send orgs when allOrgs is true
     expect(axiosMock.history.put[0].data).toEqual(JSON.stringify({ all_orgs: true }));
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['taxonomyList'],
+      queryKey: authoringKey('taxonomyList'),
     });
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['taxonomyDetail', 1],
+      queryKey: authoringKey('taxonomyDetail', 1),
     });
   });
 });

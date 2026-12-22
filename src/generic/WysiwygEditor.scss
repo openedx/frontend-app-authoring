@@ -1,4 +1,6 @@
-.tox-dialog-wrap__backdrop {
+// TinyMCE's dialogs render under `body`: on Authoring's pages only (see `authoring-page` in `src/style.scss`), not
+// on other apps' TinyMCE.
+:where(body.authoring-page) .tox-dialog-wrap__backdrop {
   background-color: var(--pgn-color-black) !important;
   opacity: .5;
   z-index: var(--pgn-elevation-modal-backdrop-zindex);

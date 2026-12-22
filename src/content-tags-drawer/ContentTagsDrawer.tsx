@@ -6,15 +6,17 @@ import {
   Button,
   Toast,
 } from '@openedx/paragon';
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import { useParams, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import messages from './messages';
 import ContentTagsCollapsible from './ContentTagsCollapsible';
-import Loading from '../generic/Loading';
+import Loading from '@src/generic/Loading';
+import { getCmsOrigin } from '@src/generic/hooks';
 import { useCreateContentTagsDrawerContext } from './ContentTagsDrawerHelper';
 import { ContentTagsDrawerContext, ContentTagsDrawerSheetContext } from './common/context';
-import { SidebarActions, useSidebarContext } from '../library-authoring/common/context/SidebarContext';
+import { getAuthoringPath } from '@src/paths';
+import { SidebarActions, useSidebarContext } from '@src/library-authoring/common/context/SidebarContext';
 
 interface TaxonomyListProps {
   contentId: string;
@@ -61,7 +63,7 @@ const TaxonomyList = ({ contentId }: TaxonomyListProps) => {
               size="inline"
               variant="link"
               className="text-info-500 p-0 enable-taxonomies-button"
-              onClick={() => navigate('/taxonomies')}
+              onClick={() => navigate(getAuthoringPath('/taxonomies'))}
             >
               {intl.formatMessage(messages.emptyDrawerContentLink)}
             </Button>
@@ -273,8 +275,8 @@ const ContentTagsDrawer = ({
   if (variant === 'drawer') {
     if (onClose === undefined) {
       onCloseDrawer = () => {
-        // "*" allows communication with any origin
-        window.parent.postMessage('closeManageTagsDrawer', '*');
+        // Framed by legacy Studio: ask it to close the drawer. See `README.md`.
+        window.parent.postMessage('closeManageTagsDrawer', getCmsOrigin());
       };
     } else {
       onCloseDrawer = onClose;

@@ -1,4 +1,4 @@
-import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
+import { useIntl, FormattedMessage } from '@openedx/frontend-base';
 import {
   Alert,
   Card,
@@ -9,8 +9,8 @@ import {
 } from '@openedx/paragon';
 import { useCallback, useState } from 'react';
 
-import Loading from '../../generic/Loading';
-import AlertError from '../../generic/alert-error';
+import Loading from '@src/generic/Loading';
+import AlertError from '@src/generic/alert-error';
 import { useContentLibraryV2List } from '../data/apiHooks';
 import messages from './messages';
 import { ContentType } from '../routes';

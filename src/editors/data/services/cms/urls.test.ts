@@ -1,4 +1,4 @@
-import { getConfig, mergeConfig } from '@edx/frontend-platform';
+import { mergeSiteConfig } from '@openedx/frontend-base';
 import {
   returnUrl,
   unit,
@@ -10,12 +10,10 @@ import {
   thumbnailUpload,
   downloadVideoTranscriptURL,
   videoTranscripts,
-  downloadVideoHandoutUrl,
   courseDetailsUrl,
   checkTranscriptsForImport,
   replaceTranscript,
   courseAdvanceSettings,
-  mediaTranscriptURL,
   videoFeatures,
   courseVideos,
   boundHandlerUrl,
@@ -27,12 +25,8 @@ describe('cms url methods', () => {
   // A Studio other than the test default, set after the module loaded: the URLs must follow the setting as it is
   // when they are built.
   const studio = 'http://urLgoeStOstudiO';
-  const configuredStudio = getConfig().STUDIO_BASE_URL;
-  beforeAll(() => {
-    mergeConfig({ STUDIO_BASE_URL: studio });
-  });
-  afterAll(() => {
-    mergeConfig({ STUDIO_BASE_URL: configuredStudio });
+  beforeEach(() => {
+    mergeSiteConfig({ cmsBaseUrl: studio });
   });
   const blockId = 'block-v1-blOckIDTeST123';
   const v2BlockId = 'lb:blOckIDTeST123';
@@ -42,7 +36,6 @@ describe('cms url methods', () => {
   const libraryV1Id = 'lib-block-v1:libaryId123';
   const libraryV2Id = 'lib:libaryId123';
   const language = 'la';
-  const handout = '/aSSet@hANdoUt';
   const videoId = '123-SOmeVidEOid-213';
   const parameters = 'SomEParAMEterS';
   const handlerName = 'transcript';
@@ -77,13 +70,13 @@ describe('cms url methods', () => {
         blockId: libraryV2Id,
       })).toEqual('');
     });
-    it('returnUrl function should return url with studio, unitUrl, and blockId', () => {
+    it('returns the unit page, a router path, with the block in the hash', () => {
       expect(returnUrl({
         unitUrl,
         learningContextId: courseId,
         blockId,
       }))
-        .toEqual(`${studio}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
+        .toEqual(`/course/${courseId}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
     });
     it('returns blank url for v2 block', () => {
       expect(returnUrl({
@@ -105,9 +98,9 @@ describe('cms url methods', () => {
       expect(libraryV1({ learningContextId: libraryV1Id }))
         .toEqual(`${studio}/library/${libraryV1Id}`);
     });
-    it('unit function should return url with studio, unitUrl, and blockId', () => {
-      expect(unit({ unitUrl, blockId }))
-        .toEqual(`${studio}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
+    it('unit function returns the unit page as a router path, with the block in the hash', () => {
+      expect(unit({ unitUrl, learningContextId: courseId, blockId }))
+        .toEqual(`/course/${courseId}/container/${unitUrl.data.ancestors[0].id}#${blockId}`);
     });
   });
   describe('block', () => {
@@ -167,12 +160,6 @@ describe('cms url methods', () => {
         .toEqual(`${videoTranscripts({ blockId })}?language_code=${language}`);
     });
   });
-  describe('downloadVideoHandoutUrl', () => {
-    it('returns url with studio and handout', () => {
-      expect(downloadVideoHandoutUrl({ handout }))
-        .toEqual(`${studio}${handout}`);
-    });
-  });
   describe('courseDetailsUrl', () => {
     it('returns url with studio and courseKey', () => {
       expect(courseDetailsUrl({ learningContextId }))
@@ -207,13 +194,6 @@ describe('cms url methods', () => {
     it('returns url with studio and learningContextId', () => {
       expect(courseVideos({ learningContextId }))
         .toEqual(`${studio}/videos/${learningContextId}`);
-    });
-  });
-  describe('mediaTranscriptURL', () => {
-    it('returns url with studio', () => {
-      const transcriptUrl = 'this-is-a-transcript';
-      expect(mediaTranscriptURL({ transcriptUrl }))
-        .toEqual(`${studio}${transcriptUrl}`);
     });
   });
   describe('handlerUrl', () => {

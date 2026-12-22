@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useNavigate } from 'react-router-dom';
 
-import { REGEX_RULES } from '../../constants';
-import { MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '../../data/constants';
-import { useStudioHomeData } from '../../studio-home/data/apiHooks';
-import { useCreateOrRerunCourse as useCreateOrRerunCourseMutation, useOrganizationListData } from '../data/apiHooks';
+import { REGEX_RULES } from '@src/constants';
+import { getAuthoringPath } from '@src/paths';
+import { MAX_TOTAL_LENGTH, TOTAL_LENGTH_KEY } from '@src/data/constants';
+import { useStudioHomeData } from '@src/studio-home/data/apiHooks';
+import {
+  useCreateOrRerunCourse as useCreateOrRerunCourseMutation,
+  useOrganizationListData,
+} from '@src/generic/data/apiHooks';
 import messages from './messages';
 
 const useCreateOrRerunCourse = (initialValues) => {
@@ -29,6 +33,7 @@ const useCreateOrRerunCourse = (initialValues) => {
   const organizations = (canCreateOrganizations ? allOrganizations : allowedOrganizations) ?? [];
 
   const { specialCharsRule, noSpaceRule } = REGEX_RULES;
+  const totalLengthError = intl.formatMessage(messages.totalLengthError, { maxLength: MAX_TOTAL_LENGTH });
   const validationSchema = Yup.object().shape({
     displayName: Yup.string().required(
       intl.formatMessage(messages.requiredFieldError),
@@ -54,10 +59,10 @@ const useCreateOrRerunCourse = (initialValues) => {
         intl.formatMessage(messages.disallowedCharsError),
       )
       .matches(noSpaceRule, intl.formatMessage(messages.noSpaceError)),
-  }).test(TOTAL_LENGTH_KEY, intl.formatMessage(messages.totalLengthError), function validateTotalLength() {
+  }).test(TOTAL_LENGTH_KEY, totalLengthError, function validateTotalLength() {
     const { org, number, run } = this?.options.originalValue || {};
     if ((org?.length || 0) + (number?.length || 0) + (run?.length || 0) > MAX_TOTAL_LENGTH) {
-      return this.createError({ path: TOTAL_LENGTH_KEY, message: intl.formatMessage(messages.totalLengthError) });
+      return this.createError({ path: TOTAL_LENGTH_KEY, message: totalLengthError });
     }
     return true;
   });
@@ -107,11 +112,12 @@ const useCreateOrRerunCourse = (initialValues) => {
         // New courses' url to the outline page is provided in the url. However, for course
         // re-runs the url is /course/. The actual destination for the rer-run's  outline
         // is in the destionationCourseKey attribute from the api.
+        // Either way, it is a path relative to Authoring's root.
         if (url) {
           if (destinationCourseKey) {
-            navigate(`${url}${destinationCourseKey}`);
+            navigate(getAuthoringPath(`${url}${destinationCourseKey}`));
           } else {
-            navigate(url);
+            navigate(getAuthoringPath(url));
           }
         }
       },

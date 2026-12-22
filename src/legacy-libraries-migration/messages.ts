@@ -1,6 +1,11 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
+  documentTitle: {
+    id: 'legacy-libraries-migration.page.title',
+    defaultMessage: '{headingTitle} | {siteName}',
+    description: 'Document title of the page to migrate legacy libraries: the page name and the site name.',
+  },
   siteTitle: {
     id: 'legacy-libraries-migration.site-title',
     defaultMessage: 'Migrate Legacy Libraries',

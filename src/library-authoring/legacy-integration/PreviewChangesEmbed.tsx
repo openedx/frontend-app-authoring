@@ -1,10 +1,11 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 
 import CompareChangesWidget from '../component-comparison/CompareChangesWidget';
 import { useLibraryBlockMetadata } from '../data/apiHooks';
-import messages from '../component-comparison/messages';
+import comparisonMessages from '../component-comparison/messages';
+import messages from './messages';
 
 /**
  * This view is only used to support the legacy UI.
@@ -12,7 +13,7 @@ import messages from '../component-comparison/messages';
  * AND an updated version of that block is available, this view is rendered in
  * an iframe in a modal, and allows the author to preview the changes before
  * accepting them (before syncing the course version with the latest library
- * version).
+ * version). See `README.md` for how legacy Studio loads it.
  *
  * The inner <CompareChangesWidget> will be used by this MFE as well, on the
  * new MFE unit page.
@@ -29,18 +30,18 @@ const PreviewChangesEmbed = () => {
   const { data: metadata } = useLibraryBlockMetadata(usageKey);
 
   return (
-    <>
-      {
-        /* It's not necessary since this will usually be in an <iframe>,
-          but it's good practice to set a title for any top level page */
-      }
+    <main>
       <Helmet>
         <title>
-          {intl.formatMessage(messages.iframeTitlePrefix)} | {metadata?.displayName ?? ''} | {process.env.SITE_NAME}
+          {intl.formatMessage(messages.previewChangesPageTitle, {
+            headingTitle: intl.formatMessage(comparisonMessages.iframeTitlePrefix),
+            blockName: metadata?.displayName ?? '',
+            siteName: getSiteConfig().siteName,
+          })}
         </title>
       </Helmet>
       <CompareChangesWidget usageKey={usageKey} oldVersion={oldVersion} newVersion="published" />
-    </>
+    </main>
   );
 };
 

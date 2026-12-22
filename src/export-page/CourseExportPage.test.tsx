@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 import { Helmet } from 'react-helmet';
 import Cookies from 'universal-cookie';
 
@@ -9,6 +9,7 @@ import { getCourseDetailsUrl } from '@src/data/api';
 import {
   initializeMocks,
   render,
+  renderRoutes,
   screen,
   waitFor,
 } from '@src/testUtils';
@@ -84,7 +85,7 @@ describe('<CourseExportPage />', () => {
     await waitFor(() => {
       const helmet = Helmet.peek();
       expect(helmet.title).toEqual(
-        `${messages.headingTitle.defaultMessage} | ${courseName} | ${process.env.SITE_NAME}`,
+        `${messages.headingTitle.defaultMessage} | ${courseName} | ${getSiteConfig().siteName}`,
       );
     });
   });
@@ -187,7 +188,7 @@ describe('<CourseExportPage />', () => {
     await user.click(startExportButton);
     const downloadButton = screen.getByText(stepperMessages.downloadCourseButtonTitle.defaultMessage);
     expect(downloadButton).toBeInTheDocument();
-    expect(downloadButton.getAttribute('href')).toEqual(`${getConfig().STUDIO_BASE_URL}/test-download-path.test`);
+    expect(downloadButton.getAttribute('href')).toEqual(`${getSiteConfig().cmsBaseUrl}/test-download-path.test`);
   });
 
   it('should show download path for absolute path', async () => {
@@ -239,5 +240,101 @@ describe('<CourseExportPage />', () => {
     expect(await screen.findByRole('status')).toBeInTheDocument();
     expect(screen.queryByTestId('permissionDeniedAlert')).not.toBeInTheDocument();
     expect(screen.queryByText(messages.headingSubtitle.defaultMessage)).not.toBeInTheDocument();
+  });
+
+  describe('has one main landmark', () => {
+    it('when loaded', async () => {
+      renderComponent();
+      const heading = await screen.findByText(messages.headingTitle.defaultMessage, { selector: 'h2' });
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(heading);
+    });
+
+    it('while permissions are loading', async () => {
+      mockPermissions({ isLoading: true, canExportCourse: false });
+      renderComponent();
+      const spinner = await screen.findByRole('status');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(spinner);
+    });
+
+    it('when the user may not export', async () => {
+      mockPermissions({ canExportCourse: false });
+      renderComponent();
+      const alert = await screen.findByTestId('permissionDeniedAlert');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
+
+    it('when the export status is denied', async () => {
+      axiosMock
+        .onGet(getExportStatusApiUrl(courseId))
+        .reply(403);
+      cookies.get.mockReturnValue({ date: 1679787000 });
+      renderComponent();
+      const alert = await screen.findByRole('alert');
+      expect(screen.getAllByRole('main')).toHaveLength(1);
+      expect(screen.getByRole('main')).toContainElement(alert);
+    });
+  });
+
+  describe('after an export error', () => {
+    const unitKey = 'block-v1:a+b+c+type@vertical+block@unit1';
+
+    const renderExportRoutes = () =>
+      renderRoutes([
+        {
+          path: '/course/:courseId/export',
+          element: (
+            <CourseAuthoringProvider courseId={courseId}>
+              <CourseExportProvider>
+                <CourseExportPage />
+              </CourseExportProvider>
+            </CourseAuthoringProvider>
+          ),
+        },
+        { path: '/course/:courseId', element: <p>The outline</p> },
+        { path: '/course/:courseId/container/:blockId', element: <p>The unit</p> },
+      ], `/course/${courseId}/export`);
+
+    it('goes to the unit that failed through the router', async () => {
+      axiosMock
+        .onGet(getExportStatusApiUrl(courseId))
+        .reply(200, {
+          exportStatus: EXPORT_STAGES.EXPORTING,
+          exportError: { rawErrorMsg: 'test error', editUnitUrl: `/container/${unitKey}` },
+        });
+      cookies.get.mockReturnValue({ date: 1679787000 });
+      const { router } = renderExportRoutes();
+
+      const user = userEvent.setup();
+      await user.click(
+        await screen.findByRole('button', { name: modalErrorMessages.errorActionButtonUnit.defaultMessage }),
+      );
+
+      expect(await screen.findByText('The unit')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(`/course/${courseId}/container/${unitKey}`);
+    });
+
+    it('goes to the course outline through the router when no unit is known', async () => {
+      axiosMock
+        .onGet(getExportStatusApiUrl(courseId))
+        .reply(200, {
+          exportStatus: EXPORT_STAGES.EXPORTING,
+          exportError: { rawErrorMsg: 'test error' },
+        });
+      cookies.get.mockReturnValue({ date: 1679787000 });
+      const { router } = renderExportRoutes();
+
+      const user = userEvent.setup();
+      await user.click(
+        await screen.findByRole('button', {
+          name: modalErrorMessages.errorActionButtonNotUnit.defaultMessage,
+        }),
+      );
+
+      expect(await screen.findByText('The outline')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(`/course/${courseId}`);
+    });
   });
 });

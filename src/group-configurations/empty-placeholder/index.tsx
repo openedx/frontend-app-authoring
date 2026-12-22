@@ -1,4 +1,4 @@
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Add as IconAdd } from '@openedx/paragon/icons';
 import { Button } from '@openedx/paragon';
 

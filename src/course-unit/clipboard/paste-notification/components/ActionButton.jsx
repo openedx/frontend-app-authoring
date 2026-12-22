@@ -1,12 +1,14 @@
 import PropTypes from 'prop-types';
 import { Button } from '@openedx/paragon';
 import { Link } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
 
+import { getAuthoringPath } from '@src/paths';
+
+/** Links to the course's Files page, where the pasted files are. */
 const ActionButton = ({ courseId, title }) => (
   <Button
     as={Link}
-    to={`${getConfig().STUDIO_BASE_URL}/assets/${courseId}/`}
+    to={getAuthoringPath(`/course/${courseId}/assets`)}
     size="sm"
   >
     {title}

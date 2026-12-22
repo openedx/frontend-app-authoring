@@ -1,4 +1,4 @@
-import { defineMessages } from '@edx/frontend-platform/i18n';
+import { defineMessages } from '@openedx/frontend-base';
 
 const messages = defineMessages({
   a11yBodyPolicyLink: {
@@ -45,10 +45,10 @@ const messages = defineMessages({
     defaultMessage: 'EdX will provide ongoing technical support as needed and will address any additional issues that arise after the initial course creation.',
     description: 'A statement of ongoing support.',
   },
-  a11yBodyA11yFeedback: {
-    id: 'a11yBodyA11yFeedback',
-    defaultMessage: 'Please direct any questions or suggestions on how to improve the accessibility of Studio to {emailElement} or use the form below. We welcome your feedback.',
-    description: 'Contact information heading for those with accessibility issues or suggestions.',
+  a11yBodyA11yFeedbackByEmail: {
+    id: 'a11yBodyA11yFeedbackByEmail',
+    defaultMessage: 'Please direct any questions or suggestions on how to improve the accessibility of Studio to {emailElement}. We welcome your feedback.',
+    description: 'Contact information for those with accessibility issues or suggestions: the email address to write to.',
   },
   a11yBodyEmailHeading: {
     id: 'a11yBodyEmailHeading',

@@ -1,5 +1,4 @@
-import { StudioFooterSlot } from '@edx/frontend-component-footer';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   ActionRow,
   Alert,
@@ -19,7 +18,13 @@ import {
 } from '@openedx/paragon/icons';
 import classNames from 'classnames';
 import { Formik } from 'formik';
-import { useCallback, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
 import * as Yup from 'yup';
 
@@ -28,13 +33,13 @@ import { useOrganizationListData } from '@src/generic/data/apiHooks';
 import FormikControl from '@src/generic/FormikControl';
 import FormikErrorFeedback from '@src/generic/FormikErrorFeedback';
 import SubHeader from '@src/generic/sub-header/SubHeader';
-import Header from '@src/header';
 import { useStudioHome } from '@src/studio-home/hooks';
 
 import type { ContentLibrary } from '../data/api';
 import { CreateContentLibraryArgs } from './data/api';
 import { useCreateLibraryV2, useCreateLibraryRestore, useGetLibraryRestoreStatus } from './data/apiHooks';
 import { DROPZONE_ACCEPT_TYPES, LibraryRestoreStatus, VALID_ARCHIVE_EXTENSIONS } from './data/restoreConstants';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 interface CreateLibraryFormValues {
@@ -118,7 +123,7 @@ export const CreateLibrary = ({
     if (handleCancel) {
       handleCancel();
     } else {
-      navigate('/libraries');
+      navigate(getAuthoringPath('/libraries'));
     }
   };
 
@@ -160,18 +165,33 @@ export const CreateLibrary = ({
     }
   }, [restoreMutation, intl]);
 
-  if (data) {
+  // In an effect, not while rendering: a navigation started during a render updates the router, which renders this
+  // component again, which starts the navigation over. Under the shell's router that never gets to finish.
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
     if (handlePostCreate) {
       handlePostCreate(data);
     } else {
-      navigate(`/library/${data.id}`);
+      navigate(getAuthoringPath(`/library/${data.id}`));
     }
-  }
+  }, [data]);
 
   return (
     <>
-      {!showInModal && <Header isHiddenMainMenu />}
-      <Container size="md" className="p-4 mt-3">
+      {!showInModal && (
+        <Helmet>
+          <title>
+            {intl.formatMessage(messages.pageTitle, {
+              headingTitle: intl.formatMessage(messages.createLibrary),
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
+        </Helmet>
+      )}
+      {/* The page's `main` as a route's page. In a modal, the page that opens the modal has its own. */}
+      <Container as={showInModal ? 'div' : 'main'} size="md" className="p-4 mt-3">
         {!showInModal && (
           <SubHeader
             title={intl.formatMessage(messages.createLibrary)}
@@ -430,7 +450,6 @@ export const CreateLibrary = ({
           </Alert>
         )}
       </Container>
-      {!showInModal && <StudioFooterSlot />}
     </>
   );
 };

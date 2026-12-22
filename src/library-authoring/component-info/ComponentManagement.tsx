@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
-import { getConfig } from '@edx/frontend-platform';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Collapsible, Icon, Stack } from '@openedx/paragon';
 import {
   BookOpen,
@@ -8,13 +7,14 @@ import {
   ExpandMore,
   Tag,
 } from '@openedx/paragon/icons';
-
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
+
 import { SidebarActions, useSidebarContext } from '../common/context/SidebarContext';
-import { ContentTagsDrawer, useContentTaxonomyTagsData } from '../../content-tags-drawer';
+import { ContentTagsDrawer, useContentTaxonomyTagsData } from '@src/content-tags-drawer';
 import { useLibraryBlockMetadata, useUpdateComponentCollections } from '../data/apiHooks';
 import StatusWidget from '../generic/status-widget';
 import { ManageCollections } from '../generic/manage-collections';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const ComponentManagement = () => {
@@ -87,7 +87,7 @@ const ComponentManagement = () => {
       <StatusWidget
         {...componentMetadata}
       />
-      {[true, 'true'].includes(getConfig().ENABLE_TAGGING_TAXONOMY_PAGES)
+      {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES
         && (
           <Collapsible.Advanced
             open={tagsCollapseIsOpen}

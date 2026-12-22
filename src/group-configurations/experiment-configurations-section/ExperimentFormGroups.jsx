@@ -1,6 +1,6 @@
 /* eslint-disable react/no-array-index-key */
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Close as CloseIcon, Add as AddIcon } from '@openedx/paragon/icons';
 import {
   Form,

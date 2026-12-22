@@ -1,9 +1,7 @@
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 
-import {
-  logError,
-} from '@edx/frontend-platform/logging';
+import { logError } from '@openedx/frontend-base';
 
 import ErrorPage from './ErrorPage';
 

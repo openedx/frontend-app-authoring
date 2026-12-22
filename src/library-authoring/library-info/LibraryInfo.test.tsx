@@ -1,7 +1,8 @@
 import type MockAdapter from 'axios-mock-adapter';
-import { mergeConfig } from '@edx/frontend-platform';
+import { mergeAppConfig, mergeSiteConfig } from '@openedx/frontend-base';
 
 import {
+  addTestApp,
   fireEvent,
   render as baseRender,
   screen,
@@ -13,6 +14,7 @@ import { mockContentLibrary } from '../data/api.mocks';
 import { getCommitLibraryChangesUrl } from '../data/api';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import LibraryInfo from './LibraryInfo';
+import { adminConsoleRole, appId } from '@src/constants';
 import * as apiHooks from '../data/apiHooks';
 
 const {
@@ -278,16 +280,39 @@ describe('<LibraryInfo />', () => {
     expect(discardButton).not.toBeInTheDocument();
   });
 
-  it('display a redirection button when ADMIN_CONSOLE_URL is setted', async () => {
-    const ADMIN_CONSOLE_URL = 'http://localhost:2025/admin-console';
-    mergeConfig({ ADMIN_CONSOLE_URL });
+  it('display a redirection button when the site has an Admin Console', async () => {
+    const adminConsoleUrl = 'http://localhost:2025/admin-console/authz';
+    mergeSiteConfig({ externalRoutes: [{ role: adminConsoleRole, url: adminConsoleUrl }] });
     render();
     const manageTeam = await screen.findByText('Manage Access');
     expect(manageTeam).toBeInTheDocument();
     expect(manageTeam).toHaveAttribute(
       'href',
-      `${ADMIN_CONSOLE_URL}/authz?scope=${encodeURIComponent(libraryData.id)}`,
+      `${adminConsoleUrl}?scope=${encodeURIComponent(libraryData.id)}`,
     );
+    expect(manageTeam).toHaveAttribute('target', '_blank');
+    expect(screen.getAllByText('Manage Access')).toHaveLength(1);
+  });
+
+  it('links the redirection button to the Admin Console\'s path, with the basename, when it is an app of the site', async () => {
+    addTestApp({ routes: [{ path: '/admin-console/authz/*', handle: { roles: [adminConsoleRole] } }] });
+    baseRender(<LibraryInfo />, {
+      extraWrapper: ({ children }) => <LibraryProvider libraryId={mockLibraryId}>{children}</LibraryProvider>,
+      routerProps: { basename: '/site', initialEntries: ['/site/'] },
+    });
+    const manageTeam = await screen.findByText('Manage Access');
+    expect(manageTeam).toHaveAttribute(
+      'href',
+      `/site/admin-console/authz?scope=${encodeURIComponent(libraryData.id)}`,
+    );
+    expect(manageTeam).toHaveAttribute('target', '_blank');
+  });
+
+  it('does not take the Admin Console from ADMIN_CONSOLE_URL, which its role replaces', async () => {
+    mergeAppConfig(appId, { ADMIN_CONSOLE_URL: 'http://localhost:2025/admin-console' });
+    render();
+    const manageTeam = await screen.findByRole('button', { name: 'Manage Access' });
+    expect(manageTeam).not.toHaveAttribute('href');
   });
 
   it('renders settings section title', () => {

@@ -8,7 +8,7 @@ import {
 import { LibraryLayout } from '.';
 import { ContentType, useLibraryRoutes } from './routes';
 import mockResult from './__mocks__/library-search.json';
-import { getStudioHomeApiUrl } from '../studio-home/data/api';
+import { getStudioHomeApiUrl } from '@src/studio-home/data/api';
 
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({

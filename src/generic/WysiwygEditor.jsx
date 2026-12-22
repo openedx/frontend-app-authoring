@@ -2,8 +2,8 @@ import { useRef } from 'react';
 import PropTypes from 'prop-types';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
-import TinyMceWidget, { useEditorRef } from '../editors/sharedComponents/TinyMceWidget';
-import { DEFAULT_EMPTY_WYSIWYG_VALUE } from '../constants';
+import TinyMceWidget, { useEditorRef } from '@src/editors/sharedComponents/TinyMceWidget';
+import { DEFAULT_EMPTY_WYSIWYG_VALUE } from '@src/constants';
 
 export const SUPPORTED_TEXT_EDITORS = {
   text: 'text',

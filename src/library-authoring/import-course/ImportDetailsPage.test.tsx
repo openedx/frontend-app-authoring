@@ -1,4 +1,6 @@
 import userEvent from '@testing-library/user-event';
+import { getSiteConfig } from '@openedx/frontend-base';
+import { Helmet } from 'react-helmet';
 import {
   initializeMocks,
   render as testRender,
@@ -11,11 +13,12 @@ import { useGetContentHits } from '@src/search-manager';
 import { ImportDetailsPage } from './ImportDetailsPage';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { mockContentLibrary, mockGetModulestoreMigratedBlocksInfo } from '../data/api.mocks';
-import { libraryComponentsMock } from '../__mocks__';
+import { libraryComponentsMock } from '@src/library-authoring/__mocks__';
 
 mockContentLibrary.applyMock();
 mockGetMigrationStatus.applyMock();
 const { libraryId } = mockContentLibrary;
+const libraryTitle = mockContentLibrary.libraryData.title;
 const mockNavigate = jest.fn();
 const mockUseSearchContext = jest.fn();
 const mockFetchNextPage = jest.fn();
@@ -66,6 +69,13 @@ describe('<ImportDetailsPage />', () => {
     render(mockGetMigrationStatus.migrationIdLoading);
     expect(screen.getByText(/loading\.\.\./i)).toBeInTheDocument();
     expect(screen.getByText(/help & support/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+  });
+
+  it('titles the page with the library', async () => {
+    render(mockGetMigrationStatus.migrationIdInProgress);
+    expect(await screen.findByText(/test course is being imported/i)).toBeInTheDocument();
+    await waitFor(() => expect(Helmet.peek().title).toEqual(`${libraryTitle} | ${getSiteConfig().siteName}`));
   });
 
   it('should render In Progress state', async () => {
@@ -101,6 +111,10 @@ describe('<ImportDetailsPage />', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(/Total Blocks/i)).toBeInTheDocument();
     expect(await screen.findByText('4')).toBeInTheDocument();
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    await waitFor(() =>
+      expect(Helmet.peek().title).toEqual(`${libraryTitle} | Import Successful | ${getSiteConfig().siteName}`)
+    );
 
     const viewImportedContentBtn = screen.getByRole('button', {
       name: /view imported content/i,
@@ -144,6 +158,9 @@ describe('<ImportDetailsPage />', () => {
 
     render(mockGetMigrationStatus.migrationId);
     expect(await screen.findByText(/partial import successful/i)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(Helmet.peek().title).toEqual(`${libraryTitle} | Partial Import Successful | ${getSiteConfig().siteName}`)
+    );
 
     expect(await screen.findByText(/Total Blocks/i)).toBeInTheDocument();
     expect(await screen.findByText('2/3')).toBeInTheDocument();

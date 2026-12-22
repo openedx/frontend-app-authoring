@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
-import PageBannerSlot from '@src/plugin-slots/PageBannerSlot';
+import ScheduleAndDetailsPageBannerSlot from '@src/slots/ScheduleAndDetailsPageBannerSlot';
 
-import SectionSubHeader from '../../generic/section-sub-header';
+import SectionSubHeader from '@src/generic/section-sub-header';
 import CoursePromotionCard from './CoursePromotionCard';
 import messages from './messages';
 
 export { CoursePromotionCard };
 
 const BasicSection = ({
+  courseId,
   org,
   courseNumber,
   run,
@@ -48,7 +49,8 @@ const BasicSection = ({
   );
 
   const renderPageBanner = () => (
-    <PageBannerSlot
+    <ScheduleAndDetailsPageBannerSlot
+      courseId={courseId}
       show={showPageBanner}
       onDismiss={() => setShowPageBanner(false)}
       lmsLinkForAboutPage={lmsLinkForAboutPage}
@@ -60,7 +62,7 @@ const BasicSection = ({
       <span className="text text-gray-700 text-left">
         {intl.formatMessage(messages.basicBannerText)}
       </span>
-    </PageBannerSlot>
+    </ScheduleAndDetailsPageBannerSlot>
   );
 
   return (
@@ -78,6 +80,7 @@ const BasicSection = ({
 };
 
 BasicSection.propTypes = {
+  courseId: PropTypes.string.isRequired,
   org: PropTypes.string.isRequired,
   courseNumber: PropTypes.string.isRequired,
   run: PropTypes.string.isRequired,

@@ -1,7 +1,41 @@
+import { getSiteConfig, mergeSiteConfig } from '@openedx/frontend-base';
+
 import { initializeMocks } from '../testUtils';
 import * as api from './api';
 
 let axiosMock;
+
+describe('URLs built on the base URLs', () => {
+  const { cmsBaseUrl: testCmsBaseUrl, lmsBaseUrl: testLmsBaseUrl } = getSiteConfig();
+
+  afterEach(() => {
+    mergeSiteConfig({ cmsBaseUrl: testCmsBaseUrl, lmsBaseUrl: testLmsBaseUrl });
+  });
+
+  it.each([
+    ['https://example.com', 'https://example.com'],
+    ['https://example.com/', 'https://example.com'],
+    ['https://example.com/studio', 'https://example.com/studio'],
+    ['https://example.com/studio/', 'https://example.com/studio'],
+  ])('keep a path and drop a trailing slash in a base URL of %s', (baseUrl, expected) => {
+    mergeSiteConfig({ cmsBaseUrl: baseUrl, lmsBaseUrl: baseUrl });
+    expect(api.getModulestoreMigrationStatusUrl('1')).toBe(`${expected}/api/modulestore_migrator/v1/migrations/1/`);
+    expect(api.bulkModulestoreMigrateUrl()).toBe(`${expected}/api/modulestore_migrator/v1/bulk_migration/`);
+    expect(api.getPreviewModulestoreMigrationUrl()).toBe(`${expected}/api/modulestore_migrator/v1/migration_preview/`);
+    expect(api.getCourseSettingsApiUrl('course-v1:A+B+C')).toBe(
+      `${expected}/api/contentstore/v1/course_settings/course-v1:A+B+C`,
+    );
+    expect(api.getApiWaffleFlagsUrl()).toBe(`${expected}/api/contentstore/v1/course_waffle_flags`);
+    expect(api.getApiWaffleFlagsUrl('course-v1:A+B+C')).toBe(
+      `${expected}/api/contentstore/v1/course_waffle_flags/course-v1:A+B+C`,
+    );
+    expect(api.getCourseDetailsUrl('course-v1:A+B+C', 'jo')).toBe(
+      `${expected}/api/courses/v1/courses/course-v1:A+B+C?username=jo`,
+    );
+    expect(api.getUserAgreementRecordApi('ai')).toBe(`${expected}/api/agreements/v1/agreement_record/ai`);
+    expect(api.getUserAgreementApi('ai')).toBe(`${expected}/api/agreements/v1/agreement/ai/`);
+  });
+});
 
 describe('legacy libraries migration API', () => {
   beforeEach(() => {

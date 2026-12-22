@@ -1,7 +1,6 @@
 import React from 'react';
 import userEvent from '@testing-library/user-event';
-import { getConfig } from '@edx/frontend-platform';
-import { sendTrackEvent } from '@edx/frontend-platform/analytics';
+import { sendTrackEvent, getSiteConfig } from '@openedx/frontend-base';
 import {
   act,
   fireEvent,
@@ -11,7 +10,6 @@ import {
   within,
 } from '@src/testUtils';
 import { editorRender } from '@src/editors/editorTestRender';
-import * as editorHooks from '@src/editors/hooks';
 import {
   makePendingImage,
   PendingImagesProvider,
@@ -20,12 +18,12 @@ import {
 
 import EditorContainer from '.';
 
-jest.mock('@edx/frontend-platform/analytics', () => ({
-  ...jest.requireActual('@edx/frontend-platform/analytics'),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
   sendTrackEvent: jest.fn(),
 }));
 
-const studio = getConfig().STUDIO_BASE_URL;
+const studio = getSiteConfig().cmsBaseUrl;
 const courseId = 'course-v1:Org+COURSE+RUN';
 const blockId = 'block-v1:Org+COURSE+RUN+type@html+block@b1';
 const blockUrl = `${studio}/xblock/${blockId}`;
@@ -43,7 +41,13 @@ const renderContainer = (
 ) =>
   editorRender(
     <PendingImagesProvider>
-      <EditorContainer getContent={() => '<p>Hello</p>'} isDirty={() => true} onClose={null} {...props}>
+      <EditorContainer
+        getContent={() => '<p>Hello</p>'}
+        isDirty={() => true}
+        onCancel={jest.fn()}
+        onSave={jest.fn()}
+        {...props}
+      >
         {body}
       </EditorContainer>
     </PendingImagesProvider>,
@@ -71,10 +75,10 @@ describe('EditorContainer built-in save', () => {
     await waitFor(() => expect(saveButton()).toBeEnabled());
   };
 
-  it('saves the content and title, then hands the response to returnFunction', async () => {
+  it('saves the content and title, then hands the response to onSave', async () => {
     axiosMock.onPost(blockUrl).reply(200, { id: blockId });
     const afterSave = jest.fn();
-    renderContainer({ returnFunction: () => afterSave });
+    renderContainer({ onSave: afterSave });
     await waitForSaveEnabled();
 
     fireEvent.click(saveButton());
@@ -90,16 +94,28 @@ describe('EditorContainer built-in save', () => {
     ]]);
   });
 
-  it('goes back to the unit when there is no returnFunction', async () => {
+  // Where to go next is the host's call (see `EditorPage`'s defaults): the editor never leaves the page itself.
+  it('does not leave the page itself once saved', async () => {
     axiosMock.onPost(blockUrl).reply(200, {});
-    const navigateTo = jest.spyOn(editorHooks, 'navigateTo').mockImplementation(() => {});
-    renderContainer();
-    await waitForSaveEnabled();
+    const originalLocation = window.location;
+    const assign = jest.fn();
+    const { href, origin, pathname, search, hash } = originalLocation;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { href, origin, pathname, search, hash, assign },
+    });
+    try {
+      const afterSave = jest.fn();
+      renderContainer({ onSave: afterSave });
+      await waitForSaveEnabled();
 
-    fireEvent.click(saveButton());
+      fireEvent.click(saveButton());
 
-    await waitFor(() => expect(navigateTo).toHaveBeenCalledWith(`${studio}/container/unit-1#${blockId}`));
-    navigateTo.mockRestore();
+      await waitFor(() => expect(afterSave).toHaveBeenCalledWith({}));
+      expect(assign).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    }
   });
 
   it('sends nothing when validateEntry fails', async () => {
@@ -125,7 +141,7 @@ describe('EditorContainer built-in save', () => {
   it('shows a message when the save fails, until it is dismissed', async () => {
     axiosMock.onPost(blockUrl).reply(500);
     const afterSave = jest.fn();
-    renderContainer({ returnFunction: () => afterSave });
+    renderContainer({ onSave: afterSave });
     await waitForSaveEnabled();
 
     fireEvent.click(saveButton());
@@ -143,7 +159,7 @@ describe('EditorContainer built-in save', () => {
   it('saves a title still being edited when Save is clicked', async () => {
     const user = userEvent.setup();
     axiosMock.onPost(blockUrl).reply(200, {});
-    renderContainer({ returnFunction: () => jest.fn() });
+    renderContainer({ onSave: jest.fn() });
     await waitForSaveEnabled();
 
     await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
@@ -162,7 +178,7 @@ describe('EditorContainer built-in save', () => {
 describe('EditorContainer creating a library block', () => {
   const libraryId = 'lib:Org:lib1';
   const newBlockId = 'lb:Org:lib1:html:new-block';
-  const createUrl = `${getConfig().STUDIO_BASE_URL}/api/libraries/v2/${libraryId}/blocks/`;
+  const createUrl = `${getSiteConfig().cmsBaseUrl}/api/libraries/v2/${libraryId}/blocks/`;
   const saveUrl = `${studio}/api/xblock/v2/xblocks/${newBlockId}/fields/`;
   const createOptions = { learningContextId: libraryId, blockId: '', blockType: 'html' };
   let axiosMock;
@@ -182,7 +198,7 @@ describe('EditorContainer creating a library block', () => {
     axiosMock.onPost(createUrl).reply(200, { id: newBlockId, block_type: 'html' });
     axiosMock.onPost(saveUrl).reply(200, { id: newBlockId });
     const afterSave = jest.fn();
-    renderContainer({ returnFunction: () => afterSave }, createOptions);
+    renderContainer({ onSave: afterSave }, createOptions);
 
     fireEvent.click(saveButton());
 
@@ -195,7 +211,7 @@ describe('EditorContainer creating a library block', () => {
     axiosMock.onPost(createUrl).reply(200, { id: newBlockId });
     axiosMock.onPost(saveUrl).reply(200, {});
     const validateEntry = jest.fn(() => false);
-    renderContainer({ validateEntry, returnFunction: () => jest.fn() }, createOptions);
+    renderContainer({ validateEntry, onSave: jest.fn() }, createOptions);
 
     fireEvent.click(saveButton());
 
@@ -206,7 +222,7 @@ describe('EditorContainer creating a library block', () => {
   it('uploads the images picked meanwhile to the new block, and saves their uploaded paths', async () => {
     const file = new File(['png-bytes'], 'pic.png', { type: 'image/png' });
     const temporaryLink = `data:image/png;base64,${btoa('png-bytes')}`;
-    const uploadUrl = `${getConfig().STUDIO_BASE_URL}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
+    const uploadUrl = `${getSiteConfig().cmsBaseUrl}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
     axiosMock.onPost(createUrl).reply(200, { id: newBlockId });
     axiosMock.onPut(uploadUrl).reply(200, { path: 'static/pic.png', url: 'http://x/static/pic.png', size: 9 });
     axiosMock.onPost(saveUrl).reply(200, {});
@@ -215,7 +231,7 @@ describe('EditorContainer creating a library block', () => {
       return <button type="button" onClick={() => addPendingImage(makePendingImage(file))}>pick image</button>;
     };
     renderContainer(
-      { getContent: () => `<img src="${temporaryLink}">`, returnFunction: () => jest.fn() },
+      { getContent: () => `<img src="${temporaryLink}">`, onSave: jest.fn() },
       createOptions,
       <PickImage />,
     );
@@ -235,7 +251,7 @@ describe('EditorContainer creating a library block', () => {
     axiosMock.onPost(saveUrl).replyOnce(500);
     axiosMock.onPost(saveUrl).reply(200, { id: newBlockId });
     const afterSave = jest.fn();
-    renderContainer({ returnFunction: () => afterSave }, createOptions);
+    renderContainer({ onSave: afterSave }, createOptions);
 
     fireEvent.click(saveButton());
     expect(await screen.findByText(/Content save failed/)).toBeInTheDocument();
@@ -250,7 +266,7 @@ describe('EditorContainer creating a library block', () => {
 
   it('uploads the images again to the block it already created when Save is clicked after the upload failed', async () => {
     const file = new File(['png-bytes'], 'pic.png', { type: 'image/png' });
-    const uploadUrl = `${getConfig().STUDIO_BASE_URL}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
+    const uploadUrl = `${getSiteConfig().cmsBaseUrl}/api/libraries/v2/blocks/${newBlockId}/assets/static/pic.png`;
     axiosMock.onPost(createUrl).reply(200, { id: newBlockId });
     axiosMock.onPut(uploadUrl).replyOnce(500);
     axiosMock.onPut(uploadUrl).reply(200, { path: 'static/pic.png', url: 'http://x/static/pic.png', size: 9 });
@@ -260,7 +276,7 @@ describe('EditorContainer creating a library block', () => {
       const { addPendingImage } = usePendingImages();
       return <button type="button" onClick={() => addPendingImage(makePendingImage(file))}>pick image</button>;
     };
-    renderContainer({ returnFunction: () => afterSave }, createOptions, <PickImage />);
+    renderContainer({ onSave: afterSave }, createOptions, <PickImage />);
     fireEvent.click(screen.getByRole('button', { name: 'pick image' }));
 
     fireEvent.click(saveButton());
@@ -283,7 +299,7 @@ describe('EditorContainer creating a library block', () => {
     );
     axiosMock.onPost(saveUrl).reply(200, { id: newBlockId });
     const afterSave = jest.fn();
-    renderContainer({ returnFunction: () => afterSave }, createOptions);
+    renderContainer({ onSave: afterSave }, createOptions);
 
     const button = saveButton();
     // A double click: both clicks land before React renders again.
@@ -303,7 +319,7 @@ describe('EditorContainer creating a library block', () => {
   it('shows the server\'s reason when the block cannot be created', async () => {
     axiosMock.onPost(createUrl).reply(400, ['Library is full']);
     const afterSave = jest.fn();
-    renderContainer({ returnFunction: () => afterSave }, createOptions);
+    renderContainer({ onSave: afterSave }, createOptions);
 
     fireEvent.click(saveButton());
 

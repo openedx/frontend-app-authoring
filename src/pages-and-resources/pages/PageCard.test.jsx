@@ -1,4 +1,4 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import { getApiWaffleFlagsUrl } from '@src/data/api';
 import {
@@ -7,23 +7,24 @@ import {
   render,
   waitFor,
 } from '@src/testUtils';
+import { addCourseAppSettingsApps } from '@src/slots/CourseAppSettingsSlot/testUtils';
 
 import PageGrid from './PageGrid';
 import PageCard from './PageCard';
 
-import PagesAndResourcesProvider from '../PagesAndResourcesProvider';
+import PagesAndResourcesProvider from '@src/pages-and-resources/PagesAndResourcesProvider';
 
 let axiosMock;
 const courseId = '123';
 const mockPageConfig = [
   {
     id: '1',
-    legacyLink: `${getConfig().STUDIO_BASE_URL}/tabs/course-v1:OpenedX+DemoX+DemoCourse`,
+    legacyLink: `${getSiteConfig().cmsBaseUrl}/tabs/course-v1:OpenedX+DemoX+DemoCourse`,
     name: 'Custom pages',
   },
   {
     id: '2',
-    legacyLink: `${getConfig().STUDIO_BASE_URL}/textbooks/course-v1:OpenedX+DemoX+DemoCourse`,
+    legacyLink: `${getSiteConfig().cmsBaseUrl}/textbooks/course-v1:OpenedX+DemoX+DemoCourse`,
     name: 'Textbook',
     enabled: true,
   },
@@ -32,7 +33,8 @@ const mockPageConfig = [
     allowedOperations: {
       enable: true,
     },
-    id: '3',
+    // A course app with a settings widget, so that its card has a settings button.
+    id: 'calculator',
   },
 ];
 
@@ -47,6 +49,7 @@ const renderComponent = () => {
 describe('LiveSettings', () => {
   beforeEach(async () => {
     const mocks = initializeMocks();
+    addCourseAppSettingsApps();
     axiosMock = mocks.axiosMock;
     axiosMock
       .onGet(getApiWaffleFlagsUrl(courseId))

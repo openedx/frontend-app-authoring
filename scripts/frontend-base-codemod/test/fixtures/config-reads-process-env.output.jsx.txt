@@ -1,0 +1,39 @@
+// fixture: src/library-authoring/LibraryPage.jsx
+import { getSiteConfig } from '@openedx/frontend-base';
+import { getAuthoringConfig } from '@src/config';
+import { Helmet } from 'react-helmet';
+
+const LibraryPage = ({ title }) => {
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(getSiteConfig().lmsBaseUrl);
+  }
+  return (
+    <>
+      <Helmet>
+        <title>{title} | {getSiteConfig().siteName}</title>
+      </Helmet>
+      <a href={`mailto:${getAuthoringConfig().COURSE_TEAM_SUPPORT_EMAIL}`}>
+        {/* FB-TODO(library-authoring): resolve a Learning course route role instead of LEARNING_BASE_URL */}
+        {getAuthoringConfig().LEARNING_BASE_URL}
+      </a>
+      <p>
+        {/* FB-TODO(library-authoring): config key CALCULATOR_HELP_URL is dropped: remove this read */}
+        {process.env.CALCULATOR_HELP_URL}
+      </p>
+      <p>
+        {/* FB-TODO(library-authoring): unknown config key MFE_NAME: add it to the app config or drop it */}
+        {getAuthoringConfig().MFE_NAME}
+      </p>
+    </>
+  );
+};
+
+export const setup = () => {
+  // FB-TODO(library-authoring): process.env.MFE_NAME is gone: set it with mergeSiteConfig() or mergeAppConfig(appId, ...)
+  process.env.MFE_NAME = 'frontend-app-course-authoring';
+  process.env.NODE_ENV = 'development';
+  const saved = process.env;
+  return saved;
+};
+
+export default LibraryPage;

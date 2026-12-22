@@ -6,13 +6,13 @@ import {
   Image,
   Truncate,
 } from '@openedx/paragon';
-import { FormattedMessage, FormattedDate, FormattedTime } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, FormattedDate, FormattedTime } from '@openedx/frontend-base';
 
 // SelectableBox in paragon has a bug where you can't change selection. So we override it
 import SelectableBox from '../SelectableBox';
 import messages from './messages';
 import { formatDuration } from '../../utils';
-import LanguageNamesWidget from '../../containers/VideoEditor/components/VideoSettingsModal/components/VideoPreviewWidget/LanguageNamesWidget';
+import LanguageNamesWidget from './LanguageNamesWidget';
 
 const GalleryCard = ({
   asset,

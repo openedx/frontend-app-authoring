@@ -1,6 +1,6 @@
 import { Stack } from '@openedx/paragon';
 import { NoComponents, NoSearchResults } from '../EmptyStates';
-import { useSearchContext } from '../../search-manager';
+import { useSearchContext } from '@src/search-manager';
 import messages from './messages';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import LibraryContent from '../LibraryContent';

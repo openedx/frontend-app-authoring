@@ -1,8 +1,8 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 
-import { DEFAULT_TIME_STAMP, TIME_FORMAT } from '../../constants';
+import { DEFAULT_TIME_STAMP, TIME_FORMAT } from '@src/constants';
 import messages from './messages';
 import DeadlineSection from '.';
 

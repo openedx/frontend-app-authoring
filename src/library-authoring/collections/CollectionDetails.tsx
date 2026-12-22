@@ -1,11 +1,11 @@
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { Icon, Stack } from '@openedx/paragon';
 import { useContext, useEffect, useState } from 'react';
 import classNames from 'classnames';
 
-import { getItemIcon } from '../../generic/block-type-utils';
-import { ToastContext } from '../../generic/toast-context';
-import { BlockTypeLabel, useGetBlockTypes } from '../../search-manager';
+import { getItemIcon } from '@src/generic/block-type-utils';
+import { ToastContext } from '@src/generic/toast-context';
+import { BlockTypeLabel, useGetBlockTypes } from '@src/search-manager';
 import { useOptionalLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { useCollection, useUpdateCollection } from '../data/apiHooks';

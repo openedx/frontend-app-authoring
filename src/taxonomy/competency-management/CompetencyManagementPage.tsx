@@ -1,4 +1,4 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 import {
   Breadcrumb,
   Container,
@@ -8,7 +8,6 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 
 import ConnectionErrorAlert from '@src/generic/ConnectionErrorAlert';
 import Loading from '@src/generic/Loading';
-import getPageHeadTitle from '@src/generic/utils';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import CompetencyIcon from '@src/generic/CompetencyIcon';
 import taxonomyMessages from '@src/taxonomy/messages';
@@ -18,6 +17,7 @@ import type { TaxonomyData } from '@src/taxonomy/data/types';
 import { canApplyCompetencies, isCompetencyTaxonomy } from '@src/taxonomy/data/utils';
 import { ImportTagsWizardButton } from '@src/taxonomy/import-tags';
 import { CompetencyAssociationsPanel } from './associations';
+import { getAuthoringPath } from '@src/paths';
 import messages from './messages';
 
 const CompetencyManagementPage = () => {
@@ -38,8 +38,8 @@ const CompetencyManagementPage = () => {
   const handleImportSuccess = (newTaxonomy: TaxonomyData) => {
     navigate(
       isCompetencyTaxonomy(newTaxonomy) ?
-        `/taxonomy/${newTaxonomy.id}/competencies` :
-        `/taxonomy/${newTaxonomy.id}`,
+        getAuthoringPath(`/taxonomy/${newTaxonomy.id}/competencies`) :
+        getAuthoringPath(`/taxonomy/${newTaxonomy.id}`),
     );
   };
 
@@ -52,19 +52,21 @@ const CompetencyManagementPage = () => {
   }
 
   if (!canApplyCompetencies(taxonomy)) {
-    return <Navigate to={`/taxonomy/${taxonomyId}`} replace />;
+    return <Navigate to={getAuthoringPath(`/taxonomy/${taxonomyId}`)} replace />;
   }
 
   return (
     <>
       <Helmet>
-        <title>{getPageHeadTitle(intl.formatMessage(messages.headerTitle), taxonomy.name)}</title>
+        <title>
+          {intl.formatMessage(messages.pageTitle, { taxonomyName: taxonomy.name, siteName: getSiteConfig().siteName })}
+        </title>
       </Helmet>
       <div className="pt-4.5 pr-4.5 pl-4.5 pb-2 bg-light-100 box-shadow-down-2">
         <Container size="xl">
           <Breadcrumb
             links={[
-              { label: intl.formatMessage(taxonomyMessages.headerTitle), to: '/taxonomies/' },
+              { label: intl.formatMessage(taxonomyMessages.headerTitle), to: getAuthoringPath('/taxonomies/') },
             ]}
             activeLabel={taxonomy.name}
             linkAs={Link}

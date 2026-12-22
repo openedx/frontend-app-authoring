@@ -1,7 +1,6 @@
 import { useParams } from 'react-router-dom';
-import { getConfig } from '@edx/frontend-platform';
-import { PluginSlot } from '@openedx/frontend-plugin-framework/dist';
 import { Stack } from '@openedx/paragon';
+import LegacyUnitSidebarSlot from '@src/slots/LegacyUnitSidebarSlot';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import TagsSidebarControls from '@src/content-tags-drawer/tags-sidebar-controls';
 import { useCourseUserPermissions } from '@src/authz/hooks';
@@ -9,6 +8,7 @@ import { getTagsPermissions } from '@src/authz/permissionHelpers';
 import SidebarSection from './SidebarSection';
 import LocationInfo from './LocationInfo';
 import SplitTestSidebarInfo from './SplitTestSidebarInfo';
+import { getAuthoringConfig } from '@src/config';
 import PublishControls from '../unit-sidebar/unit-info/PublishControls';
 
 export type XBlock = {
@@ -28,7 +28,7 @@ export interface LegacySidebarProps {
 /**
  * Sidebar that renders the unit details.
  *
- * This is an old sidebar replaced by src/course-unit/unit-sidebar/unit-info/UnitInfoSidebar.tsx
+ * This is an old sidebar replaced by src/widgets/UnitSidebar/unit-info/UnitInfoSidebar.tsx
  * When the new sidebar is active by default, this sidebar will be removed.
  */
 const LegacySidebar = ({
@@ -49,21 +49,17 @@ const LegacySidebar = ({
   return (
     <Stack gap={3} className="px-4 mw-sm">
       {isUnitVerticalType && (
-        <PluginSlot
-          id="org.openedx.frontend.authoring.course_unit_sidebar.v1"
-          idAliases={['course_authoring_unit_sidebar_slot']}
-          pluginProps={{
-            blockId,
-            courseId,
-            unitTitle,
-            xBlocks,
-            readOnly,
-          }}
+        <LegacyUnitSidebarSlot
+          blockId={blockId}
+          courseId={courseId}
+          unitTitle={unitTitle}
+          xBlocks={xBlocks}
+          readOnly={readOnly}
         >
           <SidebarSection data-testid="course-unit-sidebar">
             <PublishControls blockId={blockId} />
           </SidebarSection>
-          {getConfig().ENABLE_TAGGING_TAXONOMY_PAGES === 'true' && (
+          {getAuthoringConfig().ENABLE_TAGGING_TAXONOMY_PAGES && (
             <SidebarSection className="tags-sidebar">
               <TagsSidebarControls readOnly={readOnly} canManageTags={canManageTags} />
             </SidebarSection>
@@ -71,7 +67,7 @@ const LegacySidebar = ({
           <SidebarSection data-testid="course-unit-location-sidebar">
             <LocationInfo />
           </SidebarSection>
-        </PluginSlot>
+        </LegacyUnitSidebarSlot>
       )}
       {isSplitTestType && (
         <SidebarSection data-testid="course-split-test-sidebar">

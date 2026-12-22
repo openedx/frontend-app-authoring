@@ -1,14 +1,15 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { Icon, MailtoLink } from '@openedx/paragon';
 import { InfoOutline } from '@openedx/paragon/icons';
-import { HelpSidebar } from '../../generic/help-sidebar';
+import { HelpSidebar } from '@src/generic/help-sidebar';
+import { getAuthoringConfig } from '@src/config';
 import messages from './messages';
 
 const CourseTeamSideBar = ({ courseId, isOwnershipHint, isShowInitialSidebar }) => {
   const intl = useIntl();
-  const courseTeamSupportEmail = process.env.COURSE_TEAM_SUPPORT_EMAIL;
+  const courseTeamSupportEmail = getAuthoringConfig().COURSE_TEAM_SUPPORT_EMAIL;
 
   return (
     <div

@@ -3,7 +3,7 @@ import {
   fireEvent,
   render,
   screen,
-} from '../../testUtils';
+} from '@src/testUtils';
 import {
   mockGetContentLibraryV2List,
 } from '../data/api.mocks';

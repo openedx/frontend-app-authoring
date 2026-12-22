@@ -3,17 +3,11 @@ import { useMediaQuery } from 'react-responsive';
 import * as Yup from 'yup';
 import { snakeCase } from 'lodash/string';
 import moment from 'moment';
-import { getConfig, getPath } from '@edx/frontend-platform';
+import { getSiteConfig } from '@openedx/frontend-base';
 
 import type { TypeOfShape } from 'yup/lib/object';
-import {
-  hasValidDateFormat,
-  hasValidTimeFormat,
-  decodeDateTime,
-  endOfDayTime,
-  startOfDayTime,
-} from './pages-and-resources/discussions/app-config-form/utils';
 import { DATE_TIME_FORMAT } from './constants';
+import { getAuthoringPath } from './paths';
 import { useCourseAdvancedSettings } from './data/apiHooks';
 import { useCourseAuthoringContext } from './CourseAuthoringContext';
 
@@ -92,31 +86,18 @@ export function parseArrayOrObjectValues(obj: { [s: string]: string; } | ArrayLi
   return result;
 }
 
-/**
- * Create a correct inner path depend on config PUBLIC_PATH.
- */
-export const createCorrectInternalRoute = (checkPath: string): string => {
-  let basePath = getPath(getConfig().PUBLIC_PATH);
-
-  if (basePath.endsWith('/')) {
-    basePath = basePath.slice(0, -1);
-  }
-
-  if (!checkPath?.startsWith(basePath)) {
-    return `${basePath}${checkPath}`;
-  }
-
-  return checkPath;
-};
+// The one helper that builds the router path of an Authoring page. It lives in a module of its own so that the route
+// tree can use it: see there.
+export { getAuthoringPath };
 
 export function getPagePath(courseId: string | undefined, isMfePageEnabled: string, urlParameter: string) {
   if (isMfePageEnabled === 'true') {
     if (urlParameter === 'tabs') {
-      return `/course/${courseId}/pages-and-resources`;
+      return getAuthoringPath(`/course/${courseId}/pages-and-resources`);
     }
-    return `/course/${courseId}/${urlParameter}`;
+    return getAuthoringPath(`/course/${courseId}/${urlParameter}`);
   }
-  return `${getConfig().STUDIO_BASE_URL}/${urlParameter}/${courseId}`;
+  return `${getSiteConfig().cmsBaseUrl}/${urlParameter}/${courseId}`;
 }
 
 /**
@@ -149,6 +130,19 @@ export const getLabelById = (options: any[], id: any) => {
 interface YupTestContextExtended {
   originalValue?: unknown;
 }
+
+// The dates and times the Yup extensions below compare and check: a date as `MM/DD/YYYY` or `YYYY-MM-DD`, a time as
+// `hh:mm A` or `HH:mm`. A missing start or end time stands for the start or the end of the day.
+const validTimeFormats = ['hh:mm A', 'HH:mm'];
+const hasValidDateFormat = (date: string) => moment(date, ['MM/DD/YYYY', 'YYYY-MM-DD'], true).isValid();
+const hasValidTimeFormat = (time: string) => !!time && moment(time, validTimeFormats, true).isValid();
+const startOfDayTime = (time?: string) => time || moment().startOf('day').format('HH:mm');
+const endOfDayTime = (time?: string) => time || moment().endOf('day').format('HH:mm');
+const normalizeTime = (time: string) => time && moment(time, validTimeFormats, true).format('HH:mm');
+const normalizeDate = (date: string) =>
+  moment(date, ['MM/DD/YYYY', 'YYYY-MM-DDTHH:mm', 'YYYY-MM-DD'], true).format('YYYY-MM-DD');
+const mergeDateTime = (date: string, time: string) => ((date && time) ? `${date}T${time}` : date);
+const decodeDateTime = (date: string, time: string) => moment(mergeDateTime(normalizeDate(date), normalizeTime(time)));
 
 /**
  * Adds additional validation methods to Yup.
@@ -246,9 +240,9 @@ export function setupYupExtensions() {
       let isValid: boolean = false;
 
       if (type === 'date') {
-        isValid = hasValidDateFormat(originalValue);
+        isValid = hasValidDateFormat(originalValue as string);
       } else if (type === 'time') {
-        isValid = hasValidTimeFormat(originalValue);
+        isValid = hasValidTimeFormat(originalValue as string);
       }
 
       if (!isValid) {

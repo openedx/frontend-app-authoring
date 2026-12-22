@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl, getSiteConfig } from '@openedx/frontend-base';
 import {
   ActionRow,
   Button,
@@ -17,7 +17,6 @@ import { CoursesList, MigrationStatusProps } from '@src/studio-home/tabs-section
 import { useLibraryContext } from '@src/library-authoring/common/context/LibraryContext';
 import Loading from '@src/generic/Loading';
 
-import Header from '@src/header';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import { useBulkModulestoreMigrate, usePreviewMigration } from '@src/data/apiHooks';
 import { ToastContext } from '@src/generic/toast-context';
@@ -63,7 +62,7 @@ export const ImportStepperPage = () => {
   const [currentStep, setCurrentStep] = useState<MigrationStep>('select-course');
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
   const { data: courseData } = useCourseDetails(selectedCourseId);
-  const { libraryId, libraryData, readOnly } = useLibraryContext();
+  const { libraryId, libraryData } = useLibraryContext();
   const { showToast } = useContext(ToastContext);
   // Using bulk migrate as it allows us to create collection automatically
   // TODO: Modify single migration API to allow create collection
@@ -99,26 +98,24 @@ export const ImportStepperPage = () => {
   };
 
   if (!libraryData) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   return (
-    <div className="import-course-stepper d-flex">
+    <main className="import-course-stepper d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+          <title>
+            {intl.formatMessage(messages.documentTitle, {
+              libraryTitle: libraryData.title,
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryId}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="mt-4">
           <div className="px-4 bg-light-200 border-bottom">
             <SubHeader
@@ -207,6 +204,6 @@ export const ImportStepperPage = () => {
           </Layout>
         </Container>
       </div>
-    </div>
+    </main>
   );
 };

@@ -3,26 +3,55 @@
 /* eslint-disable import/no-extraneous-dependencies */
 /**
  * Helper functions for writing tests.
+ *
+ * Config between tests: `src/setupTest.js` puts the test site config back before every test (before the test's own
+ * `beforeEach` hooks), which undoes `mergeSiteConfig()`, `mergeAppConfig()`, `setSiteConfig()`, `addTestApp()` and
+ * `addSlotOperations()` alike. So a test:
+ *
+ * - sets the config it needs with `mergeSiteConfig({...})` or `mergeAppConfig(appId, {...})`, in its body or in a
+ *   `beforeEach`, before or after `initializeMocks()` (which leaves config as it finds it);
+ * - does not reset it afterwards, and never "resets" a key to `null` (that gives the production default from
+ *   `defaultConfig`, not the test site's value);
+ * - does not set config in a `beforeAll` or at module level: it is gone before the first test runs;
+ * - does not mock `getSiteConfig` or `getAppConfig`.
  */
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { jest } from '@jest/globals';
-import { initializeMockApp } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
-import { AppProvider } from '@edx/frontend-platform/react';
+import {
+  type App,
+  AUTHENTICATED_USER_CHANGED,
+  CONFIG_CHANGED,
+  CurrentAppProvider,
+  ErrorBoundary,
+  getAuthenticatedHttpClient,
+  getAuthenticatedUser,
+  getSiteConfig,
+  initializeMockApp,
+  IntlProvider,
+  mergeAppConfig,
+  type RoleRouteObject,
+  setSiteConfig,
+  SiteContext,
+  type SlotOperation,
+  type User,
+  useSiteEvent,
+} from '@openedx/frontend-base';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, type RenderResult } from '@testing-library/react';
 import MockAdapter from 'axios-mock-adapter';
 import {
+  createMemoryRouter,
   generatePath,
   MemoryRouter,
   MemoryRouterProps,
   Route,
+  RouterProvider,
   Routes,
 } from 'react-router-dom';
 
 import * as authzApi from '@src/authz/data/api';
+import { appId } from './constants';
 import { ToastContext, type ToastContextData } from './generic/toast-context';
 import { getApiWaffleFlagsUrl } from './data/api';
 
@@ -83,6 +112,8 @@ export interface WrapperOptions {
  *   routerProps: { initialEntries: [`/library/${libraryId}/settings`] },
  * });
  * ```
+ *
+ * To render a tree of route objects (loaders, lazy routes, redirects), use `renderRoutes()` instead.
  */
 const RouterAndRoute: React.FC<RouteOptions> = ({
   children,
@@ -113,6 +144,49 @@ const RouterAndRoute: React.FC<RouteOptions> = ({
 };
 
 /**
+ * What the shell's `SiteProvider` gives a page: the `SiteContext` (kept up to date when the config or the user
+ * changes), and inside it every app's `providers`, first app outermost, as its `CombinedAppProvider` does.
+ * `SiteProvider` itself is not used: it renders nothing until the theme has loaded.
+ */
+const TestSiteProvider = ({ children }: { children: React.ReactNode; }) => {
+  const [siteConfig, setSiteConfigState] = useState(getSiteConfig());
+  const [authenticatedUser, setAuthenticatedUserState] = useState(getAuthenticatedUser());
+  useSiteEvent(CONFIG_CHANGED, () => setSiteConfigState(getSiteConfig()));
+  useSiteEvent(AUTHENTICATED_USER_CHANGED, () => setAuthenticatedUserState(getAuthenticatedUser()));
+  const value = useMemo(
+    () => ({ authenticatedUser, siteConfig, locale: 'en' }),
+    [authenticatedUser, siteConfig],
+  );
+  const providers = (siteConfig.apps ?? []).flatMap(app => app.providers ?? []);
+  return (
+    <SiteContext.Provider value={value}>
+      {providers.reduceRight<React.ReactNode>((acc, Provider) => <Provider>{acc}</Provider>, children)}
+    </SiteContext.Provider>
+  );
+};
+
+/**
+ * Everything a page under Authoring's `Main` gets in a site, except the router: the shell's intl, error boundary,
+ * site context and query client, and `Main`'s `CurrentAppProvider` (so `useAppConfig()` and `useAuthoringConfig()`
+ * work) and toast context (a mock: see `initializeMocks()`).
+ */
+const AppProviders = ({ children }: { children: React.ReactNode; }) => (
+  <IntlProvider locale="en" messages={{}}>
+    <ErrorBoundary>
+      <TestSiteProvider>
+        <CurrentAppProvider appId={appId}>
+          <QueryClientProvider client={queryClient}>
+            <ToastContext.Provider value={mockToastContext}>
+              {children}
+            </ToastContext.Provider>
+          </QueryClientProvider>
+        </CurrentAppProvider>
+      </TestSiteProvider>
+    </ErrorBoundary>
+  </IntlProvider>
+);
+
+/**
  * Build a `renderHook` wrapper that provides a React Query client.
  * Use when a test needs a QueryClient but does not need the full app wrapper
  * (e.g. no intl/router). Pairs with a module- or test-scoped QueryClient.
@@ -128,17 +202,11 @@ export function makeQueryClientWrapper(
 
 function makeWrapper({ extraWrapper, ...routeArgs }: WrapperOptions & RouteOptions = {}) {
   const AllTheProviders = ({ children }) => (
-    <AppProvider wrapWithRouter={false}>
-      <IntlProvider locale="en" messages={{}}>
-        <QueryClientProvider client={queryClient}>
-          <ToastContext.Provider value={mockToastContext}>
-            <RouterAndRoute {...routeArgs}>
-              {extraWrapper ? React.createElement(extraWrapper, undefined, children) : children}
-            </RouterAndRoute>
-          </ToastContext.Provider>
-        </QueryClientProvider>
-      </IntlProvider>
-    </AppProvider>
+    <AppProviders>
+      <RouterAndRoute {...routeArgs}>
+        {extraWrapper ? React.createElement(extraWrapper, undefined, children) : children}
+      </RouterAndRoute>
+    </AppProviders>
   );
   return AllTheProviders;
 }
@@ -151,26 +219,100 @@ function customRender(ui: React.ReactElement, options: WrapperOptions & RouteOpt
   return render(ui, { wrapper: makeWrapper(options) });
 }
 
-const defaultUser = {
-  userId: 3,
-  username: 'abc123',
-  administrator: true,
-  roles: [],
-} as const;
+/**
+ * Renders a tree of route objects (as in `src/routes.tsx`, or a part of it) through a memory router at `path`, with
+ * the same providers as `render()`. Loaders, lazy routes and redirects run as in the site. If the routes include
+ * `Main`, its own `CurrentAppProvider` and toast provider take over from the ones given here.
+ *
+ * Returns the render result, plus the `router` (to check `router.state.location`, or to `router.navigate()`).
+ *
+ * `basename` is the router's, as a site under a path gives it: `path` then starts with it.
+ */
+export function renderRoutes(
+  routes: RoleRouteObject[],
+  path: string,
+  { extraWrapper, basename }: WrapperOptions & { basename?: string; } = {},
+) {
+  const router = createMemoryRouter(routes, { initialEntries: [path], basename });
+  const routerElement = <RouterProvider router={router} />;
+  return {
+    ...render(
+      <AppProviders>
+        {extraWrapper ? React.createElement(extraWrapper, undefined, routerElement) : routerElement}
+      </AppProviders>,
+    ),
+    router,
+  };
+}
+
+let testAppCount = 0;
+
+/**
+ * Adds an app to the site config for the current test only, the way a plugin arrives: appended to `apps`, with its
+ * own slot operations, providers and `config`. Call it in a test or a `beforeEach`, before rendering. Every call
+ * adds another app; `src/setupTest.js` removes them all before the next test.
+ *
+ * The app gets an ID of its own unless one is given. Its `config`, if any, is registered, so `getAppConfig()` sees it.
+ */
+export function addTestApp(app: Omit<App, 'appId'> & { appId?: string; }) {
+  const siteConfig = getSiteConfig();
+  testAppCount += 1;
+  const testApp: App = { appId: `${appId}.test${testAppCount}`, ...app };
+  setSiteConfig({
+    ...siteConfig,
+    apps: [...(siteConfig.apps ?? []), testApp],
+  });
+  if (testApp.config) {
+    mergeAppConfig(testApp.appId, testApp.config);
+  }
+}
+
+/** Adds slot operations for the current test only, as the `slots` of an app of their own. */
+export function addSlotOperations(slots: SlotOperation[]) {
+  addTestApp({ slots });
+}
+
+/**
+ * A user with every field frontend-base's `User` requires. Give only what the test cares about.
+ *
+ * Fields left out are neutral (not an administrator, no roles), as a field missing from a user was before.
+ */
+export function makeTestUser(user: Partial<User> = {}): User {
+  return {
+    userId: 3,
+    username: 'abc123',
+    email: 'abc123@example.com',
+    name: 'Test User',
+    administrator: false,
+    roles: [],
+    ...user,
+  };
+}
+
+/** The user `initializeMocks()` authenticates when it is given none. */
+export const defaultUser: User = makeTestUser({ administrator: true });
 
 /**
  * Initialize common mocks that many of our React components will require.
  *
  * This should be called within each test case, or in `beforeEach()`.
  *
+ * `user` is the authenticated user: `defaultUser` if not given, otherwise `makeTestUser(user)`. Config is left as it
+ * is: see the top of this file.
+ *
  * Returns the new `axiosMock` in case you need to mock out axios requests.
  */
-export function initializeMocks({ user = defaultUser }: {
-  user?: { userId: number; username: string; };
+export function initializeMocks({ user }: {
+  user?: Partial<User>;
 } = {}) {
+  // `initializeMockApp()` merges the test site config back in, which would undo what the test set before calling
+  // this. Config is reset before every test anyway, so keep what is there.
+  const siteConfig = getSiteConfig();
   initializeMockApp({
-    authenticatedUser: user,
+    authenticatedUser: user ? makeTestUser(user) : defaultUser,
   });
+  setSiteConfig(siteConfig);
+
   queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -178,6 +320,9 @@ export function initializeMocks({ user = defaultUser }: {
       },
     },
   });
+  // Authoring's query defaults (`src/queryClient.ts`) are not registered here on purpose: tests on `master` ran
+  // without the one-hour `staleTime`, and prefix defaults would override `retry: false` above.
+
   axiosMock = new MockAdapter(getAuthenticatedHttpClient());
 
   // Many tests use waffle flags, so don't bother trying to load them from the (non-existent)

@@ -4,7 +4,7 @@ import {
   screen,
   initializeMocks,
   within,
-} from '../../testUtils';
+} from '@src/testUtils';
 
 import CompareChangesWidget from './CompareChangesWidget';
 

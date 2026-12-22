@@ -1,4 +1,4 @@
-import { setConfig, getConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 import {
   initializeMocks,
   render as testRender,
@@ -10,6 +10,7 @@ import {
   mockContentLibrary,
   mockGetCourseImports,
 } from '../data/api.mocks';
+import { appId } from '@src/constants';
 import { CourseImportHomePage } from './CourseImportHomePage';
 
 mockContentLibrary.applyMock();
@@ -43,7 +44,10 @@ describe('<CourseImportHomePage>', () => {
 
   it('should render the library course import home page', async () => {
     render(mockGetCourseImports.libraryId);
+    // Loading, then loaded: one main landmark in both.
+    expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(await screen.findByRole('heading', { name: /Tools.*Import/ })).toBeInTheDocument(); // Header
+    expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Previous Imports' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /DemoX 2025 T[0-5]/ })).toHaveLength(4);
   });
@@ -56,21 +60,21 @@ describe('<CourseImportHomePage>', () => {
   });
 
   it('should show the import course button when flag is the string "true"', async () => {
-    setConfig({ ...getConfig(), ENABLE_COURSE_IMPORT_IN_LIBRARY: 'true' });
+    mergeAppConfig(appId, { ENABLE_COURSE_IMPORT_IN_LIBRARY: 'true' });
     render(mockGetCourseImports.emptyLibraryId);
     // Button appears in both the SubHeader and the EmptyState call-to-action
     expect(await screen.findAllByRole('button', { name: /import course/i })).toHaveLength(2);
   });
 
   it('should show the import course button when flag is the boolean true (MFE Config API)', async () => {
-    setConfig({ ...getConfig(), ENABLE_COURSE_IMPORT_IN_LIBRARY: true });
+    mergeAppConfig(appId, { ENABLE_COURSE_IMPORT_IN_LIBRARY: true });
     render(mockGetCourseImports.emptyLibraryId);
     // Button appears in both the SubHeader and the EmptyState call-to-action
     expect(await screen.findAllByRole('button', { name: /import course/i })).toHaveLength(2);
   });
 
   it('should not show the import course button when flag is disabled', async () => {
-    setConfig({ ...getConfig(), ENABLE_COURSE_IMPORT_IN_LIBRARY: 'false' });
+    mergeAppConfig(appId, { ENABLE_COURSE_IMPORT_IN_LIBRARY: 'false' });
     render(mockGetCourseImports.emptyLibraryId);
     await screen.findByText('You have not imported any courses into this library.');
     expect(screen.queryAllByRole('button', { name: /import course/i })).toHaveLength(0);

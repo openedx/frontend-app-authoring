@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
-import { getConfig } from '@edx/frontend-platform';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { Collapsible, Hyperlink, Stack } from '@openedx/paragon';
+import { useHref } from 'react-router-dom';
 
 import { useEntityLinks } from '@src/course-libraries/data/apiHooks';
 import AlertError from '@src/generic/alert-error';
 import Loading from '@src/generic/Loading';
+import { getAuthoringPath } from '@src/paths';
 
 import messages from './messages';
 import { useContentFromSearchIndex } from '../data/apiHooks';
@@ -21,13 +22,24 @@ type ComponentUsageTree = Record<string, {
   links: {
     [usageKey: string]: {
       displayName: string;
-      url: string;
+      path: string;
     };
   };
 }>;
 
-const getContainerUrl = (usageKey: string) => (
-  `${getConfig().STUDIO_BASE_URL}/container/${usageKey}`
+/**
+ * The router path of the course page that shows the container `usageKey`. Legacy Studio's `/container/<key>` only
+ * redirects there, so the link goes straight to it.
+ */
+const getContainerPath = (courseId: string, usageKey: string) => (
+  getAuthoringPath(`/course/${courseId}/container/${usageKey}`)
+);
+
+/** A link to a page of this app that opens in a new tab: a plain anchor, with the router's basename. */
+const NewTabLink = ({ path, children }: { path: string; children: ReactNode; }) => (
+  <Hyperlink destination={useHref(path)} target="_blank">
+    {children}
+  </Hyperlink>
 );
 
 export const ComponentUsage = ({ usageKey }: ComponentUsageProps) => {
@@ -71,7 +83,7 @@ export const ComponentUsage = ({ usageKey }: ComponentUsageProps) => {
 
     const linkData = {
       displayName: link.displayName,
-      url: getContainerUrl(link.usageKey),
+      path: getContainerPath(hit.contextKey, link.usageKey),
     };
 
     if (hit.contextKey in acc) {
@@ -99,13 +111,9 @@ export const ComponentUsage = ({ usageKey }: ComponentUsageProps) => {
         <Collapsible key={context.key} title={context.contextName} styling="basic">
           <Stack>
             {Object.keys(context.links).map((downstreamUsageKey: string) => (
-              <Hyperlink
-                key={downstreamUsageKey}
-                destination={context.links[downstreamUsageKey].url}
-                target="_blank"
-              >
+              <NewTabLink key={downstreamUsageKey} path={context.links[downstreamUsageKey].path}>
                 {context.links[downstreamUsageKey].displayName}
-              </Hyperlink>
+              </NewTabLink>
             ))}
           </Stack>
         </Collapsible>

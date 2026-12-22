@@ -1,0 +1,20 @@
+// fixture: src/course-team/CourseTeam.jsx
+import { getAuthoringConfig } from '@src/config';
+
+export const SafeToTrim = ({ courseId }) => (
+  <div>
+    <h2>Team</h2>
+    {/* FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL */}
+    <a href={`${getAuthoringConfig().ADMIN_CONSOLE_URL}/authz?scope=${courseId}`}>Manage</a>
+  </div>
+);
+
+// FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+export const UnsafeToTrim = ({ name }) => (
+  <p>
+    Hello {name}, see <a href={`${getAuthoringConfig().ADMIN_CONSOLE_URL}/authz`}>the console</a> for more.
+  </p>
+);
+
+// FB-TODO(course-team): resolve the adminConsole route role instead of ADMIN_CONSOLE_URL
+export const Attribute = () => <a href={getAuthoringConfig().ADMIN_CONSOLE_URL}>Console</a>;

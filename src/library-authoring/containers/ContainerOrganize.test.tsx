@@ -1,19 +1,20 @@
-import { setConfig, getConfig } from '@edx/frontend-platform';
+import { mergeAppConfig } from '@openedx/frontend-base';
 
-import { mockContentTaxonomyTagsData } from '../../content-tags-drawer/data/api.mocks';
+import { mockContentTaxonomyTagsData } from '@src/content-tags-drawer/data/api.mocks';
 import {
   initializeMocks,
   render as baseRender,
   screen,
   waitFor,
-} from '../../testUtils';
+} from '@src/testUtils';
 import { LibraryProvider } from '../common/context/LibraryContext';
 import { SidebarBodyItemId, SidebarProvider } from '../common/context/SidebarContext';
 import { mockContentLibrary, mockGetContainerMetadata } from '../data/api.mocks';
+import { appId } from '@src/constants';
 import ContainerOrganize from './ContainerOrganize';
 
-jest.mock('../../content-tags-drawer', () => ({
-  ...jest.requireActual('../../content-tags-drawer'),
+jest.mock('@src/content-tags-drawer', () => ({
+  ...jest.requireActual('@src/content-tags-drawer'),
   ContentTagsDrawer: ({ readOnly }: { readOnly: boolean; }) => (
     <div>Mocked {readOnly ? 'read-only' : 'editable'} ContentTagsDrawer</div>
   ),
@@ -62,8 +63,7 @@ describe('<ContainerOrganize />', () => {
   ])(
     'should render the tagging info as $expected',
     async ({ libraryId, expected }) => {
-      setConfig({
-        ...getConfig(),
+      mergeAppConfig(appId, {
         ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
       });
       render({ libraryId });
@@ -74,8 +74,7 @@ describe('<ContainerOrganize />', () => {
   );
 
   it('should render tag count in tagging info', async () => {
-    setConfig({
-      ...getConfig(),
+    mergeAppConfig(appId, {
       ENABLE_TAGGING_TAXONOMY_PAGES: 'true',
     });
     render({ containerId: mockGetContainerMetadata.unitIdForTags });

@@ -4,11 +4,11 @@ import {
   AlertModal,
 } from '@openedx/paragon';
 import { Warning } from '@openedx/paragon/icons';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { BoldText } from '@src/utils';
 
 import messages from './messages';
-import LoadingButton from '../loading-button';
+import LoadingButton from '@src/generic/loading-button';
 
 type UnlinkModalPropsContainer = {
   displayName?: string;

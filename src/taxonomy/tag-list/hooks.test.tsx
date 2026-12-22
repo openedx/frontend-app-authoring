@@ -1,5 +1,5 @@
 import React from 'react';
-import { IntlProvider } from '@edx/frontend-platform/i18n';
+import { IntlProvider } from '@openedx/frontend-base';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { TagTree } from './tagTree';

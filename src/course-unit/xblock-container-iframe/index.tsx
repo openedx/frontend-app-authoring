@@ -6,7 +6,7 @@ import {
   useMemo,
   useCallback,
 } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { useToggle, Sheet, StandardModal } from '@openedx/paragon';
 
 import { useToastContext } from '@src/generic/toast-context';
@@ -20,6 +20,7 @@ import { useIframe } from '@src/generic/hooks/context/hooks';
 import { useIframeBehavior } from '@src/generic/hooks/useIframeBehavior';
 import { useIframeContent } from '@src/generic/hooks/useIframeContent';
 import { useIframeMessages } from '@src/generic/hooks/useIframeMessages';
+import { getCmsOrigin } from '@src/generic/hooks/origins';
 import { UnlinkModal } from '@src/generic/unlink-modal';
 import VideoSelectorPage from '@src/editors/VideoSelectorPage';
 import EditorPage from '@src/editors/EditorPage';
@@ -47,6 +48,9 @@ import { useUnitSidebarContext } from '../unit-sidebar/UnitSidebarContext';
 import { isUnitPageNewDesignEnabled } from '../utils';
 import { courseOutlineQueryKeys } from '@src/course-outline/data/queryKeys';
 import { contentTagsQueryKeys } from '@src/content-tags-drawer/data/apiHooks';
+
+/** The unit header's Edit button posts `editXBlock` to the page itself (`useCourseUnit()`). */
+const selfMessageTypes = [messageTypes.editXBlock];
 
 const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
   courseId,
@@ -278,7 +282,7 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
     handleXBlockSelected,
   });
 
-  useIframeMessages(readonly ? {} : messageHandlers);
+  useIframeMessages(readonly ? {} : messageHandlers, getCmsOrigin(), selfMessageTypes);
 
   return (
     <>
@@ -312,7 +316,7 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
             blockId={newBlockId}
             courseId={courseId}
             onCancel={closeVideoSelectorModal}
-            returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+            onSave={onXBlockSave}
           />
         </div>
       </StandardModal>
@@ -322,8 +326,8 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
             courseId={courseId}
             blockType={blockType}
             blockId={newBlockId}
-            onClose={closeXBlockEditorModal}
-            returnFunction={/* istanbul ignore next */ () => onXBlockSave}
+            onCancel={closeXBlockEditorModal}
+            onSave={onXBlockSave}
           />
         </div>
       )}

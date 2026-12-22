@@ -4,10 +4,10 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
+import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 import { ActionRow, Button, StandardModal } from '@openedx/paragon';
 
-import { ToastContext } from '../../generic/toast-context';
+import { ToastContext } from '@src/generic/toast-context';
 import { LibraryProvider, useLibraryContext } from '../common/context/LibraryContext';
 import type { SelectedComponent } from '../common/context/ComponentPickerContext';
 import { useAddItemsToCollection, useAddItemsToContainer } from '../data/apiHooks';

@@ -1,10 +1,15 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
+import { getCmsBaseUrl } from '@src/urls';
+
+/**
+ * The CMS endpoint that takes a course's uploads. Built relative to `cmsBaseUrl`, so a path in it is kept, and a
+ * trailing slash in it changes nothing.
+ */
 export const getUploadAssetsUrl = (courseId) =>
   new URL(
-    `/assets/${courseId}/`,
-    getConfig().STUDIO_BASE_URL,
+    `assets/${courseId}/`,
+    `${getCmsBaseUrl()}/`,
   );
 
 /**

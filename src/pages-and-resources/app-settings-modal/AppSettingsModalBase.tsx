@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import { ActionRow, ModalDialog } from '@openedx/paragon';
 
 import messages from './messages';

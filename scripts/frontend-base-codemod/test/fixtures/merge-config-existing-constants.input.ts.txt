@@ -1,0 +1,14 @@
+// fixture: src/editors/sharedComponents/TinyMceWidget/pluginConfig.test.ts
+import { mergeConfig } from '@edx/frontend-platform';
+import { COURSE_BLOCK_NAMES } from '@src/constants';
+import pluginConfig from './pluginConfig';
+
+describe('pluginConfig', () => {
+  beforeEach(() => {
+    mergeConfig({ TINYMCE_EXTERNAL_PLUGINS: {}, TINYMCE_PLUGIN_OPTIONS: {} });
+  });
+
+  test('loads nothing by default', () => {
+    expect(pluginConfig({ blockType: COURSE_BLOCK_NAMES.html.id }).plugins).toBe('');
+  });
+});

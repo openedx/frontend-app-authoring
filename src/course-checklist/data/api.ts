@@ -1,7 +1,6 @@
-import { camelCaseObject, getConfig } from '@edx/frontend-platform';
-import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
-const getApiBaseUrl = () => getConfig().STUDIO_BASE_URL;
+import { getCmsBaseUrl } from '@src/urls';
 
 export interface CourseBestPracticesRequest {
   courseId: string;
@@ -14,7 +13,7 @@ export const getCourseBestPracticesApiUrl = ({
   excludeGraded = true,
   all = true,
 }: CourseBestPracticesRequest) => (
-  `${getApiBaseUrl()}/api/courses/v1/quality/${courseId}/?exclude_graded=${excludeGraded}&all=${all}`
+  `${getCmsBaseUrl()}/api/courses/v1/quality/${courseId}/?exclude_graded=${excludeGraded}&all=${all}`
 );
 
 export interface CourseLaunchRequest {
@@ -30,7 +29,7 @@ export const getCourseLaunchApiUrl = ({
   validateOras = true,
   all = true,
 }: CourseLaunchRequest) => (
-  `${getApiBaseUrl()}/api/courses/v1/validation/${courseId}/?graded_only=${gradedOnly}&validate_oras=${validateOras}&all=${all}`
+  `${getCmsBaseUrl()}/api/courses/v1/validation/${courseId}/?graded_only=${gradedOnly}&validate_oras=${validateOras}&all=${all}`
 );
 
 export interface CourseBestPractices {

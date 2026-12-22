@@ -1,6 +1,6 @@
 import { ReactElement, useEffect } from 'react';
 import { Container, Layout } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 
 import { SavingErrorAlert } from '@src/generic/saving-error-alert';
 import SubHeader from '@src/generic/sub-header/SubHeader';
@@ -32,7 +32,7 @@ const MainLayout = ({ showHeaderButtons = false, children }: MainLayoutProps) =>
 
   return (
     <>
-      <Container size="xl" className="certificates px-4">
+      <Container as="main" size="xl" className="certificates px-4">
         <div className="mt-5" />
         <SubHeader
           hideBorder
@@ -52,7 +52,7 @@ const MainLayout = ({ showHeaderButtons = false, children }: MainLayoutProps) =>
             xl={[{ span: 9 }, { span: 3 }]}
           >
             <Layout.Element>
-              <article role="main">
+              <article>
                 {children}
               </article>
             </Layout.Element>

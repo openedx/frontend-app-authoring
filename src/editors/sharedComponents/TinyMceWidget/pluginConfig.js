@@ -1,16 +1,31 @@
-import { getConfig } from '@edx/frontend-platform';
+import { getActiveRoles, getProvidesAsStrings, providesChromelessRolesId } from '@openedx/frontend-base';
+
 import { StrictDict } from '../../utils';
+import { getAuthoringConfig } from '@src/config';
 import { buttons, plugins } from '../../data/constants/tinyMCE';
 
 const mapToolbars = toolbars => toolbars.map(toolbar => toolbar.join(' ')).join(' | ');
 
 /**
+ * Whether the page has the site's header: everywhere but the routes that ask the shell for none (the full-page
+ * editors, and the pages legacy Studio loads in iframes).
+ */
+const hasSiteHeader = () => {
+  const activeRoles = getActiveRoles();
+  return !getProvidesAsStrings(providesChromelessRolesId).some(role => activeRoles.includes(role));
+};
+
+/**
  * Operators who have licensed TinyMCE premium plugins (e.g. "a11ychecker" or "powerpaste") can load them by setting
- * `TINYMCE_EXTERNAL_PLUGINS` (plugin name -> plugin script URL) in `env.config.jsx`, along with `TINYMCE_LICENSE_KEY`.
- * Any options those plugins need can be passed via `TINYMCE_PLUGIN_OPTIONS`.
+ * `TINYMCE_EXTERNAL_PLUGINS` (plugin name -> plugin script URL) in Authoring's app config, along with
+ * `TINYMCE_LICENSE_KEY`. Any options those plugins need can be passed via `TINYMCE_PLUGIN_OPTIONS`.
+ *
+ * A plugin's URL should be absolute. TinyMCE loads one that starts with a slash from the site's origin, and resolves
+ * any other relative URL against its own base URL, which in a bundle comes from the page's address or the script that
+ * loaded TinyMCE, and so changes with the route and the site.
  */
 export const getExternalPluginConfig = () => {
-  const externalPlugins = getConfig().TINYMCE_EXTERNAL_PLUGINS || {};
+  const externalPlugins = getAuthoringConfig().TINYMCE_EXTERNAL_PLUGINS || {};
   const hasPowerPaste = 'powerpaste' in externalPlugins;
   return {
     externalPlugins,
@@ -22,7 +37,7 @@ export const getExternalPluginConfig = () => {
         powerpaste_html_import: 'prompt',
         powerpaste_googledoc_import: 'prompt',
       }),
-      ...getConfig().TINYMCE_PLUGIN_OPTIONS,
+      ...getAuthoringConfig().TINYMCE_PLUGIN_OPTIONS,
     },
   };
 };
@@ -39,7 +54,7 @@ const pluginConfig = ({ placeholder, editorType, enableImageUpload }) => {
   const toolbar = editorType !== 'expandable';
   const autoresizeBottomMargin = editorType === 'expandable' ? 10 : 50;
   const defaultFormat = (editorType === 'question' || editorType === 'expandable') ? 'div' : 'p';
-  const hasStudioHeader = document.querySelector('.studio-header');
+  const hasStudioHeader = hasSiteHeader();
   const { externalPlugins, hasA11yChecker, pluginOptions } = getExternalPluginConfig();
   const a11yCheckButton = hasA11yChecker ? buttons.a11ycheck : '';
 

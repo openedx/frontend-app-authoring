@@ -2,7 +2,7 @@ import { useFormikContext } from 'formik';
 import React from 'react';
 
 import { Form } from '@openedx/paragon';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import { ImageConfig } from './types';
 
 import messages from './messages';

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { isEmpty } from 'lodash';
-import { FormattedMessage } from '@edx/frontend-platform/i18n';
+import { FormattedMessage } from '@openedx/frontend-base';
 import {
   ActionRow,
   Collapsible,
@@ -11,7 +11,7 @@ import {
   TransitionReplace,
 } from '@openedx/paragon';
 import { ChevronLeft, ChevronRight, Close } from '@openedx/paragon/icons';
-import { AdditionalTranslationsComponentSlot } from '../../../plugin-slots/AdditionalTranslationsComponentSlot';
+import VideoTranscriptAdditionalTranslationsSlot from '@src/slots/VideoTranscriptAdditionalTranslationsSlot';
 import OrderTranscriptForm from './OrderTranscriptForm';
 import messages from './messages';
 import {
@@ -74,6 +74,7 @@ const TranscriptSettings = ({
 
   return (
     <Sheet
+      className="transcript-settings-sheet"
       position="right"
       blocking
       show={isTranscriptSettingsOpen}
@@ -139,7 +140,7 @@ const TranscriptSettings = ({
         )}
         <TransitionReplace>
           <div data-testid="translations-component">
-            <AdditionalTranslationsComponentSlot
+            <VideoTranscriptAdditionalTranslationsSlot
               setIsAiTranslations={setIsAiTranslations}
               closeTranscriptSettings={closeTranscriptSettings}
               courseId={courseId}

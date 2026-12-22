@@ -1,14 +1,13 @@
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl, getSiteConfig } from '@openedx/frontend-base';
 import { Container } from '@openedx/paragon';
 import { Helmet } from 'react-helmet';
 
 import ErrorAlert from '@src/generic/alert-error';
 import { ContainerType } from '@src/generic/key-utils';
 import type { ContainerHit } from '@src/search-manager';
-import Loading from '../../generic/Loading';
-import NotFoundAlert from '../../generic/NotFoundAlert';
-import SubHeader from '../../generic/sub-header/SubHeader';
-import Header from '../../header';
+import Loading from '@src/generic/Loading';
+import NotFoundAlert from '@src/generic/NotFoundAlert';
+import SubHeader from '@src/generic/sub-header/SubHeader';
 
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
@@ -23,7 +22,7 @@ import { ContainerEditableTitle, FooterActions, HeaderActions } from '../contain
 export const LibraryUnitPage = () => {
   const intl = useIntl();
 
-  const { libraryId, containerId, readOnly } = useLibraryContext();
+  const { libraryId, containerId } = useLibraryContext();
 
   // istanbul ignore if: this should never happen
   if (!containerId) {
@@ -49,35 +48,41 @@ export const LibraryUnitPage = () => {
 
   // Only show loading if unit or library data is not fetched from index yet
   if (isLibPending || isPending) {
-    return <Loading />;
+    return (
+      <main>
+        <Loading />
+      </main>
+    );
   }
 
   if (!libraryData || !unitData) {
-    return <NotFoundAlert />;
+    return (
+      <main>
+        <NotFoundAlert />
+      </main>
+    );
   }
 
   // istanbul ignore if
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return (
+      <main>
+        <ErrorAlert error={error} />
+      </main>
+    );
   }
 
   return (
-    <div className="d-flex">
+    <main className="d-flex">
       <div className="flex-grow-1">
         <Helmet>
-          <title>{libraryData.title} | {process.env.SITE_NAME}</title>
+          <title>
+            {intl.formatMessage(messages.pageTitle, {
+              libraryTitle: libraryData.title,
+              siteName: getSiteConfig().siteName,
+            })}
+          </title>
         </Helmet>
-        <Header
-          number={libraryData.slug}
-          title={libraryData.title}
-          org={libraryData.org}
-          contextId={libraryId}
-          isLibrary
-          readOnly={readOnly}
-          containerProps={{
-            size: undefined,
-          }}
-        />
         <Container className="px-0 mt-4 mb-5 library-authoring-page bg-white">
           <div className="px-4 bg-light-200 border-bottom mb-2">
             <SubHeader
@@ -116,6 +121,6 @@ export const LibraryUnitPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </div>
+    </main>
   );
 };

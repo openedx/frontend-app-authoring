@@ -1,4 +1,5 @@
 import { getCourseKey } from '@src/generic/key-utils';
+import { authoringKey } from '@src/queryClient';
 
 /**
  * Single source of truth for all course-outline React Query keys.
@@ -8,7 +9,7 @@ import { getCourseKey } from '@src/generic/key-utils';
  * directly on the top-level object.
  */
 export const courseOutlineQueryKeys = {
-  all: ['courseOutline'] as const,
+  all: authoringKey('courseOutline'),
 
   course: (courseId?: string) => [...courseOutlineQueryKeys.all, courseId] as const,
 
@@ -61,10 +62,10 @@ export const courseOutlineQueryKeys = {
       { taskId },
     ] as const,
 
-  index: (courseId?: string) => ['courseOutline', courseId, 'index'] as const,
+  index: (courseId?: string) => authoringKey('courseOutline', courseId, 'index'),
 
   mutations: {
-    all: ['courseOutline', 'mutations'] as const,
+    all: authoringKey('courseOutline', 'mutations'),
 
     saving: (courseId?: string) => [...courseOutlineQueryKeys.mutations.all, courseId, 'saving'] as const,
 

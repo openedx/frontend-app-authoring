@@ -1,8 +1,12 @@
+@use "../scss/variables" as *;
+
 .grading-scale {
   display: flex;
   margin-top: 1.5rem;
   align-items: center;
   margin-bottom: var(--pgn-spacing-spacer-6);
+  // Keeps the resize handles' z-index inside the scale, so they stay under the context bar's open menus.
+  isolation: isolate;
 
   .grading-scale-segments-and-ticks {
     display: inline-block;

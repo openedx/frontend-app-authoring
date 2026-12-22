@@ -30,20 +30,25 @@
 }
 
 .library-authoring-sidebar {
-  z-index: 1000; // same as header
+  // Over the page, but under the library bar (`ContextBar.scss`), so the bar's menus open over the sidebar, and under
+  // the dropdowns of the shell's header, which open over both.
+  z-index: calc(var(--pgn-elevation-dropdown-zindex) - 2);
   flex: 530px 0 0;
   position: sticky;
-  top: 0;
+  // Under the library bar, where the bar sticks: the property is set only while it does.
+  top: var(--authoring-context-bar-height, 0);
   right: 0;
-  height: 100vh;
+  height: calc(100vh - var(--authoring-context-bar-height, 0px));
   overflow-y: auto;
 }
 
-.dropdown-menu {
+// On every dropdown menu and breadcrumb of an Authoring page, and not of other apps' pages: see `authoring-page` in
+// `src/style.scss`.
+:where(body.authoring-page) .dropdown-menu {
   z-index: 1001; // over the sidebar
 }
 
 // Reduce breadcrumb bottom margin
-ol.list-inline {
+:where(body.authoring-page) ol.list-inline {
   margin-bottom: 0;
 }

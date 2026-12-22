@@ -1,6 +1,6 @@
 // @ts-check
 import React, { useContext, useEffect, useState } from 'react';
-import { useIntl } from '@edx/frontend-platform/i18n';
+import { useIntl } from '@openedx/frontend-base';
 import {
   useToggle,
   ActionRow,
@@ -18,7 +18,7 @@ import {
 } from '@openedx/paragon/icons';
 import PropTypes from 'prop-types';
 
-import { useOrganizationListData } from '../../generic/data/apiHooks';
+import { useOrganizationListData } from '@src/generic/data/apiHooks';
 import { TaxonomyContext } from '../common/context';
 import { useTaxonomyDetails } from '../data/apiHooks';
 import { useManageOrgs } from './data/api';
