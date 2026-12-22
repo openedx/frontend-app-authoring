@@ -14,7 +14,7 @@ import { useCourseSettings } from '@src/data/apiHooks';
 import { ComponentCountSnippet } from '@src/generic/block-type-utils';
 import { HelpSidebarLink, otherLinkURLParams, messages as helpSidebarMessages } from '@src/generic/help-sidebar';
 import { SidebarContent, SidebarSection, SidebarTitle } from '@src/generic/sidebar';
-import { useGetBlockTypes } from '@src/search-manager';
+import { searchFilter, useGetBlockTypes } from '@src/search-manager';
 import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 
 import { useCourseDetails } from '@src/course-outline/data/apiHooks';
@@ -27,7 +27,7 @@ const DetailsTab = () => {
 
   const { courseId } = useCourseAuthoringContext();
   const { data: componentData } = useGetBlockTypes(
-    [`context_key = "${courseId}"`],
+    searchFilter().eq('context_key', courseId).build(),
     'course',
   );
   const [isManageTagsDrawerOpen, openManageTagsDrawer, closeManageTagsDrawer] = useToggle(false);

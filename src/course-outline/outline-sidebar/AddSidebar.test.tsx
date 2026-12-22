@@ -7,7 +7,7 @@ import {
 } from '@src/testUtils';
 import { userEvent } from '@testing-library/user-event';
 import mockResult from '@src/library-authoring/__mocks__/library-search.json';
-import { mockContentSearchConfig } from '@src/search-manager/data/api.mock';
+import { getFilterValues, mockContentSearchConfig } from '@src/search-manager/data/api.mock';
 import {
   mockContentLibrary,
   mockGetCollectionMetadata,
@@ -459,8 +459,7 @@ describe('AddSidebar', () => {
       });
       expect(fetchMock).toHaveLastFetched((_url, req) => {
         const requestData = JSON.parse((req.body ?? '') as string);
-        const requestedFilter = requestData?.queries[0].filter;
-        return requestedFilter?.[2] === `block_type IN ["${category}"]`;
+        return JSON.stringify(getFilterValues(requestData?.queries[0], 'block_type')) === JSON.stringify([category]);
       });
 
       await user.click(await screen.findByRole('tab', { name: 'Add New' }));

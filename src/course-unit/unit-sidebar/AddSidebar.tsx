@@ -16,6 +16,7 @@ import { getItemIcon } from '@src/generic/block-type-utils';
 import { SidebarContent, SidebarSection, SidebarTitle } from '@src/generic/sidebar';
 import { MultiLibraryProvider } from '@src/library-authoring/common/context/MultiLibraryContext';
 import { ComponentPicker, SelectedComponent } from '@src/library-authoring';
+import { searchFilter } from '@src/search-manager';
 import { ContentType } from '@src/library-authoring/routes';
 import { SidebarFilters } from '@src/library-authoring/library-filters/SidebarFilters';
 import { COMPONENT_TYPES } from '@src/generic/block-type-utils/constants';
@@ -320,7 +321,7 @@ const AddLibraryContent = () => {
     <MultiLibraryProvider>
       <ComponentPicker
         showOnlyPublished
-        extraFilter={['type = "library_block"']}
+        extraFilter={searchFilter().eq('type', 'library_block').build()}
         visibleTabs={[ContentType.home]}
         FiltersComponent={SidebarFilters}
         onComponentSelected={handleSelection}

@@ -14,6 +14,7 @@ import { useAddItemsToCollection, useAddItemsToContainer } from '../data/apiHook
 import genericMessages from '../generic/messages';
 import { allLibraryPageTabs, ContentType, useLibraryRoutes } from '../routes';
 import { messages, getContentMessages } from './messages';
+import { searchFilter } from '@src/search-manager';
 
 interface PickLibraryContentModalProps {
   isOpen: boolean;
@@ -81,23 +82,19 @@ export const PickLibraryContentModal: React.FC<PickLibraryContentModalProps> = (
   ]);
 
   // determine filter an visibleTabs based on current location
-  let extraFilter = ['NOT type = "collection"'];
+  let extraFilter = searchFilter().not('type', 'collection').build();
   let visibleTabs = allLibraryPageTabs.filter((tab) => tab !== ContentType.collections);
   if (insideSection) {
     // show only subsections
-    extraFilter = ['block_type = "subsection"'];
+    extraFilter = searchFilter().eq('block_type', 'subsection').build();
     visibleTabs = [ContentType.subsections];
   } else if (insideSubsection) {
     // show only units
-    extraFilter = ['block_type = "unit"'];
+    extraFilter = searchFilter().eq('block_type', 'unit').build();
     visibleTabs = [ContentType.units];
   } else if (insideUnit) {
     // show only components
-    extraFilter = [
-      'NOT block_type = "unit"',
-      'NOT block_type = "subsection"',
-      'NOT block_type = "section"',
-    ];
+    extraFilter = searchFilter().noneOf('block_type', ['unit', 'subsection', 'section']).build();
     visibleTabs = [ContentType.components];
   }
 

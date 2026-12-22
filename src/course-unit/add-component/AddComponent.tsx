@@ -17,6 +17,7 @@ import { useEventListener } from '@src/generic/hooks';
 import VideoSelectorPage from '@src/editors/VideoSelectorPage';
 import EditorPage from '@src/editors/EditorPage';
 import { SelectedComponent } from '@src/library-authoring';
+import { searchFilter } from '@src/search-manager';
 import { type CreateCourseXBlockParams } from '@src/course-unit/hooks';
 import { useCourseSectionVertical, useCourseVerticalChildren, useReloadCourseUnit } from '../data/apiHooks';
 import { messageTypes } from '../constants';
@@ -337,7 +338,7 @@ const AddComponent = ({
         >
           <LibraryAndComponentPicker
             showOnlyPublished
-            extraFilter={['NOT block_type = "unit"', 'NOT block_type = "section"', 'NOT block_type = "subsection"']}
+            extraFilter={searchFilter().noneOf('block_type', ['unit', 'section', 'subsection']).build()}
             visibleTabs={[ContentType.home, ContentType.components, ContentType.collections]}
             componentPickerMode={isAddLibraryContentModalOpen ? 'single' : 'multiple'}
             onComponentSelected={handleLibraryV2Selection}

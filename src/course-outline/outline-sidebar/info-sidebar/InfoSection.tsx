@@ -12,7 +12,7 @@ import { useCourseAuthoringContext } from '@src/CourseAuthoringContext';
 import { ComponentCountSnippet, getItemIcon } from '@src/generic/block-type-utils';
 import { normalizeContainerType } from '@src/generic/key-utils';
 import { SidebarContent, SidebarSection } from '@src/generic/sidebar';
-import { useGetBlockTypes } from '@src/search-manager';
+import { searchFilter, useGetBlockTypes } from '@src/search-manager';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { LibraryReferenceCard } from '@src/generic/library-reference-card/LibraryReferenceCard';
@@ -27,7 +27,7 @@ export const InfoSection = ({ itemId }: Props) => {
   const queryClient = useQueryClient();
   const { data: itemData } = useCourseItemData(itemId);
   const { data: componentData } = useGetBlockTypes(
-    [`breadcrumbs.usage_key = "${itemId}"`],
+    searchFilter().eq('breadcrumbs.usage_key', itemId).build(),
     'course',
   );
   const category = normalizeContainerType(itemData?.category || '');

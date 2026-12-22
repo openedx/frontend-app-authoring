@@ -5,6 +5,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import type { SearchFilter } from '@src/search-manager';
 
 export interface SelectedComponent {
   usageKey: string;
@@ -31,7 +32,7 @@ type NoComponentPickerType = {
 
 type BasePickerType = {
   restrictToLibrary: boolean;
-  extraFilter: string[];
+  extraFilter: SearchFilter;
   isLoading?: boolean;
   setIsLoading?: React.Dispatch<React.SetStateAction<boolean>>;
 };
@@ -65,7 +66,7 @@ const ComponentPickerContext = createContext<ComponentPickerContextData | undefi
 type BasePickerProps = {
   restrictToLibrary?: boolean;
   /** Only show published components */
-  extraFilter?: string[];
+  extraFilter?: SearchFilter;
 };
 
 export type ComponentPickerSingleProps = BasePickerProps & {
