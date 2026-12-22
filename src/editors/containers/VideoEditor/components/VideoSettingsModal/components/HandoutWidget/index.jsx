@@ -29,7 +29,7 @@ const HandoutWidget = () => {
   const intl = useIntl();
   const { isLibrary } = useEditorContext();
   const {
-    state: { handout },
+    state: { handout, handoutUrl },
     updateField,
     uploadHandout,
     isHandoutUploadError: isUploadError,
@@ -38,7 +38,7 @@ const HandoutWidget = () => {
   const { fileSizeError } = hooks.fileSizeError();
   const fileInput = hooks.fileInput({ fileSizeError, uploadHandout });
   const handoutName = hooks.parseHandoutName({ handout });
-  const downloadLink = getHandoutDownloadUrl({ handout });
+  const downloadLink = getHandoutDownloadUrl({ handout, handoutUrl });
 
   return (!isLibrary ?
     (
@@ -82,7 +82,10 @@ const HandoutWidget = () => {
                     <Dropdown.Item key="handout-actions-download" target="_blank" href={downloadLink}>
                       <FormattedMessage {...messages.downloadHandout} />
                     </Dropdown.Item>
-                    <Dropdown.Item key="handout-actions-delete" onClick={() => updateField({ handout: null })}>
+                    <Dropdown.Item
+                      key="handout-actions-delete"
+                      onClick={() => updateField({ handout: null, handoutUrl: null })}
+                    >
                       <FormattedMessage {...messages.deleteHandout} />
                     </Dropdown.Item>
                   </Dropdown.Menu>
