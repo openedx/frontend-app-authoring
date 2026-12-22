@@ -166,4 +166,10 @@ describe('createSearchClient', () => {
     expect(headers.get('Authorization')).toBe('Bearer k2');
     expect(body.queries[0].indexUid).toBe('library');
   });
+
+  it('throws for an engine it has no client for', () => {
+    const typesense = { ...credential, engine: 'typesense' } as unknown as SearchCredential;
+
+    expect(() => createSearchClient(typesense)).toThrow('Unsupported search engine: "typesense"');
+  });
 });

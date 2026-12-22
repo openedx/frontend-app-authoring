@@ -89,13 +89,12 @@ export interface IndexSearchClient {
 }
 
 /**
- * Builds a search client from the credential of one index. Build a new one when the credential changes: the client
- * keeps the key.
+ * A Meilisearch client, built with `instant-meilisearch`.
  *
  * `instant-meilisearch` keeps every response in a cache that cannot be turned off, so the client empties it before
  * each call. React Query is the only cache, and its invalidations always reach the engine.
  */
-export const createSearchClient = (credential: SearchCredential): IndexSearchClient => {
+const createMeilisearchClient = (credential: SearchCredential): IndexSearchClient => {
   const { searchClient: meilisearchClient } = instantMeiliSearch(credential.url, credential.apiKey);
   const searchClient: SearchClient = {
     search(requests) {
@@ -114,4 +113,18 @@ export const createSearchClient = (credential: SearchCredential): IndexSearchCli
       params,
     }),
   };
+};
+
+/**
+ * Builds a search client from the credential of one index, with the InstantSearch adapter of its engine. Build a new
+ * one when the credential changes: the client keeps the key.
+ */
+export const createSearchClient = (credential: SearchCredential): IndexSearchClient => {
+  const { engine } = credential;
+  switch (engine) {
+    case 'meilisearch':
+      return createMeilisearchClient(credential);
+    default:
+      throw new Error(`Unsupported search engine: "${engine as string}"`);
+  }
 };
