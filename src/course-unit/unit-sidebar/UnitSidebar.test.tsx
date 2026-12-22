@@ -9,9 +9,9 @@ import { courseSectionVerticalMock } from '@src/course-unit/__mocks__';
 import { getCourseSectionVerticalApiUrl } from '@src/course-unit/data/api';
 import { mockWaffleFlags } from '@src/data/apiHooks.mock';
 import { IframeProvider } from '@src/generic/hooks/context/iFrameContext';
-import CourseAuthoringUnitSidebarSlot, {
-  courseAuthoringUnitSidebarSlotId,
-} from '@src/slots/CourseAuthoringUnitSidebarSlot';
+import UnitSidebarSlot, {
+  unitSidebarSlotId,
+} from '@src/slots/UnitSidebarSlot';
 import {
   addSlotOperations,
   initializeMocks,
@@ -64,7 +64,7 @@ const renderSidebar = ({ readOnly = false } = {}) =>
       <CourseAuthoringProvider courseId={courseId}>
         <UnitSidebarProvider readOnly={readOnly}>
           <UnitSidebarSlotStateProvider>
-            <CourseAuthoringUnitSidebarSlot
+            <UnitSidebarSlot
               blockId={blockId}
               courseId={courseId}
               unitTitle="Unit 1"
@@ -170,20 +170,20 @@ describe('the unit sidebar', () => {
   it('lets a site replace a page and add its own', async () => {
     addSlotOperations([
       {
-        slotId: courseAuthoringUnitSidebarSlotId,
+        slotId: unitSidebarSlotId,
         id: unitSidebarInfoPageWidgetId,
         op: WidgetOperationTypes.REPLACE,
         relatedId: unitSidebarInfoPageWidgetId,
         component: ({ unitTitle }: { unitTitle: string; }) => <p>About {unitTitle}</p>,
       },
       {
-        slotId: courseAuthoringUnitSidebarSlotId,
+        slotId: unitSidebarSlotId,
         id: 'org.example.widget.analytics',
         op: WidgetOperationTypes.APPEND,
         component: ({ blockId: id }: { blockId: string; }) => <p>Analytics for {id}</p>,
       },
       {
-        slotId: courseAuthoringUnitSidebarSlotId,
+        slotId: unitSidebarSlotId,
         op: WidgetOperationTypes.OPTIONS,
         relatedId: 'org.example.widget.analytics',
         options: { pageKey: 'analytics', icon: () => null, title: { id: 'analytics', defaultMessage: 'Analytics' } },

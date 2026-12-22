@@ -15,13 +15,13 @@
 This slot holds the sections of the legacy unit sidebar: publish controls, tags (when tagging is enabled) and location. It only renders when the new unit page design is off and the unit is a `vertical`. It does not hold the split test section, which follows it.
 
 > [!IMPORTANT]
-> This slot goes away with the legacy sidebar. Use the [Course Authoring Unit Sidebar slot](../CourseAuthoringUnitSidebarSlot/README.md) (`unitSidebar`) for new plugins: it holds the whole sidebar, legacy or not, for every kind of unit.
+> This slot goes away with the legacy sidebar. Use the [Unit Sidebar slot](../UnitSidebarSlot/README.md) (`unitSidebar`) for new plugins: it holds the whole sidebar, legacy or not, for every kind of unit.
 
 ## Examples
 
 ### Wrapped with a dashed border (custom layout)
 
-![The unit sidebar inside a dashed red border](../CourseAuthoringUnitSidebarSlot/images/unit_sidebar_with_border.png)
+![The unit sidebar inside a dashed red border](../UnitSidebarSlot/images/unit_sidebar_with_border.png)
 
 To keep the default content but wrap it in extra markup, replace the slot's layout (not its widget). The diff below is against a site config that already includes `authoringApp`.
 
@@ -61,7 +61,7 @@ To keep the default content but wrap it in extra markup, replace the slot's layo
 
 ### Added list of problem blocks
 
-![The unit sidebar with an extra component listing the problem blocks](../CourseAuthoringUnitSidebarSlot/images/unit_sidebar_with_problem_blocks_list.png)
+![The unit sidebar with an extra component listing the problem blocks](../UnitSidebarSlot/images/unit_sidebar_with_problem_blocks_list.png)
 
 ```diff
 -import { authoringApp } from '@openedx/frontend-app-authoring';
