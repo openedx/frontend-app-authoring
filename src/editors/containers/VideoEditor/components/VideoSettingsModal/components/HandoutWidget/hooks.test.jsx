@@ -46,6 +46,10 @@ describe('VideoEditorHandout hooks', () => {
     test('it creates a list based on transcript object', () => {
       expect(hooks.parseHandoutName({ handout: testValue })).toEqual('testVALUEVALIDhANdoUT');
     });
+    test('it returns the file name of a /static/ handout', () => {
+      expect(hooks.parseHandoutName({ handout: '/static/W5S1_Handout.pdf' })).toEqual('W5S1_Handout.pdf');
+      expect(hooks.parseHandoutName({ handout: '/static/W5S1_Handout.pdf?v=2' })).toEqual('W5S1_Handout.pdf');
+    });
   });
 
   describe('checkValidSize', () => {

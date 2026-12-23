@@ -139,6 +139,7 @@ export interface EditorState {
     };
     showTranscriptByDefault: boolean;
     handout: null;
+    handoutUrl: null;
     licenseType: null;
     licenseDetails: {
       attribution: boolean;

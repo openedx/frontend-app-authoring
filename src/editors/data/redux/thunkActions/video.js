@@ -90,6 +90,7 @@ export const loadVideoData = (selectedVideoId, selectedVideoUrl) => (dispatch, g
       total: rawVideoData.duration || 0, // TODO can we get total duration? if not, probably dropping from widget
     },
     handout: rawVideoData.handout,
+    handoutUrl: rawVideoData.handout ? blockValueData?.handout_url : null,
     licenseType,
     licenseDetails: {
       attribution: licenseOptions.by,
@@ -291,8 +292,9 @@ export const uploadHandout = ({ file }) => (dispatch) => {
   dispatch(requests.uploadAsset({
     asset: file,
     onSuccess: (response) => {
-      const handout = response.data.asset.url;
-      dispatch(actions.video.updateField({ handout }));
+      const { url, portable_url: portableUrl } = response.data.asset;
+      // Store the course-agnostic /static/ path so the handout keeps working after a course rerun.
+      dispatch(actions.video.updateField({ handout: portableUrl, handoutUrl: url }));
     },
   }));
 };

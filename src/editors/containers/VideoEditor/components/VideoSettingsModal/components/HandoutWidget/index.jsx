@@ -31,6 +31,7 @@ const HandoutWidget = ({
   // redux
   isLibrary,
   handout,
+  handoutUrl,
   getHandoutDownloadUrl,
   updateField,
   isUploadError,
@@ -40,7 +41,7 @@ const HandoutWidget = ({
   const { fileSizeError } = hooks.fileSizeError();
   const fileInput = hooks.fileInput({ fileSizeError });
   const handoutName = hooks.parseHandoutName({ handout });
-  const downloadLink = getHandoutDownloadUrl({ handout });
+  const downloadLink = getHandoutDownloadUrl({ handout, handoutUrl });
 
   return (!isLibrary ?
     (
@@ -84,7 +85,10 @@ const HandoutWidget = ({
                     <Dropdown.Item key="handout-actions-download" target="_blank" href={downloadLink}>
                       <FormattedMessage {...messages.downloadHandout} />
                     </Dropdown.Item>
-                    <Dropdown.Item key="handout-actions-delete" onClick={() => updateField({ handout: null })}>
+                    <Dropdown.Item
+                      key="handout-actions-delete"
+                      onClick={() => updateField({ handout: null, handoutUrl: null })}
+                    >
                       <FormattedMessage {...messages.deleteHandout} />
                     </Dropdown.Item>
                   </Dropdown.Menu>
@@ -116,6 +120,7 @@ HandoutWidget.propTypes = {
   // redux
   isLibrary: PropTypes.bool.isRequired,
   handout: PropTypes.shape({}).isRequired,
+  handoutUrl: PropTypes.string,
   updateField: PropTypes.func.isRequired,
   isUploadError: PropTypes.bool.isRequired,
   getHandoutDownloadUrl: PropTypes.func.isRequired,
@@ -123,6 +128,7 @@ HandoutWidget.propTypes = {
 export const mapStateToProps = (state) => ({
   isLibrary: selectors.app.isLibrary(state),
   handout: selectors.video.handout(state),
+  handoutUrl: selectors.video.handoutUrl(state),
   getHandoutDownloadUrl: selectors.video.getHandoutDownloadUrl(state),
   isUploadError: selectors.requests.isFailed(state, { requestKey: RequestKeys.uploadAsset }),
 });
