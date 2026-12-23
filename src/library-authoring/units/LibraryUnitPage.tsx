@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet';
 import ErrorAlert from '@src/generic/alert-error';
 import { ContainerType } from '@src/generic/key-utils';
 import type { ContainerHit } from '@src/search-manager';
+import { LibraryPageRow } from '@src/library-authoring/generic/library-page-row';
 import Loading from '@src/generic/Loading';
 import NotFoundAlert from '@src/generic/NotFoundAlert';
 import SubHeader from '@src/generic/sub-header/SubHeader';
@@ -73,7 +74,7 @@ export const LibraryUnitPage = () => {
   }
 
   return (
-    <main className="d-flex">
+    <LibraryPageRow as="main">
       <div className="flex-grow-1">
         <Helmet>
           <title>
@@ -121,6 +122,6 @@ export const LibraryUnitPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </main>
+    </LibraryPageRow>
   );
 };

@@ -644,6 +644,14 @@ describe('<CourseOutline />', () => {
     expect(await screen.findByText(messages.headingSubtitle.defaultMessage)).toBeInTheDocument();
   });
 
+  it('sits in the container the width of the site header', async () => {
+    useTestOutline({ overrides: { courseStructure: { displayName: 'Demonstration Course' } } });
+    renderComponent();
+
+    const title = await screen.findByText('Demonstration Course');
+    expect(title.closest('.container-fluid')).toHaveClass('container-mw-xl');
+  });
+
   it('renders sections from React Query without pre-loading Redux (page refresh scenario)', async () => {
     // Create fresh mock state — no pre-loaded Redux data, empty React Query cache.
     ({ axiosMock, queryClient } = initializeMocks());

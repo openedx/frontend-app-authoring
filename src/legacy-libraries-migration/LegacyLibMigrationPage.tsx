@@ -175,7 +175,7 @@ export const LegacyLibMigrationPage = () => {
           })}
         </title>
       </Helmet>
-      <main className="legacy-library-migration-page">
+      <Container as="main" size="xl" className="legacy-library-migration-page px-0">
         <Layout
           xs={[{ span: 9 }, { span: 3 }]}
         >
@@ -256,7 +256,7 @@ export const LegacyLibMigrationPage = () => {
             <LegacyMigrationHelpSidebar />
           </Layout.Element>
         </Layout>
-      </main>
+      </Container>
       <ExitModal
         isExitModalOpen={isExitModalOpen}
         closeExitModal={closeExitModal}

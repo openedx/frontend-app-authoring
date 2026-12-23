@@ -116,7 +116,7 @@ export const ImportStepperPage = () => {
             })}
           </title>
         </Helmet>
-        <Container className="mt-4">
+        <Container size="xl" className="mt-4">
           <div className="px-4 bg-light-200 border-bottom">
             <SubHeader
               title={intl.formatMessage(messages.importCourseStepperTitle)}

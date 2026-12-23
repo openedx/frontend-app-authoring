@@ -20,6 +20,7 @@ import { useCreateLibraryBackup, useGetLibraryBackupStatus } from '@src/library-
 import messages from '@src/library-authoring/backup-restore/messages';
 import { useLibraryContext } from '@src/library-authoring/common/context/LibraryContext';
 import { useContentLibrary } from '@src/library-authoring/data/apiHooks';
+import { LibraryPageRow } from '@src/library-authoring/generic/library-page-row';
 
 export const LibraryBackupPage = () => {
   const intl = useIntl();
@@ -139,7 +140,7 @@ export const LibraryBackupPage = () => {
   };
 
   return (
-    <main className="d-flex">
+    <LibraryPageRow as="main">
       <div className="flex-grow-1">
         <Helmet>
           <title>
@@ -203,6 +204,6 @@ export const LibraryBackupPage = () => {
           </Container>
         </Container>
       </div>
-    </main>
+    </LibraryPageRow>
   );
 };

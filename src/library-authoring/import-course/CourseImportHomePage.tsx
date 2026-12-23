@@ -67,7 +67,7 @@ export const CourseImportHomePage = () => {
           })}
         </title>
       </Helmet>
-      <Container className="mt-4 d-flex flex-column flex-grow-1">
+      <Container size="xl" className="mt-4 d-flex flex-column flex-grow-1">
         <div className="px-4 bg-light-200 border-bottom">
           <SubHeader
             title={intl.formatMessage(messages.pageTitle)}

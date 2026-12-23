@@ -11,6 +11,7 @@ import ErrorAlert from '@src/generic/alert-error';
 import { ContainerType } from '@src/generic/key-utils';
 import SubHeader from '@src/generic/sub-header/SubHeader';
 import { getAuthoringPath } from '@src/paths';
+import { LibraryPageRow } from '@src/library-authoring/generic/library-page-row';
 import { SubHeaderTitle } from '../LibraryAuthoringPage';
 import { messages, sectionMessages } from './messages';
 import { LibrarySidebar } from '../library-sidebar';
@@ -83,7 +84,7 @@ export const LibrarySectionPage = () => {
   );
 
   return (
-    <main className="d-flex">
+    <LibraryPageRow as="main">
       <div className="flex-grow-1">
         <Helmet>
           <title>
@@ -127,6 +128,6 @@ export const LibrarySectionPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </main>
+    </LibraryPageRow>
   );
 };

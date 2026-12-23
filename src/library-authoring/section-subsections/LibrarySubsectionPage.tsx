@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet';
 import { Container } from '@openedx/paragon';
 
 import type { ContainerHit } from '@src/search-manager';
+import { LibraryPageRow } from '@src/library-authoring/generic/library-page-row';
 import { useLibraryContext } from '../common/context/LibraryContext';
 import { useSidebarContext } from '../common/context/SidebarContext';
 import { useContentFromSearchIndex, useContentLibrary } from '../data/apiHooks';
@@ -66,7 +67,7 @@ export const LibrarySubsectionPage = () => {
   }
 
   return (
-    <main className="d-flex">
+    <LibraryPageRow as="main">
       <div className="flex-grow-1">
         <Helmet>
           <title>
@@ -116,6 +117,6 @@ export const LibrarySubsectionPage = () => {
           <LibrarySidebar />
         </div>
       )}
-    </main>
+    </LibraryPageRow>
   );
 };
