@@ -1,5 +1,10 @@
 import React from 'react';
-import { render, screen, initializeMocks } from '@src/testUtils';
+import {
+  fireEvent,
+  render,
+  screen,
+  initializeMocks,
+} from '@src/testUtils';
 import { HandoutWidgetInternal as HandoutWidget } from '.';
 
 jest.mock('@src/editors/data/redux', () => ({
@@ -55,6 +60,24 @@ describe('HandoutWidget', () => {
       render(<HandoutWidget {...props} handout={handoutUrl} />);
       expect(screen.getByText('Handout')).toBeInTheDocument();
       expect(screen.getByText(handoutUrl.trim())).toBeInTheDocument();
+    });
+    test('downloads a /static/ handout from the url Studio resolved, and deletes both', () => {
+      const handoutUrl = '/asset-v1:Org+TS100+24+type@asset+block@notes.pdf';
+      const getHandoutDownloadUrl = jest.fn(() => 'dOWNloadLINK');
+      render(
+        <HandoutWidget
+          {...props}
+          handout="/static/notes.pdf"
+          handoutUrl={handoutUrl}
+          getHandoutDownloadUrl={getHandoutDownloadUrl}
+        />,
+      );
+      expect(screen.getByText('notes.pdf')).toBeInTheDocument();
+      expect(getHandoutDownloadUrl).toHaveBeenCalledWith({ handout: '/static/notes.pdf', handoutUrl });
+      fireEvent.click(screen.getByRole('button', { name: 'Actions dropdown' }));
+      expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', 'dOWNloadLINK');
+      fireEvent.click(screen.getByText('Delete'));
+      expect(props.updateField).toHaveBeenCalledWith({ handout: null, handoutUrl: null });
     });
   });
 });

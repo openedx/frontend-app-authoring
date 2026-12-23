@@ -116,7 +116,7 @@ describe('video thunkActions', () => {
     getState = jest.fn(() => ({
       app: {
         blockId: 'soMEBloCk',
-        blockValue: { data: { metadata: { ...testMetadata }, ...videoSharingData } },
+        blockValue: { data: { metadata: { ...testMetadata }, ...videoSharingData, handout_url: 'hANdoUTurL' } },
         studioEndpointUrl: 'soMEeNDPoiNT',
         courseDetails: { data: { license: null } },
         studioView: { data: { html: 'sOMeHTml' } },
@@ -201,6 +201,7 @@ describe('video thunkActions', () => {
           total: 0,
         },
         handout: testMetadata.handout,
+        handoutUrl: 'hANdoUTurL',
         licenseType: 'liCENSEtyPe',
         licenseDetails: {
           attribution: true,
@@ -254,6 +255,7 @@ describe('video thunkActions', () => {
           total: testVideosState.duration,
         },
         handout: undefined,
+        handoutUrl: null,
         licenseType: 'liCENSEtyPe',
         licenseDetails: {
           attribution: true,
@@ -309,6 +311,7 @@ describe('video thunkActions', () => {
           total: 0,
         },
         handout: undefined,
+        handoutUrl: null,
         licenseType: 'liCENSEtyPe',
         licenseDetails: {
           attribution: true,
@@ -353,6 +356,7 @@ describe('video thunkActions', () => {
           value: true,
         },
         handout: testMetadata.handout,
+        handoutUrl: 'hANdoUTurL',
         licenseType: 'liCENSEtyPe',
         licenseDetails: {
           attribution: true,
@@ -619,10 +623,10 @@ describe('video thunkActions', () => {
     test('passes file as image prop', () => {
       expect(dispatchedAction.uploadAsset.asset).toEqual(mockFilename);
     });
-    test('onSuccess: calls setSelection with camelized response.data.asset', () => {
-      const handout = mockFilename;
-      dispatchedAction.uploadAsset.onSuccess({ data: { asset: { url: mockFilename } } });
-      expect(dispatch).toHaveBeenCalledWith(actions.video.updateField({ handout }));
+    test('onSuccess: stores the portable /static/ path and keeps the url to download from', () => {
+      const url = '/asset-v1:x+type@asset+block@h.pdf';
+      dispatchedAction.uploadAsset.onSuccess({ data: { asset: { url, portable_url: '/static/h.pdf' } } });
+      expect(dispatch).toHaveBeenCalledWith(actions.video.updateField({ handout: '/static/h.pdf', handoutUrl: url }));
     });
   });
   describe('uploadThumbnail', () => {

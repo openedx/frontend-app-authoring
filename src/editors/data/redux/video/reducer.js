@@ -29,6 +29,8 @@ const initialState = {
   },
   showTranscriptByDefault: false,
   handout: null,
+  // Where to download the handout from, as Studio resolved it. Not saved.
+  handoutUrl: null,
   licenseType: null,
   licenseDetails: {
     attribution: true,

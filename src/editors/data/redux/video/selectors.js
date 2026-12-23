@@ -38,6 +38,7 @@ export const simpleSelectors = [
   stateKeys.duration,
   stateKeys.showTranscriptByDefault,
   stateKeys.handout,
+  stateKeys.handoutUrl,
   stateKeys.licenseType,
   stateKeys.licenseDetails,
   stateKeys.courseLicenseType,
@@ -93,11 +94,11 @@ export const buildTranscriptUrl = createSelector(
 
 export const getHandoutDownloadUrl = createSelector(
   [AppSelectors.simpleSelectors.studioEndpointUrl],
-  (studioEndpointUrl) => ({ handout }) =>
-    downloadVideoHandoutUrl({
-      studioEndpointUrl,
-      handout,
-    }),
+  (studioEndpointUrl) => ({ handout, handoutUrl }) => {
+    const url = handoutUrl ?? handout;
+    // A full or CDN (//host/...) URL is already complete: only Studio paths need the Studio host.
+    return /^(https?:)?\/\//.test(url) ? url : downloadVideoHandoutUrl({ studioEndpointUrl, handout: url });
+  },
 );
 
 export const videoSettings = createSelector(
