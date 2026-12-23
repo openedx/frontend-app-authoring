@@ -24,12 +24,16 @@ const courseActions = {
 };
 
 const setCurrentPageKeyMock = jest.fn();
+const toggleMock = jest.fn();
+let sidebarOverrides: Record<string, unknown> = {};
 
 jest.mock('../outline-sidebar/OutlineSidebarContext', () => ({
   ...jest.requireActual('../outline-sidebar/OutlineSidebarContext'),
   useOutlineSidebarContext: () => ({
     ...jest.requireActual('../outline-sidebar/OutlineSidebarContext').useOutlineSidebarContext(),
     setCurrentPageKey: setCurrentPageKeyMock,
+    toggle: toggleMock,
+    ...sidebarOverrides,
   }),
 }));
 
@@ -54,6 +58,7 @@ const renderComponent = (props?: Partial<HeaderActionsProps>) =>
 describe('<HeaderActions />', () => {
   beforeEach(() => {
     setupCardTestMocks();
+    sidebarOverrides = {};
   });
 
   it('render HeaderActions component correctly', async () => {
@@ -81,13 +86,43 @@ describe('<HeaderActions />', () => {
   });
 
   it('should show course info on click', async () => {
+    sidebarOverrides = { currentPageKey: 'add' };
     renderComponent();
 
-    // Click on the dropdown button
     await userEvent.click(screen.getByRole('button', { name: 'Course info' }));
 
-    // Check if the current page change is called
     expect(setCurrentPageKeyMock).toHaveBeenCalledWith('info');
+    expect(toggleMock).not.toHaveBeenCalled();
+  });
+
+  it('should close the sidebar when clicking course info while it is already shown', async () => {
+    sidebarOverrides = { isOpen: true, currentPageKey: 'info' };
+    renderComponent();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Course info' }));
+
+    expect(toggleMock).toHaveBeenCalledTimes(1);
+    expect(setCurrentPageKeyMock).not.toHaveBeenCalled();
+  });
+
+  it('should close the sidebar when clicking add while it is already shown', async () => {
+    sidebarOverrides = { isOpen: true, currentPageKey: 'add' };
+    renderComponent();
+
+    await userEvent.click(screen.getByRole('button', { name: messages.addButton.defaultMessage }));
+
+    expect(toggleMock).toHaveBeenCalledTimes(1);
+    expect(setCurrentPageKeyMock).not.toHaveBeenCalled();
+  });
+
+  it('should open the sidebar when clicking course info while it is closed', async () => {
+    sidebarOverrides = { isOpen: false, currentPageKey: 'info' };
+    renderComponent();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Course info' }));
+
+    expect(setCurrentPageKeyMock).toHaveBeenCalledWith('info');
+    expect(toggleMock).not.toHaveBeenCalled();
   });
 
   it('render reindex button and call the correct handlers when clicking', async () => {

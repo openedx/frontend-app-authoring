@@ -13,7 +13,7 @@ import {
 
 import { OutlinePageErrors, XBlockActions } from '@src/data/types';
 
-import { useOutlineSidebarContext } from '../outline-sidebar/OutlineSidebarContext';
+import { OutlineSidebarPageKeys, useOutlineSidebarContext } from '../outline-sidebar/OutlineSidebarContext';
 
 import messages from './messages';
 
@@ -39,13 +39,26 @@ const HeaderActions = ({
 }: HeaderActionsProps) => {
   const intl = useIntl();
 
-  const { clearSelection, open, setCurrentPageKey } = useOutlineSidebarContext();
+  const {
+    clearSelection,
+    currentPageKey,
+    isOpen,
+    setCurrentPageKey,
+    toggle,
+  } = useOutlineSidebarContext();
   const { handleReIndex, lmsLink } = headerNavigationsActions;
+
+  const toggleSidebarPage = (pageKey: OutlineSidebarPageKeys) => {
+    if (isOpen && currentPageKey === pageKey) {
+      toggle();
+    } else {
+      setCurrentPageKey(pageKey);
+    }
+  };
 
   const handleCourseInfoClick = () => {
     clearSelection();
-    setCurrentPageKey('info');
-    open();
+    toggleSidebarPage('info');
   };
 
   return (
@@ -98,7 +111,7 @@ const HeaderActions = ({
         >
           <Button
             iconBefore={IconAdd}
-            onClick={() => setCurrentPageKey('add')}
+            onClick={() => toggleSidebarPage('add')}
             disabled={!(errors?.outlineIndexApi === undefined || errors?.outlineIndexApi === null)}
             variant="outline-primary"
           >
