@@ -67,14 +67,34 @@ describe('<CourseRow />', () => {
       'This course\'s rules for this competency were archived, so no new competency criteria associations can be '
         + 'added. This applies only to this course run. Learners\' recorded progress is kept.',
     );
-    // No live region: the message is read when the author reaches it, not announced.
-    for (let element: HTMLElement | null = message; element; element = element.parentElement) {
+    // The message is a status with its live region off, and no ancestor is a live region.
+    expect(screen.getByRole('status')).toBe(message);
+    expect(message).toHaveAttribute('aria-live', 'off');
+    for (let element = message.parentElement; element; element = element.parentElement) {
       expect(element).not.toHaveAttribute('aria-live');
       expect(element).not.toHaveAttribute('role', 'status');
       expect(element).not.toHaveAttribute('role', 'alert');
     }
     expect(screen.queryByText('Section 1')).not.toBeInTheDocument();
     expect(outlineRequests()).toHaveLength(0);
+  });
+
+  it('puts the archived message next in the Tab order after the disclosure control', async () => {
+    const user = userEvent.setup();
+    renderRow({ isCourseGroupArchived: (courseId) => courseId === course.courseKey });
+
+    await user.tab();
+    await user.keyboard('{Enter}');
+
+    // Expanding leaves focus on the control, so the same key collapses the row again.
+    const collapseButton = screen.getByRole('button', { name: 'Collapse' });
+    expect(collapseButton).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByText(archivedMessage)).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(collapseButton).toHaveFocus();
   });
 
   it('shows the archived message again after collapsing and expanding', async () => {
@@ -233,14 +253,15 @@ describe('<CourseRow />', () => {
 
       await user.click(screen.getByRole('button', { name: 'Expand' }));
 
-      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.getByText('Loading...')).toBeInTheDocument();
       expect(screen.queryByText(archivedMessage)).not.toBeInTheDocument();
       expect(outlineRequests()).toHaveLength(0);
 
       rerender(buildRow({ isCourseGroupArchived: () => true }));
 
       expect(screen.getByText(archivedMessage)).toBeInTheDocument();
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      // The spinner's text: the archived message is a status too.
+      expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
     });
 
     it('keeps a mounted outline, with its expanded sections, while the data reloads', async () => {
