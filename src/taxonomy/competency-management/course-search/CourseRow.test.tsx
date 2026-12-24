@@ -79,6 +79,24 @@ describe('<CourseRow />', () => {
     expect(outlineRequests()).toHaveLength(0);
   });
 
+  it('puts the archived message next in the Tab order after the disclosure control', async () => {
+    const user = userEvent.setup();
+    renderRow({ isCourseGroupArchived: (courseId) => courseId === course.courseKey });
+
+    await user.tab();
+    await user.keyboard('{Enter}');
+
+    // Expanding leaves focus on the control, so the same key collapses the row again.
+    const collapseButton = screen.getByRole('button', { name: 'Collapse' });
+    expect(collapseButton).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByText(archivedMessage)).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(collapseButton).toHaveFocus();
+  });
+
   it('shows the archived message again after collapsing and expanding', async () => {
     const user = userEvent.setup();
     renderRow({ isCourseGroupArchived: (courseId) => courseId === course.courseKey });

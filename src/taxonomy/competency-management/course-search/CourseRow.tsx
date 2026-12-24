@@ -99,9 +99,10 @@ const CourseRow = ({ course }: CourseRowProps) => {
           {
             /* A status, because Orca reads a focused plain div one visual line at a time, but from release 47.4
               reads a focused status in full. `aria-live="off"` means the status is not a live region: the message
-              must not be announced when it appears. */
+              must not be announced when it appears. It is a Tab stop because nothing else in the expanded row takes
+              focus: otherwise Tab would go from the disclosure control straight past the message. */
           }
-          <div className="small" role="status" aria-live="off" tabIndex={-1} ref={messageRef}>
+          <div className="small" role="status" aria-live="off" tabIndex={0} ref={messageRef}>
             {intl.formatMessage(messages.archivedCourseRulesMessage)}
           </div>
         </div>
