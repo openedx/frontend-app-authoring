@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   act,
   fireEvent,
@@ -28,6 +29,11 @@ const defaultProps = {
   noOptionsMessage: 'No options',
 };
 const renderComponent = (props) => render(<TypeaheadDropdown {...props} />);
+/** Holds the value like a real parent does. */
+const ControlledDropdown = ({ initialValue, options }) => {
+  const [value, setValue] = useState(initialValue);
+  return <TypeaheadDropdown {...defaultProps} value={value} options={options} handleChange={setValue} />;
+};
 
 describe('common/OrganizationDropdown.jsx', () => {
   it('renders component without error', () => {
@@ -115,6 +121,43 @@ describe('common/OrganizationDropdown.jsx', () => {
       within(screen.getByTestId('dropdown-container'))
         .queryAllByRole('button').length,
     ).toEqual(0);
+  });
+  describe('displays the value', () => {
+    it('when mounted with the value and the options', () => {
+      renderComponent({ ...defaultProps, value: 'edX', options: ['edX'] });
+      expect(screen.getByRole('textbox')).toHaveValue('edX');
+    });
+    it('when the value arrives before the options', () => {
+      const { rerender } = renderComponent({ ...defaultProps, options: [] });
+      rerender(<TypeaheadDropdown {...defaultProps} value="edX" options={[]} />);
+      rerender(<TypeaheadDropdown {...defaultProps} value="edX" options={['edX']} />);
+      expect(screen.getByRole('textbox')).toHaveValue('edX');
+    });
+    it('when the value and the options arrive in the same update', () => {
+      const { rerender } = renderComponent({ ...defaultProps, options: [] });
+      rerender(<TypeaheadDropdown {...defaultProps} value="edX" options={['edX']} />);
+      expect(screen.getByRole('textbox')).toHaveValue('edX');
+    });
+    it('when the value is not in the options', () => {
+      const { rerender } = renderComponent({ ...defaultProps, options: ['org'] });
+      rerender(<TypeaheadDropdown {...defaultProps} value="edX" options={['org']} />);
+      expect(screen.getByRole('textbox')).toHaveValue('edX');
+    });
+    it('shows typed text that is not in the options, and keeps it when they arrive later', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<ControlledDropdown initialValue="" options={[]} />);
+      await user.type(screen.getByRole('textbox'), 'my');
+      rerender(<ControlledDropdown initialValue="" options={['edX']} />);
+      expect(screen.getByRole('textbox')).toHaveValue('my');
+    });
+    it('keeps a cleared field empty when the options arrive later', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<ControlledDropdown initialValue="edX" options={['edX']} />);
+      expect(screen.getByRole('textbox')).toHaveValue('edX');
+      await user.clear(screen.getByRole('textbox'));
+      rerender(<ControlledDropdown initialValue="edX" options={['edX', 'org']} />);
+      expect(screen.getByRole('textbox')).toHaveValue('');
+    });
   });
   describe('empty options list', () => {
     it('shows empty options list depends on field value', async () => {
