@@ -52,6 +52,8 @@ const ignoreFailure = () => undefined;
  * The built-in save. `handleSave()` saves the block (or, while creating one, creates it, uploads the images picked
  * meanwhile, and saves it), then navigates the way `navigateCallback` does. It returns as soon as the request is out.
  *
+ * `handleSave()` takes its content from `getContent`, or from the getter passed to it instead.
+ *
  * `validateEntry` only gates saving an existing block: creating a block does not run it.
  *
  * Creating a block happens once per editor. The new block's id is kept, so if the upload or the save after it fails,
@@ -106,11 +108,11 @@ export const useBlockSave = ({
     return saveBlock.mutateAsync({ content: savedContent, title: latestTitle.current, blockId });
   };
 
-  const handleSave = () => {
+  const handleSave = (getContentToSave: Function = getContent) => {
     if (shouldCreateBlock && isCreatingRef.current) {
       return;
     }
-    const content = getContent();
+    const content = getContentToSave();
     if (!content) {
       return;
     }
