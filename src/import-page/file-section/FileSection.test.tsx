@@ -3,6 +3,7 @@ import {
   render,
   initializeMocks,
   screen,
+  userEvent,
   waitFor,
 } from '@src/testUtils';
 
@@ -35,9 +36,27 @@ describe('<FileSection />', () => {
     expect(await screen.findByText(messages.headingTitle.defaultMessage)).toBeInTheDocument();
   });
 
-  it('should displays Dropzone when import is not triggered or in success stage or has an error', async () => {
+  it('labels the file input with the course import instructions', () => {
     renderComponent();
-    expect(await screen.findByTestId('dropzone')).toBeInTheDocument();
+    const input = screen.getByLabelText(messages.headingTitle.defaultMessage, { selector: 'input[type="file"]' });
+    expect(input).toHaveAccessibleName(messages.headingTitle.defaultMessage);
+  });
+
+  it('opens the file picker once per keyboard or mouse activation', async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    const dropzone = screen.getByRole('button', { name: messages.headingTitle.defaultMessage });
+    const input = screen.getByLabelText(messages.headingTitle.defaultMessage, { selector: 'input[type="file"]' });
+    const onClick = jest.fn();
+    input.addEventListener('click', onClick);
+
+    await user.tab();
+    expect(dropzone).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    onClick.mockClear();
+    await user.click(dropzone);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it('should work Dropzone', async () => {
