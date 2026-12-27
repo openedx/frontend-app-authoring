@@ -13,7 +13,7 @@ type PublishDraftButtonProps = {
  * PublishDraftButton renders a button that triggers the publishing action
  * for a draft component/container.
  *
- * The button is disabled when the library is in read-only mode.
+ * Only users with publish permission see the button. Read-only mode disables it.
  * It displays a localized label along with the draft status.
  *
  * @param onClick - Callback invoked when the button is clicked.
@@ -22,7 +22,11 @@ export const PublishDraftButton = ({
   onClick,
 }: PublishDraftButtonProps) => {
   const intl = useIntl();
-  const { readOnly } = useOptionalLibraryContext();
+  const { readOnly, canPublish } = useOptionalLibraryContext();
+
+  if (!canPublish) {
+    return null;
+  }
 
   return (
     <Button
