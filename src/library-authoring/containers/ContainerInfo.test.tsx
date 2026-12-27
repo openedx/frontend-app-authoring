@@ -159,8 +159,11 @@ let mockShowToast: { (message: string, action?: ToastActionData): void; mock?: a
   willPublishCount,
 }) => {
   describe(`<ContainerInfo /> with containerType: ${containerType}`, () => {
+    let validateUserPermissionsMock: ReturnType<typeof initializeMocks>['validateUserPermissionsMock'];
+
     beforeEach(() => {
-      ({ axiosMock, mockShowToast } = initializeMocks());
+      ({ axiosMock, mockShowToast, validateUserPermissionsMock } = initializeMocks());
+      validateUserPermissionsMock.mockResolvedValue({ canPublish: true });
       mockSearchResult(hydrateSearchResult([{
         blockType: containerType,
         displayName: `Test ${containerType}`,
@@ -221,6 +224,14 @@ let mockShowToast: { (message: string, action?: ToastActionData): void; mock?: a
 
       // "Published" status should be displayed
       expect(await screen.findByText('Published')).toBeInTheDocument();
+    });
+
+    it(`hides Publish Changes for contributors viewing a draft ${containerType}`, async () => {
+      validateUserPermissionsMock.mockResolvedValue({ canPublish: false });
+      render(containerId, containerType);
+
+      expect(await screen.findByText('Preview')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /publish changes/i })).not.toBeInTheDocument();
     });
 
     it(`can publish the ${containerType} from the container page`, async () => {

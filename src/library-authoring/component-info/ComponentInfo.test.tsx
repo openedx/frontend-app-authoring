@@ -48,8 +48,14 @@ const withLibraryId = (libraryId: string, sidebarComponentUsageKey: string) => (
 });
 
 describe('<ComponentInfo> Sidebar', () => {
+  let mocks: ReturnType<typeof initializeMocks>;
+
+  beforeEach(() => {
+    mocks = initializeMocks();
+    mocks.validateUserPermissionsMock.mockResolvedValue({ canPublish: true });
+  });
+
   it('should show a disabled "Edit" button when the component type is not editable', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyUnsupportedXBlock),
@@ -59,18 +65,18 @@ describe('<ComponentInfo> Sidebar', () => {
     expect(editButton).toBeDisabled();
   });
 
-  it('should not show a "Edit" button when the library is read-only', async () => {
-    initializeMocks();
+  it('hides edit and publish actions when the library is read-only', async () => {
     render(
       <ComponentInfo />,
-      withLibraryId(mockContentLibrary.libraryIdReadOnly, mockLibraryBlockMetadata.usageKeyPublished),
+      withLibraryId(mockContentLibrary.libraryIdReadOnly, mockLibraryBlockMetadata.usageKeyNeverPublished),
     );
 
+    expect(await screen.findByText('Mocked preview')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Edit component/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Publish Changes/i })).not.toBeInTheDocument();
   });
 
   it('should show a working "Edit" button for a normal component', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyPublished),
@@ -81,7 +87,6 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show a "Published" chip when the component is already published', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyPublishDisabled),
@@ -89,8 +94,18 @@ describe('<ComponentInfo> Sidebar', () => {
     expect(await screen.findByText(/Published/)).toBeInTheDocument();
   });
 
+  it('hides Publish Changes for contributors who can edit a draft component', async () => {
+    mocks.validateUserPermissionsMock.mockResolvedValue({ canPublish: false });
+    render(
+      <ComponentInfo />,
+      withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyNeverPublished),
+    );
+
+    expect(await screen.findByRole('button', { name: /Edit component/ })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Publish Changes/i })).not.toBeInTheDocument();
+  });
+
   it('should show a working "Publish Changes" button when the component is not published', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyNeverPublished),
@@ -100,7 +115,6 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show the confirmation box', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyNeverPublished),
@@ -132,7 +146,6 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show publish confirmation on first publish', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyNeverPublished),
@@ -148,7 +161,6 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show publish confirmation on already published', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyPublishedWithChanges),
@@ -165,7 +177,6 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show publish confirmation on already published empty downstreams', async () => {
-    initializeMocks();
     render(
       <ComponentInfo />,
       withLibraryId(mockContentLibrary.libraryId, mockLibraryBlockMetadata.usageKeyPublishedWithChangesV2),
@@ -182,7 +193,7 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show toast message when the component is published successfully', async () => {
-    const { axiosMock, mockShowToast } = initializeMocks();
+    const { axiosMock, mockShowToast } = mocks;
     const url = getXBlockPublishApiUrl(mockLibraryBlockMetadata.usageKeyNeverPublished);
     axiosMock.onPost(url).reply(200);
     render(
@@ -204,7 +215,7 @@ describe('<ComponentInfo> Sidebar', () => {
   });
 
   it('should show toast message when the component fails to be published', async () => {
-    const { axiosMock, mockShowToast } = initializeMocks();
+    const { axiosMock, mockShowToast } = mocks;
     const url = getXBlockPublishApiUrl(mockLibraryBlockMetadata.usageKeyNeverPublished);
     axiosMock.onPost(url).reply(500);
     render(
