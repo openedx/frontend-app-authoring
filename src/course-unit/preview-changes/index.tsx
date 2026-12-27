@@ -244,6 +244,8 @@ export const PreviewLibraryXBlockChanges = ({
     ? (
       <Button
         variant="tertiary"
+        name="update"
+        value="update"
         onClick={() => setConfirmationModalType('update')}
         disabled={readOnly}
       >
@@ -252,6 +254,8 @@ export const PreviewLibraryXBlockChanges = ({
     )
     : (
       <LoadingButton
+        name="accept"
+        value="accept"
         onClick={() => updateAndRefresh(true, false)}
         label={intl.formatMessage(messages.acceptChangesBtn)}
         disabled={readOnly}
@@ -261,6 +265,8 @@ export const PreviewLibraryXBlockChanges = ({
   const ignoreButton = isTextWithLocalChanges
     ? (
       <Button
+        name="keep"
+        value="keep"
         onClick={() => setConfirmationModalType('keep')}
         disabled={readOnly}
       >
@@ -270,6 +276,8 @@ export const PreviewLibraryXBlockChanges = ({
     : (
       <Button
         variant="tertiary"
+        name="ignore"
+        value="ignore"
         onClick={() => setConfirmationModalType('ignore')}
         disabled={readOnly}
       >

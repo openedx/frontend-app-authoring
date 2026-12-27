@@ -9,6 +9,7 @@ import {
   screen,
   waitFor,
   initializeMocks,
+  within,
 } from '@src/testUtils';
 import * as textEditorHooks from '@src/editors/containers/TextEditor/hooks';
 import editorCmsApi from '@src/editors/data/services/cms/api';
@@ -96,6 +97,27 @@ describe('<AddContent />', () => {
     expect(screen.queryByRole('button', { name: /copy from clipboard/i })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /advanced \/ other/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /existing library content/i })).not.toBeInTheDocument();
+  });
+
+  it('identifies each button by block type and groups the two sections', async () => {
+    mockBlockTypesMetadata.applyMock();
+    mockClipboardEmpty.applyMock();
+    render();
+
+    // Language-independent identity: name/value carry the block type, not the label.
+    expect(screen.getByRole('button', { name: /collection/i })).toHaveAttribute('name', 'collection');
+    expect(screen.getByRole('button', { name: /collection/i })).toHaveAttribute('value', 'collection');
+    expect(screen.getByRole('button', { name: /^text$/i })).toHaveAttribute('value', 'html');
+    expect(screen.getByRole('button', { name: /problem/i })).toHaveAttribute('name', 'problem');
+    expect(screen.getByRole('button', { name: /problem/i })).toHaveAttribute('value', 'problem');
+    expect(screen.getByRole('button', { name: /drag drop/i })).toHaveAttribute('value', 'drag-and-drop-v2');
+
+    const containersGroup = screen.getByRole('group', { name: /containers and existing content/i });
+    const componentsGroup = screen.getByRole('group', { name: /^components$/i });
+    expect(within(containersGroup).getByRole('button', { name: /collection/i })).toBeInTheDocument();
+    expect(within(containersGroup).queryByRole('button', { name: /problem/i })).not.toBeInTheDocument();
+    expect(within(componentsGroup).getByRole('button', { name: /problem/i })).toBeInTheDocument();
+    expect(within(componentsGroup).queryByRole('button', { name: /collection/i })).not.toBeInTheDocument();
   });
 
   it('should render advanced content buttons', async () => {
