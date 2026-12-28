@@ -339,12 +339,32 @@ export const useIgnoreLibraryBlockChanges = () =>
 /**
  * Wrapper around useConfigureUnit that also refreshes the unit page.
  *
- * The configured block may be the unit or one of its components, so this refetches every
- * unit page query in use.
+ * The configured block may be the unit or one of its components: `unitId` in the
+ * mutation variables is that block's id (it is the id the configure request is
+ * posted to), so it must never be used as the unit's query key. Instead this
+ * refetches every unit page query in use, which reloads the real unit's data
+ * and children -- including a component's just-saved group access, so that
+ * reopening its "Manage Access" dialog shows the saved restriction (#3407).
+ *
+ * Both `mutate` and `mutateAsync` are wrapped: spreading the mutation alone
+ * would leave `mutateAsync` able to save without refreshing the page.
  */
 export const useConfigureUnitWithPageUpdates = () => {
   const mutationFn = useConfigureUnit();
   const queryClient = useQueryClient();
+  const withPageUpdates = (
+    options?: UseMutationOptions<
+      object,
+      DefaultError,
+      ConfigureUnitData & ParentIds
+    >,
+  ): UseMutationOptions<object, DefaultError, ConfigureUnitData & ParentIds> => ({
+    ...options,
+    onSuccess: async (...onMutateArgs) => {
+      await queryClient.invalidateQueries({ queryKey: courseUnitQueryKeys.units() });
+      options?.onSuccess?.(...onMutateArgs);
+    },
+  });
   return {
     ...mutationFn,
     mutate: (
@@ -354,13 +374,14 @@ export const useConfigureUnitWithPageUpdates = () => {
         DefaultError,
         ConfigureUnitData & ParentIds
       >,
-    ) =>
-      mutationFn.mutate(mutationArgs, {
-        ...options,
-        onSuccess: async (...onMutateArgs) => {
-          await queryClient.invalidateQueries({ queryKey: courseUnitQueryKeys.units() });
-          options?.onSuccess?.(...onMutateArgs);
-        },
-      }),
+    ) => mutationFn.mutate(mutationArgs, withPageUpdates(options)),
+    mutateAsync: (
+      mutationArgs: ConfigureUnitData & ParentIds,
+      options?: UseMutationOptions<
+        object,
+        DefaultError,
+        ConfigureUnitData & ParentIds
+      >,
+    ) => mutationFn.mutateAsync(mutationArgs, withPageUpdates(options)),
   };
 };
