@@ -4,6 +4,7 @@ import {
   Layout,
   StatefulButton,
 } from '@openedx/paragon';
+import { CourseSettingsExtraInfoSlot } from "@src/plugin-slots/CourseSettingsExtraInfoSlot";
 import { Helmet } from 'react-helmet';
 import {
   CheckCircle as CheckCircleIcon,
@@ -268,6 +269,7 @@ const ScheduleAndDetails = () => {
                     platformName={platformName}
                     isEditable={canEdit}
                   />
+                  <CourseSettingsExtraInfoSlot />
                   {showCreditSection && (
                     <CreditSection
                       creditRequirements={courseSettings?.creditRequirements}
