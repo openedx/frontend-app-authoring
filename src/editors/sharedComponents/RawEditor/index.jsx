@@ -25,7 +25,7 @@ const RawEditor = ({
           You are using the raw {lang} editor.
         </Alert>
       )}
-      {value ?
+      {value || lang === 'markdown' ?
         (
           <CodeEditor
             innerRef={editorRef}

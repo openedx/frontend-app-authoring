@@ -15,6 +15,7 @@ import { useBlockTitle, useReturnUrl, useSaveBlock } from '@src/editors/data/api
 import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
 import { navigateCallback } from '@src/editors/hooks';
 import AnswerWidget from './AnswerWidget';
+import MarkdownToolbar from './MarkdownToolbar';
 import SettingsWidget from './SettingsWidget';
 import QuestionWidget from './QuestionWidget';
 import EditorContainer from '../../../EditorContainer';
@@ -140,6 +141,7 @@ const EditProblemView = ({ returnFunction }) => {
           {isAdvancedProblemType || isMarkdownEditorEnabled ?
             (
               <Container fluid className="advancedEditorTopMargin p-0">
+                {isMarkdownEditorEnabled && <MarkdownToolbar editorRef={editorRef} />}
                 <RawEditor
                   editorRef={editorRef}
                   lang={isMarkdownEditorEnabled ? 'markdown' : 'xml'}
