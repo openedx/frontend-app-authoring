@@ -1,6 +1,51 @@
 import { defineMessages } from '@edx/frontend-platform/i18n';
 
 const messages = defineMessages({
+  formatting: {
+    id: 'authoring.problemEditor.markdown.formatting',
+    defaultMessage: 'Problem formatting',
+    description: 'Accessible name of the toolbar in the Markdown problem editor',
+  },
+  heading: {
+    id: 'authoring.problemEditor.markdown.heading',
+    defaultMessage: 'Heading',
+    description: 'Format selected text as a problem heading',
+  },
+  multipleChoice: {
+    id: 'authoring.problemEditor.markdown.multipleChoice',
+    defaultMessage: 'Multiple choice',
+    description: 'Insert a single-select answer list',
+  },
+  checkboxes: {
+    id: 'authoring.problemEditor.markdown.checkboxes',
+    defaultMessage: 'Checkboxes',
+    description: 'Insert a multi-select answer list',
+  },
+  textInput: {
+    id: 'authoring.problemEditor.markdown.textInput',
+    defaultMessage: 'Text input',
+    description: 'Insert a text answer',
+  },
+  numericalInput: {
+    id: 'authoring.problemEditor.markdown.numericalInput',
+    defaultMessage: 'Numerical input',
+    description: 'Insert a numerical answer',
+  },
+  dropdown: {
+    id: 'authoring.problemEditor.markdown.dropdown',
+    defaultMessage: 'Dropdown',
+    description: 'Insert a dropdown list of answers',
+  },
+  explanation: {
+    id: 'authoring.problemEditor.markdown.explanation',
+    defaultMessage: 'Explanation',
+    description: 'Format selected text as a solution',
+  },
+  sampleExplanation: {
+    id: 'authoring.problemEditor.markdown.sampleExplanation',
+    defaultMessage: 'Short explanation',
+    description: 'Placeholder text inserted into a new solution in the Markdown problem editor',
+  },
   saveWarningModalCancelButtonLabel: {
     id: 'authoring.problemEditor.editProblemView.saveWarningModal.cancelButton.label',
     defaultMessage: 'Cancel',
