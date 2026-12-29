@@ -511,8 +511,10 @@ export const useSaveBlock = () => {
  * title is empty or still one of the default problem titles.
  */
 export const makeDefinitionId = (title: string | null, blockType: string): string => {
-  // Remove any special character, a slug should be created with unicode letters, numbers, underscores or hyphens.
-  const cleanTitle = title?.toLowerCase().replace(/[^a-zA-Z0-9_\s-]/g, '').trim();
+  // Keep only what the backend accepts in a slug: unicode letters, numbers, underscores and hyphens. As in Django's
+  // `slugify(allow_unicode=True)`, NFKC composes accents into letters and any combining marks left over are dropped.
+  // `\p{No}` (e.g. '❶') is left out because MySQL's `\w`, used in a constraint on component codes, excludes it.
+  const cleanTitle = title?.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{Nd}\p{Nl}_\s-]/gu, '').trim();
   if (!cleanTitle || (blockType === blockTypes.problem && problemTitles.has(title ?? ''))) {
     return `${uuid4()}`;
   }

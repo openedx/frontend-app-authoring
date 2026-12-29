@@ -413,6 +413,31 @@ describe('editor apiHooks', () => {
       expect(makeDefinitionId('Single select', 'problem')).toMatch(/^[0-9a-f-]{36}$/);
     });
 
+    it.each([
+      ['accented', 'Québec', 'québec'],
+      ['decomposed accented', 'Que\u0301bec', 'québec'],
+      ['non-Latin', 'Αθήνα', 'αθήνα'],
+      ['mixed', 'Lesson 1: 東京 & Αθήνα!', 'lesson-1-東京-αθήνα'],
+      ['underscored', 'Été_2026', 'été_2026'],
+      ['non-ASCII digit', 'درس ٣', 'درس-٣'],
+      // The backend's slug validator rejects combining marks, and NFKC cannot compose these ones into letters.
+      ['Hindi', 'हिन्दी', 'हनद'],
+      ['Thai', 'ที่นี่', 'ทน'],
+      // These are numbers, but the database constraint on component codes rejects them.
+      ['circled number', '❶ Intro', 'intro'],
+    ])('keeps unicode letters and numbers in the definition id of a title: %s', (_, title, slug) => {
+      const definitionId = makeDefinitionId(title, 'html');
+      expect(definitionId.replace(/-[0-9a-f]{12}$/, '')).toEqual(slug);
+      expect(definitionId).toMatch(/-[0-9a-f]{12}$/);
+    });
+
+    it.each(['«…» — ¿?', '🎉🎉', '\u0e48\u0301'])(
+      'falls back to a UUID for a title with nothing usable: %s',
+      (title) => {
+        expect(makeDefinitionId(title, 'html')).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+      },
+    );
+
     it('uploads an asset to a course and camel-cases it', async () => {
       axiosMock.onPost(urls.courseAssets({ learningContextId: courseId }))
         .reply(200, { asset: { display_name: 'pic.png', portable_url: '/static/pic.png', url: '/asset/pic.png' } });
