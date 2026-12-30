@@ -125,13 +125,23 @@ describe('CoursesFilters', () => {
     expect(screen.getByTestId('dropdown-toggle-courses-order-menu')).toHaveTextContent('Newest');
   });
 
-  it('should handle search input submission', async () => {
-    const user = userEvent.setup();
-    const handleSubmit = jest.fn();
-    renderComponent({ onSubmitSearchField: handleSubmit });
-    const searchInput = screen.getByRole('searchbox');
-    await user.type(searchInput, 'testing{enter}');
-    expect(handleSubmit).toHaveBeenCalled();
+  it('should update the search parameter on Enter before the debounce delay', async () => {
+    jest.useFakeTimers();
+    try {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      renderComponent();
+      const searchInput = screen.getByRole('searchbox');
+      await user.type(searchInput, 'testing');
+      expect(currentParams().search).toBe('');
+      await user.type(searchInput, '{enter}');
+      expect(currentParams()).toMatchObject({
+        search: 'testing',
+        currentPage: 1,
+        isFiltered: true,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('should not change the parameters when the search input contains only spaces', async () => {

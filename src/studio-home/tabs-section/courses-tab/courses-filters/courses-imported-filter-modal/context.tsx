@@ -9,7 +9,8 @@ import {
 import { useMigrationInfo } from '@src/library-authoring/data/apiHooks';
 import { useLibraryContext } from '@src/library-authoring/common/context/LibraryContext';
 import { type Course } from '@src/studio-home/data/api';
-import { CourseListProvider, useCourseList, useCourseListParams } from '../../CourseListContext';
+import { CourseListProvider, useCourseListParams } from '@src/generic/course-list';
+import { useCourseList } from '../../CourseListContext';
 
 export interface CourseImportFilterContextType {
   processedMigrationInfo: Record<string, string[]>;

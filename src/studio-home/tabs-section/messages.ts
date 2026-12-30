@@ -1,6 +1,8 @@
 import { defineMessages } from '@edx/frontend-platform/i18n';
+import courseListMessages from '@src/generic/course-list/messages';
 
 const messages = defineMessages({
+  ...courseListMessages,
   coursesTabTitle: {
     id: 'course-authoring.studio-home.courses.tab.title',
     defaultMessage: 'Courses',
@@ -8,10 +10,6 @@ const messages = defineMessages({
   courseTabErrorMessage: {
     id: 'course-authoring.studio-home.courses.tab.error.message',
     defaultMessage: 'Failed to fetch courses. Please try again later.',
-  },
-  coursesPaginationInfo: {
-    id: 'course-authoring.studio-home.courses.pagination.info',
-    defaultMessage: 'Showing {length} of {total}',
   },
   librariesTabErrorMessage: {
     id: 'course-authoring.studio-home.libraries.tab.error.message',

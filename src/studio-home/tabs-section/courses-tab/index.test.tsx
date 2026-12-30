@@ -10,9 +10,11 @@ import {
 import { COURSE_CREATOR_STATES } from '@src/constants';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import { getStudioHomeApiUrl, getStudioHomeCoursesV2ApiUrl } from '@src/studio-home/data/api';
+import { studioHomeQueryKeys } from '@src/studio-home/data/apiHooks';
+import messages from '@src/generic/card-item/messages';
+import { CourseListProvider } from '@src/generic/course-list';
 
 import { CoursesList } from '.';
-import { CourseListProvider } from './CourseListContext';
 
 const onClickNewCourse = jest.fn();
 const coursesUrl = getStudioHomeCoursesV2ApiUrl();
@@ -217,6 +219,34 @@ describe('<CoursesTab />', () => {
     });
     renderComponent();
     expect(await screen.findByTestId('collapsible-state-with-action')).toBeInTheDocument();
+  });
+
+  it('should show rerun link when user can rerun courses', async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    await screen.findByText(studioHomeMock.courses[0].displayName);
+
+    await user.click(screen.getByRole('button', { name: /course actions/i }));
+
+    expect(await screen.findByRole('link', { name: messages.btnReRunText.defaultMessage })).toBeInTheDocument();
+  });
+
+  it('should hide rerun link when reruns are not allowed', async () => {
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
+      ...studioHomeMock,
+      allowCourseReruns: false,
+    });
+    const user = userEvent.setup();
+    renderComponent();
+    await waitFor(() => {
+      expect(queryClient.getQueryData(studioHomeQueryKeys.home())).toMatchObject({ allowCourseReruns: false });
+    });
+    await screen.findByText(studioHomeMock.courses[0].displayName);
+
+    await user.click(screen.getByRole('button', { name: /course actions/i }));
+
+    expect(await screen.findByRole('link', { name: messages.viewLiveBtnText.defaultMessage })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: messages.btnReRunText.defaultMessage })).not.toBeInTheDocument();
   });
 
   it('should render displayNumber in the card subtitle when it is provided', async () => {

@@ -46,23 +46,6 @@ const messages = defineMessages({
     id: 'course-authoring.studio-home.btn.add-new-course.text',
     defaultMessage: 'Create your first course',
   },
-  btnReRunText: {
-    id: 'course-authoring.studio-home.btn.re-run.text',
-    defaultMessage: 'Re-run course',
-  },
-  btnDropDownText: {
-    id: 'course-authoring.studio-home.btn.dropdown.text',
-    defaultMessage: 'Course actions',
-  },
-  viewLiveBtnText: {
-    id: 'course-authoring.studio-home.btn.view-live.text',
-    defaultMessage: 'View live',
-  },
-  exportLibraryBtnText: {
-    id: 'course-authoring.studio-home.btn.export-library.text',
-    defaultMessage: 'Export',
-    description: 'Aria-label and tooltip text for the export button on legacy library cards.',
-  },
   organizationTitle: {
     id: 'course-authoring.studio-home.organization.title',
     defaultMessage: 'Organization and library settings',

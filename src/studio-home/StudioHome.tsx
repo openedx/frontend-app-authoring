@@ -29,7 +29,7 @@ import CreateNewCourseForm from './create-new-course-form';
 import messages from './messages';
 import { useStudioHome } from './hooks';
 import AlertMessage from '../generic/alert-message';
-import { CourseListProvider } from './tabs-section/courses-tab/CourseListContext';
+import { CourseListProvider } from '@src/generic/course-list';
 
 const StudioHomePage = () => {
   const intl = useIntl();
