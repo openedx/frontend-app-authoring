@@ -15,7 +15,7 @@ import {
 import messages from '../messages';
 import tabMessages from './messages';
 import TabsSection from '.';
-import { CourseListProvider } from './courses-tab/CourseListContext';
+import { CourseListProvider } from '@src/generic/course-list';
 import {
   generateGetStudioHomeDataApiResponse,
   generateGetStudioCoursesApiResponseV2,

@@ -1,4 +1,5 @@
 import {
+  ReactNode,
   useEffect,
   useMemo,
   useRef,
@@ -13,7 +14,6 @@ import CoursesTypesFilterMenu from './courses-types-filter-menu';
 import CoursesOrderFilterMenu from './courses-order-filter-menu';
 import './index.scss';
 import messages from './messages';
-import { CourseImportFilter } from './courses-imported-filter-modal';
 import { type CourseListParams, useCourseListParams } from '../CourseListContext';
 
 /** The parameters that each item of the course type and order menus sets. */
@@ -33,13 +33,13 @@ const menuItemParams: Record<string, Partial<CourseListParams>> = {
 const regexOnlyWhiteSpaces = /^\s+$/;
 
 interface Props {
-  onSubmitSearchField?: () => void;
   isLoading?: boolean;
+  extraFilter?: ReactNode;
 }
 
 const CoursesFilters = ({
-  onSubmitSearchField,
   isLoading,
+  extraFilter,
 }: Props) => {
   const { params, updateParams } = useCourseListParams();
   const {
@@ -94,7 +94,7 @@ const CoursesFilters = ({
     <div className="d-flex">
       <div className="d-flex flex-row">
         <SearchField
-          onSubmit={onSubmitSearchField}
+          onSubmit={handleSearchCoursesDebounced.flush}
           onChange={handleSearchCoursesDebounced}
           value={inputSearchValue}
           className="mr-4"
@@ -110,7 +110,7 @@ const CoursesFilters = ({
 
       <CoursesTypesFilterMenu selectedValue={selectedType} onItemMenuSelected={handleMenuFilterItemSelected} />
       <CoursesOrderFilterMenu selectedValue={selectedOrder} onItemMenuSelected={handleMenuFilterItemSelected} />
-      <CourseImportFilter />
+      {extraFilter}
     </div>
   );
 };

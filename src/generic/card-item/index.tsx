@@ -20,10 +20,8 @@ import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
 import { getConfig } from '@edx/frontend-platform';
 import { Link } from 'react-router-dom';
 
-import { COURSE_CREATOR_STATES } from '@src/constants';
 import classNames from 'classnames';
-import { useStudioHomeData } from '../data/apiHooks';
-import messages from '../messages';
+import messages from './messages';
 
 export const PrevToNextName = ({ from, to }: { from: React.ReactNode; to?: React.ReactNode; }) => (
   <Stack direction="horizontal" gap={2}>
@@ -215,6 +213,7 @@ interface BaseProps {
   run?: string;
   lmsLink?: string | null;
   rerunLink?: string | null;
+  showRerunLink?: boolean;
   courseKey?: string;
   isLibraries?: boolean;
   subtitleWrapper?: ((subtitle: JSX.Element) => ReactElement) | null; // Wrapper for the default subtitle element
@@ -229,7 +228,7 @@ interface BaseProps {
   exportUrl?: string;
 }
 
-type Props =
+export type CardItemProps =
   & BaseProps
   & (
     /** If we should open this course/library in this MFE, this is the path to the edit page, e.g. '/course/foo' */
@@ -243,11 +242,12 @@ type Props =
 /**
  * A card on the Studio home page that represents a Course or a Library
  */
-export const CardItem: React.FC<Props> = ({
+export const CardItem: React.FC<CardItemProps> = ({
   displayName,
   onClick,
   lmsLink = '',
   rerunLink = '',
+  showRerunLink = false,
   org,
   number,
   run = '',
@@ -266,12 +266,6 @@ export const CardItem: React.FC<Props> = ({
   scrollIntoView = false,
   exportUrl,
 }) => {
-  const { data: studioHomeData } = useStudioHomeData();
-  const {
-    allowCourseReruns,
-    courseCreatorStatus,
-    rerunCreatorStatus,
-  } = studioHomeData || {};
   const cardRef = useRef<HTMLDivElement>(null);
 
   const destinationUrl: string = path ?? (
@@ -281,9 +275,6 @@ export const CardItem: React.FC<Props> = ({
   );
   const readOnlyItem = !(lmsLink || rerunLink || url || path);
   const showActionsMenu = !(readOnlyItem || isLibraries || selectMode !== undefined);
-  const isShowRerunLink = allowCourseReruns
-    && rerunCreatorStatus
-    && courseCreatorStatus === COURSE_CREATOR_STATES.granted;
   const title = (displayName ?? '').trim().length ? displayName : courseKey;
 
   const getSubtitle = useCallback(() => {
@@ -343,7 +334,7 @@ export const CardItem: React.FC<Props> = ({
             (
               <CardMenu
                 showMenu={showActionsMenu}
-                isShowRerunLink={isShowRerunLink}
+                isShowRerunLink={showRerunLink}
                 rerunLink={rerunLink}
                 lmsLink={lmsLink}
               />

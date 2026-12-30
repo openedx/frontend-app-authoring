@@ -16,7 +16,7 @@ import { Error, FilterList, AccessTime } from '@openedx/paragon/icons';
 import { LoadingSpinner } from '@src/generic/Loading';
 import AlertMessage from '@src/generic/alert-message';
 import { useLibrariesV1Data } from '@src/studio-home/data/apiHooks';
-import { CardItem, MakeLinkOrSpan, PrevToNextName } from '@src/studio-home/card-item';
+import { CardItem, MakeLinkOrSpan, PrevToNextName } from '@src/generic/card-item';
 import SearchFilterWidget from '@src/search-manager/SearchFilterWidget';
 import type { LibraryV1Data } from '@src/studio-home/data/api';
 import { getLibraryV1ExportUrl } from '@src/studio-home/data/api';
