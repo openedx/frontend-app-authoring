@@ -423,11 +423,9 @@ describe('InfoSidebar component', () => {
 
     it('shows the Manage tags action when the user can manage tags', async () => {
       const user = userEvent.setup();
-      const taxonomySection = await renderTaxonomySection();
+      await renderTaxonomySection();
 
-      const toggle = taxonomySection.querySelector('.dropdown button') as HTMLButtonElement;
-      expect(toggle).not.toBeNull();
-      await user.click(toggle);
+      await user.click(await screen.findByRole('button', { name: 'More actions for Taxonomy Alignments' }));
 
       expect(await screen.findByText('Manage tags')).toBeInTheDocument();
     });
