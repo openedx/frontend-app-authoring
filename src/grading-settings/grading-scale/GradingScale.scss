@@ -45,17 +45,26 @@
       &:disabled {
         color: var(--pgn-color-black);
       }
+
+      // Show a visible focus ring when navigated by keyboard.
+      &:focus-visible {
+        outline: 3px solid var(--pgn-color-primary-500, #0075B4);
+        outline-offset: -2px;
+      }
     }
 
     .grading-scale-segment {
       height: 100%;
 
-      &:last-child {
-        border-right: none;
+      // The duplicate top segment (idx=0, class segment--1) is now hidden via
+      // aria-hidden in JSX. Keep display:none as a belt-and-suspenders guard.
+      // Note: the selector must target the element itself, not a child.
+      &.segment--1 {
+        display: none;
       }
 
-      .segment--1 {
-        display: none;
+      &:last-child {
+        border-right: none;
       }
 
       @each $key, $color in $grading-scale-segment-colors {
@@ -65,7 +74,10 @@
         }
       }
 
-      &:hover .grading-scale-segment-btn-remove {
+      // Show the Remove button on hover OR when focus is within the segment,
+      // so keyboard users can reach it without a mouse.
+      &:hover .grading-scale-segment-btn-remove,
+      &:focus-within .grading-scale-segment-btn-remove {
         display: block;
       }
 
@@ -96,6 +108,12 @@
 
         &:disabled {
           color: var(--pgn-color-black);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--pgn-color-primary-500, #0075B4);
+          outline-offset: 2px;
+          border-radius: 2px;
         }
       }
 
