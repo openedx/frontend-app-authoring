@@ -66,11 +66,11 @@ describe('<Sidebar>', () => {
 
     const page1Button = within(sidebarToggle).getByRole('button', { name: 'Page 1' });
     expect(page1Button).toBeInTheDocument();
-    expect(page1Button).toHaveAttribute('aria-selected', 'true');
+    expect(page1Button).toHaveAttribute('aria-pressed', 'true');
 
     const page2Button = within(sidebarToggle).getByRole('button', { name: 'Page 2' });
     expect(page2Button).toBeInTheDocument();
-    expect(page2Button).toHaveAttribute('aria-selected', 'false');
+    expect(page2Button).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('should change pages using the icon button', async () => {
@@ -82,13 +82,13 @@ describe('<Sidebar>', () => {
     const page2Button = screen.getByRole('button', { name: 'Page 2' });
     await userEvent.click(page2Button);
 
-    expect(page2Button).toHaveAttribute('aria-selected', 'true');
+    expect(page2Button).toHaveAttribute('aria-pressed', 'true');
 
     // Check the Page 2 content
     expect(screen.getByText('Component 2')).toBeInTheDocument();
 
     const page1Button = screen.getByRole('button', { name: 'Page 1' });
-    expect(page1Button).toHaveAttribute('aria-selected', 'false');
+    expect(page1Button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(page1Button);
 
     // Check the Page 1 content
@@ -147,5 +147,66 @@ describe('<Sidebar>', () => {
 
     // Check the Page 1 content
     expect(screen.getByText('Component 1')).toBeInTheDocument();
+  });
+
+  it('page buttons use aria-pressed and never aria-selected', () => {
+    render(<TestSidebar />);
+    const sidebarToggle = screen.getByTestId('sidebar-toggle');
+    const page1Button = within(sidebarToggle).getByRole('button', { name: 'Page 1' });
+    const page2Button = within(sidebarToggle).getByRole('button', { name: 'Page 2' });
+    expect(page1Button).toHaveAttribute('aria-pressed', 'true');
+    expect(page2Button).toHaveAttribute('aria-pressed', 'false');
+    expect(page1Button).not.toHaveAttribute('aria-selected');
+    expect(page2Button).not.toHaveAttribute('aria-selected');
+  });
+
+  it('clicking the active page button when sidebar is open collapses the sidebar', async () => {
+    render(<TestSidebar />);
+    expect(screen.getByText('Component 1')).toBeInTheDocument();
+    const page1Button = within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Page 1' });
+    await userEvent.click(page1Button);
+    expect(screen.queryByText('Component 1')).not.toBeInTheDocument();
+    expect(page1Button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('clicking a non-active page button switches page and opens the sidebar if collapsed', async () => {
+    render(<TestSidebar />);
+    // Collapse sidebar first
+    await userEvent.click(within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Toggle' }));
+    expect(screen.queryByText('Component 1')).not.toBeInTheDocument();
+
+    // Clicking Page 2 should open sidebar and switch to Page 2
+    const page2Button = within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Page 2' });
+    await userEvent.click(page2Button);
+    expect(screen.getByText('Component 2')).toBeInTheDocument();
+    expect(page2Button).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('should focus the rail buttons before the panel', async () => {
+    render(<TestSidebar />);
+
+    // The rail is displayed first at narrow widths, so it must also come first in tab order.
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Toggle' })).toHaveFocus();
+
+    const panelToggle = screen.getByRole('button', { name: 'Page 1 Icon 1' });
+    const railButton = screen.getByRole('button', { name: 'Page 1' });
+    // eslint-disable-next-line no-bitwise
+    expect(railButton.compareDocumentPosition(panelToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('should leave room for the rail and the page content when dragged wide', () => {
+    // 1150 - (74 rail + 440 min content + 48 gutters) = 588px. The generic 65% cap
+    // alone (747.5px) pushes the rail off-screen at this width.
+    mockUseWindowSize.mockReturnValue({ width: 1150, height: 800 });
+    const { container } = render(<TestSidebar />);
+    const handle = container.querySelector('.resizable-handle') as HTMLElement;
+    const box = container.querySelector('.resizable') as HTMLElement;
+
+    fireEvent.mouseDown(handle, { clientX: 1000 });
+    fireEvent.mouseMove(document, { clientX: 0 }); // drag far left: grow as wide as allowed
+    fireEvent.mouseUp(document);
+
+    expect(box.style.width).toBe('588px');
   });
 });

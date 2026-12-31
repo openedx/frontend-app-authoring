@@ -463,4 +463,11 @@ describe('<CardHeader />', () => {
     await act(async () => fireEvent.click(unlinkMenuItem));
     expect(onClickUnlinkMock).toHaveBeenCalled();
   });
+
+
+  it('actions menu button has an accessible name that includes the card title', async () => {
+    renderComponent();
+    const menuButton = await screen.findByTestId('subsection-card-header__menu-button');
+    expect(menuButton).toHaveAttribute('aria-label', `Actions for ${cardHeaderProps.title}`);
+  });
 });
