@@ -96,6 +96,11 @@ const messages = defineMessages({
     defaultMessage: 'Update available - click to sync',
     description: 'Alt text for the sync icon button.',
   },
+  cardActionsMenuAlt: {
+    id: 'course-authoring.course-outline.card.button.actions-menu.alt',
+    defaultMessage: 'Actions for {title}',
+    description: 'Accessible label for the three-dot actions menu button on a course outline card.',
+  },
 });
 
 export default messages;

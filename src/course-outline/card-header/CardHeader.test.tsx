@@ -572,7 +572,7 @@ describe('<CardHeader />', () => {
     renderComponent();
 
     // Wait until the permissions have resolved and the menu is available.
-    const menuButton = await screen.findByRole('button', { name: 'subsection-card-header__menu' });
+    const menuButton = await screen.findByRole('button', { name: `Actions for ${cardHeaderProps.title}` });
 
     // Tag count is not rendered
     expect(screen.queryByText('17')).not.toBeInTheDocument();
@@ -649,6 +649,12 @@ describe('<CardHeader />', () => {
     const unlinkMenuItem = await screen.findByText(messages.menuUnlink.defaultMessage);
     await user.click(unlinkMenuItem);
     expect(onClickUnlinkMock).toHaveBeenCalled();
+  });
+
+  it('actions menu button has an accessible name that includes the card title', async () => {
+    renderComponent();
+    const menuButton = await screen.findByTestId('subsection-card-header__menu-button');
+    expect(menuButton).toHaveAttribute('aria-label', `Actions for ${cardHeaderProps.title}`);
   });
 
   describe('canEditCourseContent permission', () => {

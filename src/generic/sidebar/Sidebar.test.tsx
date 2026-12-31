@@ -74,11 +74,11 @@ describe('<Sidebar>', () => {
 
     const page1Button = within(sidebarToggle).getByRole('button', { name: 'Page 1' });
     expect(page1Button).toBeInTheDocument();
-    expect(page1Button).toHaveAttribute('aria-selected', 'true');
+    expect(page1Button).toHaveAttribute('aria-pressed', 'true');
 
     const page2Button = within(sidebarToggle).getByRole('button', { name: 'Page 2' });
     expect(page2Button).toBeInTheDocument();
-    expect(page2Button).toHaveAttribute('aria-selected', 'false');
+    expect(page2Button).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('should change pages using the icon button', async () => {
@@ -90,13 +90,13 @@ describe('<Sidebar>', () => {
     const page2Button = screen.getByRole('button', { name: 'Page 2' });
     await userEvent.click(page2Button);
 
-    expect(page2Button).toHaveAttribute('aria-selected', 'true');
+    expect(page2Button).toHaveAttribute('aria-pressed', 'true');
 
     // Check the Page 2 content
     expect(screen.getByText('Component 2')).toBeInTheDocument();
 
     const page1Button = screen.getByRole('button', { name: 'Page 1' });
-    expect(page1Button).toHaveAttribute('aria-selected', 'false');
+    expect(page1Button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(page1Button);
 
     // Check the Page 1 content
@@ -155,6 +155,39 @@ describe('<Sidebar>', () => {
 
     // Check the Page 1 content
     expect(screen.getByText('Component 1')).toBeInTheDocument();
+  });
+
+  it('page buttons use aria-pressed and never aria-selected', () => {
+    render(<TestSidebar />);
+    const sidebarToggle = screen.getByTestId('sidebar-toggle');
+    const page1Button = within(sidebarToggle).getByRole('button', { name: 'Page 1' });
+    const page2Button = within(sidebarToggle).getByRole('button', { name: 'Page 2' });
+    expect(page1Button).toHaveAttribute('aria-pressed', 'true');
+    expect(page2Button).toHaveAttribute('aria-pressed', 'false');
+    expect(page1Button).not.toHaveAttribute('aria-selected');
+    expect(page2Button).not.toHaveAttribute('aria-selected');
+  });
+
+  it('clicking the active page button when sidebar is open collapses the sidebar', async () => {
+    render(<TestSidebar />);
+    expect(screen.getByText('Component 1')).toBeInTheDocument();
+    const page1Button = within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Page 1' });
+    await userEvent.click(page1Button);
+    expect(screen.queryByText('Component 1')).not.toBeInTheDocument();
+    expect(page1Button).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('clicking a non-active page button switches page and opens the sidebar if collapsed', async () => {
+    render(<TestSidebar />);
+    // Collapse sidebar first
+    await userEvent.click(within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Toggle' }));
+    expect(screen.queryByText('Component 1')).not.toBeInTheDocument();
+
+    // Clicking Page 2 should open sidebar and switch to Page 2
+    const page2Button = within(screen.getByTestId('sidebar-toggle')).getByRole('button', { name: 'Page 2' });
+    await userEvent.click(page2Button);
+    expect(screen.getByText('Component 2')).toBeInTheDocument();
+    expect(page2Button).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('should focus the rail buttons before the panel', async () => {

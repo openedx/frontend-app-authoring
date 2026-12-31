@@ -4,7 +4,6 @@ import {
   Dropdown,
   Icon,
   IconButton,
-  IconButtonToggle,
   IconButtonWithTooltip,
   Stack,
   useWindowSize,
@@ -111,7 +110,16 @@ export function Sidebar<T extends SidebarPages>({
     icon: SidebarIcon,
     title,
   } = pages[effectivePageKey];
-  const activeKey = isOpen ? effectivePageKey : undefined;
+  const handlePageButtonClick = (key: keyof T) => {
+    if (isOpen && key === effectivePageKey) {
+      toggle();
+    } else {
+      setCurrentPageKey(key);
+      if (!isOpen) {
+        toggle();
+      }
+    }
+  };
 
   // Keep a dragged-wide panel from pushing the rail off-screen as the window narrows.
   const { width: windowWidth } = useWindowSize();
@@ -135,33 +143,30 @@ export function Sidebar<T extends SidebarPages>({
           variant="primary"
           className="mb-2"
         />
-        <IconButtonToggle
-          activeValue={activeKey}
-          onChange={setCurrentPageKey}
-        >
-          {Object.entries(pages).map(([key, page]) => {
-            const buttonData = {
-              value: key,
-              src: page.icon,
-              alt: intl.formatMessage(page.title),
-              className: 'rounded-iconbutton my-2',
-              disabled: page.disabled,
-            };
+        {Object.entries(pages).map(([key, page]) => {
+          const isPressed = isOpen && key === effectivePageKey;
+          const buttonData = {
+            src: page.icon,
+            alt: intl.formatMessage(page.title),
+            className: `rounded-iconbutton my-2${isPressed ? ' active' : ''}`,
+            disabled: page.disabled,
+            onClick: () => handlePageButtonClick(key as keyof T),
+            'aria-pressed': isPressed,
+          };
 
-            if (page.tooltip) {
-              return (
-                <IconButtonWithTooltip
-                  key={key}
-                  {...buttonData}
-                  style={{ pointerEvents: 'all' }}
-                  tooltipContent={<div>{intl.formatMessage(page.tooltip)}</div>}
-                />
-              );
-            }
+          if (page.tooltip) {
+            return (
+              <IconButtonWithTooltip
+                key={key}
+                {...buttonData}
+                style={{ pointerEvents: 'all' }}
+                tooltipContent={<div>{intl.formatMessage(page.tooltip)}</div>}
+              />
+            );
+          }
 
-            return <IconButton key={key} {...buttonData} />;
-          })}
-        </IconButtonToggle>
+          return <IconButton key={key} {...buttonData} />;
+        })}
       </div>
       {(isOpen && !!currentPageKey) ?
         (
