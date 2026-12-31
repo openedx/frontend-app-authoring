@@ -256,7 +256,6 @@ describe('<GradingScale />', () => {
     });
 
     it('keeps focus on the handle after a key press (stable key)', async () => {
-      const user = userEvent.setup();
       render(<RootWrapper />);
       const handle = await screen.findByRole('slider', { name: 'Boundary between A and B' });
       handle.focus();

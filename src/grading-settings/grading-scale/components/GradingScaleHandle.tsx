@@ -28,6 +28,7 @@ const GradingScaleHandle = ({
     className="grading-scale-segment-btn-resize"
     type="button"
     aria-label={ariaLabel}
+    aria-valuenow={value}
     disabled={!isEditable || gradingSegments[idx].current === MAXIMUM_SCALE_LENGTH}
     {...getHandleProps({
       style: (!isEditable || gradingSegments[idx].current === MAXIMUM_SCALE_LENGTH) ?
