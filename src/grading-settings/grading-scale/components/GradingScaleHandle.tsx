@@ -25,7 +25,6 @@ const GradingScaleHandle = ({
   isEditable = true,
 }: GradingScaleHandleProps) => (
   <button
-    key={value}
     className="grading-scale-segment-btn-resize"
     type="button"
     aria-label={ariaLabel}

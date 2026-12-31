@@ -183,6 +183,13 @@ function useRanger(_ref) {
         newValue = getNextStep(values[i], direction);
       }
 
+      // Clamp to adjacent handle values so the moved handle can never cross
+      // a neighbour. Without this, Home/End produce a sorted array where
+      // values[i] is at a different index, breaking updateGradingSegments.
+      const lowerNeighbor = values[i + 1] !== undefined ? values[i + 1] : min;
+      const upperNeighbor = values[i - 1] !== undefined ? values[i - 1] : max;
+      newValue = Math.max(lowerNeighbor, Math.min(upperNeighbor, newValue));
+
       const newValues = [].concat(values.slice(0, i), [newValue], values.slice(i + 1));
       const sortedValues = sortNumList(newValues);
 

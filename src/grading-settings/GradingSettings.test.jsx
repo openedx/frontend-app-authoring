@@ -79,8 +79,10 @@ describe('<GradingSettings />', () => {
 
   it('should update segment input value and show save alert', async () => {
     const segmentInputs = await screen.findAllByTestId('grading-scale-segment-input');
-    expect(segmentInputs).toHaveLength(5);
-    const segmentInput = segmentInputs[1];
+    // The duplicate top segment (idx=0) no longer renders an input (aria-hidden),
+    // so there are 4 visible inputs for the 3-cutoff mock data (a, d, c, F).
+    expect(segmentInputs).toHaveLength(4);
+    const segmentInput = segmentInputs[0]; // 'a' grade is now the first visible input
     fireEvent.change(segmentInput, { target: { value: 'Test' } });
     expect(segmentInput).toHaveValue('Test');
     expect(screen.getByTestId('grading-settings-save-alert')).toBeVisible();
@@ -88,7 +90,7 @@ describe('<GradingSettings />', () => {
 
   it('should update grading scale segment input value on change and cancel the action', async () => {
     const segmentInputs = await screen.findAllByTestId('grading-scale-segment-input');
-    const segmentInput = segmentInputs[1];
+    const segmentInput = segmentInputs[0]; // 'a' grade is now the first visible input
     fireEvent.change(segmentInput, { target: { value: 'Test' } });
     fireEvent.click(screen.getByText(messages.buttonCancelText.defaultMessage));
     expect(segmentInput).toHaveValue('a');
