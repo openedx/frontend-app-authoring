@@ -48,7 +48,7 @@
 
       // Show a visible focus ring when navigated by keyboard.
       &:focus-visible {
-        outline: 3px solid var(--pgn-color-primary-500, #0075b4);
+        outline: 3px solid var(--pgn-color-primary-500, #0075B4);
         outline-offset: -2px;
       }
     }
@@ -111,7 +111,7 @@
         }
 
         &:focus-visible {
-          outline: 2px solid var(--pgn-color-primary-500, #0075b4);
+          outline: 2px solid var(--pgn-color-primary-500, #0075B4);
           outline-offset: 2px;
           border-radius: 2px;
         }
