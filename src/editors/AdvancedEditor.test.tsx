@@ -10,7 +10,6 @@ import {
   fireEvent,
 } from '../testUtils';
 import { LibraryBlock } from '../library-authoring/LibraryBlock';
-import messages from './messages';
 import AdvancedEditor from './AdvancedEditor';
 
 jest.mock('./containers/EditorContainer', () => ({
@@ -106,6 +105,12 @@ describe('AdvancedEditor', () => {
     expect(onCloseMock).not.toHaveBeenCalled();
   });
 
+  it('focuses Close when the editor opens', () => {
+    render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
+
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
   it('lets the block fill the modal only in fullscreen', async () => {
     const user = userEvent.setup();
     render(<AdvancedEditor usageKey="test" onClose={onCloseMock} />);
@@ -115,10 +120,13 @@ describe('AdvancedEditor', () => {
       expect.anything(),
     );
 
-    const toggleButton = await screen.findByRole('button', {
-      name: messages.advancedEditorFullscreenButtonAlt.defaultMessage,
+    const toggleButton = screen.getByRole('button', {
+      name: 'Toggle Fullscreen',
+      pressed: false,
     });
     await user.click(toggleButton);
+
+    expect(toggleButton).toHaveAttribute('aria-pressed', 'true');
 
     expect(LibraryBlock).toHaveBeenLastCalledWith(
       expect.objectContaining({ fillContainer: true }),

@@ -4,19 +4,16 @@ import { flushSync } from 'react-dom';
 import {
   ActionRow,
   Button,
-  Icon,
-  IconButton,
   ModalDialog,
   Spinner,
-  Stack,
   Toast,
   useToggle,
 } from '@openedx/paragon';
-import { Close, CloseFullscreen, OpenInFull } from '@openedx/paragon/icons';
 import { useIntl, FormattedMessage } from '@edx/frontend-platform/i18n';
 
 import { parseErrorMsg } from '@src/library-authoring/add-content/AddContent';
 import libraryMessages from '@src/library-authoring/add-content/messages';
+import { ModalHeaderActions } from '@src/generic/modal-header-actions';
 import usePromptIfDirty from '@src/generic/promptIfDirty/usePromptIfDirty';
 import { useIsEditorInitialized } from '@src/editors/data/apiHooks';
 
@@ -233,22 +230,11 @@ const EditorContainer: React.FC<Props> = ({
               <TitleHeader isInitialized={isInitialized} isEditDisabled={overrideSaving} />
             </h2>
             <ActionRow.Spacer />
-            <Stack direction="horizontal" reversed gap={1}>
-              <IconButton
-                src={Close}
-                iconAs={Icon}
-                onClick={confirmCancelIfDirty}
-                alt={intl.formatMessage(messages.exitButtonAlt)}
-                disabled={overrideSaving}
-                autoFocus
-              />
-              <IconButton
-                src={isFullscreen ? CloseFullscreen : OpenInFull}
-                iconAs={Icon}
-                alt={intl.formatMessage(messages.toggleFullscreenButtonLabel)}
-                onClick={toggleFullscreen}
-              />
-            </Stack>
+            <ModalHeaderActions
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
+              closeDisabled={overrideSaving}
+            />
           </ActionRow>
         </div>
       </ModalDialog.Header>

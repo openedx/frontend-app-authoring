@@ -171,7 +171,7 @@ describe('EditorContainer onSave override', () => {
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
     const cancel = screen.getByRole('button', { name: /discard changes and return/i });
-    const close = screen.getByRole('button', { name: /exit the editor/i });
+    const close = screen.getByRole('button', { name: 'Close' });
     expect(cancel).toBeDisabled();
     expect(close).toBeDisabled();
     fireEvent.click(cancel);
