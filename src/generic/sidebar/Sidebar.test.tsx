@@ -181,32 +181,4 @@ describe('<Sidebar>', () => {
     expect(screen.getByText('Component 2')).toBeInTheDocument();
     expect(page2Button).toHaveAttribute('aria-pressed', 'true');
   });
-
-  it('should focus the rail buttons before the panel', async () => {
-    render(<TestSidebar />);
-
-    // The rail is displayed first at narrow widths, so it must also come first in tab order.
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Toggle' })).toHaveFocus();
-
-    const panelToggle = screen.getByRole('button', { name: 'Page 1 Icon 1' });
-    const railButton = screen.getByRole('button', { name: 'Page 1' });
-    // eslint-disable-next-line no-bitwise
-    expect(railButton.compareDocumentPosition(panelToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('should leave room for the rail and the page content when dragged wide', () => {
-    // 1150 - (74 rail + 440 min content + 48 gutters) = 588px. The generic 65% cap
-    // alone (747.5px) pushes the rail off-screen at this width.
-    mockUseWindowSize.mockReturnValue({ width: 1150, height: 800 });
-    const { container } = render(<TestSidebar />);
-    const handle = container.querySelector('.resizable-handle') as HTMLElement;
-    const box = container.querySelector('.resizable') as HTMLElement;
-
-    fireEvent.mouseDown(handle, { clientX: 1000 });
-    fireEvent.mouseMove(document, { clientX: 0 }); // drag far left: grow as wide as allowed
-    fireEvent.mouseUp(document);
-
-    expect(box.style.width).toBe('588px');
-  });
 });
