@@ -274,7 +274,9 @@ describe('<GradingScale />', () => {
       // to the next lower handle (C/F at 20). updateGradingSegments then
       // applies the 1-unit gap, so the settled value will be 21.
       const handle = await screen.findByRole('slider', { name: 'Boundary between B and C' });
-      act(() => { fireEvent.keyDown(handle, { keyCode: 36 }); });
+      act(() => {
+        fireEvent.keyDown(handle, { keyCode: 36 });
+      });
       // Clamped to 20 (lower neighbour), gap applied → 21
       expect(handle).toHaveAttribute('aria-valuenow', '21');
     });
@@ -284,7 +286,9 @@ describe('<GradingScale />', () => {
       // Handle at C/F boundary (value=20). End would jump to 100 but is clamped
       // to the next upper handle (B/C at 32). Gap applied → 31.
       const handle = await screen.findByRole('slider', { name: 'Boundary between C and F' });
-      act(() => { fireEvent.keyDown(handle, { keyCode: 35 }); });
+      act(() => {
+        fireEvent.keyDown(handle, { keyCode: 35 });
+      });
       // Clamped to 32 (upper neighbour), gap applied → 31
       expect(handle).toHaveAttribute('aria-valuenow', '31');
     });
