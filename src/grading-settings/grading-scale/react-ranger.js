@@ -159,19 +159,41 @@ function useRanger(_ref) {
     const _getLatest2 = getLatest();
     const { values } = _getLatest2;
     const _getLatest2$onChange = _getLatest2.onChange;
-    const onChange = _getLatest2$onChange === void 0
-      ? function() {} :
-      _getLatest2$onChange; // Left Arrow || Right Arrow
+    const onChange = _getLatest2$onChange === void 0 ? function() {} : _getLatest2$onChange;
+    const _getLatest2$onDrag = _getLatest2.onDrag;
+    const onDrag = _getLatest2$onDrag === void 0 ? function() {} : _getLatest2$onDrag;
 
-    if (e.keyCode === 37 || e.keyCode === 39) {
+    // Left/Right Arrow: step one unit; Home: jump to min; End: jump to max.
+    const isLeft = e.keyCode === 37;
+    const isRight = e.keyCode === 39;
+    const isHome = e.keyCode === 36;
+    const isEnd = e.keyCode === 35;
+
+    if (isLeft || isRight || isHome || isEnd) {
+      e.preventDefault();
       setActiveHandleIndex(i);
-      const direction = e.keyCode === 37 ? -1 : 1;
-      const newValue = getNextStep(values[i], direction);
+
+      let newValue;
+      if (isHome) {
+        newValue = min;
+      } else if (isEnd) {
+        newValue = max;
+      } else {
+        const direction = isLeft ? -1 : 1;
+        newValue = getNextStep(values[i], direction);
+      }
+
       const newValues = [].concat(values.slice(0, i), [newValue], values.slice(i + 1));
       const sortedValues = sortNumList(newValues);
-      onChange(sortedValues);
+
+      // onDrag applies the value immediately (same as mouse drag); onChange
+      // notifies the parent that the interaction is settled (save-prompt etc.).
+      // Passing i as the second argument lets the parent know which handle
+      // moved without having to read the async activeHandleIndex state.
+      onDrag(sortedValues, i);
+      onChange(sortedValues, i);
     }
-  }, [getLatest, getNextStep]);
+  }, [getLatest, getNextStep, min, max]);
   const handlePress = React.useCallback((e, i) => {
     setActiveHandleIndex(i);
 

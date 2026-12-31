@@ -1,7 +1,8 @@
 import React from 'react';
 import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { initializeMockApp } from '@edx/frontend-platform';
-import { render, waitFor, fireEvent } from '@testing-library/react';
+import { act, render, waitFor, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import GradingScale from './GradingScale';
 import GradingScaleHandle from './components/GradingScaleHandle';
@@ -87,8 +88,10 @@ describe('<GradingScale />', () => {
     const { getAllByTestId } = render(<RootWrapper />);
     await waitFor(() => {
       const segmentInputs = getAllByTestId('grading-scale-segment-input');
-      expect(segmentInputs).toHaveLength(5);
-      const segmentInput = segmentInputs[1];
+      // The duplicate top segment (idx=0) no longer has an input (aria-hidden).
+      // For sortedGrades with 4 items we expect 4 visible inputs.
+      expect(segmentInputs).toHaveLength(4);
+      const segmentInput = segmentInputs[0];
       fireEvent.change(segmentInput, { target: { value: 'Test' } });
       expect(segmentInput).toHaveValue('Test');
     });
@@ -117,9 +120,13 @@ describe('<GradingScale />', () => {
     );
     await waitFor(() => {
       const segmentInputs = getAllByTestId('grading-scale-segment-input');
-      expect(segmentInputs[0]).toHaveValue('Fail');
-      fireEvent.change(segmentInputs[1], { target: { value: 'Test' } });
-      expect(segmentInputs[1]).toHaveValue('Test');
+      // idx=0 segment is hidden; visible inputs start at idx=1.
+      // For a 2-segment short scale: idx=1 → getLettersOnShortScale(1,...) = letters[0] = 'A',
+      // idx=2 → getLettersOnShortScale(2,...) = 'Fail'.
+      expect(segmentInputs[0]).toHaveValue('A');
+      expect(segmentInputs[1]).toHaveValue('Fail');
+      fireEvent.change(segmentInputs[0], { target: { value: 'Test' } });
+      expect(segmentInputs[0]).toHaveValue('Test');
     });
   });
 
@@ -134,6 +141,7 @@ describe('<GradingScale />', () => {
         value={90}
         gradingSegments={gradingSegments}
         getHandleProps={() => ({})}
+        ariaLabel="Boundary between Pass and Fail"
       />,
     );
     expect(container.querySelector('.grading-scale-segment-btn-resize')).not.toBeDisabled();
@@ -164,6 +172,120 @@ describe('<GradingScale />', () => {
     });
   });
 
+  describe('accessibility', () => {
+    const renderPassFail = () =>
+      render(
+        <IntlProvider locale="en" messages={{}}>
+          <GradingScale
+            gradeCutoffs={{ Pass: 0.5 }}
+            gradeLetters={['Pass']}
+            sortedGrades={[
+              { current: 100, previous: 50 },
+              { current: 50, previous: 0 },
+            ]}
+            resetDataRef={{ current: false }}
+            showSavePrompt={jest.fn()}
+            setShowSuccessAlert={jest.fn()}
+            setGradingData={jest.fn()}
+            setOverrideInternetConnectionAlert={jest.fn()}
+            setEligibleGrade={jest.fn()}
+          />
+        </IntlProvider>,
+      );
+
+    it('names each grade range handle after the boundary it moves', async () => {
+      render(<RootWrapper />);
+      expect(await screen.findByRole('slider', { name: 'Boundary between A and B' })).toHaveAttribute(
+        'aria-valuenow',
+        '49',
+      );
+      expect(screen.getByRole('slider', { name: 'Boundary between B and C' })).toHaveAttribute('aria-valuenow', '32');
+      expect(screen.getByRole('slider', { name: 'Boundary between C and F' })).toHaveAttribute('aria-valuenow', '20');
+    });
+
+    it('names the handle on the default Pass/Fail scale', async () => {
+      renderPassFail();
+      expect(await screen.findByRole('slider', { name: 'Boundary between Pass and Fail' })).toHaveAttribute(
+        'aria-valuenow',
+        '50',
+      );
+    });
+
+    it('labels every grade name field', async () => {
+      render(<RootWrapper />);
+      const inputs = await screen.findAllByTestId('grading-scale-segment-input');
+      expect(screen.getAllByLabelText('Grade name')).toHaveLength(inputs.length);
+      inputs.forEach(input => expect(input).toHaveAccessibleName('Grade name'));
+    });
+
+    it('updates handle names when a grade is renamed', async () => {
+      const user = userEvent.setup();
+      render(<RootWrapper />);
+      const gradeB = await screen.findByDisplayValue('B');
+      await user.type(gradeB, 'Merit', { initialSelectionStart: 0, initialSelectionEnd: 1 });
+      expect(gradeB).toHaveValue('Merit');
+      expect(screen.getByRole('slider', { name: 'Boundary between A and Merit' })).toHaveAttribute(
+        'aria-valuenow',
+        '49',
+      );
+      expect(screen.getByRole('slider', { name: 'Boundary between Merit and C' })).toHaveAttribute(
+        'aria-valuenow',
+        '32',
+      );
+    });
+
+    it('moves a handle with the left arrow key', async () => {
+      render(<RootWrapper />);
+      const handle = await screen.findByRole('slider', { name: 'Boundary between A and B' });
+      act(() => {
+        fireEvent.keyDown(handle, { keyCode: 37 });
+      });
+      expect(handle).toHaveAttribute('aria-valuenow', '48');
+    });
+
+    it('moves a handle with the right arrow key', async () => {
+      render(<RootWrapper />);
+      const handle = await screen.findByRole('slider', { name: 'Boundary between B and C' });
+      act(() => {
+        fireEvent.keyDown(handle, { keyCode: 39 });
+      });
+      expect(handle).toHaveAttribute('aria-valuenow', '33');
+    });
+
+    it('keeps focus on the handle after a key press (stable key)', async () => {
+      const user = userEvent.setup();
+      render(<RootWrapper />);
+      const handle = await screen.findByRole('slider', { name: 'Boundary between A and B' });
+      handle.focus();
+      // Fire via fireEvent so the React state flushes synchronously; the focus
+      // assertion checks that the element was not remounted (key=value would remount it).
+      act(() => {
+        fireEvent.keyDown(handle, { keyCode: 37 });
+      });
+      expect(document.activeElement).toBe(handle);
+    });
+
+    it('hides the duplicate top segment from assistive technology', async () => {
+      render(<RootWrapper />);
+      await screen.findAllByTestId('grading-scale-segment');
+      // The first rendered segment (idx=0, class segment--1) must be hidden from AT.
+      const hiddenSegment = document.querySelector('.segment--1');
+      expect(hiddenSegment).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('connects each range number to its grade name input via aria-describedby', async () => {
+      render(<RootWrapper />);
+      const inputs = await screen.findAllByTestId('grading-scale-segment-input');
+      const spans = await screen.findAllByTestId('grading-scale-segment-number');
+      // Each visible input should reference a range span that is in the DOM.
+      inputs.forEach((input, i) => {
+        const id = input.getAttribute('aria-describedby');
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id)).toBe(spans[i]);
+      });
+    });
+  });
+
   it('should render GradingScale component with more than 5 grades', async () => {
     const { getAllByTestId } = render(
       <IntlProvider locale="en" messages={{}}>
@@ -187,8 +309,10 @@ describe('<GradingScale />', () => {
       fireEvent.click(addNewSegmentBtn[0]);
       const segments = getAllByTestId('grading-scale-segment-number');
       // Calculation is based on 100/6 i.e A, B, C, D, E, F which comes to 16.666666666666657
+      // Note: idx=0 segment is hidden (no segment-number), so visible numbers start at index 0
+      // of the queryAll result which corresponds to the next rendered segment.
       expect(segments[0].textContent).toEqual('83.33333333333333 - 100');
-      expect(segments[6].textContent).toEqual('0 - 15.666666666666657');
+      expect(segments[5].textContent).toEqual('0 - 15.666666666666657');
     });
   });
 });
