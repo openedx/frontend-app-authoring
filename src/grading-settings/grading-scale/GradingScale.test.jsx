@@ -3,6 +3,9 @@ import { IntlProvider } from '@edx/frontend-platform/i18n';
 import { initializeMockApp } from '@edx/frontend-platform';
 import { act, render, waitFor, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe, toHaveNoViolations } from 'jest-axe';
+
+expect.extend(toHaveNoViolations);
 
 import GradingScale from './GradingScale';
 import GradingScaleHandle from './components/GradingScaleHandle';
@@ -304,6 +307,62 @@ describe('<GradingScale />', () => {
         expect(id).toBeTruthy();
         expect(document.getElementById(id)).toBe(spans[i]);
       });
+    });
+  });
+
+  describe('axe accessibility audit', () => {
+    it('has no axe violations on the default 4-grade scale', async () => {
+      const { container } = render(<RootWrapper />);
+      // Wait for the component to fully render
+      await screen.findByRole('slider', { name: 'Boundary between A and B' });
+      const results = await axe(container);
+      expect(results).toHaveNoViolations();
+    });
+
+    it('has no axe violations on the Pass/Fail (2-grade) scale', async () => {
+      const { container } = render(
+        <IntlProvider locale="en" messages={{}}>
+          <GradingScale
+            gradeCutoffs={{ Pass: 0.5 }}
+            gradeLetters={['Pass']}
+            sortedGrades={[
+              { current: 100, previous: 50 },
+              { current: 50, previous: 0 },
+            ]}
+            resetDataRef={{ current: false }}
+            showSavePrompt={jest.fn()}
+            setShowSuccessAlert={jest.fn()}
+            setGradingData={jest.fn()}
+            setOverrideInternetConnectionAlert={jest.fn()}
+            setEligibleGrade={jest.fn()}
+          />
+        </IntlProvider>,
+      );
+      await screen.findByRole('slider', { name: 'Boundary between Pass and Fail' });
+      const results = await axe(container);
+      expect(results).toHaveNoViolations();
+    });
+
+    it('has no axe violations when isEditable is false', async () => {
+      const { container } = render(
+        <IntlProvider locale="en" messages={{}}>
+          <GradingScale
+            gradeCutoffs={gradeCutoffs}
+            gradeLetters={gradeLetters}
+            sortedGrades={sortedGrades}
+            resetDataRef={{ current: false }}
+            showSavePrompt={jest.fn()}
+            setShowSuccessAlert={jest.fn()}
+            setGradingData={jest.fn()}
+            setOverrideInternetConnectionAlert={jest.fn()}
+            setEligibleGrade={jest.fn()}
+            isEditable={false}
+          />
+        </IntlProvider>,
+      );
+      await screen.findAllByTestId('grading-scale-segment-input');
+      const results = await axe(container);
+      expect(results).toHaveNoViolations();
     });
   });
 
