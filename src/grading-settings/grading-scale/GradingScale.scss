@@ -109,6 +109,12 @@
         &:disabled {
           color: var(--pgn-color-black);
         }
+
+        &:focus-visible {
+          outline: 2px solid var(--pgn-color-primary-500, #0075b4);
+          outline-offset: 2px;
+          border-radius: 2px;
+        }
       }
 
       .grading-scale-segment-content-number {
