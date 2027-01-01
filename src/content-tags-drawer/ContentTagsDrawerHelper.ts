@@ -3,6 +3,8 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import { cloneDeep } from 'lodash';
 import { useContentData, useContentTaxonomyTagsData, useContentTaxonomyTagsUpdater } from './data/apiHooks';
 import { useTaxonomyList } from '../taxonomy/data/apiHooks';
+import { TaxonomyType } from '@src/taxonomy/data/constants';
+import { canApplyCompetencies, isCompetencyTaxonomy } from '@src/taxonomy/data/utils';
 import { extractOrgFromContentId, languageExportId } from './utils';
 import messages from './messages';
 import { ContentTagsDrawerSheetContext } from './common/context';
@@ -13,6 +15,14 @@ import type {
   Tag,
   UpdateTagsData,
 } from './data/types';
+
+// Competency associations are managed on the Competency Management page, so the drawer only displays them.
+const asReadOnlyCompetency = <T extends DrawerTaxonomy>(taxonomy: T): T => ({
+  ...taxonomy,
+  taxonomyType: TaxonomyType.Competency,
+  canTagObject: false,
+  contentTags: taxonomy.contentTags.map((tag) => ({ ...tag, canDeleteObjecttag: false })),
+});
 
 /**
  * Helper hook for *creating* a `ContentTagsDrawerContext`.
@@ -48,6 +58,8 @@ export const useCreateContentTagsDrawerContext = (
   const [tagsByTaxonomy, setTagsByTaxonomy] = React.useState<DrawerTaxonomy[]>([]);
   // Other taxonomies that the user doesn't have permissions
   const [otherTaxonomies, setOtherTaxonomies] = React.useState<DrawerTaxonomy[]>([]);
+  // Competency taxonomies are read-only here and rendered in their own section.
+  const [competencyTaxonomies, setCompetencyTaxonomies] = React.useState<DrawerTaxonomy[]>([]);
   // This stores taxonomy collapsible states (open/close).
   const [collapsibleStates, setColapsibleStates] = React.useState<Record<number, boolean>>({});
   // Message to show a toast in the content drawer.
@@ -99,6 +111,7 @@ export const useCreateContentTagsDrawerContext = (
       // Initialize list of content tags in taxonomies to populate
       const taxonomiesList = taxonomyListData.results.map((taxonomy) => ({
         ...taxonomy,
+        canOpenCompetencyManagement: canApplyCompetencies(taxonomy),
         canTagObject: taxonomy.canTagObject && canTagObject,
         contentTags: [] as Tag[],
       }));
@@ -109,24 +122,31 @@ export const useCreateContentTagsDrawerContext = (
 
       // eslint-disable-next-line array-callback-return
       contentTaxonomies.map((contentTaxonomyTags) => {
-        const contentTaxonomy = taxonomiesList.find((taxonomy) => taxonomy.id === contentTaxonomyTags.taxonomyId);
-        if (contentTaxonomy) {
-          contentTaxonomy.contentTags = contentTaxonomyTags.tags;
+        const index = taxonomiesList.findIndex((taxonomy) => taxonomy.id === contentTaxonomyTags.taxonomyId);
+        if (index !== -1) {
+          taxonomiesList[index].contentTags = contentTaxonomyTags.tags;
+          if (isCompetencyTaxonomy(taxonomiesList[index]) || isCompetencyTaxonomy(contentTaxonomyTags)) {
+            taxonomiesList[index] = asReadOnlyCompetency(taxonomiesList[index]);
+          }
         } else {
-          otherTaxonomiesList.push({
+          const otherTaxonomy: DrawerTaxonomy = {
             canTagObject: contentTaxonomyTags.canTagObject,
             contentTags: contentTaxonomyTags.tags,
             id: contentTaxonomyTags.taxonomyId,
             name: contentTaxonomyTags.name,
-          });
+            taxonomyType: contentTaxonomyTags.taxonomyType,
+          };
+          otherTaxonomiesList.push(
+            isCompetencyTaxonomy(contentTaxonomyTags) ? asReadOnlyCompetency(otherTaxonomy) : otherTaxonomy,
+          );
         }
       });
 
-      // Delete Language taxonomy if is empty
+      // Hide an empty Language taxonomy, and an empty competency taxonomy, which the drawer cannot add to.
+      const hiddenWhenEmpty = (t: (typeof taxonomiesList)[number]) =>
+        t.exportId === languageExportId || isCompetencyTaxonomy(t);
       const filteredTaxonomies = taxonomiesList.filter(
-        (taxonomy) =>
-          taxonomy.exportId !== languageExportId
-          || taxonomy.contentTags.length !== 0,
+        (taxonomy) => !hiddenWhenEmpty(taxonomy) || taxonomy.contentTags.length !== 0,
       );
 
       return {
@@ -375,8 +395,14 @@ export const useCreateContentTagsDrawerContext = (
     // of the list `fetchedTaxonomies`
     const mergedTagsArray = fetchedTaxonomies.map(obj => mergedTags[obj.id]);
 
-    setTagsByTaxonomy(mergedTagsArray);
-    setOtherTaxonomies(Object.values(mergedOtherTaxonomies));
+    const mergedOtherArray = Object.values(mergedOtherTaxonomies);
+
+    setCompetencyTaxonomies([
+      ...mergedTagsArray.filter(isCompetencyTaxonomy),
+      ...mergedOtherArray.filter(isCompetencyTaxonomy),
+    ]);
+    setTagsByTaxonomy(mergedTagsArray.filter((t) => !isCompetencyTaxonomy(t)));
+    setOtherTaxonomies(mergedOtherArray.filter((t) => !isCompetencyTaxonomy(t)));
 
     if (setBlockingSheet) {
       const areChangesInTags = () => {
@@ -424,7 +450,7 @@ export const useCreateContentTagsDrawerContext = (
       });
     });
     updateTags.mutate({ tagsData });
-  }, [tagsByTaxonomy]);
+  }, [tagsByTaxonomy, otherTaxonomies]);
 
   return {
     stagedContentTags,
@@ -455,5 +481,6 @@ export const useCreateContentTagsDrawerContext = (
     closeToast,
     setCollapsibleToInitalState,
     otherTaxonomies,
+    competencyTaxonomies,
   };
 };
