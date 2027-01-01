@@ -2163,6 +2163,8 @@ describe('<CourseSearchBrowse /> and <CourseRow />', () => {
 
         const message = await within(rows.rowA).findByText(archivedMessage);
         await waitFor(() => expect(message).toHaveFocus());
+        // The focused message is a status, which Orca 47.4 and later reads in full on focus.
+        expect(within(rows.rowA).getByRole('status')).toBe(message);
       });
 
       it('leaves focus alone when a removal from the associations panel archives the course', async () => {
