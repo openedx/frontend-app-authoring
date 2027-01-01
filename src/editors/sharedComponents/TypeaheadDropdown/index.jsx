@@ -17,7 +17,7 @@ class TypeaheadDropdown extends React.Component {
     super(props);
     this.state = {
       isFocused: false,
-      displayValue: '',
+      displayValue: props.value ?? '',
       icon: this.expandMoreButton(),
       dropDownItems: [],
     };
@@ -28,9 +28,8 @@ class TypeaheadDropdown extends React.Component {
 
   shouldComponentUpdate(nextProps) {
     if (this.props.value !== nextProps.value && nextProps.value !== '') {
-      const opt = this.props.options.find((o) => o === nextProps.value);
-      if (opt && opt !== this.state.displayValue) {
-        this.setState({ displayValue: opt });
+      if (nextProps.value && nextProps.value !== this.state.displayValue) {
+        this.setState({ displayValue: nextProps.value });
       }
       return false;
     }

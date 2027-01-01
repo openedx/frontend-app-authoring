@@ -5,9 +5,11 @@ import {
   initializeMocks,
   render,
   screen,
+  userEvent,
   waitFor,
 } from '@src/testUtils';
 import { getOrganizationsUrl } from '../../generic/data/api';
+import { genericQueryKeys } from '@src/generic/data/apiHooks';
 import messages from '../messages';
 import OrganizationSection from '.';
 
@@ -26,11 +28,13 @@ const renderComponent = (url = '/') =>
   );
 
 let axiosMock;
+let queryClient;
 
 describe('<OrganizationSection />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
+    queryClient = mocks.queryClient;
     axiosMock.onGet(getOrganizationsUrl()).reply(200, ['edX', 'org']);
   });
 
@@ -39,6 +43,25 @@ describe('<OrganizationSection />', () => {
     expect(screen.getByText(messages.organizationTitle.defaultMessage)).toBeInTheDocument();
     expect(screen.getByText(messages.organizationLabel.defaultMessage)).toBeInTheDocument();
     expect(screen.getByText(messages.organizationSubmitBtnText.defaultMessage)).toBeInTheDocument();
+  });
+
+  it('shows the organization of the URL', async () => {
+    renderComponent('/home?org=edX');
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(messages.organizationInputPlaceholder.defaultMessage)).toHaveValue('edX');
+    });
+  });
+
+  it('shows an organization that is not in the list as it is typed', async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    await waitFor(() => expect(queryClient.getQueryData(genericQueryKeys.organizations())).toBeDefined());
+
+    const orgInput = screen.getByPlaceholderText(messages.organizationInputPlaceholder.defaultMessage);
+    await user.type(orgInput, 'Foo');
+
+    expect(orgInput).toHaveValue('Foo');
   });
 
   it('should change path after selecting org', async () => {

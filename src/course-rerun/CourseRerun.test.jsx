@@ -7,8 +7,10 @@ import {
 } from '@src/testUtils';
 import studioHomeMock from '@src/studio-home/__mocks__/studioHomeMock';
 import { getCourseRerunUrl, getOrganizationsUrl } from '@src/generic/data/api';
+import { genericQueryKeys } from '@src/generic/data/apiHooks';
 import createOrRerunMessages from '@src/generic/create-or-rerun-course/messages';
 import { getStudioHomeApiUrl } from '../studio-home/data/api';
+import { studioHomeQueryKeys } from '@src/studio-home/data/apiHooks';
 import messages from './messages';
 import CourseRerun from '.';
 
@@ -30,6 +32,7 @@ const courseRerunData = {
 };
 
 let axiosMock;
+let queryClient;
 
 const renderComponent = () =>
   render(<CourseRerun />, {
@@ -41,6 +44,7 @@ describe('<CourseRerun />', () => {
   beforeEach(() => {
     const mocks = initializeMocks();
     axiosMock = mocks.axiosMock;
+    queryClient = mocks.queryClient;
     axiosMock.onGet(getStudioHomeApiUrl()).reply(200, studioHomeMock);
     axiosMock.onGet(getOrganizationsUrl()).reply(200, ['edX', 'org']);
     axiosMock.onGet(getCourseRerunUrl(courseId)).reply(200, courseRerunData);
@@ -77,6 +81,44 @@ describe('<CourseRerun />', () => {
     const spinner = await screen.findByRole('status');
     expect(spinner.textContent).toEqual('Loading...');
   });
+
+  it.each([
+    { order: ['organizations', 'studioHome', 'rerun'], isStudioHomeCached: false },
+    { order: ['organizations', 'rerun', 'studioHome'], isStudioHomeCached: false },
+    { order: ['rerun', 'organizations', 'studioHome'], isStudioHomeCached: false },
+    // As when coming from Studio Home
+    { order: ['rerun', 'organizations'], isStudioHomeCached: true },
+  ])(
+    'prefills the organization when the responses arrive as $order (cached: $isStudioHomeCached)',
+    async ({ order, isStudioHomeCached }) => {
+      const studioHomeData = { ...studioHomeMock, allowToCreateNewOrg: true, canCreateOrganizations: true };
+      const requests = {
+        organizations: [getOrganizationsUrl(), genericQueryKeys.organizations(), ['edX', 'org']],
+        studioHome: [getStudioHomeApiUrl(), studioHomeQueryKeys.home(), studioHomeData],
+        rerun: [getCourseRerunUrl(courseId), genericQueryKeys.courseRerun(courseId), courseRerunData],
+      };
+      const answers = {};
+      Object.entries(requests).forEach(([name, [url, , data]]) => {
+        const { promise, resolve } = Promise.withResolvers();
+        axiosMock.onGet(url).reply(() => promise);
+        answers[name] = () => resolve([200, data]);
+      });
+      if (isStudioHomeCached) {
+        queryClient.setQueryData(studioHomeQueryKeys.home(), studioHomeData);
+      }
+
+      renderComponent();
+      for (const name of order) {
+        answers[name]();
+        await waitFor(() => expect(queryClient.getQueryState(requests[name][1])?.status).toBe('success'));
+      }
+
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText(createOrRerunMessages.courseOrgPlaceholder.defaultMessage))
+          .toHaveValue('edX');
+      });
+    },
+  );
 
   it('should show footer', async () => {
     renderComponent();
