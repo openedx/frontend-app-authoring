@@ -16,6 +16,11 @@ const messages = defineMessages({
     defaultMessage: 'Item Menu',
     description: 'Alternate text for Item Menu in the sidebar',
   },
+  sectionMenuAlt: {
+    id: 'course-authoring.sidebar.section-menu.button.alt',
+    defaultMessage: 'More actions for {title}',
+    description: 'Alternate text for the button that opens the actions menu of a sidebar section. "title" is the title of the section, e.g. "Taxonomy Alignments".',
+  },
   menuDuplicate: {
     id: 'course-authoring.sidebar.item-menu.duplicate',
     defaultMessage: 'Duplicate',
