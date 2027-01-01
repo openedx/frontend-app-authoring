@@ -16,13 +16,28 @@ const PublicReadToggle = ({ libraryId, canEditToggle }: PublicReadToggleProps) =
   const { mutateAsync: updateLibrary, isPending } = useUpdateLibraryMetadata();
   const { showToast } = useContext(ToastContext);
 
+  const submitToggle = async (nextValue: boolean) => {
+    try {
+      await updateLibrary({
+        id: libraryId,
+        allow_public_read: nextValue,
+      });
+      showToast(formatMessage(messages.publicReadToggleSuccess));
+    } catch {
+      showToast(
+        formatMessage(messages.publicReadToggleDefaultError),
+        {
+          label: formatMessage(messages.publicReadToggleRetry),
+          onClick: () => {
+            void submitToggle(nextValue);
+          },
+        },
+      );
+    }
+  };
+
   const onChangeToggle = async () => {
-    await updateLibrary({
-      id: libraryId,
-      allow_public_read: !library?.allowPublicRead,
-    }).catch(() => {
-      showToast(formatMessage(messages.publicReadToggleDefaultError));
-    });
+    await submitToggle(!library?.allowPublicRead);
   };
 
   return (
