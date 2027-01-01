@@ -1,5 +1,11 @@
 import userEvent from '@testing-library/user-event';
-import { initializeMocks, render, screen } from '@src/testUtils';
+import {
+  act,
+  initializeMocks,
+  render,
+  screen,
+  waitFor,
+} from '@src/testUtils';
 import PublicReadToggle from './PublicReadToggle';
 import messages from './messages';
 
@@ -40,7 +46,7 @@ describe('PublicReadToggle', () => {
     expect(screen.getByRole('switch')).toBeDisabled();
   });
 
-  it('calls updateLibrary when toggle is changed', async () => {
+  it('calls updateLibrary and shows success toast when toggle is changed', async () => {
     const user = userEvent.setup();
     const mockMutateAsync = jest.fn().mockImplementation(() => Promise.resolve());
     mockUseContentLibrary.mockReturnValue({ data: { allowPublicRead: false } });
@@ -56,9 +62,11 @@ describe('PublicReadToggle', () => {
         allow_public_read: true,
       },
     );
+    expect(mockShowToast).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).toHaveBeenCalledWith(messages.publicReadToggleSuccess.defaultMessage);
   });
 
-  it('shows error toast when updateLibrary fails', async () => {
+  it('shows error toast with Retry action when updateLibrary fails', async () => {
     const user = userEvent.setup();
     const mockMutateAsync = jest.fn();
 
@@ -91,10 +99,16 @@ describe('PublicReadToggle', () => {
       },
     );
 
-    expect(mockShowToast).toHaveBeenCalledWith(messages.publicReadToggleDefaultError.defaultMessage);
+    expect(mockShowToast).toHaveBeenCalledWith(
+      messages.publicReadToggleDefaultError.defaultMessage,
+      expect.objectContaining({
+        label: messages.publicReadToggleRetry.defaultMessage,
+        onClick: expect.any(Function),
+      }),
+    );
   });
 
-  it('shows error toast when updateLibrary promise is rejected', async () => {
+  it('shows error toast with Retry action when updateLibrary promise is rejected', async () => {
     const user = userEvent.setup();
     const mockMutateAsync = jest.fn().mockRejectedValue(new Error('Network error'));
 
@@ -112,6 +126,111 @@ describe('PublicReadToggle', () => {
         allow_public_read: true,
       },
     );
-    expect(mockShowToast).toHaveBeenCalledWith(messages.publicReadToggleDefaultError.defaultMessage);
+    expect(mockShowToast).toHaveBeenCalledWith(
+      messages.publicReadToggleDefaultError.defaultMessage,
+      expect.objectContaining({
+        label: messages.publicReadToggleRetry.defaultMessage,
+        onClick: expect.any(Function),
+      }),
+    );
+  });
+
+  it('retries with the captured payload and shows success toast on Retry click', async () => {
+    const user = userEvent.setup();
+    const mockMutateAsync = jest.fn()
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(undefined);
+
+    mockUseContentLibrary.mockReturnValue({ data: { allowPublicRead: false } });
+    mockUseUpdateLibraryMetadata.mockReturnValue({ mutateAsync: mockMutateAsync, isPending: false });
+
+    const { rerender } = render(
+      <PublicReadToggle libraryId="lib1" canEditToggle />,
+    );
+
+    await user.click(screen.getByRole('switch'));
+    expect(mockMutateAsync).toHaveBeenNthCalledWith(1, { id: 'lib1', allow_public_read: true });
+    expect(mockShowToast).toHaveBeenCalledWith(
+      messages.publicReadToggleDefaultError.defaultMessage,
+      expect.objectContaining({
+        label: messages.publicReadToggleRetry.defaultMessage,
+        onClick: expect.any(Function),
+      }),
+    );
+
+    // Simulate library state changing before Retry is clicked to verify payload is not re-derived.
+    mockUseContentLibrary.mockReturnValue({ data: { allowPublicRead: true } });
+    rerender(<PublicReadToggle libraryId="lib1" canEditToggle />);
+
+    const retryAction = mockShowToast.mock.calls[0][1];
+    act(() => {
+      retryAction.onClick();
+    });
+
+    await waitFor(() => {
+      expect(mockShowToast).toHaveBeenCalledTimes(2);
+    });
+    expect(mockMutateAsync).toHaveBeenNthCalledWith(2, { id: 'lib1', allow_public_read: true });
+    expect(mockShowToast).toHaveBeenNthCalledWith(2, messages.publicReadToggleSuccess.defaultMessage);
+  });
+
+  it('shows error toast with Retry action again when retry fails', async () => {
+    const user = userEvent.setup();
+    const mockMutateAsync = jest.fn()
+      .mockRejectedValueOnce(new Error('First failure'))
+      .mockRejectedValueOnce(new Error('Retry failure'));
+
+    mockUseContentLibrary.mockReturnValue({ data: { allowPublicRead: false } });
+    mockUseUpdateLibraryMetadata.mockReturnValue({ mutateAsync: mockMutateAsync, isPending: false });
+
+    render(
+      <PublicReadToggle libraryId="lib1" canEditToggle />,
+    );
+
+    await user.click(screen.getByRole('switch'));
+    const retryAction = mockShowToast.mock.calls[0][1];
+    act(() => {
+      retryAction.onClick();
+    });
+
+    await waitFor(() => {
+      expect(mockShowToast).toHaveBeenCalledTimes(2);
+    });
+    expect(mockMutateAsync).toHaveBeenNthCalledWith(2, { id: 'lib1', allow_public_read: true });
+    expect(mockShowToast).toHaveBeenNthCalledWith(
+      2,
+      messages.publicReadToggleDefaultError.defaultMessage,
+      expect.objectContaining({
+        label: messages.publicReadToggleRetry.defaultMessage,
+        onClick: expect.any(Function),
+      }),
+    );
+  });
+
+  it('sends false when toggling off and retries with false on failure', async () => {
+    const user = userEvent.setup();
+    const mockMutateAsync = jest.fn()
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(undefined);
+
+    mockUseContentLibrary.mockReturnValue({ data: { allowPublicRead: true } });
+    mockUseUpdateLibraryMetadata.mockReturnValue({ mutateAsync: mockMutateAsync, isPending: false });
+
+    render(
+      <PublicReadToggle libraryId="lib1" canEditToggle />,
+    );
+
+    await user.click(screen.getByRole('switch'));
+    expect(mockMutateAsync).toHaveBeenNthCalledWith(1, { id: 'lib1', allow_public_read: false });
+    const retryAction = mockShowToast.mock.calls[0][1];
+    act(() => {
+      retryAction.onClick();
+    });
+
+    await waitFor(() => {
+      expect(mockShowToast).toHaveBeenCalledTimes(2);
+    });
+    expect(mockMutateAsync).toHaveBeenNthCalledWith(2, { id: 'lib1', allow_public_read: false });
+    expect(mockShowToast).toHaveBeenNthCalledWith(2, messages.publicReadToggleSuccess.defaultMessage);
   });
 });

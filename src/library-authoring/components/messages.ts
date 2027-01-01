@@ -261,5 +261,15 @@ const messages = defineMessages({
     defaultMessage: 'Something went wrong on our end. Please try again later.',
     description: 'Public read toggle default error message',
   },
+  publicReadToggleSuccess: {
+    id: 'course-authoring.library-authoring.public.read.toggle.success.message',
+    defaultMessage: 'Allow public read setting updated.',
+    description: 'Success message shown when the library allow public read setting is updated',
+  },
+  publicReadToggleRetry: {
+    id: 'course-authoring.library-authoring.public.read.toggle.retry',
+    defaultMessage: 'Retry',
+    description: 'Action label on the error toast to retry updating the allow public read setting',
+  },
 });
 export default messages;
