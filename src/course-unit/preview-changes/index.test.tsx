@@ -265,14 +265,29 @@ describe('<IframePreviewLibraryXBlockChanges />', () => {
     expect(screen.queryByText('Preview changes: Test block')).not.toBeInTheDocument();
   });
 
+  it('identifies accept and ignore actions by stable name and value', async () => {
+    await render();
+
+    const acceptBtn = await screen.findByRole('button', { name: 'Accept changes' });
+    expect(acceptBtn).toHaveAttribute('name', 'accept');
+    expect(acceptBtn).toHaveAttribute('value', 'accept');
+    const ignoreBtn = await screen.findByRole('button', { name: 'Ignore changes' });
+    expect(ignoreBtn).toHaveAttribute('name', 'ignore');
+    expect(ignoreBtn).toHaveAttribute('value', 'ignore');
+  });
+
   it('should render modal of text with local changes', async () => {
     await render({ ...defaultEventData, isLocallyModified: true });
 
     expect(await screen.findByText('Preview changes: Test block')).toBeInTheDocument();
 
     expect(screen.getByText('This library content has local edits.')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Update to published library content' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Keep course content' })).toBeInTheDocument();
+    const updateBtn = await screen.findByRole('button', { name: 'Update to published library content' });
+    expect(updateBtn).toHaveAttribute('name', 'update');
+    expect(updateBtn).toHaveAttribute('value', 'update');
+    const keepBtn = await screen.findByRole('button', { name: 'Keep course content' });
+    expect(keepBtn).toHaveAttribute('name', 'keep');
+    expect(keepBtn).toHaveAttribute('value', 'keep');
     expect(await screen.findByRole('tab', { name: 'Course content' })).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: 'Published library content' })).toBeInTheDocument();
   });

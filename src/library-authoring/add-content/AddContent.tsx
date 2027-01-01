@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from 'react';
+import React, { useContext, useId, useMemo } from 'react';
 import type { IntlShape, MessageDescriptor } from 'react-intl';
 import {
   Stack,
@@ -71,6 +71,8 @@ const AddContentButton = ({ contentType, onCreateContent }: AddContentButtonProp
   return (
     <Button
       variant="outline-primary"
+      name={blockType}
+      value={blockType}
       disabled={disabled}
       className="m-2"
       iconBefore={icon || getItemIcon(blockType)}
@@ -177,58 +179,75 @@ const AddContentView = ({
   // Extract the paste button for use on Section and Subsection
   const pasteButton = componentButtons.find(ct => ct.key === 'add-content-paste');
 
-  /** List buttons that should be displayed based on current path */
-  const visibleButtons = useMemo(() => {
+  /**
+   * Buttons split into the two sections the sidebar shows, so each section can
+   * be rendered as its own labelled group instead of being told apart only by
+   * the separator between them. Section/Subsection views have a single
+   * section, labelled with the sidebar title.
+   */
+  const buttonGroups = useMemo(() => {
     if (insideCollection) {
       // except for add collection button, show everything.
       return [
-        existingContentButton,
-        sectionButton,
-        subsectionButton,
-        unitButton,
-        separator,
-        ...componentButtons,
+        {
+          label: messages.containersGroupLabel,
+          buttons: [existingContentButton, sectionButton, subsectionButton, unitButton],
+        },
+        { label: messages.componentsGroupLabel, buttons: componentButtons },
       ];
     }
     if (insideUnit) {
       // Only show existing content button + component buttons
       return [
-        existingContentButton,
-        separator,
-        ...componentButtons,
+        { label: messages.containersGroupLabel, buttons: [existingContentButton] },
+        { label: messages.componentsGroupLabel, buttons: componentButtons },
       ];
     }
     if (insideSection) {
       // Only allow adding subsections
-      return [
-        existingContentButton,
-        subsectionButton,
-        pasteButton,
-      ];
+      return [{
+        label: messages.addContentTitle,
+        buttons: [existingContentButton, subsectionButton, pasteButton],
+      }];
     }
     if (insideSubsection) {
       // Only allow adding units
-      return [
-        existingContentButton,
-        unitButton,
-        pasteButton,
-      ];
+      return [{
+        label: messages.addContentTitle,
+        buttons: [existingContentButton, unitButton, pasteButton],
+      }];
     }
     // except for existing content, show everything.
     return [
-      collectionButton,
-      sectionButton,
-      subsectionButton,
-      unitButton,
-      separator,
-      ...componentButtons,
+      {
+        label: messages.containersGroupLabel,
+        buttons: [collectionButton, sectionButton, subsectionButton, unitButton],
+      },
+      { label: messages.componentsGroupLabel, buttons: componentButtons },
     ];
   }, [componentButtons, insideCollection, insideUnit, insideSection, insideSubsection]);
 
+  const groupLabelIdPrefix = useId();
+  const showExistingContentModal = isComponentPicker
+    && buttonGroups.some(group => group.buttons.includes(existingContentButton));
+
   return (
     <>
-      {visibleButtons}
-      {isComponentPicker && visibleButtons.includes(existingContentButton) && (
+      {buttonGroups.map((group, index) => {
+        const labelId = `${groupLabelIdPrefix}-${index}`;
+        return (
+          <React.Fragment key={group.label.id}>
+            {index > 0 && separator}
+            <Stack direction="vertical" role="group" aria-labelledby={labelId}>
+              <span className="sr-only" id={labelId}>
+                {intl.formatMessage(group.label)}
+              </span>
+              {group.buttons}
+            </Stack>
+          </React.Fragment>
+        );
+      })}
+      {showExistingContentModal && (
         <PickLibraryContentModal
           isOpen={isAddLibraryContentModalOpen}
           onClose={closeAddLibraryContentModal}
@@ -245,6 +264,7 @@ const AddAdvancedContentView = ({
   isBlockTypeEnabled,
 }: AddAdvancedContentViewProps) => {
   const intl = useIntl();
+  const groupLabelId = useId();
   // Sort block types alphabetically by default display name
   const sortedBlockTypes = Object.keys(advancedBlocks).sort((typeA, typeB) => (
     advancedBlocks[typeA].displayName.localeCompare(advancedBlocks[typeB].displayName)
@@ -256,22 +276,27 @@ const AddAdvancedContentView = ({
           {intl.formatMessage(messages.backToAddContentListButton)}
         </Button>
       </div>
-      {sortedBlockTypes.map((blockType) => (
-        isBlockTypeEnabled(blockType) ?
-          (
-            <AddContentButton
-              key={`add-content-${blockType}`}
-              contentType={{
-                name: advancedBlocks[blockType].displayName,
-                blockType,
-                icon: AutoAwesome,
-                disabled: false,
-              }}
-              onCreateContent={onCreateContent}
-            />
-          ) :
-          null
-      ))}
+      <Stack direction="vertical" role="group" aria-labelledby={groupLabelId}>
+        <span className="sr-only" id={groupLabelId}>
+          {intl.formatMessage(messages.otherTypeButton)}
+        </span>
+        {sortedBlockTypes.map((blockType) => (
+          isBlockTypeEnabled(blockType) ?
+            (
+              <AddContentButton
+                key={`add-content-${blockType}`}
+                contentType={{
+                  name: advancedBlocks[blockType].displayName,
+                  blockType,
+                  icon: AutoAwesome,
+                  disabled: false,
+                }}
+                onCreateContent={onCreateContent}
+              />
+            ) :
+            null
+        ))}
+      </Stack>
     </>
   );
 };

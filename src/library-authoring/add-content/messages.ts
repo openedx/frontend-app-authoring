@@ -133,6 +133,16 @@ export const messages = defineMessages({
     defaultMessage: 'Libraries do not support this type of content yet.',
     description: 'Message when unsupported block is pasted in library',
   },
+  containersGroupLabel: {
+    id: 'course-authoring.library-authoring.add-content.groups.containers',
+    defaultMessage: 'Containers and existing content',
+    description: 'Accessible label for the group of buttons that add a container or existing library content.',
+  },
+  componentsGroupLabel: {
+    id: 'course-authoring.library-authoring.add-content.groups.components',
+    defaultMessage: 'Components',
+    description: 'Accessible label for the group of buttons that add a new component.',
+  },
   backToAddContentListButton: {
     id: 'course-authoring.library-authoring.add-content.buttons.back',
     defaultMessage: 'Back to List',
