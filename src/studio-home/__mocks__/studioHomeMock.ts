@@ -54,17 +54,6 @@ export default {
     },
   ],
   inProcessCourseActions: [],
-  libraries: [
-    {
-      displayName: 'MBA',
-      libraryKey: 'library-v1:MBA+123',
-      url: '/library/library-v1:MDA+123',
-      org: 'Cambridge',
-      number: '123',
-      canEdit: true,
-    },
-  ],
-  librariesV1Enabled: true,
   librariesV2Enabled: true,
   optimizationEnabled: false,
   requestCourseCreatorUrl: '/request_course_creator',

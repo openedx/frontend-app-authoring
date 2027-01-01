@@ -33,7 +33,6 @@ describe('EditorContext', () => {
 
   it.each([
     ['lib:Org:lib1', 'lb:Org:lib1:html:1', true],
-    ['library-v1:Org+lib1', 'lib-block-v1:Org+lib1+type@html+block@1', true],
     ['course-v1:Org+TS100+24', 'lb:Org:lib1:html:1', true],
     ['course-v1:Org+TS100+24', 'block-v1:Org+TS100+24+type@html+block@1', false],
   ])('works out isLibrary for %s / %s', (learningContextId, blockId, isLibrary) => {

@@ -1,5 +1,5 @@
 import { getConfig } from '@edx/frontend-platform';
-import { isLibraryKey, isLibraryV1Key } from '../../../../generic/key-utils';
+import { isLibraryKey } from '../../../../generic/key-utils';
 import { getXBlockAssetsApiUrl } from '../../../../library-authoring/data/api';
 
 /**
@@ -11,10 +11,6 @@ type UrlFunction = (args: Record<string, string>) => string;
 /** Read on every call, not at module load, so a config change made at runtime (or in a test) applies. */
 const studioBaseUrl = (): string => getConfig().STUDIO_BASE_URL;
 
-export const libraryV1 = ({ learningContextId }) => (
-  `${studioBaseUrl()}/library/${learningContextId}`
-);
-
 export const unit = ({ unitUrl, blockId }) => (
   `${studioBaseUrl()}/container/${unitUrl.data.ancestors[0]?.id}#${blockId}`
 );
@@ -24,11 +20,6 @@ export const returnUrl = ({
   learningContextId,
   blockId,
 }): string => {
-  // Is this a v1 library?
-  if (isLibraryV1Key(learningContextId)) {
-    // when the learning context is a v1 library, return to the library page
-    return libraryV1({ learningContextId });
-  }
   // Is this a v2 library?
   if (isLibraryKey(learningContextId)) {
     // when it's a v2 library, there will be no return url (instead a closed popup)

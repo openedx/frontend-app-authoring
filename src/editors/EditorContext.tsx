@@ -1,5 +1,5 @@
 import React from 'react';
-import { isLibraryKey, isLibraryV1Key } from '@src/generic/key-utils';
+import { isLibraryKey } from '@src/generic/key-utils';
 
 /**
  * Shared context that's used by all our editors.
@@ -23,7 +23,7 @@ export interface EditorContext {
   blockId: string;
   /** The block type, e.g. "html", "problem", "video". */
   blockType: string;
-  /** True for v1 and v2 library blocks. See `computeIsLibrary()`. */
+  /** True for v2 library blocks. See `computeIsLibrary()`. */
   isLibrary: boolean;
   /**
    * True when the editor was opened to create a new block rather than edit an existing one: the block id is an
@@ -47,10 +47,9 @@ export type EditorContextInit = {
   blockType?: string;
 };
 
-/** True if the learning context is a v1 or v2 library, or the block is a v2 library block (`lb:`). */
+/** True if the learning context is a v2 library, or the block is a v2 library block (`lb:`). */
 export const computeIsLibrary = (learningContextId: string | null, blockId: string): boolean => (
-  isLibraryV1Key(learningContextId)
-  || blockId.startsWith('lb:')
+  blockId.startsWith('lb:')
   || isLibraryKey(learningContextId)
 );
 

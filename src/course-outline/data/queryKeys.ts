@@ -48,19 +48,6 @@ export const courseOutlineQueryKeys = {
       'launch',
     ] as const,
 
-  legacyLibReadyToMigrateBlocks: (courseId: string) =>
-    [
-      ...courseOutlineQueryKeys.course(courseId),
-      'legacyLibReadyToMigrateBlocks',
-    ] as const,
-
-  legacyLibReadyToMigrateBlocksStatus: (courseId: string, taskId?: string) =>
-    [
-      ...courseOutlineQueryKeys.legacyLibReadyToMigrateBlocks(courseId),
-      'status',
-      { taskId },
-    ] as const,
-
   index: (courseId?: string) => ['courseOutline', courseId, 'index'] as const,
 
   mutations: {

@@ -2,7 +2,6 @@ import { getConfig, mergeConfig } from '@edx/frontend-platform';
 import {
   returnUrl,
   unit,
-  libraryV1,
   block,
   blockAncestor,
   blockStudioView,
@@ -37,9 +36,7 @@ describe('cms url methods', () => {
   const blockId = 'block-v1-blOckIDTeST123';
   const v2BlockId = 'lb:blOckIDTeST123';
   const learningContextId = 'lEarnIngCOntextId123';
-  const libraryLearningContextId = 'library-v1:libaryId123';
   const courseId = 'course-v1:courseId123';
-  const libraryV1Id = 'lib-block-v1:libaryId123';
   const libraryV2Id = 'lib:libaryId123';
   const language = 'la';
   const handout = '/aSSet@hANdoUt';
@@ -58,14 +55,6 @@ describe('cms url methods', () => {
         ],
       },
     };
-    it('returns the library page when given the v1 library', () => {
-      expect(returnUrl({
-        unitUrl,
-        learningContextId: libraryLearningContextId,
-        blockId: libraryV1Id,
-      }))
-        .toEqual(`${studio}/library/${libraryLearningContextId}`);
-    });
     // it('throws error when given the v2 library', () => {
     //   expect(() => { returnUrl({ unitUrl, learningContextId: libraryV2Id }); })
     //     .toThrow('Return url not available (or needed) for V2 libraries');
@@ -100,10 +89,6 @@ describe('cms url methods', () => {
         blockId,
       }))
         .toEqual('');
-    });
-    it('returns the library page when given the library', () => {
-      expect(libraryV1({ learningContextId: libraryV1Id }))
-        .toEqual(`${studio}/library/${libraryV1Id}`);
     });
     it('unit function should return url with studio, unitUrl, and blockId', () => {
       expect(unit({ unitUrl, blockId }))

@@ -1,5 +1,3 @@
-import { getConfig } from '@edx/frontend-platform';
-
 import {
   fireEvent,
   initializeMocks,
@@ -58,14 +56,6 @@ describe('<CardItem />', () => {
     expect(btnReRunCourse).toHaveAttribute('href', `/${trimSlashes(props.rerunLink)}`);
     const viewLiveLink = screen.getByText(messages.viewLiveBtnText.defaultMessage);
     expect(viewLiveLink).toHaveAttribute('href', props.lmsLink);
-  });
-
-  it('should render course details for library course', () => {
-    const props = { ...studioHomeMock.archivedCourses[0], isLibraries: true };
-    render(<CardItem {...props} />);
-    const courseTitleLink = screen.getByText(props.displayName);
-    expect(courseTitleLink).toHaveAttribute('href', `${getConfig().STUDIO_BASE_URL}${props.url}`);
-    expect(screen.getByText(`${props.org} / ${props.number}`)).toBeInTheDocument();
   });
 
   it('should hide rerun button if disallowed', async () => {

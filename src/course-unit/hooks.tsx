@@ -84,7 +84,7 @@ export const useCourseUnit = ({
   const isUnitLegacyLibraryType = unitCategory === COURSE_BLOCK_NAMES.libraryContent.id;
   const isSplitTestType = unitCategory === COURSE_BLOCK_NAMES.splitTest.id;
   const isProblemBankType = [
-    COURSE_BLOCK_NAMES.legacyLibraryContent.id,
+    COURSE_BLOCK_NAMES.libraryContent.id,
     COURSE_BLOCK_NAMES.itembank.id,
   ].includes(unitCategory);
   // True for generic container XBlocks that are not one of the specially-handled types above.
