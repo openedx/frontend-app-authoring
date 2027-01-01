@@ -176,6 +176,10 @@ const XBlockContainerIframe: FC<XBlockContainerIframeProps> = ({
   const configureFn = useConfigureUnitWithPageUpdates();
   const onManageXBlockAccessSubmit = (variables: Omit<ConfigureUnitData, 'unitId'>) => {
     if (configureXBlockId) {
+      // `unitId` here is the component being configured, not this unit (`blockId`):
+      // it is the target of the configure request. The page refresh in
+      // useConfigureUnitWithPageUpdates must not key off it, or the unit's
+      // children would be replaced by the component's (#3407).
       configureFn.mutate({
         unitId: configureXBlockId,
         ...variables,

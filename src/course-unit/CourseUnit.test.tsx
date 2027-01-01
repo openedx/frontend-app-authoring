@@ -2316,7 +2316,7 @@ describe('<CourseUnit />', () => {
       axiosMock
         .onPost(getXBlockBaseApiUrl(id), {
           publish: PUBLISH_TYPES.republish,
-          metadata: { visible_to_staff_only: false, group_access: { 970807507: [1959537066] } },
+          metadata: { visible_to_staff_only: null, group_access: { 970807507: [1959537066] } },
         })
         .reply(200, { dummy: 'value' });
 
@@ -2373,6 +2373,97 @@ describe('<CourseUnit />', () => {
       });
 
       expect(screen.queryByTestId('configure-modal')).not.toBeInTheDocument();
+    });
+
+    // Regression test for #3407: after saving a restriction, reopening
+    // "Manage Access" on the same component (without reloading) must show
+    // the restriction that was just saved, not the dialog defaults.
+    it('shows the just-saved restriction when Manage Access is reopened', async () => {
+      const user = userEvent.setup();
+      render(<RootWrapper />);
+
+      const accessGroupName1 = userPartitionInfoFormatted.selectablePartitions[0].groups[0].name;
+
+      await waitFor(() => {
+        expect(screen.getByTitle(
+          xblockContainerIframeMessages.xblockIframeTitle.defaultMessage,
+        )).toBeInTheDocument();
+      });
+
+      await act(async () => {
+        simulatePostMessageEvent(messageTypes.manageXBlockAccess, {
+          usageId: courseVerticalChildrenMock.children[0].block_id,
+        });
+      });
+
+      let configureModal = await waitFor(() => screen.getByTestId('configure-modal'));
+      const restrictAccessSelect = within(configureModal).getByRole('combobox', {
+        name: configureModalMessages.restrictAccessTo.defaultMessage,
+      });
+      expect(restrictAccessSelect).toHaveValue('-1');
+
+      await user.selectOptions(restrictAccessSelect, '0');
+      const group1Checkbox = within(configureModal).getByRole('checkbox', { name: accessGroupName1 });
+      await user.click(group1Checkbox);
+      expect(group1Checkbox).toBeChecked();
+
+      // The server now returns the unit's children with the restriction saved,
+      // as it does after the configure request below succeeds.
+      const restrictedChildren = cloneDeep(courseVerticalChildrenMock);
+      const partitionInfo = restrictedChildren.children[0].user_partition_info;
+      partitionInfo.selected_partition_index = 0;
+      partitionInfo.selectable_partitions[0].groups[0].selected = true;
+      axiosMock
+        .onGet(getCourseVerticalChildrenApiUrl(blockId))
+        .reply(200, restrictedChildren);
+      axiosMock
+        .onPost(getXBlockBaseApiUrl(id), {
+          publish: PUBLISH_TYPES.republish,
+          metadata: { visible_to_staff_only: null, group_access: { 970807507: [1959537066] } },
+        })
+        .reply(200, { dummy: 'value' });
+
+      const childrenRequestsBefore = axiosMock.history.get
+        .filter(({ url }) => url === getCourseVerticalChildrenApiUrl(blockId)).length;
+
+      await user.click(
+        within(configureModal).getByRole('button', {
+          name: configureModalMessages.saveButton.defaultMessage,
+        }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('configure-modal')).not.toBeInTheDocument();
+      });
+      expect(axiosMock.history.post[0].url).toBe(getXBlockBaseApiUrl(id));
+      // The save must refresh the unit's children. (The modal also closes on
+      // a failed save via onSettled, so assert the refetch explicitly: the
+      // POST mock above must match configureCourseUnit's body, which sends
+      // visible_to_staff_only: null, not false, or the save 404s in the mock
+      // and no refresh happens.)
+      await waitFor(() => {
+        expect(
+          axiosMock.history.get
+            .filter(({ url }) => url === getCourseVerticalChildrenApiUrl(blockId)).length,
+        )
+          .toBeGreaterThan(childrenRequestsBefore);
+      });
+
+      // Reopen "Manage Access" on the same component, without reloading.
+      await act(async () => {
+        simulatePostMessageEvent(messageTypes.manageXBlockAccess, {
+          usageId: courseVerticalChildrenMock.children[0].block_id,
+        });
+      });
+
+      configureModal = await waitFor(() => screen.getByTestId('configure-modal'));
+      expect(
+        within(configureModal).getByRole('combobox', {
+          name: configureModalMessages.restrictAccessTo.defaultMessage,
+        }),
+      ).toHaveValue('0');
+      expect(within(configureModal).getByRole('checkbox', { name: accessGroupName1 }))
+        .toBeChecked();
     });
   });
 
