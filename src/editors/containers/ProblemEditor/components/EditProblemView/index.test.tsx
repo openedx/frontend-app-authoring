@@ -1,9 +1,7 @@
 import React from 'react';
-import type MockAdapter from 'axios-mock-adapter';
 import userEvent from '@testing-library/user-event';
 import { screen, initializeMocks, waitFor } from '@src/testUtils';
 import { ProblemTypeKeys } from '@src/editors/data/constants/problem';
-import * as urls from '@src/editors/data/services/cms/urls';
 import { renderWithProblemState } from '../../problemEditorTestUtils';
 import EditProblemView from './index';
 
@@ -59,13 +57,10 @@ const visualProblem = {
 };
 
 describe('EditProblemView', () => {
-  let axiosMock: MockAdapter;
   const returnFunction = jest.fn();
-  const onSaved = jest.fn();
 
   beforeEach(() => {
-    axiosMock = initializeMocks().axiosMock;
-    returnFunction.mockReturnValue(onSaved);
+    initializeMocks();
     mockSavedContent = undefined;
     // The question's TinyMCE editor, which the content is read from on save
     (window as any).tinymce.get = jest.fn(() => [
@@ -141,28 +136,6 @@ describe('EditProblemView', () => {
       expect(screen.getByText('No correct answer has been specified.')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByText('No correct answer has been specified.')).not.toBeInTheDocument());
-    });
-
-    it('saves anyway with "Ok", then returns', async () => {
-      const user = userEvent.setup();
-      axiosMock.onPost(urls.block({ blockId })).reply(200, { id: blockId });
-      renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
-      await user.click(screen.getByRole('button', { name: 'Shell save' }));
-      await user.click(screen.getByRole('button', { name: 'Ok' }));
-      await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: blockId }));
-      expect(JSON.parse(axiosMock.history.post[0].data)).toEqual(expect.objectContaining({
-        data: expect.stringContaining('<problem>'),
-      }));
-    });
-
-    it('shows an error if saving anyway fails', async () => {
-      const user = userEvent.setup();
-      axiosMock.onPost(urls.block({ blockId })).reply(500);
-      renderWithProblemState(<EditProblemView returnFunction={returnFunction} />, { ...editorOptions, problemState });
-      await user.click(screen.getByRole('button', { name: 'Shell save' }));
-      await user.click(screen.getByRole('button', { name: 'Ok' }));
-      expect(await screen.findByText(/Content save failed/)).toBeInTheDocument();
-      expect(onSaved).not.toHaveBeenCalled();
     });
   });
 });

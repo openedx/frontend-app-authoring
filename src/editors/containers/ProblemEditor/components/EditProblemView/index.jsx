@@ -6,19 +6,13 @@ import {
   Button,
   AlertModal,
   ActionRow,
-  Toast,
 } from '@openedx/paragon';
 
 import PropTypes from 'prop-types';
-import { useEditorContext } from '@src/editors/EditorContext';
-import { useBlockTitle, useReturnUrl, useSaveBlock } from '@src/editors/data/apiHooks';
-import analyticsEvt from '@src/editors/data/constants/analyticsEvt';
-import { navigateCallback } from '@src/editors/hooks';
 import AnswerWidget from './AnswerWidget';
 import SettingsWidget from './SettingsWidget';
 import QuestionWidget from './QuestionWidget';
 import EditorContainer from '../../../EditorContainer';
-import editorContainerMessages from '@src/editors/containers/EditorContainer/messages';
 import RawEditor from '../../../../sharedComponents/RawEditor';
 import { ProblemTypeKeys } from '../../../../data/constants/problem';
 
@@ -39,15 +33,8 @@ import { useProblemState } from '../../ProblemStateContext';
 const EditProblemView = ({ returnFunction }) => {
   const intl = useIntl();
   const editorRef = useRef(null);
+  const saveRef = useRef(null);
 
-  const {
-    blockId,
-    blockType,
-    learningContextId,
-  } = useEditorContext();
-  const returnUrl = useReturnUrl();
-  const title = useBlockTitle();
-  const saveBlock = useSaveBlock();
   const { state: problemState, getState } = useProblemState();
   const { problemType, isMarkdownEditorEnabled } = problemState;
 
@@ -75,24 +62,19 @@ const EditProblemView = ({ returnFunction }) => {
     });
   };
 
-  // "Ok" in the warning modal saves anyway, skipping the checks that opened it.
+  // "Ok" in the warning modal saves anyway, skipping the checks that opened it. It goes through the shell's own save,
+  // so that a new block is created first, and a retry reuses that block.
   const saveAnyway = () => {
     // FIXME: this does not pass `isMarkdownEditorEnabled`, so from the markdown editor it saves the OLX built from
     // the visual state instead of the markdown. It never did (it passed `isMarkdown`, which `parseState` ignores);
     // kept as it was so as not to change behavior.
-    const content = parseState({
+    saveRef.current(parseState({
       problem: getState(),
       isAdvanced: isAdvancedProblemType,
       ref: editorRef,
-    })();
-    saveBlock.mutate({ content, title }, {
-      onSuccess: navigateCallback({
-        returnFunction,
-        destination: returnUrl,
-        analyticsEvent: analyticsEvt.editorSaveClick,
-        analytics: { blockId, blockType, learningContextId },
-      }),
-    });
+    }));
+    // Every call that succeeds returns to the unit, so do not leave "Ok" there to be clicked twice.
+    closeSaveWarningModal();
   };
 
   return (
@@ -101,12 +83,8 @@ const EditProblemView = ({ returnFunction }) => {
         getContent={getContentFromState}
         isDirty={checkIfDirty}
         returnFunction={returnFunction}
+        saveRef={saveRef}
       >
-        {saveBlock.isError && (
-          <Toast show onClose={() => saveBlock.reset()}>
-            {intl.formatMessage(editorContainerMessages.contentSaveFailed)}
-          </Toast>
-        )}
         <AlertModal
           title={isAdvancedProblemType
             ? intl.formatMessage(messages.olxSettingDiscrepancyTitle)

@@ -81,6 +81,11 @@ interface Props extends EditorComponent {
    * Cancel and close are refused: the request cannot be taken back.
    */
   onSave?: (() => void | Promise<unknown>) | null;
+  /**
+   * Filled with the built-in save, so that an editor whose `getContent` stopped a save to ask the author something
+   * can start that same save again with other content.
+   */
+  saveRef?: React.Ref<(getContentToSave: Function) => void>;
 }
 
 const EditorContainer: React.FC<Props> = ({
@@ -91,6 +96,7 @@ const EditorContainer: React.FC<Props> = ({
   validateEntry = null,
   returnFunction = null,
   onSave: onSaveOverride = null,
+  saveRef = null,
 }) => {
   const intl = useIntl();
   // Required to mark data as not dirty on save
@@ -124,6 +130,8 @@ const EditorContainer: React.FC<Props> = ({
     validateEntry,
     returnFunction,
   });
+  // Refreshed on every render: `handleSave` closes over the images picked so far.
+  React.useImperativeHandle(saveRef, () => handleSave);
   const disableSave = !isInitialized || overrideSaving || isCreating;
 
   const onSave = async () => {
