@@ -81,11 +81,6 @@ export function isLibraryKey(learningContextKey: string | undefined | null): lea
   return typeof learningContextKey === 'string' && learningContextKey.startsWith('lib:');
 }
 
-/** Check if this is a V1 library key. */
-export function isLibraryV1Key(learningContextKey: string | undefined | null): learningContextKey is string {
-  return typeof learningContextKey === 'string' && learningContextKey.startsWith('library-v1:');
-}
-
 /** Check if this is a V1 block key. */
 export function isBlockV1Key(usageKey: string | undefined | null): boolean {
   return typeof usageKey === 'string' && usageKey.startsWith('block-v1:');

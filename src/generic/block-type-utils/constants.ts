@@ -7,7 +7,6 @@ import {
   Edit as EditIcon,
   EditNote as EditNoteIcon,
   HelpOutline as HelpOutlineIcon,
-  LibraryAdd as LibraryIcon,
   Lock as LockIcon,
   QuestionAnswerOutline as QuestionAnswerOutlineIcon,
   Science as ScienceIcon,
@@ -24,7 +23,6 @@ import NewsstandIcon from '../NewsstandIcon';
 export const COMPONENT_TYPES = {
   advanced: 'advanced',
   discussion: 'discussion',
-  library: 'library',
   libraryV2: 'library_v2',
   itembank: 'itembank',
   html: 'html',
@@ -50,7 +48,6 @@ export const UNIT_TYPE_ICONS_MAP: Record<string, React.ComponentType> = {
 export const COMPONENT_TYPE_ICON_MAP: Record<string, React.ComponentType> = {
   [COMPONENT_TYPES.advanced]: ScienceIcon,
   [COMPONENT_TYPES.discussion]: QuestionAnswerOutlineIcon,
-  [COMPONENT_TYPES.library]: LibraryIcon,
   [COMPONENT_TYPES.itembank]: ProblemBankIcon,
   [COMPONENT_TYPES.libraryV2]: NewsstandIcon,
   [COMPONENT_TYPES.html]: TextFieldsIcon,
@@ -76,7 +73,6 @@ export const STRUCTURAL_TYPE_ICONS: Record<string, React.ComponentType> = {
 export const COMPONENT_TYPE_STYLE_COLOR_MAP = {
   [COMPONENT_TYPES.advanced]: 'component-style-other',
   [COMPONENT_TYPES.discussion]: 'component-style-default',
-  [COMPONENT_TYPES.library]: 'component-style-default',
   [COMPONENT_TYPES.html]: 'component-style-html',
   [COMPONENT_TYPES.openassessment]: 'component-style-default',
   [COMPONENT_TYPES.problem]: 'component-style-default',

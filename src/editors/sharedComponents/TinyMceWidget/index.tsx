@@ -25,7 +25,6 @@ import ImageUploadModal from '../ImageUploadModal';
 import SourceCodeModal from '../SourceCodeModal';
 import * as hooks from './hooks';
 import './customTinyMcePlugins/embedIframePlugin';
-import { isLibraryV1Key } from '../../../generic/key-utils';
 
 export { useEditorRef } from './hooks';
 
@@ -102,7 +101,7 @@ const TinyMceWidget = ({
             editorType,
             // @ts-ignore FIXME: 'editorRef' is not an accepted parameter of editorConfig()
             editorRef,
-            enableImageUpload: isLibraryV1Key(learningContextId) ? false : enableImageUpload,
+            enableImageUpload,
             learningContextId,
             images: imagesRef,
             editorContentHtml,

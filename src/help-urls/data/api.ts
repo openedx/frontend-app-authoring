@@ -10,19 +10,16 @@ export interface HelpUrls {
   container: string;
   contentGroups: string;
   contentHighlights: string;
-  contentLibraries: string;
   default: string;
   developCourse: string;
   enrollmentTracks: string;
   exportCourse: string;
-  exportLibrary: string;
   files: string;
   grading: string;
   groupConfigurations: string;
   home: string;
   imageAccessibility: string;
   importCourse: string;
-  importLibrary: string;
   login: string;
   outline: string;
   pages: string;
@@ -31,7 +28,6 @@ export interface HelpUrls {
   socialSharing: string;
   syncLibraryUpdates: string;
   teamCourse: string;
-  teamLibrary: string;
   textbooks: string;
   unit: string;
   updates: string;

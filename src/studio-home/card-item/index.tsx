@@ -17,7 +17,6 @@ import {
 } from '@openedx/paragon';
 import { ArrowForward, Download, MoreHoriz } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@edx/frontend-platform/i18n';
-import { getConfig } from '@edx/frontend-platform';
 import { Link } from 'react-router-dom';
 
 import { COURSE_CREATOR_STATES } from '@src/constants';
@@ -234,10 +233,14 @@ type Props =
   & (
     /** If we should open this course/library in this MFE, this is the path to the edit page, e.g. '/course/foo' */
     | { path: string; url?: never; }
-    | /**
-     * If we might be redirecting to the legacy Studio view, this is the URL to redirect to.
-     * URLs starting with '/' are assumed to be relative to the legacy Studio root.
-     */ { url: string; path?: never; }
+    | /** If we might be redirecting to the legacy Studio view, this is the URL to redirect to. */ {
+      url: string;
+      path?: never;
+    }
+    | /** A read-only card with no edit page, e.g. a legacy library in the migration list. */ {
+      path?: never;
+      url?: never;
+    }
   );
 
 /**
@@ -274,11 +277,7 @@ export const CardItem: React.FC<Props> = ({
   } = studioHomeData || {};
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const destinationUrl: string = path ?? (
-    !isLibraries
-      ? url
-      : new URL(url, getConfig().STUDIO_BASE_URL).toString()
-  );
+  const destinationUrl: string = path ?? url ?? '';
   const readOnlyItem = !(lmsLink || rerunLink || url || path);
   const showActionsMenu = !(readOnlyItem || isLibraries || selectMode !== undefined);
   const isShowRerunLink = allowCourseReruns

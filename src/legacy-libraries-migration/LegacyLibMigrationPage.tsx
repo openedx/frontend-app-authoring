@@ -193,7 +193,6 @@ export const LegacyLibMigrationPage = () => {
                       <LibrariesList
                         selectedIds={legacyLibrariesIds}
                         handleCheck={handleUpdateLegacyLibraries}
-                        hideMigationAlert
                         migrationFilter={migrationFilter}
                         setMigrationFilter={setMigrationFilter}
                         setSelectedLibraries={setLegacyLibraries}

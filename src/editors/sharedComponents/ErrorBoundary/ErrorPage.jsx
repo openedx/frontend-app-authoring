@@ -8,7 +8,6 @@ import {
 } from '@openedx/paragon';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import messages from './messages';
-import { isLibraryV1Key } from '../../../generic/key-utils';
 import { navigateTo } from '../../hooks';
 import { useBlockAncestors } from '../../data/apiHooks';
 
@@ -23,7 +22,7 @@ const ErrorPage = ({
   const intl = useIntl();
   const { data: ancestors } = useBlockAncestors();
   const studioBaseUrl = getConfig().STUDIO_BASE_URL;
-  const outlineType = isLibraryV1Key(learningContextId) ? 'library' : 'course';
+  const outlineType = 'course';
   const outlineUrl = `${studioBaseUrl}/${outlineType}/${learningContextId}`;
   const unitUrl = ancestors ? `${studioBaseUrl}/container/${ancestors.ancestors[0].id}` : null;
 
@@ -40,7 +39,7 @@ const ErrorPage = ({
             </div>
           )}
           <Row className="justify-content-center">
-            {learningContextId && (unitUrl && outlineType !== 'library' ?
+            {learningContextId && (unitUrl ?
               (
                 <Button className="mr-2" variant="outline-primary" onClick={() => navigateTo(unitUrl)}>
                   {intl.formatMessage(messages.returnToUnitPageLabel)}

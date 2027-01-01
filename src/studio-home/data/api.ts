@@ -23,7 +23,6 @@ export interface StudioHomeData {
   allowedOrganizationsForLibraries?: string[];
   courseCreatorStatus?: (typeof COURSE_CREATOR_STATES)[keyof typeof COURSE_CREATOR_STATES];
   optimizationEnabled?: boolean;
-  librariesV1Enabled?: boolean;
   librariesV2Enabled?: boolean;
   platformName?: string;
   rerunCreatorStatus?: boolean;
@@ -108,10 +107,8 @@ export interface StudioHomeCoursesV2Response {
 export interface LibraryV1Data {
   displayName: string;
   libraryKey: string;
-  url: string;
   org: string;
   number: string;
-  canEdit: boolean;
   isMigrated: boolean;
   migratedToTitle?: string;
   migratedToKey?: string;

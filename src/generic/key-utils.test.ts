@@ -6,7 +6,6 @@ import {
   isContainerType,
   isContainerUsageKey,
   isLibraryKey,
-  isLibraryV1Key,
   normalizeContainerType,
   parseLibraryKey,
 } from './key-utils';
@@ -109,25 +108,6 @@ describe('component utils', () => {
     ) {
       it(`throws an exception for library key '${input}'`, () => {
         expect(() => parseLibraryKey(input as any)).toThrow(`Invalid libraryKey: ${input}`);
-      });
-    }
-  });
-
-  describe('isLibraryV1Key', () => {
-    for (
-      const [input, expected] of [
-        ['library-v1:AximX+L1', true],
-        ['lib:org:lib', false],
-        ['lib:OpenCraftX:ALPHA', false],
-        ['lb:org:lib:html:id', false],
-        ['lb:OpenCraftX:ALPHA:html:571fe018-f3ce-45c9-8f53-5dafcb422fdd', false],
-        ['course-v1:AximX+TS100+23', false],
-        ['', false],
-        [undefined, false],
-      ] as const
-    ) {
-      it(`returns '${expected}' for learning context key '${input}'`, () => {
-        expect(isLibraryV1Key(input)).toStrictEqual(expected);
       });
     }
   });

@@ -23,15 +23,12 @@ import { getLibraryV1ExportUrl } from '@src/studio-home/data/api';
 import { parseLibraryKey } from '@src/generic/key-utils';
 
 import messages from '../messages';
-import { MigrateLegacyLibrariesAlert } from './MigrateLegacyLibrariesAlert';
 
 const CardList = ({
   data,
-  inSelectMode,
   selectedIds,
 }: {
   data: LibraryV1Data[];
-  inSelectMode: boolean;
   selectedIds?: string[];
 }) => (
   // eslint-disable-next-line react/jsx-no-useless-fragment
@@ -40,7 +37,6 @@ const CardList = ({
       displayName,
       org,
       number,
-      url,
       isMigrated,
       migratedToKey,
       migratedToTitle,
@@ -71,22 +67,17 @@ const CardList = ({
           displayName={displayName}
           org={org}
           number={number}
-          url={url}
           itemId={libraryKey}
-          selectMode={inSelectMode ? 'multiple' : undefined}
-          selectPosition={inSelectMode ? 'title' : undefined}
+          selectMode="multiple"
+          selectPosition="title"
           isSelected={selectedIds?.includes(libraryKey)}
           exportUrl={getLibraryV1ExportUrl(libraryKey)}
           subtitleWrapper={isMigrated ? subtitleWrapper : null}
           titleSecondaryLink={(isMigrated && migratedToTitle) ?
             (
-              <MakeLinkOrSpan
-                when={!inSelectMode}
-                to={`/library/${migratedToKey}`}
-                className="card-item-title"
-              >
+              <span className="card-item-title">
                 {migratedToTitle}
-              </MakeLinkOrSpan>
+              </span>
             ) :
             null}
           cardStatusWidget={(isMigrated && migratedToKey) ?
@@ -203,9 +194,8 @@ const MigrationFilter = ({ filters, setFilters }: MigrationFilterProps) => {
 
 interface LibrariesListProps {
   selectedIds?: string[];
-  handleCheck?: (library: LibraryV1Data, action: 'add' | 'remove') => void;
+  handleCheck: (library: LibraryV1Data, action: 'add' | 'remove') => void;
   setSelectedLibraries?: (libraries: LibraryV1Data[]) => void;
-  hideMigationAlert?: boolean;
   // We lift `migrationFilter` and `setMigrationFilter` into props
   // so that the filter state is maintained consistently across different
   // steps of the legacy libraries migration flow, and to allow
@@ -218,7 +208,6 @@ export const LibrariesList = ({
   selectedIds,
   handleCheck,
   setSelectedLibraries,
-  hideMigationAlert = false,
   migrationFilter,
   setMigrationFilter,
 }: LibrariesListProps) => {
@@ -235,22 +224,19 @@ export const LibrariesList = ({
   const perPage = 10;
   const totalPages = Math.ceil(filteredData.length / perPage);
   const currentPageData = filteredData.slice((currentPage - 1) * perPage, currentPage * perPage);
-  const inSelectMode = handleCheck !== undefined;
 
   const allChecked = filteredData.every(value => selectedIds?.includes(value.libraryKey));
   const someChecked = filteredData.some(value => selectedIds?.includes(value.libraryKey));
   const checkboxIsIndeterminate = someChecked && !allChecked;
 
   const handleChangeCheckboxSet = useCallback((event) => {
-    if (handleCheck) {
-      const libraryId = event.target.value;
-      const library = currentPageData.find((item) => item.libraryKey === libraryId);
-      if (library) {
-        if (event.target.checked) {
-          handleCheck(library, 'add');
-        } else {
-          handleCheck(library, 'remove');
-        }
+    const libraryId = event.target.value;
+    const library = currentPageData.find((item) => item.libraryKey === libraryId);
+    if (library) {
+      if (event.target.checked) {
+        handleCheck(library, 'add');
+      } else {
+        handleCheck(library, 'remove');
       }
     }
   }, [handleCheck, currentPageData]);
@@ -287,19 +273,16 @@ export const LibrariesList = ({
 
   return (
     <>
-      {!hideMigationAlert && <MigrateLegacyLibrariesAlert />}
       <div className="courses-tab">
         <ActionRow className="my-3">
-          {inSelectMode && (
-            <Form.Checkbox
-              checked={allChecked}
-              isIndeterminate={checkboxIsIndeterminate}
-              onChange={handleSelectAll}
-              className="ml-0.5 mr-3"
-            >
-              <FormattedMessage {...messages.selectAll} />
-            </Form.Checkbox>
-          )}
+          <Form.Checkbox
+            checked={allChecked}
+            isIndeterminate={checkboxIsIndeterminate}
+            onChange={handleSelectAll}
+            className="ml-0.5 mr-3"
+          >
+            <FormattedMessage {...messages.selectAll} />
+          </Form.Checkbox>
           <SearchField
             // istanbul ignore next
             onSubmit={() => {}}
@@ -320,26 +303,16 @@ export const LibrariesList = ({
               </>
             )}
         </ActionRow>
-        {inSelectMode ?
-          (
-            <Form.CheckboxSet
-              name="libraries-list-checkboxset"
-              onChange={handleChangeCheckboxSet}
-              value={selectedIds}
-            >
-              <CardList
-                data={currentPageData}
-                inSelectMode={inSelectMode}
-                selectedIds={selectedIds}
-              />
-            </Form.CheckboxSet>
-          ) :
-          (
-            <CardList
-              data={currentPageData}
-              inSelectMode={inSelectMode}
-            />
-          )}
+        <Form.CheckboxSet
+          name="libraries-list-checkboxset"
+          onChange={handleChangeCheckboxSet}
+          value={selectedIds}
+        >
+          <CardList
+            data={currentPageData}
+            selectedIds={selectedIds}
+          />
+        </Form.CheckboxSet>
         {totalPages > 1
           && (
             <Pagination
