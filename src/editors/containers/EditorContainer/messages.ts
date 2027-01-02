@@ -56,11 +56,6 @@ const messages = defineMessages({
     defaultMessage: 'Save',
     description: 'Label for Save button',
   },
-  toggleFullscreenButtonLabel: {
-    id: 'authoring.editorHeader.toggleFullscreen.label',
-    defaultMessage: 'Toggle Fullscreen',
-    description: 'Label for toggle fullscreen button',
-  },
 });
 
 export default messages;

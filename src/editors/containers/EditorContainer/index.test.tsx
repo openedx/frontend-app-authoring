@@ -77,7 +77,7 @@ describe('EditorContainer', () => {
     expect(screen.queryByText(confirmMessage)).not.toBeInTheDocument();
 
     // Find and click the close button
-    const closeButton = await screen.findByRole('button', { name: 'Exit the editor' });
+    const closeButton = await screen.findByRole('button', { name: 'Close' });
     fireEvent.click(closeButton);
     // Now we should see the confirmation message:
     expect(await screen.findByText(confirmMessage)).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('EditorContainer', () => {
     expect(screen.queryByText(confirmMessage)).not.toBeInTheDocument();
 
     // Find and click the close button
-    const closeButton = await screen.findByRole('button', { name: 'Exit the editor' });
+    const closeButton = await screen.findByRole('button', { name: 'Close' });
     fireEvent.click(closeButton);
     // Even now we should not see the confirmation message as data is not dirty, i.e. not changed:
     expect(screen.queryByText(confirmMessage)).not.toBeInTheDocument();

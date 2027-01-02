@@ -3,16 +3,12 @@ import { getConfig } from '@edx/frontend-platform';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   ActionRow,
-  Icon,
-  IconButton,
   ModalDialog,
-  ModalCloseButton,
-  Stack,
   useToggle,
 } from '@openedx/paragon';
-import { Close, CloseFullscreen, OpenInFull } from '@openedx/paragon/icons';
 
 import { ADVANCED_EDITOR_MIN_HEIGHT } from '@src/constants';
+import { ModalHeaderActions } from '@src/generic/modal-header-actions';
 
 import { LibraryBlock } from '../library-authoring/LibraryBlock';
 import { EditorModalWrapper } from './containers/EditorContainer';
@@ -70,20 +66,10 @@ const AdvancedEditor = ({ usageKey, onClose }: AdvancedEditorProps) => {
               {intl.formatMessage(editorModalWrapperMessages.modalTitle)}
             </ModalDialog.Title>
             <ActionRow.Spacer />
-            <Stack direction="horizontal" reversed gap={1}>
-              <ModalCloseButton
-                as={IconButton}
-                src={Close}
-                iconAs={Icon}
-                alt={intl.formatMessage(messages.advancedEditorCloseButtonAlt)}
-              />
-              <IconButton
-                src={isFullscreen ? CloseFullscreen : OpenInFull}
-                iconAs={Icon}
-                alt={intl.formatMessage(messages.advancedEditorFullscreenButtonAlt)}
-                onClick={toggleFullscreen}
-              />
-            </Stack>
+            <ModalHeaderActions
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
+            />
           </ActionRow>
         </ModalDialog.Header>
         <IframeProvider>
